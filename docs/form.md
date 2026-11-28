@@ -1,0 +1,128 @@
+# O-Tids form: «Kartbladet»
+
+Gällande riktlinjer för hur O-Tid ser ut. Överenskomna med ägaren 2026-11-28 (ADR-0170 beslut 2, tillägget samma dag;
+`PLAN.md` steg F). Skisserna finns på designduken «O-Tid – form och layout, skisser 2026-11-28» (sidorna Riktlinjer,
+Inloggat, Arrangemang och tävlingsdag, Publikt). Det som inte står här byggs inte för en enskild sida: lägg till det
+här och i `apps/web/src/components/ui/` först.
+
+Bärande idé: sidan är kartbladet. Vitt papper, bläck för text och linjer, banan i lila. Varje färg har en uppgift.
+
+## Färg
+
+| Namn | Värde | Variabel | Uppgift |
+|---|---|---|---|
+| Papper | `#ffffff` | `--surface` | Allt innehåll står på vitt. |
+| Ram | `#f3f4f2` | `--subtle` | Menyn, stegen och fästa rutor. Aldrig bakom listor. |
+| Bläck | `#1a1d1b` | `--ink` | Text, linjer, definitionsrutans ram. |
+| Banlila | `#8e2a80` | `--accent` | Hit ska du: huvudknappen, var du är, nästa steg, bästa sträcktid. |
+| Öppen gul | `#ffd966` | `--now` | Nu: i dag och pågår. Alltid en fylld rad eller ett märke med ordet. |
+| Vatten | `#d6f0f9`, text `#0b5068` | `--live`, `--live-ink` | Live och klockor som går. |
+| Godkänd / Fel / Åtgärd | `#1e7a44`, `#b4261b`, `#a84608` | `--ok`, `--mp`, `--attention` | Alltid med tecken och ord: ✓, ✕, ▲. |
+| Dämpad text | `#5e6662` | `--muted` | Uppgifter, etiketter, hjälptext. |
+| Linje / Kant | `#dce0dd`, `#b9bfbb` | `--line`, `--line-strong` | Mellan rader; runt fält och linjeknappar. |
+| Loggans lila | `#a626ff` | `--logo` | Bara i loggan och ordbilden. |
+
+- Ingen lila yta större än en knapp eller en ruta i tävlingssidans rutnät.
+- Gult och blått är aldrig textfärg och aldrig knappfärg.
+- Klubbens färg sitter bara som linje över klubbens rubrik, aldrig på något man trycker på.
+- Variabler i `tokens.css` byter aldrig namn och tas inte bort (avläsningens och Masterminds fristående skal läser samma
+  fil och sparas i webbläsaren). Nya läggs till.
+
+## Ordbild
+
+Loggan (ringen med «tid») och ordet «o-tid» i Poppins Bold, små bokstäver, i bläck, bredvid. Står överst i datorns meny
+och i det publika sidhuvudet. I telefonens sidhuvud på inloggade huvudsidor står bara loggan följd av sidans namn. I
+löpande text skrivs namnet «O-Tid».
+
+## Typ
+
+Barlow för text. Barlow Semi Condensed för rubriker, datum, tider och etiketter. Poppins Bold bara i ordbilden.
+
+| Vad | Dator | Telefon |
+|---|---|---|
+| Sidans namn | 40 px, 700 | 24–28 px |
+| Avsnitt | 22 px, 700, bläcklinje 1,5 px under | 18 px |
+| Etikett | 13 px, 600, versaler via CSS, spärrad | 12 px |
+| Radens namn | 17 px, 600 | 16 px |
+| Uppgifter | 15 px, dämpad | 14 px |
+| Tider och siffror | Semi Condensed, `tabular-nums`; vinnartid fet | samma |
+
+## Text
+
+- Datum som man säger dem: «ons 9 dec». År bara när det inte är i år. Aldrig tidszon. (`lib/human-date.ts`)
+- Klockslag med punkt: 18.30. Tider med kolon: 1:02:09.
+- Högst en mening hjälptext under en rubrik. Resten i hjälpen.
+- Kartprojektets namn visas, inte filnamnet. Långa namn bryts och kapas till två rader.
+- Roller, megabyte och antal «0» visas bara när de säger något.
+- Tomma avsnitt döljs. «Inga …» skrivs bara som svar på en sökning.
+
+## Byggdelar
+
+- **Knappar.** En lila huvudknapp per vy. En knapp utan angiven sort är en linjeknapp (vit, kant `--line-strong`). Tysta
+  handlingar är understrukna textlänkar. «Ta bort» har röd kant och text och står avskilt. Höjd 40 px på datorn, minst
+  44 px på pekskärm. I listor är raden länken: inga knappar per rad.
+- **Fält och val.** Etikett över fältet. Sök först; övriga val bakom «Fler filter» (datorn) eller «Filter» (telefonen).
+  Egna ord som märken på en rad.
+- **Raden, datumbrickan och bildrutan** (`ui/list-row.tsx`). Alla listor. Datorn 58–70 px, telefonen 48–56 px. Utan bild:
+  ingen grå ruta; i en lista där andra rader har bild lämnas platsen tom så att namnen linjerar.
+- **Definitionsrutan.** Fakta i rutnät med bläckram 1,5 px och 1 px mellan rutorna; etikett i versaler över värdet. En per
+  sida, aldrig i en lista. Också för siffror som ska synas på håll: kvar i skogen, avlästa, stationens läge.
+- **Ringen och stegen.** Ringen hör till loggan och till banans steg: klar är fylld lila, nu är kraftig lila ring, kvar är
+  tunn grå ring; linjen mellan klara steg är lila. Arrangemangets steg börjar med starttriangeln och slutar med målets
+  dubbelring.
+- **Menyn och flikraden.** Aktiv sida markeras med en lila linje (4 px i vänsterkanten på datorn, 3 px ovanför fliken i
+  telefonen), lila text och fetare vikt. Ingen ring.
+- **Flikar** i en sida: Semi Condensed 17 px, aktiv flik med 3 px lila linje under. **Avsnittsmeny** på långa sidor:
+  till vänster i innehållet på datorn, ett avsnitt i taget; i telefonen en lista att gå in i.
+- **Märken och status.** `I dag 18.00` och `Pågår` på gult; `● Live` och `uppdaterad 19.42` på blått. Status: ✓ Godkänd,
+  ✕ Felstämplad, ▲ Karta saknas; «Ej start» dämpat.
+- **Rutnätet på tävlingssidan.** De fyra vägarna. Den som gäller nu är lila: Anmäl dig före, Live under, Resultat efter.
+- **Tabeller.** Rubrikrad i versaler med bläcklinje under. Siffror högerställda. Breda tabeller rullar i en ruta.
+- **Beskedet i avläsningen.** Störst på skärmen. Ram och vänsterkant i statusfärgen, tecken och ord i samma färg, namn i
+  bläck.
+
+## Skal
+
+En sida hör till ett av tre skal och har aldrig mer än en vänsterspalt.
+
+1. **Inloggat** (Hem, Kartor, Träningar, Klubb, Mitt konto). Datorn: meny 216 px med fem val, hjälp och konto nederst;
+   641–1100 px en ikonremsa på 60 px. Telefonen: sidhuvud 48 px (logga på huvudsidorna, annars «‹» till sidans förälder),
+   flikrad 60 px. Innehåll högst 1200 px.
+2. **Arrangemang och arbetslägen.** I arbetsytan ersätter stegen menyn, med «‹ Mitt O-Tid» överst. Avläsning, speaker,
+   banläggning och kartredigerare fyller fönstret utan vänsterspalt, med tillbakavägen överst till vänster. Telefonens
+   flikrad byter till stegens eller tävlingsdagens val.
+3. **Publikt** (startsidan, tävlingssidan, resultat, live, kartbanken, inloggning). Sidhuvud med ordbilden; innehåll
+   högst 1120 px, centrerat. Ser likadant ut för inloggade och andra. Ingen flikrad, ingen meny.
+
+## Täthet och bredder
+
+- Telefonen ska visa mycket på en skärm (390 × 844; prov också i 360 × 640): minst åtta rader innehåll på första skärmen
+  i en lista. Ingen bred bild överst i telefonen; bilden är en liten ruta bredvid namnet.
+- Inga kort i kort. En ruta med kant bara för det som är klickbart som helhet.
+- Tryckytor minst 44 px. Text får växa till 130 % utan att något spricker.
+- Nya byggdelar mäter sin egen bredd (container queries), inte fönstrets.
+- Listor visar 60 rader och sedan «Visa fler». Sök gäller hela listan. Filter står i adressen.
+- Att skapa något («Ny karta», «Ny träning eller tävling») är en handling från en knapp, inte ett formulär som alltid står
+  framme. I telefonen är «+ Nytt», «Filter» och «Mer» egna sidor, så att bakåtknappen stänger dem.
+
+## Bilder
+
+- Klubb, arrangemang och kartprojekt kan ha en bild: kartutsnitt, logga eller eget foto. Bilden är valfri och sidan ska
+  se färdig ut utan den.
+- Egna bilder får synas för alla. En bild över hela kartan visas först efter tävlingen; banan visas aldrig före
+  (ADR-0176).
+- Beskärningen väljs vid uppladdning. Små WebP, fast format 4:3 i listor, hämtas först när de syns. Inget viktigt står i
+  en bild.
+
+## Tävlingsdagen och arbetslägena
+
+- Samma form som resten. Avläsningens besked är lika stora som förut och bärs av tecken och ord.
+- Station, internet, kö och tävlingsdata syns alltid, i en definitionsruta.
+- Gult för «Pågår», blått för «uppdaterad». Aldrig för ett besked om en löpare.
+- Banläggningen och kartredigeraren behåller sin uppbyggnad och får knapparnas och fältens form, typskalan och
+  statusfärgerna. Lila i gränssnittet får inte ligga som fylld yta på kartan.
+
+## Appen
+
+Telefonens skal är appens skal: inget webbsidhuvud, ingen sidfot, en väg tillbaka överst till vänster på varje sida,
+skärmens kanter hanteras i skalet, flikraden döljs medan man skriver i ett fält, språk och hjälp nås via kontot.

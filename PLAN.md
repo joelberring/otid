@@ -1604,18 +1604,24 @@ uppbyggnad.
   kontobild, samma flikrad, hänsyn till skärmens kanter i skalet. Inne i ett arrangemang ersätter stegen menyn.
 - [x] F2 Den täta raden, datumbrickan och bildrutan: Mina kartprojekt och klubbarkivet (Mitt O-Tid tas i F4). Inga knappar
   per rad. Datum som «ons 9 dec». Långa namn bryts och kapas till två rader.
-- [ ] F3 Färger och knappar, sidtyp för sidtyp: vitt innehåll, linjeknapp som förval, en lila huvudknapp per vy, gult för
-  «i dag» och blått för live. Nya variabler läggs till; gamla byter inte namn (avläsningens och Masterminds skal läser samma
-  fil och sparas i webbläsaren).
-- [ ] F4 Mitt O-Tid enligt skissen: i dag, Fortsätt där du var, Kommande, senaste kartorna, klubbarna. Egna sidor för
-  Kartor och Träningar; att skapa är en handling (egen sida i telefonen). Tomt konto: Kom igång tar blickpunkten.
-- [ ] F5 Bilder: uppladdad bild med vald beskärning på klubb, arrangemang och kartprojekt (samma gränser som nyhetsbilderna,
-  ADR-0230), kartutsnitt som bild, publika tävlingssidan med definitionsruta och rutnät för Startlista, Resultat, Live och
-  Sträcktider.
-- [ ] F6 Långa sidor: avsnittsmeny på Mitt konto, kartprojektet och inställningarna; sök först och filter på begäran i
-  klubbarkivet.
-- [ ] F7 Tävlingsdagens skärmar i samma form: avläsning, sekretariat, start, speaker och live. De stora beskeden och
-  läsbarheten i mörker behålls.
+Överenskommet läge 2026-11-28 (ägaren efter nya skisser: «toppen, bygg detta … bygg tills det är helt klart»): riktlinjerna
+står i `docs/form.md`. Ordbilden är loggan och «o-tid» i Poppins Bold; menyn och flikraden markerar aktiv sida med linje,
+ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den första uppdelningen (F3–F7).
+
+- [ ] F3 Grunden: färger, typskala och knappar enligt `docs/form.md` (vitt innehåll, linjeknapp som förval, lila
+  huvudknapp uttryckligen), ordbilden, linje i menyn och flikraden, och de gemensamma byggdelarna (definitionsruta,
+  avsnittsrubrik, flikar, avsnittsmeny, märken och status, tabell). Genomgång av alla knappar utan angiven sort.
+- [ ] F4 Inloggade sidor enligt skisserna: Mitt O-Tid (i dag, Fortsätt där du var, Kommande, senaste kartorna, klubbarna;
+  tomt konto med Kom igång), Träningar och tävlingar som egen sida, att skapa som handling, Kartor som bildrutor,
+  kartprojektets sida och Mitt konto med avsnittsmeny, träningens sida i arkivet, klubbsidans huvud.
+- [ ] F5 Bilder: valfri bild på klubb, arrangemang och kartprojekt (uppladdning med beskärning, samma gränser som
+  nyhetsbilderna, ADR-0230), miniatyr för kartprojekt, regeln om hela kartan först efter tävlingen.
+- [ ] F6 Publika sidor enligt skisserna: startsidan, tävlingssidan (definitionsruta och rutnät, före och efter),
+  resultat, sträcktider, startlista, live, kartbanken, inloggning och textsidorna.
+- [ ] F7 Arrangemanget och tävlingsdagen enligt skisserna: arbetsytans steg med ringarnas tre lägen, stegens sidor,
+  tävlingsdagens kontrollvy, avläsningen (också det fristående skalet), speaker, sekretariat och start, i dator och telefon.
+- [ ] F8 Arbetslägena och slutgenomgång: banläggningen och kartredigeraren får knapparnas, fältens och typens form;
+  genomgång av alla sidor mot `docs/form.md` i de bredder som står nedan; hela testsviten.
 
 Prov i varje delsteg: 390 × 844 och 360 × 640 px, 700, 900, 1100 och 1280 px, 130 % textstorlek och engelska.
 

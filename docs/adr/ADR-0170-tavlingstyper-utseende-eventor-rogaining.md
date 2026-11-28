@@ -54,6 +54,10 @@ finns kvar i en gemensam kärna – typen är en vy, inte en egen kodväg.
   och kan vara ett kartutsnitt, en logga eller ett eget foto; egna bilder får visas publikt, och en bild över hela kartan
   visas först efter tävlingen (banhemligheten, ADR-0176). Tävlingsdagens skärmar får samma form, men avläsningens stora
   besked och kravet att de läses i stress, regn och mörker gäller som förut. Byggs som PLAN.md steg F.
+  Tillägg samma dag efter ägarens genomgång av skisserna av det färdiga läget: riktlinjerna står i `docs/form.md` och
+  gäller före det som sägs ovan där de skiljer sig. Ordbilden är loggan och «o-tid» i Poppins Bold bredvid. Menyn och
+  flikraden markerar aktiv sida med en lila linje; ringen finns bara i loggan och i banans steg (ägaren: två nästan lika
+  ringar i olika lila «skaver»). Loggans lila används bara i loggan och ordbilden.
 
 ### 3. Listor
 Start och resultat får en verktygsrad med vy (startlista per klass, per

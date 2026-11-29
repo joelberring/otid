@@ -21,7 +21,7 @@
 .body > :empty { display: none; }
 
 /* Kommande och Genomförda: rubriken med bläcklinje, de täta raderna och «Alla …» under (i telefonen «Alla» i rubriken). */
-.raceSection { display: grid; gap: 0; min-width: 0; }
+.raceSection { display: grid; gap: 0; align-content: start; min-width: 0; }
 .raceSection > ul { border-top: 0; }
 .headLink { display: none; }
 .footLink { justify-self: start; display: inline-flex; align-items: center; min-height: max(40px, var(--tap)); color: var(--ink);

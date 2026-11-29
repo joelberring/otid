@@ -12,7 +12,7 @@
   padding: 44px 44px 40px var(--home-edge); overflow: hidden; background: var(--accent); color: #fff; }
 .lead > :not(svg) { position: relative; margin: 0; }
 .lead h1 > span { display: block; }
-.mark { position: absolute; top: -50px; right: -30px; width: 360px; height: 222px; color: #fff; opacity: .5; pointer-events: none; }
+.mark { position: absolute; top: -70px; right: -50px; width: 300px; height: 185px; color: #fff; opacity: .5; pointer-events: none; }
 .lead h1 { max-width: 11ch; color: #fff; font-family: var(--font-dense); font-size: clamp(56px, 7.2cqw, 104px); font-weight: 700; line-height: .88;
   letter-spacing: -.012em; overflow-wrap: break-word; }
 .leadText { max-width: 520px; font-size: 20px; line-height: 1.3; }
@@ -57,7 +57,7 @@
   .lead { min-height: 400px; padding-right: 32px; }
   .now { padding-left: 28px; }
   .race h3 { font-size: 28px; }
-  .mark { width: 290px; height: 178px; }
+  .mark { width: 250px; height: 154px; }
 }
 /* Smal surfplatta: blocken under varandra, lägre. */
 @container (max-width: 820px) {
@@ -76,14 +76,24 @@
   .short { display: inline; }
   .actions { gap: 8px; }
   .actions > a { height: 44px; padding: 0 22px; font-size: 16px; }
-  .mark { top: -40px; right: -34px; width: 200px; height: 123px; }
+  /* Banan längst upp i hörnet, till höger om rubrikens första rad (den går aldrig in över rubriken). */
+  .mark { top: -44px; right: -40px; width: 160px; height: 98px; }
   .now { padding: 10px 14px 6px; }
   .nowLabel { padding-bottom: 6px; font-size: 13px; }
   .nowLabel.second { margin-top: 8px; }
-  .race { padding: 7px 0; }
-  .race h3 { font-size: 22px; }
-  .raceMeta { margin-top: 2px; }
-  .raceLinks a { min-height: max(32px, var(--tap)); }
+  /* Täta rader (skissen E02): namnet och Live/Resultat på första raden, uppgifterna under. Länkarna har kvar 44 px tryckyta på
+     pekskärm men tar bara 28 px i raden (negativ marginal); ytorna går in över uppgiftsraden, som inte är klickbar. */
+  .race { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 6px 0; }
+  .race h3 { grid-area: 1 / 1; font-size: 22px; }
+  .race h3 a, .raceLinks a { margin-block: calc((28px - max(28px, var(--tap))) / 2); }
+  /* Namnet på två rader (smalt, förstorad text): utfyllnaden gör att raden växer i stället för att gå in över uppgifterna. */
+  .race h3 a { min-height: max(28px, var(--tap)); padding-block: calc((max(28px, var(--tap)) - 28px) / 2); line-height: 1.05; }
+  .raceMeta { display: contents; }
+  .raceMeta > span:first-child { grid-area: 2 / 1 / 3 / 3; margin-top: 2px; font-size: 14px; line-height: 1.3; }
+  .raceLinks { grid-area: 1 / 2; gap: 12px; }
+  .raceLinks a { min-height: max(28px, var(--tap)); }
   .nowFoot { padding-top: 6px; font-size: 16px; }
   .nowFoot a { min-height: max(36px, var(--tap)); }
 }
+/* Mycket smalt (telefon med förstorad text): ingen plats för banan bredvid rubriken. */
+@container (max-width: 340px) { .mark { display: none; } }

@@ -7,10 +7,10 @@
   border: 0; border-radius: 0; color: var(--ink); font-size: 1.6rem; font-weight: 600; line-height: 1; cursor: pointer; }
 .hint:hover:not(:disabled) { color: var(--ink); }
 .hint:focus-visible { outline: none; }
-.forward { right: 0; justify-content: flex-end; padding-right: 6px;
-  background: linear-gradient(to right, transparent, var(--scroll-row-fade, var(--surface)) 55%); }
-.back { left: 0; justify-content: flex-start; padding-left: 6px;
-  background: linear-gradient(to left, transparent, var(--scroll-row-fade, var(--surface)) 55%); }
-.forward:hover:not(:disabled) { background: linear-gradient(to right, transparent, var(--scroll-row-fade, var(--surface)) 55%); }
-.back:hover:not(:disabled) { background: linear-gradient(to left, transparent, var(--scroll-row-fade, var(--surface)) 55%); }
+/* Översynen 2026-11-29 (B9): raden lämnar plats åt pilen, så att ingen flik ligger under den. */
+.wrap[data-end] > div:first-child { margin-right: 44px; }
+.wrap[data-start] > div:first-child { margin-left: 44px; }
+.forward { right: 0; justify-content: flex-end; padding-right: 6px; background: var(--scroll-row-fade, var(--surface)); }
+.back { left: 0; justify-content: flex-start; padding-left: 6px; background: var(--scroll-row-fade, var(--surface)); }
+.forward:hover:not(:disabled), .back:hover:not(:disabled) { background: var(--scroll-row-fade, var(--surface)); }
 @media print { .hint { display: none; } }

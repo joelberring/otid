@@ -51,7 +51,7 @@ export const mapProjectSv = {
     },
     courses: {
       title: "Lägg banor på kartan",
-      help: "Välj Lägg banor i Mitt O-Tid. I banläggningen väljer du sedan Välj kartprojekt och det här projektet.",
+      help: "Välj Lägg banor under fliken Banor. I banläggningen väljer du sedan Välj kartprojekt och det här projektet.",
       action: "Till Banor"
     }
   },

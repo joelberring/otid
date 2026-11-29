@@ -146,7 +146,7 @@ export function MapProjectPage({
         </div>
         <p className={head.sub}>{[project.club?.name ?? text.page.ownShort, published ? text.page.published : text.page.unpublished,
           project.status === "CLOSED" ? text.list.closed : ""].filter(Boolean).join(" · ")}</p>
-        <MapProjectPolicyBadges project={project} publishedInCatalog={catalogPublished} />
+        <MapProjectPolicyBadges project={project} />
         <div className={head.wideOnly}>{facts(false)}</div>
         <div className={head.narrowOnly}>{facts(true)}</div>
         <div className={head.actions}>

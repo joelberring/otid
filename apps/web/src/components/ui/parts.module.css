@@ -90,6 +90,8 @@
 .actionRowText p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
 .actionRowAction { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
 .actionRowAction > :is(a, button) { flex: none; }
+/* Översynen 2026-11-29 (B8): en knapp som är bredare än raden (lång text, 130 % text) bryts i stället för att sticka ut. */
+.actionRowAction > :is(a, button) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 /* Sida med avsnittsmeny: menyn till vänster på datorn; i telefonen raderna eller det valda avsnittet. */
 .sectionPage { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 30px; align-items: start; min-width: 0; }

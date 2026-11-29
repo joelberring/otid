@@ -51,7 +51,8 @@ export function ScrollRow({ children, active, rowClassName, className, ...props 
     const element = row.current;
     if (element) element.scrollLeft += direction * Math.max(EDGE, element.clientWidth * 0.7);
   };
-  return <div className={`${styles.wrap}${className ? ` ${className}` : ""}`}>
+  // Översynen 2026-11-29 (B9): pilen står bredvid raden, inte över den, så att ingen flik ligger under pilen.
+  return <div className={`${styles.wrap}${className ? ` ${className}` : ""}`} data-start={edges.start || undefined} data-end={edges.end || undefined}>
     <div ref={row} className={rowClassName} {...props}
       onFocus={event => { if (row.current && event.target !== row.current) revealInRow(row.current, event.target as HTMLElement); props.onFocus?.(event); }}>
       {children}

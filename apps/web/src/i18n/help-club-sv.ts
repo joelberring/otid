@@ -12,7 +12,7 @@ export const clubHelpArticles: readonly HelpArticle[] = [
       [
         "Sök på klubbens namn eller förkortning, till exempel älvsjö eller okäö, och välj klubben i listan. Du kan välja flera.",
         "Finns inte klubben i listan: skriv namnet under ”Annan klubb”.",
-        "Spara med ”Spara klubbarna”. Du ändrar senare under ”Mitt konto” → ”Mina klubbar”."
+        "Spara med ”Spara klubbarna”. Du ändrar senare under ”Mitt konto” → ”Klubbar”."
       ],
       "Att du väljer en klubb ger dig ingenting i O-Tid förrän klubben har bekräftat dig. Har klubben kopplat sin klubbyta till Eventor och din e-postadress finns i klubbens medlemslista där, är du bekräftad direkt.",
       "Har ingen från klubben startat en klubbyta än visas ”Starta klubbytan”. Det är till för den som är administratör i Eventor: se [Koppla klubbytan till Eventor](#klubben-i-eventor)."
@@ -135,7 +135,7 @@ export const clubHelpArticles: readonly HelpArticle[] = [
         "Har adressen inget konto säger mejlet att ett konto ska skapas med just den adressen.",
         "I innevarande vecka föreslås dagens datum. Koppla en träning visar först träningarna inom två veckor från veckan.",
         "”Ändra” vid en uppgift byter rubriken eller personen. Den nya personen får ett mejl och läsrätten flyttar med.",
-        "Personen ser bara sina egna uppgifter under ”Mina uppgifter” på Mitt O-Tid, med tid, plats och den ansvarige, och kan bocka av dem.",
+        "Personen ser bara sina egna uppgifter under ”Mina uppgifter” på fliken ”Klubb”, med tid, plats och den ansvarige, och kan bocka av dem.",
         "När träningen finns får personen läsrätt i banläggningen för just den träningen: banorna, kontrollkartan, beskrivningarna och utskriften.",
         "Tas uppgiften bort försvinner läsrätten också. Många mejl till samma person på kort tid spärras; uppgiften sparas då utan mejl."
       ],

@@ -85,7 +85,7 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
     title: "Skapa en tävling och välj typ",
     views: ["EVENTS", "SETTINGS"],
     body: [
-      "Gå till ”Mitt O-Tid” → ”Ny träning eller tävling”. Skriv ”Tävlingens namn” och ”Datum”. ”Etapp/lopp (valfritt)” kan stå tomt.",
+      "Gå till fliken ”Träningar” → ”Ny träning eller tävling” (i telefonen ”+” överst). Skriv ”Tävlingens namn” och ”Datum”. ”Etapp/lopp (valfritt)” kan stå tomt.",
       "Välj ”Typ av tävling”. Typen styr vilka steg som syns i arbetsytan:",
       [
         "”Träning”: fri start, banor och klasser på samma ställe.",

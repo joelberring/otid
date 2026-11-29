@@ -89,6 +89,8 @@ main.public-page { width: 100%; max-width: 1208px; padding: 28px 44px 40px; }
 }
 body > .site-footer { padding: 14px 44px 20px; border-top: 1px solid var(--line); font-size: 14px; }
 @media (max-width: 640px) { body > .site-footer { padding: 12px 14px 20px; } }
+/* Översynen 2026-11-29 (B10): inne i ett arrangemang i telefonen (tävlingens sidhuvud och rad) är det appens skal – ingen sidfot. */
+@media (max-width: 640px) { body:has([data-race-top]) > .site-footer { display: none; } }
 body:has(> main.speaker-page) > .site-footer, body:has(.race-admin-manage-page) > .site-footer { display: none; }
 @media print { body > .site-footer { display: none; } }
 main.race-admin-manage-page, main.speaker-page { max-width: none; padding: 0; }

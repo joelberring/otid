@@ -59,7 +59,8 @@ export function MapProjectNextSteps({ view }: { view: MapProjectView }) {
         <p className={styles.nextHelp}>{help[next]}</p>
         {next === "base" && needsLaser && <LantmaterietStatus view={credential} />}
       </div>
-      {action[next] && <div className={styles.nextAction}>{action[next]}</div>}
+      {/* Översynen 2026-11-29 (C): «Öppna kartan» står redan som huvudknapp i huvudet; i telefonen inte en gång till här. */}
+      {action[next] && <div className={styles.nextAction} data-repeats-head={next === "base" || next === "draw" || undefined}>{action[next]}</div>}
     </div>
   </section>;
 }

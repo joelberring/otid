@@ -12,37 +12,18 @@ import { Button, Notice, Select } from "../ui";
 
 type Run = (action: () => Promise<{ status: number; json: unknown }>, ok: string, conflict?: string) => Promise<unknown>;
 
-/** Statusbrickor för kartprojektets nedladdningsspärr och publicering i Kartbanken. */
-export function MapProjectPolicyBadges({
-  project,
-  publishedInCatalog
-}: {
-  project: Pick<MapProjectView, "effectiveSourceDownloadPolicy" | "publishedInCatalog">;
-  publishedInCatalog?: boolean | undefined;
-}) {
+/**
+ * Märket för kartprojektets nedladdningsspärr. Översynen 2026-11-29 (C): om projektet är publicerat i Kartbanken står redan i raden
+ * under namnet («inte publicerad»), så det upprepas inte som märke.
+ */
+export function MapProjectPolicyBadges({ project }: { project: Pick<MapProjectView, "effectiveSourceDownloadPolicy"> }) {
   const mapBankText = useTexts(mapBankSv, mapBankEn);
-  const downloadLocked = project.effectiveSourceDownloadPolicy === "CUSTODIANS_ONLY";
-  const catalogPublished = publishedInCatalog ?? project.publishedInCatalog;
-  if (!downloadLocked && typeof catalogPublished !== "boolean") return null;
-  return (
-    <div className={sharingStyles.policyBadges} data-testid="map-project-policy-badges">
-      {downloadLocked && (
-        <span className={sharingStyles.policyBadge} data-tone="locked" data-testid="map-project-download-locked-badge">
-          {mapBankText.badges.downloadLocked}
-        </span>
-      )}
-      {catalogPublished === true && (
-        <span className={sharingStyles.policyBadge} data-tone="public" data-testid="map-project-catalog-published">
-          {mapBankText.badges.publishedInCatalog}
-        </span>
-      )}
-      {catalogPublished === false && (
-        <span className={sharingStyles.policyBadge} data-tone="muted" data-testid="map-project-catalog-unpublished">
-          {mapBankText.badges.notPublishedInCatalog}
-        </span>
-      )}
-    </div>
-  );
+  if (project.effectiveSourceDownloadPolicy !== "CUSTODIANS_ONLY") return null;
+  return <div className={sharingStyles.policyBadges} data-testid="map-project-policy-badges">
+    <span className={sharingStyles.policyBadge} data-tone="locked" data-testid="map-project-download-locked-badge">
+      {mapBankText.badges.downloadLocked}
+    </span>
+  </div>;
 }
 
 /**

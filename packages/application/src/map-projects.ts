@@ -17,6 +17,7 @@ import {
 import { clearAreaAssignee, mapProjectAreaViews } from "./map-project-areas";
 import { ocadWriteEnabled } from "./map-project-output";
 import { openProposalCount } from "./map-project-proposals";
+import { pictureUrls } from "./pictures";
 import { contentHead, contentLength, discardStagedMapContent, mapStorageQuota, storeMapContent, type MapContentInput } from "./map-content";
 import { mapFileFormatOf } from "./race-map-source";
 import { authenticateUserAccountSessionForMutation, authenticateUserAccountSessionForProtectedRead } from "./user-account";
@@ -57,6 +58,7 @@ async function summaries(tx: DbExecutor, rows: readonly MapProjectRow[], roles: 
     fileName: schema.mapProjectOutputs.fileName, versionFileName: schema.clubMapVersions.fileName })
     .from(schema.mapProjectOutputs).leftJoin(schema.clubMapVersions, eq(schema.clubMapVersions.id, schema.mapProjectOutputs.versionId))
     .where(inArray(schema.mapProjectOutputs.projectId, ids)).orderBy(asc(schema.mapProjectOutputs.createdAt));
+  const pictures = await pictureUrls(tx, "map-project", ids);
   const outputsByProject = new Map<string, (typeof outputs)[number][]>();
   for (const output of outputs) {
     let list = outputsByProject.get(output.projectId);
@@ -80,7 +82,8 @@ async function summaries(tx: DbExecutor, rows: readonly MapProjectRow[], roles: 
       lastActiveAt: new Date(Math.max(row.createdAt.getTime(), row.closedAt?.getTime() ?? 0, row.lastOpenedAt?.getTime() ?? 0)).toISOString(), changedObjects: changed.get(row.id) ?? 0,
       outputs: (outputsByProject.get(row.id) ?? []).map(output => ({ outputId: output.id, versionId: output.versionId,
         fileName: output.fileName ?? output.versionFileName ?? "", changes: output.changes, createdAt: output.createdAt.toISOString() })),
-      sourceDownloadPolicy: row.sourceDownloadPolicy, sourceDownloadLockedByArchive, effectiveSourceDownloadPolicy }];
+      sourceDownloadPolicy: row.sourceDownloadPolicy, sourceDownloadLockedByArchive, effectiveSourceDownloadPolicy,
+      pictureUrl: pictures.get(row.id) ?? null }];
   });
 }
 

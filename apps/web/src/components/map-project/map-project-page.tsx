@@ -24,6 +24,9 @@ import { MapProjectPolicyBadges, MapProjectSharingSection } from "./map-project-
 import { MapProjectConvertExport } from "./map-project-convert-export";
 import { ActionRow, Button, Facts, Field, LinkButton, Notice, SectionHeading, SectionPage, Select, type SectionPageItem } from "../ui";
 import { useSearchParams } from "next/navigation";
+import { pictureEn } from "../../i18n/picture-en";
+import { pictureSv } from "../../i18n/picture-sv";
+import { PictureEditor } from "../picture/picture-editor";
 import { useUsedText } from "../organizer-hub/hub-parts";
 import hub from "../organizer-hub/hub.module.css";
 import head from "./map-project-head.module.css";
@@ -56,6 +59,7 @@ export function MapProjectPage({
   const text = useTexts(mapProjectSv, mapProjectEn);
   const mapProjectEditorText = useTexts(mapProjectEditorSv, mapProjectEditorEn);
   const mapBankText = useTexts(mapBankSv, mapBankEn);
+  const pictureText = useTexts(pictureSv, pictureEn);
   const locale = useLocale();
   const [view, setView] = useState<MapProjectView | undefined>(initialView);
   const [state, setState] = useState<"loading" | "ok" | "missing">(initialView ? "ok" : "loading");
@@ -117,6 +121,7 @@ export function MapProjectPage({
     { id: "medlemmar", label: text.page.sections.medlemmar, help: text.page.membersShort(project.members.length) },
     { id: "statistik", label: text.page.sections.statistik, help: text.page.changed(project.changedObjects) },
     ...(manage ? [{ id: "namn", label: text.page.sections.namn, help: project.status === "OPEN" ? text.page.open : text.list.closed },
+      { id: "bild", label: text.page.sections.bild, help: project.pictureUrl ? text.page.pictureSet : pictureText.noImage },
       { id: "radera", label: text.page.sections.radera, help: text.page.deleteShort }] : [])
   ];
   const active = sections.some(item => item.id === section) ? section! : "exportera";
@@ -131,8 +136,14 @@ export function MapProjectPage({
   return <main className={hub.page}>
     <p className={head.crumbs}><Link href="/organizer/map-projects">{text.list.title}</Link> · <span>{project.name}</span></p>
     <header className={head.head}>
+      {/* Steg F5: projektets bild till vänster på datorn och liten bredvid namnet i telefonen; utan bild ingen ruta. */}
+      {project.pictureUrl && <img className={`${head.picture} ${head.wideOnly}`} src={project.pictureUrl} alt={pictureText.alt(project.name)}
+        data-testid="map-project-picture" />}
       <div className={head.headBody}>
-        <h1 className={head.name}>{project.name}</h1>
+        <div className={head.titleRow}>
+          {project.pictureUrl && <img className={`${head.smallPicture} ${head.narrowOnly}`} src={project.pictureUrl} alt="" />}
+          <h1 className={head.name}>{project.name}</h1>
+        </div>
         <p className={head.sub}>{[project.club?.name ?? text.page.ownShort, published ? text.page.published : text.page.unpublished,
           project.status === "CLOSED" ? text.list.closed : ""].filter(Boolean).join(" · ")}</p>
         <MapProjectPolicyBadges project={project} publishedInCatalog={catalogPublished} />
@@ -195,6 +206,12 @@ export function MapProjectPage({
         onMessage={setMessage} />}
       {active === "statistik" && <ProjectStatsSection base={base} canDecide={project.viewer.canDecide} />}
       {active === "namn" && manage && <ProjectSettings view={project} base={base} busy={busy} run={run} />}
+      {active === "bild" && manage && <section aria-labelledby="map-project-picture" id="bild">
+        <SectionHeading id="map-project-picture" title={pictureText.title["map-project"]} />
+        <p className={styles.muted}>{pictureText.help["map-project"]}</p>
+        <PictureEditor kind="map-project" endpoint={`${base}/picture`} name={project.name}
+          excerptHref={canDownloadSource ? `${mapHref}?bild=utsnitt` : undefined} onChanged={() => void load()} />
+      </section>}
       {active === "radera" && manage && <DeleteProject view={project} base={base} />}
     </SectionPage>
   </main>;

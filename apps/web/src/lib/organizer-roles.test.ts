@@ -211,6 +211,10 @@ const ROUTES: Record<string, Partial<Record<Method, Rule>>> = {
   // ADR-0230: klubbens nyheter; medlemmar läser, ledare och uppåt skriver.
   "organizer/clubs/[clubId]/news": { GET: { allow: CLUB_MEMBERS }, POST: { allow: CLUB_LEADERS, body: () => ({ formatVersion: 1, requestId: id(), title: "Behörighetstest", body: "", link: "" }) } },
   "organizer/clubs/[clubId]/news/[newsId]": { PUT: { allow: CLUB_LEADERS, body: () => ({ formatVersion: 1, requestId: id(), title: "Behörighetstest", body: "", link: "" }) }, DELETE: { allow: CLUB_LEADERS } },
+  // Steg F5: klubbens bild (administratörer och ägare).
+  "organizer/clubs/[clubId]/picture": { GET: { allow: CLUB_ADMINS }, DELETE: { allow: CLUB_ADMINS },
+    PUT: { allow: CLUB_ADMINS, body: () => ({ formatVersion: 1, image: { mediaType: "image/png", base64: Buffer.from(png()).toString("base64"), width: 10,
+      height: 10 } }) } },
   "organizer/plan-tasks": { GET: { allow: LOGGED_IN } },
   "organizer/plan-tasks/[taskId]": { PUT: { allow: LOGGED_IN, body: { formatVersion: 1, done: true } } },
   "organizer/clubs/[clubId]/members": {

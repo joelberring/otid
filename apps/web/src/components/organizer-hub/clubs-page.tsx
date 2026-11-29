@@ -15,6 +15,7 @@ import { NewClubForm } from "../club-archive/my-clubs";
 import { MyPlanTasks } from "../club-planning/my-plan-tasks";
 import { useTexts } from "../language-provider";
 import { ListRow, RowList, SectionHeading } from "../ui";
+import { clubThumb } from "./hub-parts";
 import { NewGroupForm } from "../training-group/my-groups";
 import { useMyEvents } from "./use-my-events";
 import styles from "./hub.module.css";
@@ -57,6 +58,7 @@ export function ClubsPage() {
       <SectionHeading id="clubs-mine" title={text.myClubs} />
       {clubs && clubs.length > 0 && <RowList label={text.myClubs} testId="clubs-list">
         {clubs.map(club => <ListRow key={club.clubId} href={`/organizer/clubs/${encodeURIComponent(club.clubId)}`} title={club.name}
+          thumb={clubThumb(clubs, club)}
           meta={[clubText.roles[club.role], text.clubLine(club.entries, club.maps ?? 0), club.pending ? text.pending(club.pending) : ""]
             .filter(Boolean).join(" · ")} />)}
       </RowList>}

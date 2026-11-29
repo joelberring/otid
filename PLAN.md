@@ -1614,7 +1614,7 @@ ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den för
 - [x] F4 Inloggade sidor enligt skisserna: Mitt O-Tid (i dag, Fortsätt där du var, Kommande, senaste kartorna, klubbarna;
   tomt konto med Kom igång), Träningar och tävlingar som egen sida, att skapa som handling, Kartor som bildrutor,
   kartprojektets sida och Mitt konto med avsnittsmeny, träningens sida i arkivet, klubbsidans huvud.
-- [ ] F5 Bilder: valfri bild på klubb, arrangemang och kartprojekt (uppladdning med beskärning, samma gränser som
+- [x] F5 Bilder: valfri bild på klubb, arrangemang och kartprojekt (uppladdning med beskärning, samma gränser som
   nyhetsbilderna, ADR-0230), miniatyr för kartprojekt, regeln om hela kartan först efter tävlingen.
 - [ ] F6 Publika sidor enligt skisserna: startsidan, tävlingssidan (definitionsruta och rutnät, före och efter),
   resultat, sträcktider, startlista, live, kartbanken, inloggning och textsidorna.

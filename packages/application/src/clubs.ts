@@ -13,6 +13,7 @@ import { pendingClubAffiliationsMany } from "./club-affiliations";
 import { clubSourcedInContext } from "./club-invite";
 import { deliverPrepared, invitationSentTimes, prepareIfMail, replayedOutcome, type InvitationMailer } from "./invitation-links";
 import { clubStorage } from "./club-storage";
+import { pictureUrls } from "./pictures";
 import { UUID_PATTERN } from "./serialization";
 import { authenticateUserAccountSessionForMutation, authenticateUserAccountSessionForProtectedRead } from "./user-account";
 import type { DbExecutor } from "./snapshot";
@@ -72,8 +73,9 @@ export async function listMyClubs(db: Database, proof: ClubProof, now = new Date
     // Ägaren 2026-11-04: ägare och administratörer ser hur många som väntar på bekräftelse, direkt i Mina tävlingar.
     const adminClubIds = rows.filter(row => row.role === "OWNER" || row.role === "ADMIN").map(row => row.clubId);
     const pending = await pendingClubAffiliationsMany(tx, adminClubIds);
+    const pictures = await pictureUrls(tx, "club", rows.map(row => row.clubId));
     return { status: "ok", clubs: rows.map(row => ({ clubId: row.clubId, name: row.name, role: row.role, entries: entries.get(row.clubId) ?? 0,
-      maps: maps.get(row.clubId) ?? 0, ...(pending.has(row.clubId) ? { pending: pending.get(row.clubId)! } : {}) })) } as const;
+      maps: maps.get(row.clubId) ?? 0, pictureUrl: pictures.get(row.clubId) ?? null, ...(pending.has(row.clubId) ? { pending: pending.get(row.clubId)! } : {}) })) } as const;
   });
 }
 
@@ -117,6 +119,7 @@ async function clubView(tx: ClubTransaction, clubId: string, viewer: { accountId
     .innerJoin(schema.organisations, eq(schema.organisations.id, schema.clubSettings.organisationId)).where(eq(schema.clubSettings.clubId, clubId));
   return {
     formatVersion: 1, clubId, name: club.name, viewer, eventorClub: linked?.name ?? null,
+    pictureUrl: (await pictureUrls(tx, "club", [clubId])).get(clubId) ?? null,
     // Administratören ser adresserna, utom för den som kom "Från klubben" (ADR-0209). Inget konto-id i svaret.
     members: members.map(({ accountId, ...member }) => ({ ...member, email: admin && !fromClub.accounts.has(accountId) ? member.email : "",
       addedAt: member.addedAt.toISOString(), you: accountId === viewer.accountId })),

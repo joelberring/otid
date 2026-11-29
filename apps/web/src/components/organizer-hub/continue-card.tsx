@@ -46,7 +46,10 @@ function useNextStep(row: RaceRow | undefined): Section | undefined {
   return step;
 }
 
-/** «Fortsätt där du var»: sidans enda kort. Bilden (steg F5) står till vänster när den finns; annars är kortet smalare. */
+/**
+ * «Fortsätt där du var»: sidans enda kort. Arrangemangets eller kartprojektets bild (steg F5) står till vänster när den finns
+ * (i telefonen som en liten ruta); annars är kortet smalare.
+ */
 export function ContinueCard({ target }: { target: ContinueTarget }) {
   return target.kind === "race" ? <RaceCard row={target.row} /> : <MapCard target={target} />;
 }
@@ -59,7 +62,9 @@ function RaceCard({ row }: { row: RaceRow }) {
   const step = useNextStep(row);
   const stepName = step ? typeText.sections[step.label] : undefined;
   const date = humanDate(row.race.raceDate, language, row.today);
-  return <section className={styles.continue} aria-labelledby="hub-continue-title" data-testid="hub-continue">
+  const picture = row.event.pictureUrl;
+  return <section className={styles.continue} aria-labelledby="hub-continue-title" data-testid="hub-continue" data-picture={Boolean(picture)}>
+    {picture && <img className={styles.continuePicture} src={picture} alt="" data-testid="hub-continue-picture" />}
     <div className={styles.continueBody}>
       <p className={styles.kicker}>{text.continue}</p>
       <h2 id="hub-continue-title" className={styles.continueName}>
@@ -89,7 +94,9 @@ function MapCard({ target }: { target: Extract<ContinueTarget, { kind: "map" }> 
   const used = useUsedText();
   const project = target.project;
   const href = `/organizer/map-projects/${encodeURIComponent(project.projectId)}`;
-  return <section className={styles.continue} aria-labelledby="hub-continue-title" data-testid="hub-continue">
+  const picture = project.pictureUrl;
+  return <section className={styles.continue} aria-labelledby="hub-continue-title" data-testid="hub-continue" data-picture={Boolean(picture)}>
+    {picture && <img className={styles.continuePicture} src={picture} alt="" data-testid="hub-continue-picture" />}
     <div className={styles.continueBody}>
       <p className={styles.kicker}>{text.continue}</p>
       <h2 id="hub-continue-title" className={styles.continueName}><Link href={href}>{project.name}</Link></h2>

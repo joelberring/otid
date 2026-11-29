@@ -73,10 +73,13 @@ export async function listHomeNews(db: Database, sessionToken: string | null, no
   });
 }
 
-type Image = { bytes: Buffer; mediaType: "image/webp" | "image/jpeg" | "image/png"; width: number; height: number; sha256: string };
+export type DecodedImage = { bytes: Buffer; mediaType: "image/webp" | "image/jpeg" | "image/png"; width: number; height: number; sha256: string };
 
-/** Bilden ur anropet: rätt typ enligt filens egna bytes, de angivna måtten och högst `NEWS_IMAGE_MAX_BYTES`. */
-function decodeImage(image: NonNullable<NewsSaveRequest["image"]>): Image | undefined {
+/**
+ * Bilden ur anropet: rätt typ enligt filens egna bytes, de angivna måtten och högst `NEWS_IMAGE_MAX_BYTES`. Också klubbens,
+ * arrangemangets och kartprojektets bild (steg F5, `pictures.ts`).
+ */
+export function decodeUploadedImage(image: NonNullable<NewsSaveRequest["image"]>): DecodedImage | undefined {
   const bytes = Buffer.from(image.base64, "base64");
   if (bytes.byteLength === 0 || bytes.byteLength > NEWS_IMAGE_MAX_BYTES) return undefined;
   const view = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -85,18 +88,18 @@ function decodeImage(image: NonNullable<NewsSaveRequest["image"]>): Image | unde
   return { bytes, mediaType: image.mediaType, width: image.width, height: image.height, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
-type Parsed = { request: NewsSaveRequest; link: string | null; image: Image | null | undefined };
+type Parsed = { request: NewsSaveRequest; link: string | null; image: DecodedImage | null | undefined };
 function parse(body: unknown): Parsed | undefined {
   const parsed = newsSaveRequestSchema.safeParse(body);
   if (!parsed.success) return undefined;
   const link = parsed.data.link === "" ? null : normalizedNewsLink(parsed.data.link) ?? undefined;
   if (link === undefined) return undefined;
-  const image = parsed.data.image === undefined ? undefined : parsed.data.image === null ? null : decodeImage(parsed.data.image);
+  const image = parsed.data.image === undefined ? undefined : parsed.data.image === null ? null : decodeUploadedImage(parsed.data.image);
   if (image === undefined && parsed.data.image) return undefined;
   return { request: parsed.data, link, image };
 }
 
-const imageColumns = (image: Image | null) => image
+const imageColumns = (image: DecodedImage | null) => image
   ? { image: image.bytes, imageMediaType: image.mediaType, imageWidth: image.width, imageHeight: image.height, imageSha256: image.sha256 }
   : { image: null, imageMediaType: null, imageWidth: null, imageHeight: null, imageSha256: null };
 

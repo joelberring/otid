@@ -53,3 +53,32 @@ ingen lagring för nyheter, och klubbarna ville kunna nå sina medlemmar på sam
   `PUT/DELETE /api/organizer/clubs/{id}/news/{newsId}`, `GET /api/public/news/{id}/image` (redan under `/api/public/*` i Caddy).
 - Klubbens nyheter följer inte med i säkerhetskopian av en tävling och gallras inte (de hör inte till en tävling).
 - Bilderna ligger i databasen (högst 300 kB, en per nyhet), inte i förrådet för kartinnehåll (ADR-0229): de är få och små.
+
+## Tillägg 2026-11-29: bilder på klubb, arrangemang och kartprojekt (steg F5)
+
+Ägarens beslut 2026-11-28 (PLAN.md steg F): klubb, arrangemang och kartprojekt kan ha en valfri bild; den behöver inte vara en
+karta, egna bilder får synas för alla, och en bild över hela kartan visas först efter tävlingen.
+
+1. **Lagring som nyhetsbilderna.** En ny tabell `picture` (migration 0150, bara tillägg) med en rad per klubb, arrangemang
+   (`event`) eller kartprojekt; exakt en av de tre främmande nycklarna är satt (villkor), unikt per ägare. Bilden ligger i raden
+   (högst 300 kB, inte i förrådet för kartinnehåll). Nycklarna gör att bilden följer med när klubben, arrangemanget eller
+   kartprojektet tas bort (`purgeRows`); den ingår inte i tävlingens säkerhetskopia (tabellen har ingen `race_id`).
+2. **Samma kontroller.** Webbläsaren beskär bilden till 4:3 (dra och zooma, `lib/picture-crop.ts`), skalar den till högst 960 px
+   och kodar den som nyhetsbilden (`encodeImageCanvas`: WebP, JPEG där WebP inte går att skriva). Servern prövar med samma kod
+   (`decodeUploadedImage`: typ och mått ur filens egna bytes, högst 300 kB, högst 2000 px) och kräver formatet 4:3
+   (`pictureHasListFormat`, ±1 px). Anropen har samma skydd (`mutation`: exakt Origin, CSRF, privata svar, högst
+   `PICTURE_REQUEST_MAX_BYTES`).
+3. **Vem byter.** Klubbens administratörer och ägare (`requireClubRole` ADMIN), arrangemangets administratörer (`requireRaceRole`
+   ADMIN på ett av dess lopp, först i routen som arbetsytans andra anrop; inte gästkonton, eftersom bilden syns utåt) och
+   kartprojektets ägare (`requireMapProject` manage). Anrop: `GET/PUT/DELETE /api/organizer/clubs/{id}/picture`,
+   `/api/organizer/map-projects/{id}/picture` och `/api/admin/races/{raceId}/picture`.
+4. **Vem ser.** Bilden serveras på `GET /api/public/pictures/{club|event|map-project}/{id}?v=…` till alla, med `nosniff`,
+   `default-src 'none'` och i delade cacher (länge med versionen). Undantaget: arrangören kan vid uppladdningen märka att
+   **bilden visar tävlingskartan** (`shows_full_map`, bara arrangemang). Då syns den bara för arrangörerna (en roll på
+   arrangemanget, också funktionär och klubbens ledare, eller banläggningen i ett av dess lopp) och superadmin, privat och
+   aldrig i en delad cache, tills alla arrangemangets lopp är genomförda: resultaten fastställda eller loppets dag passerad i
+   arrangemangets tidszon (`eventPictureIsPublic` i `@o-tid/domain`). Valet ingår i adressens version, så att en delad cache
+   aldrig har kvar en öppen kopia när valet slås på.
+5. **Kartutsnitt.** Ett kartprojekts bild kan tas ur kartredigeraren (`?bild=utsnitt`): kartlagret som redigeraren redan har
+   ritat beskärs i webbläsaren och sparas som en uppladdning. Ingen ny rendering på servern; startsidans kartutsnitt med bana
+   (beslut 7) är fortfarande inte byggt.

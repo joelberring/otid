@@ -14,8 +14,10 @@ import { archiveSuggestions, sameWeeksEarlierYears } from "../../lib/club-plan-a
 import { planFailure, planningBase, planRequest } from "../../lib/club-planning-client";
 import { useTexts } from "../language-provider";
 import { Chips, MomentBadges } from "../training-moments/moment-picker";
-import { Button, DateInput, Dialog, Field, Notice } from "../ui";
-import { EntryThumbnail } from "../club-archive/map-check";
+import { Button, DateInput, Dialog, Field, Notice, Thumb } from "../ui";
+import { clubArchiveChecksEn } from "../../i18n/club-archive-more-en";
+import { clubArchiveChecksSv } from "../../i18n/club-archive-checks-sv";
+import { entryThumbnailUrl } from "../../lib/club-archive-check-view";
 import { ReuseDialog } from "../club-archive/reuse-dialog";
 import archive from "../club-archive/club-archive.module.css";
 import styles from "./club-planning.module.css";
@@ -34,6 +36,7 @@ export function PlanArchivePicker({ clubId, termId, week, initialDate, minDate, 
   const text = useTexts(planCopySv, planCopyEn);
   const planText = useTexts(clubPlanningSv, clubPlanningEn);
   const momentText = useTexts(trainingMomentsSv, trainingMomentsEn);
+  const checkText = useTexts(clubArchiveChecksSv, clubArchiveChecksEn);
   const dialog = useRef<HTMLDialogElement>(null);
   const [list, setList] = useState<ClubArchiveList>();
   const [failed, setFailed] = useState(false);
@@ -94,7 +97,8 @@ export function PlanArchivePicker({ clubId, termId, week, initialDate, minDate, 
         <p className={styles.small} role="status">{text.count(entries.length, list.entries.length)}</p>
         {entries.length === 0 ? <p className={styles.empty}>{text.none}</p> : <ul className={styles.pickList} data-testid="plan-archive-entries">
           {entries.map(entry => <li key={entry.entryId} className={styles.pickItem} data-chosen={entry.entryId === chosenId || undefined}>
-            <EntryThumbnail clubId={clubId} entry={entry} />
+            {entry.thumbnail?.status === "OK" ? <Thumb src={entryThumbnailUrl(clubId, entry.entryId, entry.thumbnail.createdAt)}
+              alt={checkText.trainingImage(entry.title)} testId="entry-thumbnail" /> : <span className={styles.pickNoThumb} aria-hidden="true" />}
             <div>
               <p className={styles.when}>{entry.trainingDate ?? entry.year ?? text.noDate}
                 {sameWeeksEarlierYears(entry, initialDate) && <> · <strong>{text.sameWeeks}</strong></>}</p>

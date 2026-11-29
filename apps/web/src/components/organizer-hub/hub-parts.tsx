@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import type { MapProjectSummary } from "@o-tid/contracts";
+import type { ClubSummary, MapProjectSummary } from "@o-tid/contracts";
 import { SWEDISH_TIME_ZONE } from "@o-tid/domain";
 import { hubEn } from "../../i18n/hub-en";
 import { hubSv } from "../../i18n/hub-sv";
@@ -18,7 +18,7 @@ import { recentDay } from "../../lib/human-date";
 import { canCopy, canOpenWorkspace, canSetCourses, courseSettingHref, mapStem, raceHref, type RaceRow } from "../../lib/hub-rows";
 import { raceListName } from "../../lib/race-list-name";
 import { useLanguage, useLocale, useTexts } from "../language-provider";
-import { DateTile, ListRow, RowList } from "../ui";
+import { DateTile, ListRow, RowList, Thumb } from "../ui";
 import type { CopySource } from "../copy-race-dialog";
 import styles from "./hub.module.css";
 
@@ -109,10 +109,19 @@ export function useUsedText(): (instant: string) => string {
   };
 }
 
-/** Bildrutan 4:3 för ett kartprojekt; utan bild står «Ingen bild än» (miniatyrerna kommer i steg F5). */
-export function MapPicture({ src, alt }: { src?: string | undefined; alt: string }) {
+/**
+ * Steg F5: klubbens bild i en klubblista. Ingen bildkolumn när ingen klubb har bild; annars tom plats för den som saknar
+ * (namnen linjerar, docs/form.md).
+ */
+export function clubThumb(clubs: readonly ClubSummary[], club: ClubSummary): ReactNode {
+  if (!clubs.some(item => item.pictureUrl)) return undefined;
+  return club.pictureUrl ? <Thumb src={club.pictureUrl} alt="" /> : null;
+}
+
+/** Bildrutan 4:3 för ett kartprojekt (steg F5: projektets egen bild); utan bild står «Ingen bild än». */
+function MapPicture({ src, alt }: { src?: string | null | undefined; alt: string }) {
   const text = useTexts(hubSv, hubEn);
-  return src ? <img className={styles.picture} src={src} alt={alt} loading="lazy" decoding="async" />
+  return src ? <img className={styles.picture} src={src} alt={alt} loading="lazy" decoding="async" data-testid="map-picture" />
     : <span className={styles.noPicture} data-testid="map-no-picture">{text.noImage}</span>;
 }
 
@@ -122,7 +131,7 @@ export function MapTiles({ projects, testId, meta, compact = false }: { projects
   return <ul className={`${styles.tiles}${compact ? ` ${styles.compactTiles}` : ""}`} data-testid={testId}>
     {projects.map(project => <li key={project.projectId}>
       <Link className={styles.tile} href={`/organizer/map-projects/${encodeURIComponent(project.projectId)}`} data-testid="map-project-tile">
-        <MapPicture alt="" />
+        <MapPicture src={project.pictureUrl} alt="" />
         <span className={styles.tileName}>{project.name}</span>
         <span className={styles.tileMeta}>{meta(project)}</span>
       </Link>

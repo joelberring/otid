@@ -30,8 +30,6 @@ export const clubArchiveChecksSv = {
   mapImage: (name: string) => `Kartan ${name}`,
   noImage: "Ingen bild än",
   trainingImage: (title: string) => `Banan på kartan: ${title}`,
-  trainingNoMap: "Ingen karta",
-  trainingMapFailed: "Kartan kunde inte ritas",
   previewFailed: (reason: string) => `Kartan kunde inte ritas här: ${reason}`,
   previewDownload: "Ladda ner originalet och öppna det i OCAD eller Mapper.",
   recheckAll: "Kontrollera alla kartor igen",

@@ -11,7 +11,7 @@ import { mapBankSv } from "../../i18n/map-bank-sv";
 import { mapProjectSv } from "../../i18n/map-project-sv";
 import { clubRequest } from "../../lib/club-request";
 import { mapProjectsBase } from "../../lib/map-project-client";
-import { LinkButton, ListRow, Notice, RowList, SearchField } from "../ui";
+import { LinkButton, ListRow, Notice, RowList, SearchField, Thumb } from "../ui";
 import { MapTiles, useUsedText } from "../organizer-hub/hub-parts";
 import { MyMapStatsSection } from "./map-stats-sections";
 import hub from "../organizer-hub/hub.module.css";
@@ -74,6 +74,8 @@ export function MyMapProjects() {
     project.base.fileName && stem(project.base.fileName) !== project.name.trim().toLocaleLowerCase("sv") ? project.base.fileName : ""
   ].filter(Boolean).join(" · ");
   const page = shown.slice(0, shownCount);
+  // Steg F5: bildkolumnen bara när någon rad har en bild (docs/form.md); rader utan bild behåller platsen tom.
+  const pictures = page.some(project => project.pictureUrl);
   const open = list?.projects.filter(project => project.status === "OPEN").length ?? 0;
   return <main className={hub.page}>
     <header className={`${hub.head} ${hub.phoneHidden}`}>
@@ -103,7 +105,8 @@ export function MyMapProjects() {
       <div className={styles.gridOnly}><MapTiles projects={page} testId="map-projects-grid" meta={meta} /></div>
       <div className={styles.rowsOnly}><RowList testId="map-projects" label={text.title}>
         {page.map(project => <ListRow key={project.projectId} href={`/organizer/map-projects/${project.projectId}`} title={project.name}
-          meta={meta(project)} testId="map-project-row" />)}
+          meta={meta(project)} testId="map-project-row"
+          thumb={pictures ? project.pictureUrl ? <Thumb src={project.pictureUrl} alt="" /> : null : undefined} />)}
       </RowList></div>
     </>}
     {shown.length > shownCount && <p className={hub.small}><button type="button" className={hub.textLink}

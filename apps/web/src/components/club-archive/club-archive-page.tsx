@@ -9,7 +9,10 @@ import type { ClubArchiveList, ClubView } from "@o-tid/contracts";
 import { clubArchiveSv } from "../../i18n/club-archive-sv";
 import type { HelpView } from "../../i18n/help-sv";
 import { clubBase, clubRequest } from "../../lib/club-request";
-import { Button, LinkButton, Notice, Tabs, panelId, tabId } from "../ui";
+import { Button, LinkButton, Notice, Section, Tabs, panelId, tabId } from "../ui";
+import { pictureEn } from "../../i18n/picture-en";
+import { pictureSv } from "../../i18n/picture-sv";
+import { PictureEditor } from "../picture/picture-editor";
 import { hubEn } from "../../i18n/hub-en";
 import { hubSv } from "../../i18n/hub-sv";
 import { ClubSide } from "./club-side";
@@ -49,6 +52,7 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
   const text = useTexts(clubArchiveSv, clubArchiveEn);
   const clubAffiliationText = useTexts(clubAffiliationSv, clubAffiliationEn);
   const hub = useTexts(hubSv, hubEn);
+  const pictureText = useTexts(pictureSv, pictureEn);
   const [list, setList] = useState<ClubArchiveList>();
   const [club, setClub] = useState<ClubView>();
   const [failed, setFailed] = useState(false);
@@ -105,6 +109,8 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
   return <main className={styles.page}>
     <p className={styles.kicker}><Link href="/organizer/clubs">{hub.clubsTitle}</Link> · {list.clubName}</p>
     <header className={styles.header}>
+      {/* Steg F5: klubbens bild bredvid namnet (skisserna B09, B10); utan bild ingen ruta. */}
+      {club.pictureUrl && <img className={styles.clubPicture} src={club.pictureUrl} alt={pictureText.alt(list.clubName)} data-testid="club-picture" />}
       <div className={styles.headBody}>
         <h1>{list.clubName}</h1>
         {/* ADR-0209 beslut D: en klubbyta utan Eventor-nyckel är inte bevisad. */}
@@ -136,6 +142,8 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
         onChanged={load} checks={checks} /> : <Notice role="status">{clubAffiliationText.space.archiveClosed}</Notice>)}
       {tab === "members" && <ClubMembersPanel club={club} onChanged={load} />}
       {tab === "devices" && <ClubDevicesPanel clubId={clubId} />}
+      {tab === "club" && admin && <Section id="klubbens-bild" title={pictureText.title.club} help={pictureText.help.club}>
+        <PictureEditor kind="club" endpoint={`${clubBase(clubId)}/picture`} name={list.clubName} onChanged={() => void load()} /></Section>}
       {tab === "club" && admin && club.storage && <ClubStorageSection storage={club.storage} />}
       {tab === "club" && admin && <ClubSpacePanel clubId={clubId} clubName={list.clubName} focus={focus} onInvite={() => choose("members")}
         onChanged={load} />}

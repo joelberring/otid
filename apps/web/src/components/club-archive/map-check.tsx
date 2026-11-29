@@ -1,10 +1,10 @@
 "use client";
 
-import type { ClubArchiveListItem, ClubMapCheckView, ClubMapVersionView } from "@o-tid/contracts";
+import type { ClubMapCheckView, ClubMapVersionView } from "@o-tid/contracts";
 import { clubArchiveChecksEn } from "../../i18n/club-archive-more-en";
 import { useTexts } from "../language-provider";
 import { clubArchiveChecksSv } from "../../i18n/club-archive-checks-sv";
-import { checkExplanation, checkLabel, entryThumbnailUrl, mapThumbnailUrl } from "../../lib/club-archive-check-view";
+import { checkExplanation, checkLabel, mapThumbnailUrl } from "../../lib/club-archive-check-view";
 import { Explain } from "../ui";
 import styles from "./archive-checks.module.css";
 
@@ -31,18 +31,4 @@ export function MapThumbnail({ clubId, version, name }: { clubId: string; versio
       data-testid="map-thumbnail" />;
   }
   return <div className={styles.placeholder} data-testid="map-thumbnail-missing">{check ? checkLabel(check, text) : text.noImage}</div>;
-}
-
-/** Träningens lilla bild i listan: längsta banan på kartan, eller varför den saknas. */
-export function EntryThumbnail({ clubId, entry }: { clubId: string; entry: ClubArchiveListItem }) {
-  const text = useTexts(clubArchiveChecksSv, clubArchiveChecksEn);
-  const thumbnail = entry.thumbnail;
-  if (thumbnail?.status === "OK") {
-    return <img className={styles.entryThumb} src={entryThumbnailUrl(clubId, entry.entryId, thumbnail.createdAt)}
-      alt={thumbnail.courseName ? `${text.trainingImage(entry.title)} (${thumbnail.courseName})` : text.trainingImage(entry.title)} loading="lazy"
-      data-testid="entry-thumbnail" />;
-  }
-  const label = !entry.thumbnailSource ? text.trainingNoMap : thumbnail?.status === "MAP_FAILED" ? text.trainingMapFailed : text.noImage;
-  return <span className={styles.entryPlaceholder} data-testid="entry-thumbnail-missing">
-    {thumbnail?.detail ? <Explain text={thumbnail.detail}>{label}</Explain> : label}</span>;
 }

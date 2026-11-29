@@ -56,3 +56,14 @@
 }
 .convert { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .convert h3 { margin: 0; font-size: var(--text-md); font-weight: 600; }
+
+/* Steg F5: projektets bild. Datorn: till vänster i huvudet (4:3); telefonen: liten bredvid namnet. */
+.picture { flex: none; align-self: flex-start; width: min(300px, 32%); aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line);
+  border-radius: 4px; }
+.head > .picture.wideOnly { display: block; }
+.titleRow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.smallPicture { flex: none; width: 84px; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; }
+@media (max-width: 640px) {
+  .head > .picture.wideOnly { display: none; }
+  .titleRow > .smallPicture.narrowOnly { display: block; }
+}

@@ -11,7 +11,8 @@ export const NEWS_IMAGE_MAX_SIDE = 2000;
 export const NEWS_REQUEST_MAX_BYTES = Math.ceil(NEWS_IMAGE_MAX_BYTES / 3) * 4 + 16 * 1024;
 export const NEWS_IMAGE_MEDIA_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;
 
-const newsImageSchema = z.object({
+/** En bild som webbläsaren skalat ned (base64). Också klubbens, arrangemangets och kartprojektets bild (steg F5). */
+export const newsImageSchema = z.object({
   mediaType: z.enum(NEWS_IMAGE_MEDIA_TYPES),
   base64: z.string().min(8).max(Math.ceil(NEWS_IMAGE_MAX_BYTES / 3) * 4).regex(/^[A-Za-z0-9+/]+={0,2}$/),
   width: z.number().int().min(1).max(NEWS_IMAGE_MAX_SIDE),

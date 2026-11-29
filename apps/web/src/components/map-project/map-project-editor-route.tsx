@@ -6,6 +6,8 @@ import { mapProjectEditorEn } from "../../i18n/map-project-en";
 import { mapProjectEn } from "../../i18n/map-project-en";
 import { useTexts } from "../language-provider";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { MapExcerptBar } from "../picture/map-excerpt-bar";
 import type { MapProjectView } from "@o-tid/contracts";
 import { mapProjectSv } from "../../i18n/map-project-sv";
 import { mapProjectEditorSv } from "../../i18n/map-project-editor-sv";
@@ -30,6 +32,7 @@ export function MapProjectEditorRoute({ projectId }: { projectId: string }) {
   const [view, setView] = useState<MapProjectView>();
   const [offlineSince, setOfflineSince] = useState<string>();
   const [problem, setProblem] = useState("");
+  const excerpt = useSearchParams()?.get("bild") === "utsnitt";
   useEffect(() => {
     let closed = false;
     const fromPhone = async () => {
@@ -61,7 +64,9 @@ export function MapProjectEditorRoute({ projectId }: { projectId: string }) {
       <Notice tone="attention" role="status"><span data-testid="map-project-editor-locked-notice">{mapBankText.projectProtection.lockedForMember}</span></Notice>
     </main>;
   }
-  if (view) return <MapProjectEditor view={view} offlineSince={offlineSince} />;
+  // Steg F5: «Använd ett utsnitt av kartan» från projektets avsnitt Bild (bara ägarna).
+  if (view) return <>{excerpt && view.viewer.canManage && <MapExcerptBar projectId={projectId} base={mapProjectBase(projectId)} />}
+    <MapProjectEditor view={view} offlineSince={offlineSince} /></>;
   return <main className={styles.page}>
     {problem ? <><Notice tone="error" role="alert">{problem}</Notice><p><Link href="/organizer/map-projects">{mapProjectText.list.title}</Link></p></>
       : <p aria-live="polite">{mapProjectEditorText.loading}</p>}

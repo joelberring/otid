@@ -17,9 +17,22 @@ async function base64(blob: Blob): Promise<string> {
 }
 
 /**
- * ADR-0230: nyhetens bild skalas ned i webbläsaren (högst 960 px på längsta sidan) och sparas som WebP, eller JPEG där
- * webbläsaren inte kan skriva WebP (Safari). Sämre kvalitet prövas tills bilden ryms i `NEWS_IMAGE_MAX_BYTES`.
- * Fel: "unreadable" (ingen bild webbläsaren kan läsa) eller "too-large".
+ * Duken som WebP, eller JPEG där webbläsaren inte kan skriva WebP (Safari). Sämre kvalitet prövas tills bilden ryms i
+ * `NEWS_IMAGE_MAX_BYTES`. Också klubbens, arrangemangets och kartprojektets bild (steg F5, `picture-crop.ts`).
+ */
+export async function encodeImageCanvas(canvas: HTMLCanvasElement): Promise<NewsImageUpload | "unreadable" | "too-large"> {
+  for (const quality of [0.82, 0.7, 0.55, 0.4]) {
+    const webp = await toBlob(canvas, "image/webp", quality);
+    const blob = webp?.type === "image/webp" ? webp : await toBlob(canvas, "image/jpeg", quality);
+    if (!blob || (blob.type !== "image/webp" && blob.type !== "image/jpeg")) return "unreadable";
+    if (blob.size <= NEWS_IMAGE_MAX_BYTES) return { mediaType: blob.type, base64: await base64(blob), width: canvas.width, height: canvas.height };
+  }
+  return "too-large";
+}
+
+/**
+ * ADR-0230: nyhetens bild skalas ned i webbläsaren (högst 960 px på längsta sidan) och sparas som WebP eller JPEG
+ * (`encodeImageCanvas`). Fel: "unreadable" (ingen bild webbläsaren kan läsa) eller "too-large".
  */
 export async function prepareNewsImage(file: File): Promise<NewsImageUpload | "unreadable" | "too-large"> {
   let bitmap: ImageBitmap;
@@ -33,11 +46,5 @@ export async function prepareNewsImage(file: File): Promise<NewsImageUpload | "u
   if (!context) { bitmap.close(); return "unreadable"; }
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
-  for (const quality of [0.82, 0.7, 0.55, 0.4]) {
-    const webp = await toBlob(canvas, "image/webp", quality);
-    const blob = webp?.type === "image/webp" ? webp : await toBlob(canvas, "image/jpeg", quality);
-    if (!blob || (blob.type !== "image/webp" && blob.type !== "image/jpeg")) return "unreadable";
-    if (blob.size <= NEWS_IMAGE_MAX_BYTES) return { mediaType: blob.type, base64: await base64(blob), width, height };
-  }
-  return "too-large";
+  return encodeImageCanvas(canvas);
 }

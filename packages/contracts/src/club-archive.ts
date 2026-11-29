@@ -134,7 +134,9 @@ export type ClubImportCourseFile = z.infer<typeof clubImportCourseFileSchema>;
 /** `pending`: för ägare och administratörer, hur många som väntar på bekräftelse som medlemmar. */
 export interface ClubSummary { clubId: string; name: string; role: ClubRole; entries: number; pending?: number;
   /** Steg F4: klubbens kartor (för «140 träningar · 34 kartor»). */
-  maps?: number }
+  maps?: number;
+  /** Steg F5: klubbens bild (4:3), eller null. */
+  pictureUrl?: string | null }
 
 /**
  * En rad i klubbens medlemslista. ADR-0209 beslut 5–6: bara ägare och administratörer får hela listan; medlemmar och ledare får
@@ -157,6 +159,8 @@ export interface ClubView {
   formatVersion: 1; clubId: string; name: string; viewer: { accountId: string; role: ClubRole };
   /** ADR-0209 beslut D: klubben i Eventor (bevisad med klubbens nyckel), eller null = "Inte kopplad till Eventor". */
   eventorClub: string | null;
+  /** Steg F5: klubbens bild (4:3), eller null. Byts av administratörer och ägare. */
+  pictureUrl?: string | null;
   members: ClubMember[]; invitations: ClubInvitation[]; usage: ClubUsage; tokens: ClubImportTokenView[];
   /** ADR-0206: e-post finns på servern ("Skicka igen"); utan den "Kopiera länken". Sätts av webben. */
   mailEnabled?: boolean;

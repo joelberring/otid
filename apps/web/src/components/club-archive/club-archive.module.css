@@ -172,6 +172,9 @@
 .headBody { display: grid; gap: 2px; min-width: 0; }
 .header h1 { font-family: var(--font-dense); font-size: var(--text-page); line-height: 1.05; }
 .newTraining { flex: none; }
+/* Steg F5: klubbens bild till vänster om namnet; headBody tar resten så att knappen står kvar till höger. */
+.clubPicture { flex: none; align-self: center; width: 88px; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; }
+.header > .clubPicture + .headBody { flex: 1 1 12rem; }
 .moreTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .moreTabs > button { flex: none; }
 .tabBody { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 48px; }
@@ -194,6 +197,7 @@
 @media (max-width: 640px) {
   .header h1 { font-size: 24px; }
   .newTraining { display: none; }
+  .header > .clubPicture { width: 52px; }
 }
 
 /* Steg F4 (skissen B11): träningens sida – stor bild till vänster, namn, definitionsruta och knappar till höger, filerna som rader. */

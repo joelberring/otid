@@ -13,9 +13,6 @@
 .placeholder { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; padding: 8px; border: 1px dashed var(--line-strong);
   border-radius: var(--radius); color: var(--muted); font-size: var(--text-sm); text-align: center; background: var(--surface); }
 
-.entryThumb { grid-row: span 2; width: 6rem; height: 4rem; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
-.entryPlaceholder { grid-row: span 2; display: grid; place-items: center; width: 6rem; height: 4rem; padding: 2px; border: 1px dashed var(--line-strong);
-  border-radius: 4px; color: var(--muted); font-size: var(--text-xs); text-align: center; line-height: 1.2; }
 
 .recheck { display: grid; gap: .4rem; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); }
 .recheck p { margin: 0; }

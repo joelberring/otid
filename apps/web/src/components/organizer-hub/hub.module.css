@@ -40,6 +40,9 @@
 
 /* Fortsätt där du var: sidans enda kort. Utan bild smalare. */
 .continue { display: flex; max-width: 720px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+/* Steg F5: bilden till vänster i kortet, fri höjd (docs/form.md); kortet tar då hela bredden. */
+.continue[data-picture="true"] { max-width: none; }
+.continuePicture { display: block; flex: 0 0 48%; min-width: 0; min-height: 200px; max-height: 300px; object-fit: cover; border-right: 1px solid var(--line); }
 .continueBody { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-width: 0; padding: 18px 24px; }
 .continueName { margin: 0; font-family: var(--font-dense); font-size: 30px; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
 .continueName a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-weight: inherit; text-decoration: none; }
@@ -138,6 +141,8 @@
   .todayMeta { display: none; }
   .todayName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .continue { max-width: none; }
+  .continue[data-picture="true"] { align-items: center; }
+  .continuePicture { flex: 0 0 84px; width: 84px; height: 63px; min-height: 0; margin-left: 12px; border: 1px solid var(--line); border-radius: 4px; }
   .continueBody { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 10px 12px; }
   .continueBody > .kicker, .continueName, .continueLine { flex: 1 0 calc(100% - 110px); }
   .continueBody > .kicker { font-size: 12px; }

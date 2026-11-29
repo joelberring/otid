@@ -21,7 +21,7 @@ import { useLanguage, useTexts } from "../language-provider";
 import { LinkButton, ListRow, RowList, SectionHeading } from "../ui";
 import { ContinueCard } from "./continue-card";
 import { HubEmpty } from "./hub-empty";
-import { MapTiles, RaceRows, TodayBar, TodayLabel, useUsedText } from "./hub-parts";
+import { clubThumb, MapTiles, RaceRows, TodayBar, TodayLabel, useUsedText } from "./hub-parts";
 import styles from "./hub.module.css";
 
 type Events = OrganizerMyEventsResponse["events"];
@@ -106,7 +106,7 @@ export function HubPage({ events, eventsLoaded, eventsError, onReload, news, fil
             data-testid="hub-new-club">{text.newClub}</Link>} />
           {clubs.length > 0 && <RowList label={text.myClubs} className={styles.rows}>
             {clubs.map(club => <ListRow key={club.clubId} href={`/organizer/clubs/${encodeURIComponent(club.clubId)}`} title={club.name}
-              meta={[text.clubLine(club.entries, club.maps ?? 0), club.pending ? text.pending(club.pending) : ""].filter(Boolean).join(" · ")} />)}
+              thumb={clubThumb(clubs, club)} meta={[text.clubLine(club.entries, club.maps ?? 0), club.pending ? text.pending(club.pending) : ""].filter(Boolean).join(" · ")} />)}
           </RowList>}
           {(!groups || groups.length === 0) && <p className={styles.small}><Link className={styles.textLink} href="/organizer/clubs?ny=grupp"
             data-testid="hub-new-group">{text.newGroup}</Link></p>}

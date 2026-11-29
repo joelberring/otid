@@ -9,6 +9,9 @@ import { publicRaceSv } from "../../i18n/public-race-sv";
 import { courseSecrecySv } from "../../i18n/course-secrecy-sv";
 import { displayAddress, formatRaceInstant, raceHubPath, raceQrPath } from "../../lib/public-race-format";
 import { AppCode, PublicLinkShare } from "../public-link-share";
+import { pictureEn } from "../../i18n/picture-en";
+import { pictureSv } from "../../i18n/picture-sv";
+import { PictureEditor } from "../picture/picture-editor";
 import { Button, Notice, Section } from "../ui";
 import styles from "../race-administrator-workspace.module.css";
 import type { Workspace } from "./workspace-state";
@@ -157,10 +160,23 @@ function PublicTimingSection({ ws, id }: { ws: Workspace; id: string }) {
   </Section>;
 }
 
+/**
+ * Steg F5 (skissen C03): «Bild på tävlingssidan». Arrangemangets valfria bild; valet «Bilden visar tävlingskartan» döljer den för
+ * andra än arrangörerna tills tävlingen är över. Sparas direkt; inget resultat ändras.
+ */
+function PictureSection({ ws, id }: { ws: Workspace; id: string }) {
+  const text = useTexts(pictureSv, pictureEn);
+  if (!ws.data) return null;
+  return <Section id={id} title={text.title.event} help={text.help.event}>
+    <PictureEditor kind="event" endpoint={`/api/admin/races/${encodeURIComponent(ws.raceId)}/picture`} name={ws.data.eventName} />
+  </Section>;
+}
+
 /** Steget Publicera i sidopanelen. */
 export function PublishPanel({ ws }: { ws: Workspace }) {
   if (!ws.shows("PUBLISH") || !ws.data) return null;
   return <div className={styles.workflowGroup}><RacePublicationSection ws={ws} id={`publish-${ws.raceId}`} />
     <CourseSecrecySection ws={ws} id={`course-secrecy-${ws.raceId}`} />
-    <PublicTimingSection ws={ws} id={`public-timing-${ws.raceId}`} /></div>;
+    <PublicTimingSection ws={ws} id={`public-timing-${ws.raceId}`} />
+    <PictureSection ws={ws} id={`picture-${ws.raceId}`} /></div>;
 }

@@ -17,6 +17,7 @@ import {
   authenticateUserAccountSessionForProtectedRead,
   type UserAccountSessionProof
 } from "./user-account";
+import { pictureUrls } from "./pictures";
 import type { EventGrantRole } from "./race-session";
 import type { DbExecutor } from "./snapshot";
 import { inUuids } from "./sql-ids";
@@ -231,6 +232,9 @@ export async function listMyEvents(
         courseSetting: grant.level });
     }
     await addRaceFacts(tx, auth.principal.accountId, events);
+    // Steg F5: arrangemangets bild (alla här är arrangörer, så också en bild över tävlingskartan).
+    const pictures = await pictureUrls(tx, "event", events.map(event => event.eventId));
+    for (const event of events) event.pictureUrl = pictures.get(event.eventId) ?? null;
     return { status: "ok", response: organizerMyEventsResponseSchema.parse({ formatVersion: 1, events }) } as const;
   });
 }

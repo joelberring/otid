@@ -35,8 +35,6 @@ export const clubArchiveChecksEn: Texts<typeof clubArchiveChecksSv> = {
   mapImage: (name: string) => `The map ${name}`,
   noImage: "No image yet",
   trainingImage: (title: string) => `The course on the map: ${title}`,
-  trainingNoMap: "No map",
-  trainingMapFailed: "The map could not be drawn",
   previewFailed: (reason: string) => `The map could not be drawn here: ${reason}`,
   previewDownload: "Download the original and open it in OCAD or Mapper.",
   recheckAll: "Check all maps again",

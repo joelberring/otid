@@ -125,6 +125,14 @@ En sida hör till ett av tre skal och har aldrig mer än en vänsterspalt.
   (ADR-0176).
 - Beskärningen väljs vid uppladdning. Små WebP, fast format 4:3 i listor, hämtas först när de syns. Inget viktigt står i
   en bild.
+- I koden (steg F5): bilden sparas alltid beskuren till 4:3 (högst 960 px). Den byts med `picture/picture-editor.tsx` (Välj
+  bild, beskärning med dra och zoom, Byt bild, Ta bort bild i röd kant) och visas med `Thumb` i listorna (klubblistan,
+  kartprojektens rader), i rutorna (Kartor, Senaste kartorna) och i sidhuvudet: kartprojektet (datorn 4:3 till vänster, telefonen
+  en liten ruta bredvid namnet), klubben (liten ruta bredvid namnet) och Fortsätt där du var (datorn till vänster med fri höjd,
+  telefonen en liten ruta). Utan bild: rutorna visar «Ingen bild än», raderna en tom plats bara om någon annan rad har bild,
+  sidhuvudet ingenting.
+- Arrangemangets bild väljs under Publicera. Valet «Bilden visar tävlingskartan» döljer den för alla utom arrangörerna tills
+  tävlingen är genomförd eller dagen har passerat (ADR-0230 tillägg 2026-11-29).
 
 ## Tävlingsdagen och arbetslägena
 

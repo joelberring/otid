@@ -24,4 +24,5 @@ export * from "./schema/oauth";
 export * from "./schema/bingo";
 export * from "./schema/mastermind";
 export * from "./schema/news";
+export * from "./schema/pictures";
 export * from "./schema/public-map-catalog";

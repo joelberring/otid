@@ -127,6 +127,8 @@ const organizerEventSchema = z.object({
   timeZone: z.string().trim().min(1).max(100),
   /** Steg F4: när arrangemanget skapades (för «senast skapade» när inget annat finns att fortsätta med). */
   createdAt: z.iso.datetime({ offset: true }).optional(),
+  /** Steg F5: arrangemangets bild (4:3), eller null; arrangörerna ser den också när den visar tävlingskartan. */
+  pictureUrl: z.string().max(200).nullable().optional(),
   races: z.array(organizerEventRaceSchema).max(10_000)
 }).strict();
 

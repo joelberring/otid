@@ -71,7 +71,7 @@ export function TopBar({ raceId, document, summaries, view, variant, onView, sta
         if (!onBack) return;
         event.preventDefault();
         void onBack().finally(() => router.push(backHref));
-      }}><span aria-hidden="true">←</span> <span className={styles.backLabel}>{admin ? text.backShort : text.backShortEvents}</span></Link>
+      }}><span aria-hidden="true">‹</span> <span className={styles.backLabel}>{admin ? text.backShort : text.backShortEvents}</span></Link>
     {tabs}
     <label className={`${styles.inline} ${styles.viewPicker}`}><span className={styles.srOnly}>{copy.topbar.course}</span>
       <select value={view} onChange={event => onView(event.target.value)} data-testid="course-setting-view">

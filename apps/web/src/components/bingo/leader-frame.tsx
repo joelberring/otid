@@ -4,9 +4,9 @@ import Link from "next/link";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
 import { courseSettingTrainingPath } from "../../lib/course-setting-tab";
-import { workspacePath } from "../../lib/race-sections";
 import { useTexts } from "../language-provider";
 import { EmptyState } from "../ui";
+import { RaceBack } from "../race-administrator/race-back";
 import styles from "./bingo.module.css";
 
 /**
@@ -14,10 +14,7 @@ import styles from "./bingo.module.css";
  * appen på iPhone finns ingen bakåtknapp.
  */
 export function LeaderBack({ raceId }: { raceId: string }) {
-  const text = useTexts(bingoSv.leader, bingoEn.leader);
-  return <nav className={styles.leaderBack} aria-label={text.back}>
-    <Link href={workspacePath(raceId)} prefetch={false} data-testid="bingo-leader-back">‹ {text.back}</Link>
-  </nav>;
+  return <RaceBack raceId={raceId} testId="bingo-leader-back" />;
 }
 
 /** Ingen övning är påslagen: inget är fel, så ett lugnt besked som säger var den slås på, med en knapp dit. */

@@ -48,7 +48,7 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
     title: "Create an event and choose its type",
     views: ["EVENTS", "SETTINGS"],
     body: [
-      "Go to ”My O-Tid” → ”New training or event”. Write ”Event name” and ”Date”. ”Stage/race (optional)” can be left empty.",
+      "Go to the ”Trainings” tab → ”New training or event” (on a phone ”+” at the top). Write ”Event name” and ”Date”. ”Stage/race (optional)” can be left empty.",
       "Choose ”Type of event”. The type decides which steps are shown in the workspace:",
       [
         "”Training”: free start, courses and classes in the same place.",

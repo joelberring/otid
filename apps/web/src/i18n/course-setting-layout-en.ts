@@ -8,13 +8,14 @@ export const courseSettingTabsEn: Texts<typeof courseSettingTabsSv> = {
   label: "The parts of course setting",
   setting: "Course setting",
   layout: "Layout",
-  print: "Print"
+  print: "Print",
+  race: "The event", raceLabel: "Back to the event",
+  events: "My O-Tid", eventsLabel: "Back to My O-Tid",
+  settingLabel: "Back to course setting"
 };
 
 export const layoutEn: Texts<typeof layoutSv> = {
   title: "Layout",
-  back: "The event",
-  backLabel: "Back to the event",
   intro: "The paper: layouts (paper and scale), the sheets for each course and which layout each class gets. The courses are set in Course setting.",
   loading: "Reading the course setting …",
   failed: "The course setting could not be read.",

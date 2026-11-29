@@ -124,10 +124,8 @@ export function SuperadminPage() {
     { id: "granser", label: text.limits }, { id: "nyheter", label: text.news }, { id: "logg", label: text.log }];
   const active = sections.some(item => item.id === chosen) ? chosen! : "tavlingar";
   return <main className={styles.page}>
-    <header className={styles.header}>
-      <div><p className={styles.kicker}>{text.kicker}</p><h1>{text.title}</h1></div>
-      <nav aria-label={text.title}><Link href="/organizer">{account.backToEvents}</Link><Link href="/konto">{account.me.title}</Link></nav>
-    </header>
+    {/* Översynen 2026-11-29 (C): skalet har menyn och kontot; sidan har bara sitt namn. */}
+    <header className={styles.header}><h1>{text.title}</h1></header>
     {!overview && !problem && <p role="status">{text.loading}</p>}
     {problem && <Notice tone="error" role="alert">{problem} {problem === text.notLoggedIn && <Link href="/organizer">{account.logIn}</Link>}</Notice>}
     {overview && <>

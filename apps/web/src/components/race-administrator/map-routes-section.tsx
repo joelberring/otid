@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { adminRaceMapStateSchema, PARTICIPANT_ROUTE_CONTENT_TYPE, participantRouteUploadResponseSchema, RACE_MAP_MAX_BYTES,
   raceMapProblemSchema, type AdminRaceMapState, type RaceMapProblem, type RaceMapQuotaProblem } from "@o-tid/contracts";
 import { raceMapSv } from "../../i18n/race-map-sv";
-import { Button, Field, Notice, Section } from "../ui";
+import { Button, Field, FileInput, Notice, Section } from "../ui";
 import { MapFileSummary, MapFileUpload } from "./map-file-upload";
 import { RaceMapProtectionPanel } from "../course-setting/race-map-protection";
 import { MapGeoreference } from "./map-georeference";
@@ -165,7 +165,7 @@ export function MapRoutesSection({ ws }: { ws: Workspace }) {
           <MapFileUpload disabled={busy} hasMap={!!state.source} upload={uploadMapFile} onMessage={setMessage} />
           <form className={styles.inlineForm} onSubmit={event => { event.preventDefault(); void uploadMap(); }}>
             <Field label={text.map.file} help={state.source ? `${text.map.fileHelp} ${text.map.replacesMapFile}` : text.map.fileHelp}>
-              <input ref={mapFile} type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" disabled={busy} /></Field>
+              <FileInput ref={mapFile} accept="image/png,image/jpeg,.png,.jpg,.jpeg" disabled={busy} /></Field>
             <div className={styles.actions}>
               <Button type="submit" disabled={busy}>{map ? text.map.replace : text.map.upload}</Button>
               {map && <Button variant="quiet" disabled={busy} onClick={() => void write("/map", { method: "DELETE" },
@@ -186,7 +186,7 @@ export function MapRoutesSection({ ws }: { ws: Workspace }) {
               <option value="">{text.routes.chooseRunner}</option>
               {state.runners.map(row => <option key={row.entryId} value={row.entryId}>{row.name} · {row.className}</option>)}
             </select></Field>
-            <Field label={text.routes.file}><input ref={routeFile} type="file" accept=".gpx,application/gpx+xml" disabled={busy} /></Field>
+            <Field label={text.routes.file}><FileInput ref={routeFile} accept=".gpx,application/gpx+xml" disabled={busy} /></Field>
             <div className={styles.actions}><Button type="submit" disabled={busy}>{text.routes.upload}</Button></div>
           </form>
           {state.routes.length === 0 ? <p className={styles.muted}>{text.routes.none}</p> :

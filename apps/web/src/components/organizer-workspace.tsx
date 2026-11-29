@@ -294,8 +294,9 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false, ne
     {!loginView && <HubHeading title={copy.yourEvents} />}
 
     {loginView && !sessionChecked && <><h1>{copy.yourEvents}</h1><p className={styles.muted} aria-live="polite">{copy.checkSession}</p></>}
-    {!loginView && !sessionChecked && <section className={styles.panel} aria-live="polite"><p>{copy.checkSession}</p></section>}
-    {session?.emailVerified === false && <section className={styles.panel} data-testid="unverified-email"><p>{copy.unverifiedNotice}</p></section>}
+    {!loginView && !sessionChecked && <p className={styles.muted} aria-live="polite">{copy.checkSession}</p>}
+    {/* Översynen 2026-11-29 (B15): beskedet som en ruta med tecken (`Notice`), inte en panel. */}
+    {session?.emailVerified === false && <Notice tone="attention" role="status" data-testid="unverified-email">{copy.unverifiedNotice}</Notice>}
 
     {/* Ägaren 2026-11-22: vad ett konto ger står bredvid formuläret (under det i mobilen). */}
     {sessionChecked && !session && <div className={styles.loginLayout}>

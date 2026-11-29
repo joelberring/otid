@@ -6,7 +6,7 @@ export const classTableSv = {
   className: "Klass", course: "Bana", startRule: rule.label, entries: "Anmälda", readOut: "Avlästa / resultat",
   status: "Status", action: "Ändra",
   free: rule.rules.PUNCH, fixed: rule.rules.FIXED, mass: rule.methods.MASS,
-  open: "Redigera", openLabel: (name: string) => `Redigera ${name}`,
+  open: "Redigera", openLabel: (name: string) => `Redigera ${name}`, rowMenu: (name: string) => `Val för ${name}`,
   readOutValue: (readOut: number, results: number) => `${readOut} / ${results}`,
   loading: "Läser in klasserna…", retryList: "Läs in klasserna igen",
   statusNoEntries: "Inga anmälda",

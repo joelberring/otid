@@ -90,6 +90,8 @@
 .actionRowText p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
 .actionRowAction { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
 .actionRowAction > :is(a, button) { flex: none; }
+/* Översynen 2026-11-29 (B8): en knapp som är bredare än raden (lång text, 130 % text) bryts i stället för att sticka ut. */
+.actionRowAction > :is(a, button) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 /* Sida med avsnittsmeny: menyn till vänster på datorn; i telefonen raderna eller det valda avsnittet. */
 .sectionPage { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 30px; align-items: start; min-width: 0; }
@@ -101,7 +103,8 @@
   .sectionPage { grid-template-columns: minmax(0, 1fr); }
   .sectionPage[data-chosen="false"] > .sectionPageBody { display: none; }
   .sectionPage[data-chosen="true"] > .sectionPageMenu { display: none; }
-  .sectionPageBack { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
+  /* Översynen 2026-11-29 (C): mellanrummet efter «‹» som `gap` (ett blanksteg sist i ett flexobjekt försvinner). */
+  .sectionPageBack { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
     font-weight: 600; text-decoration: none; }
   .sectionPageLabel > span { font-weight: 600; }
   .sectionPageLabel > small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; text-overflow: ellipsis;
@@ -117,9 +120,18 @@
 .workBack > span:first-child { font-size: 1.4em; line-height: 1; }
 .workBackName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workHead .workTitle { margin: 0; padding: 0; border: 0; font-family: var(--font-dense); font-size: 22px; font-weight: 700; line-height: 1.2; }
-.workState { margin-left: auto; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.workState { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+@media print { .workHead { display: none; } }
 @media (max-width: 700px) {
   .workHead { min-height: 48px; padding: 0 12px; }
   .workBackName { display: none; }
   .workHead .workTitle { font-family: var(--font-ui); font-size: var(--text-md); }
 }
+
+/* Översynen 2026-11-29: vägen tillbaka överst på en egen sida (`BackLink`). */
+.backLink { display: inline-flex; align-items: center; gap: 6px; justify-self: start; align-self: flex-start; min-width: 0; max-width: 100%;
+  min-height: 44px; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-weight: 600; text-decoration: none; }
+.backLink:hover { color: var(--ink); }
+.backLink > span:first-child { font-size: 1.4em; line-height: 1; }
+.backLink > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .backLink[data-phone="hidden"] { display: none; } }

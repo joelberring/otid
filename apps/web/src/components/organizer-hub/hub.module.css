@@ -110,7 +110,10 @@
 .monthHeading { margin: 14px 0 0; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600;
   letter-spacing: .08em; text-transform: uppercase; }
 .more { margin-top: 8px; border-top: 1px solid var(--line); }
-.more > summary { display: flex; align-items: center; min-height: 44px; color: var(--muted); font-weight: 600; cursor: pointer; }
+.more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-weight: 600; cursor: pointer; }
+/* Översynen 2026-11-29 (C): en flexrad visar inte webbläsarens pil, så pilen ritas här (▸ stängd, ▾ öppen). */
+.more > summary::before { content: "▸"; color: var(--ink); }
+.more[open] > summary::before { content: "▾"; }
 .more > div { display: grid; gap: 8px; justify-items: start; padding-bottom: 8px; }
 .message:empty { display: none; }
 
@@ -178,3 +181,34 @@
   .head > .wideFlex { display: none; }
 }
 .createRow { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
+
+/* Lägg banor (panelen på sidan Banor, steg F4). Översynen 2026-11-29: förut en egen modul (organizer-hub.module.css). */
+.quick { display: grid; gap: 12px; margin: 0 0 20px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); min-width: 0; scroll-margin-top: .75rem; }
+.quickHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quickHead h2 { margin: 0; font-size: var(--text-section); font-weight: 700; }
+.quickHead button { min-height: 44px; }
+.quickPart { display: grid; gap: .6rem; max-width: 36rem; min-width: 0; }
+.quickPart h3 { margin: 0; font-size: var(--text-md); }
+.quickPart input:not([type="radio"]) { width: 100%; min-height: 44px; }
+.existing { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.existingButton { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; width: 100%;
+  min-height: 44px; text-align: left; }
+.existingButton strong { min-width: 0; overflow-wrap: anywhere; }
+.existingButton span { color: var(--muted); font-family: var(--font-dense); font-size: var(--text-sm); font-weight: 400; }
+.organiser { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.organiser legend { margin-bottom: 2px; padding: 0; font-weight: 600; }
+.organiser label { display: flex; align-items: center; gap: .6rem; min-height: 44px; overflow-wrap: anywhere; cursor: pointer; }
+.organiser input { flex: none; width: 20px; height: 20px; margin: 0; }
+.quickMuted { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.error { margin: 0; color: var(--mp); font-weight: 600; }
+.start { justify-self: start; min-height: 44px; }
+
+@media (max-width: 640px) {
+  .quick { margin: 0; border-radius: 12px; }
+}
+
+@media (max-width: 480px) {
+  .quick { padding: 12px; }
+  .start { justify-self: stretch; }
+}

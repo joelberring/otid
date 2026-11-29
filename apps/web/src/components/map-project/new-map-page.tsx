@@ -7,7 +7,7 @@ import { mapProjectSv } from "../../i18n/map-project-sv";
 import { csrf } from "../../lib/club-request";
 import { mapProjectsBase } from "../../lib/map-project-client";
 import { useTexts } from "../language-provider";
-import { Button, Field, Notice, Tabs, panelId, tabId } from "../ui";
+import { Button, Field, FileInput, Notice, panelId, tabId, Tabs } from "../ui";
 import { NewMapProject } from "./new-map-project";
 import hub from "../organizer-hub/hub.module.css";
 import styles from "./map-project.module.css";
@@ -75,7 +75,7 @@ function UploadProject() {
     <p className={styles.muted}>{upload.help}</p>
     <form className={styles.form} onSubmit={event => void start(event)} aria-label={upload.title}>
       <Field label={upload.name}><input value={typedName} maxLength={120} required onChange={event => setName(event.target.value)} /></Field>
-      <Field label={upload.file}><input type="file" accept=".omap,.xmap,.ocd" required
+      <Field label={upload.file}><FileInput accept=".omap,.xmap,.ocd" required
         onChange={event => {
           const chosen = event.target.files?.[0];
           setFile(chosen);

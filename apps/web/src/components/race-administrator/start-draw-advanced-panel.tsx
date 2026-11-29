@@ -5,7 +5,7 @@ import { startDrawAdvancedEn } from "../../i18n/workspace-small-en";
 import { useTexts } from "../language-provider";
 import own from "./start-draw-advanced.module.css";
 import { startDrawAdvancedSv } from "../../i18n/start-draw-advanced-sv";
-import { Button, Field, Notice, Table } from "../ui";
+import { Button, Field, FileInput, Notice, Table } from "../ui";
 import { advancedChanged, drawClassOrder, type LaterStartKind } from "./start-draw-advanced";
 import type { Workspace } from "./workspace-state";
 
@@ -118,7 +118,7 @@ function Seeding({ ws, locked }: { ws: Workspace; locked: boolean }) {
         <option value="LAST">{text.seedingOptions.LAST}</option><option value="SPREAD">{text.seedingOptions.SPREAD}</option>
       </select></Field>
       <Field label={text.importLabel} help={text.importHelp}>
-        <input type="file" accept=".csv,.txt,text/csv,text/plain" disabled={locked}
+        <FileInput accept=".csv,.txt,text/csv,text/plain" disabled={locked}
           onChange={event => { void importSeedRanking(event.target.files?.[0]); event.target.value = ""; }} /></Field>
     </div>
     {drawSeedImport === "error" && <Notice tone="error" role="alert">{text.importError}</Notice>}

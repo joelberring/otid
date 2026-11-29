@@ -9,7 +9,6 @@
 .inlineForm > :first-child { min-width: 0; }
 .subhead { font-size: var(--text-md); }
 .eventList { display: grid; gap: 8px; max-width: 40rem; }
-.fileInput { max-width: 100%; }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Granskningen */

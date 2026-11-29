@@ -1,11 +1,10 @@
 /* Steg 64: utskriften av banor. Varje ark är en SVG i papperets mm med en egen @page (storlek och riktning) utan marginal. */
 .page { display: grid; gap: 16px; padding: 12px 16px 24px; }
+/* Översynen 2026-11-29 (B5): banläggningens överrad (`CourseSettingHead`) över hela bredden överst. */
+.page > [data-work-head] { margin: -12px -16px 0; }
 .controls { display: grid; gap: 10px; justify-items: start; max-width: 52rem; }
 .controls h1 { margin: 0; }
 .controls p { margin: 0; }
-.back { color: var(--muted); font-size: var(--text-sm); }
-/* Tillbaka till vänster, Hjälp till höger. */
-.topLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; justify-self: stretch; }
 .muted { color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .check { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
@@ -15,8 +14,9 @@
 .sheets { display: grid; gap: 16px; justify-content: start; overflow-x: auto; max-width: 100%; }
 .sheet { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 
-.panel { display: grid; gap: 8px; width: 100%; max-width: 52rem; padding: 10px 12px; border: 1px solid var(--line); }
-.panel h2 { margin: 0; font-size: var(--text-lg); }
+/* Översynen 2026-11-29 (B5): avsnitt utan yttre ram (inga kort i kort) – rubriken med bläcklinje under (docs/form.md «Avsnitt»). */
+.panel { display: grid; gap: 8px; width: 100%; max-width: 52rem; padding: 0; border: 0; }
+.panel h2 { margin: 0; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
 .panel h3 { margin: 4px 0 0; font-size: var(--text-md); }
 .panel fieldset { margin: 0; padding: 6px 8px; border: 1px solid var(--line); min-width: 0; }
 .panel fieldset[disabled] { opacity: .85; }
@@ -44,7 +44,7 @@
 .paperDescription { outline: none; }
 .paperDescription:focus-visible .paperOutline { stroke-width: .8; }
 /* ADR-0197: papperet. Det markerade elementets fält; på telefonen ett ark nere på skärmen (bottom sheet) så att arket syns ovanför. */
-.paperInspector { display: grid; gap: 8px; padding: 8px 10px; border: 2px solid #1d6fd1; background: var(--surface); }
+.paperInspector { display: grid; gap: 8px; padding: 8px 10px; border: 2px solid var(--select); background: var(--surface); }
 .paperInspector textarea { min-height: 3rem; font: inherit; }
 @media (max-width: 640px) {
   .paperInspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 48vh; overflow-y: auto; border-width: 2px 0 0;
@@ -84,14 +84,14 @@
 .outputs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; width: 100%; }
 .outputs > section { max-width: none; }
 .sheetSlot { scroll-margin-top: 12px; }
-.sheetSlot[data-open] .sheet { outline: 3px solid #1d6fd1; }
+.sheetSlot[data-open] .sheet { outline: 3px solid var(--select); }
 @media print {
   .sheetSlot[data-noprint] { display: none; }
   .sheetSlot { break-after: page; }
   .sheetSlot:last-child { break-after: auto; }
 }
 /* ADR-0211 beslut 8: texten skrivs direkt på arket, med verktygen nära markeringen. */
-.textEditor { position: fixed; z-index: 40; display: grid; gap: 4px; padding: 6px; background: var(--surface); border: 2px solid #1d6fd1;
+.textEditor { position: fixed; z-index: 40; display: grid; gap: 4px; padding: 6px; background: var(--surface); border: 2px solid var(--select);
   box-shadow: 0 4px 16px rgba(0, 0, 0, .25); max-width: calc(100vw - 8px); }
 .textEditor textarea { font: inherit; min-height: 3rem; width: 100%; box-sizing: border-box; }
 .textEditorBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--text-sm); }
@@ -106,8 +106,8 @@
   .editorBody { grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); align-items: start; }
   .editorPanels { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; padding-right: 4px; }
 }
-.sheetSlot[data-target] .sheet { outline: 2px dashed #1d6fd1; }
-.sheetSlot[data-open][data-target] .sheet { outline: 3px solid #1d6fd1; }
+.sheetSlot[data-target] .sheet { outline: 2px dashed var(--select); }
+.sheetSlot[data-open][data-target] .sheet { outline: 3px solid var(--select); }
 /* Avsnitt som sällan behövs, hopfällda. */
 .fold { border: 1px solid var(--line); padding: 4px 8px; min-width: 0; }
 .fold > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
@@ -119,6 +119,6 @@
 /* ADR-0213: Kontrollera kopplingen. */
 .sortButton { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted; }
 .warnRow td { background: color-mix(in srgb, var(--attention) 10%, transparent); }
-.table tr[data-selected] td { outline: 2px solid #1d6fd1; }
+.table tr[data-selected] td { outline: 2px solid var(--select); }
 /* En länk som gör något på sidan (ADR-0217: "Ändra i layouten"). */
 .linkButton { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

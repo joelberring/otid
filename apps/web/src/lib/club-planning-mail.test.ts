@@ -10,10 +10,10 @@ describe("användartestet 2026-11-12 (D): mejlet om uppgiften", () => {
   it("säger till en adress utan konto att kontot ska skapas, och länkar dit", () => {
     const none = planTaskMessage(mail({ account: "NONE" }), "https://o-tid.se");
     expect(none.text).toContain("Du behöver ett konto i O-Tid med just den här adressen.");
-    expect(none.text).toContain("https://o-tid.se/organizer?konto=skapa");
+    expect(none.text).toContain("https://o-tid.se/organizer/clubs?konto=skapa");
     const member = planTaskMessage(mail(), "https://o-tid.se");
-    expect(member.text).toContain("Mina uppgifter");
-    expect(member.text).toContain("https://o-tid.se/organizer\n");
+    expect(member.text).toContain("under Klubb, Mina uppgifter");
+    expect(member.text).toContain("https://o-tid.se/organizer/clubs\n");
     expect(member.subject).toBe("Uppgift i O-Tid: Sätta ut kontroller tisdag 5 januari");
   });
 

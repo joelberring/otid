@@ -12,13 +12,20 @@
 .narrowOnly { display: none; }
 
 /* Nästa steg: ringarna med linje emellan på ram-grå botten, och meningen med en linjeknapp. */
-.steps { display: grid; gap: 10px; padding: 14px 18px; border-radius: var(--radius); background: var(--subtle); }
+.steps { display: grid; gap: 10px; padding: 14px 18px; border-radius: var(--radius); background: var(--subtle); container-type: inline-size; }
 .ringRow { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
 .ringStep { display: flex; flex: 1 1 0; align-items: center; gap: 10px; min-width: 0; }
 .ringStep:last-child { flex: 0 1 auto; }
 .ringStep:not(:last-child)::after { content: ""; flex: 1 1 24px; min-width: 16px; height: 2px; margin-right: 10px; background: var(--line-strong); }
 .ringStep[data-done="true"]:not(:last-child)::after { background: var(--accent); }
-.ringLabel { flex: none; max-width: 14em; color: var(--ink); font-weight: 500; line-height: 1.2; }
+/* Översynen 2026-11-29 (B8): namnen bryts i stället för att ligga på varandra; i en smal ruta (700 px, 130 % text) visas bara
+ * det pågående stegets namn (stegen mäter sin egen bredd). */
+.ringLabel { flex: 0 1 auto; min-width: 0; max-width: 14em; color: var(--ink); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+@container (max-width: 640px) {
+  .ringLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ringStep[aria-current="step"] { flex: 2 1 auto; }
+  .ringStep[aria-current="step"] .ringLabel { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+}
 .ringStep[aria-current="step"] .ringLabel { color: var(--accent); font-weight: 700; }
 .ringStep[data-done="false"]:not([aria-current="step"]) .ringLabel { color: var(--muted); }
 .nextBody { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
@@ -53,6 +60,7 @@
   .nextTitle { display: block; }
   .nextHelp { color: var(--muted); font-size: 14px; }
   .nextAction, .nextAction > a { flex: 1 1 100%; justify-content: center; }
+  .nextAction[data-repeats-head] { display: none; }
 }
 .convert { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .convert h3 { margin: 0; font-size: var(--text-md); font-weight: 600; }

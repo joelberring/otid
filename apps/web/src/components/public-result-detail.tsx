@@ -15,6 +15,7 @@ import { forkingSv } from "../i18n/forking-sv";
 import { forkingEn } from "../i18n/forking-en";
 import { RunnerForking } from "./forking/runner-forking";
 import { PublicRunnerControlMap } from "./control-map/runner-control-map";
+import { Facts } from "./ui";
 
 function duration(milliseconds?: number) {
   if (milliseconds === undefined) return "–";
@@ -104,13 +105,15 @@ export function PublicResultDetail({ raceId, publicResultId, initial }: {
   const rogaining = "rogaining" in result ? result.rogaining : undefined;
   return <article className="public-result-detail">
     <header><p className="muted">{result.className}{"courseVariantCode" in result && result.courseVariantCode && ` · ${variantText.variantShort(result.courseVariantCode)}`}</p><h2>{result.givenName} {result.familyName}</h2>{result.organisationName && <p>{result.organisationName}</p>}</header>
-    <dl><div><dt>{text.position}</dt><dd>{"position" in result ? result.position ?? "–" : "–"}</dd></div>
-      <div><dt>{text.status}</dt><dd className={resultClass(result.status)}>{text.statusLabels[result.status]}<br /><small>{text.reasonLabels[result.reason]}</small></dd></div>
-      <div><dt>{text.time}</dt><dd>{"elapsedMs" in result ? duration(result.elapsedMs) : "–"}</dd></div>
-      {rogaining ? <div><dt>{listTexts.results.total}</dt><dd>{listTexts.results.pointsShort(rogaining.total)}<br />
-        <small>{listTexts.results.points} {rogaining.controlPoints} · {listTexts.results.penalty} {rogaining.penalty}</small></dd></div>
-        : <div><dt>{text.behind}</dt><dd>{hasTimeBehind ? `+${duration(result.timeBehindMs)}` : "–"}</dd></div>}
-    </dl>
+    {/* Översynen 2026-11-29 (B4): placering, status, tid och efter i definitionsrutan (docs/form.md). */}
+    <Facts columns={4} testId="public-result-facts" items={[
+      { key: "position", label: text.position, value: "position" in result ? String(result.position ?? "–") : "–" },
+      { key: "status", label: text.status, value: <span className={resultClass(result.status)}>{text.statusLabels[result.status]}<br />
+        <small>{text.reasonLabels[result.reason]}</small></span> },
+      { key: "time", label: text.time, value: "elapsedMs" in result ? duration(result.elapsedMs) : "–" },
+      rogaining ? { key: "total", label: listTexts.results.total, value: <>{listTexts.results.pointsShort(rogaining.total)}<br />
+        <small>{listTexts.results.points} {rogaining.controlPoints} · {listTexts.results.penalty} {rogaining.penalty}</small></> }
+        : { key: "behind", label: text.behind, value: hasTimeBehind ? `+${duration(result.timeBehindMs)}` : "–" }]} />
     {rogaining && rogaining.controls.length > 0 && <p><strong>{listTexts.results.scoredControls}:</strong> {rogaining.controls
       .map(control => listTexts.results.scoredControl(control.controlCode, control.points)).join(", ")}</p>}
     {"missingControls" in result && result.missingControls.length > 0 && <p><strong>{text.missing}:</strong> {result.missingControls.join(", ")}</p>}

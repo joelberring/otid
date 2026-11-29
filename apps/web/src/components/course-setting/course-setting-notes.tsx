@@ -21,7 +21,7 @@ import { offlineSv } from "../../i18n/course-setting-offline-sv";
 import { courseSettingNotePhotoUrl } from "../../lib/course-setting-api";
 import { filterNotes, PHOTO_QUALITIES, PHOTO_SIDES, scaledSize, type NoteFilter, type NoteKindFilter } from "../../lib/course-setting-note-marks";
 import { controlLabel } from "../../lib/course-setting-text";
-import { Button } from "../ui";
+import { Button, FileInput } from "../ui";
 import { EditableText, EditedMark, replyAuthor, VerdictBadge, type EditOutcome } from "./note-text";
 import styles from "./course-setting.module.css";
 import own from "./course-setting-notes.module.css";
@@ -93,7 +93,7 @@ export function NoteForm({ target, document, kind: initialKind = "COURSE_SETTING
         onClick={() => setKind(value)}>{notesText.kind[value]}</Button>)}
     </div>}
     <label>{text.notes.text}<textarea value={value} onChange={event => setValue(event.target.value)} maxLength={2000} rows={3} required /></label>
-    <label>{text.notes.photo}<input type="file" accept="image/*" capture="environment" onChange={event => {
+    <label>{text.notes.photo}<FileInput accept="image/*" capture="environment" onChange={event => {
       const file = event.target.files?.[0];
       setPhoto(null); setMessage(undefined);
       if (file) void photoFromFile(file, text.notes).then(result => "error" in result ? setMessage(result.error) : setPhoto(result));

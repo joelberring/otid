@@ -106,6 +106,8 @@ main.public-page { width: 100%; max-width: 1208px; padding: 28px 44px 40px; }
 }
 body > .site-footer { padding: 14px 44px 20px; border-top: 1px solid var(--line); font-size: 14px; }
 @media (max-width: 640px) { body > .site-footer { padding: 12px 14px 20px; } }
+/* Översynen 2026-11-29 (B10): inne i ett arrangemang i telefonen (tävlingens sidhuvud och rad) är det appens skal – ingen sidfot. */
+@media (max-width: 640px) { body:has([data-race-top]) > .site-footer { display: none; } }
 body:has(> main.speaker-page) > .site-footer, body:has(.race-admin-manage-page) > .site-footer { display: none; }
 @media print { body > .site-footer { display: none; } }
 main.race-admin-manage-page, main.speaker-page { max-width: none; padding: 0; }
@@ -172,11 +174,7 @@ td { font-variant-numeric: tabular-nums; }
 .public-frozen-race-results :is(h1, h2, p) { margin: 0; }
 .public-frozen-race-results h2 { font-size: 1.1rem; }
 .public-result-detail :is(h2, p) { margin: 0; }
-.public-result-detail dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; margin: 0; }
 .public-result-forking { display: grid; gap: .5rem; justify-items: start; min-width: 0; max-width: 100%; }
-.public-result-detail dl > div { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; }
-.public-result-detail dt { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
-.public-result-detail dd { margin: 0.2rem 0 0; }
 .public-result-detail summary { cursor: pointer; color: var(--ink); font-weight: 700; }
 .public-result-detail ol { display: grid; gap: 0.35rem; padding: 0; list-style: none; }
 .public-result-detail li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
@@ -194,7 +192,7 @@ td { font-variant-numeric: tabular-nums; }
   .public-results-table .public-result-class, .public-results-table .public-result-participant, .public-results-table .public-result-details { grid-column: 1 / -1; }
   .public-results-table .public-result-class { order: -2; font-weight: 800; border-bottom: 1px solid var(--line); }
   .public-results-table .public-result-participant { order: -1; font-size: 1.08rem; }
-  .public-result-detail dl, .public-result-detail li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-result-detail li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .public-result-detail li span:first-child { grid-column: 1 / -1; }
 }
 @media print {
@@ -208,8 +206,6 @@ td { font-variant-numeric: tabular-nums; }
   .public-results-table :is(th, td), .public-results-table tbody :is(th, td) { display: table-cell; border-bottom: 1px solid #888; padding: 0.35rem; background: #fff; color: #000; }
   .public-results-table td::before { display: none; content: none; }
   .warning { color: #000; background: #fff; break-inside: avoid; }
-  .public-result-detail dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .public-result-detail dl > div { border-color: #888; break-inside: avoid; }
   .public-result-detail :is(h1, h2, h3, p, dt, dd, summary, li, strong) { color: #000; }
   .public-result-detail li { break-inside: avoid; }
 }
@@ -238,43 +234,14 @@ td { font-variant-numeric: tabular-nums; }
   .participant-claim-history article button { width: 100%; }
   .participant-me { padding-inline: .1rem; }
 }
+/* Översynen 2026-11-29 (B4): en deltagares resultat i det publika skalet – namnet, definitionsrutan (`Facts`) och sträcktiderna. */
 @media screen {
-  body:has(> .public-result-detail-page) { background: var(--canvas); }
-  body:has(> .public-result-detail-page) > header { background: var(--canvas); color: var(--ink); border-bottom: 1px solid var(--line); padding-block: .65rem; font-size: .92rem; }
-  body:has(> .public-result-detail-page) > header a { color: inherit; font-weight: 700; }
-  .public-result-detail-page { --result-border: var(--line); --result-muted: var(--muted); color: var(--ink); gap: .65rem; font-size: .94rem; }
-  .public-result-detail-page a { color: var(--ink); font-weight: 650; text-underline-offset: .16em; }
-  .public-result-detail-page > .nav { margin: 0; font-size: .88rem; }
-  .public-result-detail-page > .nav a, .public-result-detail-page .public-result-detail-heading a { display: inline-flex; align-items: center; min-height: 44px;
-    min-width: var(--tap); }
-  .public-result-detail-page .public-result-detail-heading { display: grid; gap: .15rem; padding-bottom: .55rem; border-bottom: 1px solid var(--result-border); }
-  .public-result-detail-page .public-result-detail-heading h1 { margin: 0; }
-  .public-result-detail-page .public-result-detail-heading p { margin: 0; color: var(--result-muted); }
-  .public-result-detail-page > .public-result-detail-surface { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .public-result-detail-page .public-result-detail { gap: .6rem; min-width: 0; }
-  .public-result-detail-page .public-result-detail > header { padding: 0; background: transparent; color: inherit; }
-  .public-result-detail-page .public-result-detail > header .muted { color: var(--result-muted); }
-  .public-result-detail-page .public-result-detail > header h2 { margin: .1rem 0; font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
-  .public-result-detail-page .public-result-detail > header p { overflow-wrap: anywhere; }
-  .public-result-detail-page .public-result-detail dl { gap: 0; border-top: 1px solid var(--result-border); border-bottom: 1px solid var(--result-border); }
-  .public-result-detail-page .public-result-detail dl > div { min-width: 0; padding: .5rem .65rem .5rem 0; border: 0; border-radius: 0; background: transparent; }
-  .public-result-detail-page .public-result-detail dl > div + div { padding-left: .65rem; border-left: 1px solid var(--result-border); }
-  .public-result-detail-page .public-result-detail dt { color: var(--result-muted); font-size: .76rem; font-weight: 650; }
-  .public-result-detail-page .public-result-detail dd { margin-top: .15rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-  .public-result-detail-page .public-result-detail dd small { font-weight: 500; }
-  .public-result-detail-page .public-result-detail > p { overflow-wrap: anywhere; }
-  .public-result-detail-page .public-result-detail details { border-top: 1px solid var(--result-border); }
-  .public-result-detail-page .public-result-detail summary { display: flex; align-items: center; min-height: 44px; color: var(--ink); }
-  .public-result-detail-page .public-result-detail ol { gap: 0; margin: 0; }
-  .public-result-detail-page .public-result-detail li { padding: .4rem 0; border-top: 1px solid var(--result-border); }
-  .public-result-detail-page .public-result-detail li strong { color: var(--result-muted); font-weight: 650; }
-}
-@media screen and (max-width: 640px) {
-  .public-result-detail-page { gap: .55rem; padding-inline: .75rem; }
-  .public-result-detail-page .public-result-detail dl > div { border-left: 0; }
-  .public-result-detail-page .public-result-detail dl > div:nth-child(odd) { padding-left: 0; }
-  .public-result-detail-page .public-result-detail dl > div:nth-child(even) { padding-left: .65rem; border-left: 1px solid var(--result-border); }
-  .public-result-detail-page .public-result-detail dl > div:nth-child(n + 3) { border-top: 1px solid var(--result-border); }
+  .public-result-detail { gap: 12px; min-width: 0; }
+  .public-result-detail > header h2 { margin: .1rem 0; font-family: var(--font-dense); font-size: var(--text-section); line-height: 1.2; overflow-wrap: anywhere; }
+  .public-result-detail details { border-top: 1px solid var(--line); }
+  .public-result-detail summary { display: flex; align-items: center; min-height: 44px; color: var(--ink); }
+  .public-result-detail ol { gap: 0; margin: 0; }
+  .public-result-detail li { padding: .4rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 }
 /* TASK261: the dedicated DNF decision surface. */
 /* TASK262: separate, compact DNF withdrawal surface. */

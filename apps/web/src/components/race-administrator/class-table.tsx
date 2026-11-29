@@ -16,7 +16,7 @@ import { courseVariantsSv } from "../../i18n/course-variants-sv";
 import { relaySv } from "../../i18n/relay-sv";
 import { classTableStatus } from "../../lib/class-table-status";
 import { leadsStep, useStepPlace } from "./shell";
-import { Button, ConfirmDialog, EmptyState, Field, Notice, Section, Table, numeric } from "../ui";
+import { Button, ConfirmDialog, EmptyState, Field, Notice, RowMenu, Section, Table, numeric } from "../ui";
 import { RemovalReview } from "./removal-review";
 import { removalSv } from "../../i18n/removal-sv";
 import type { Workspace } from "./workspace-state";
@@ -95,11 +95,16 @@ export function ClassTable({ ws, visible }: { ws: Workspace; visible: boolean })
           <td className={numeric} data-label={text.entries}>{row.entryCount}</td>
           <td data-label={text.readOut}>{text.readOutValue(row.readOutCount, row.resultCount)}</td>
           <td data-label={text.status}><ClassStatus row={row} disabled={workflowLocked} onMissingStartTimes={() => openMissingFixedStart(row.classId)} /></td>
-          <td className={styles.rowAction}>{!editing && <><Button variant="quiet" aria-label={text.openLabel(row.name)}
+          <td className={styles.rowAction}>{!editing && <><span className={styles.rowButtons}><Button variant="quiet" aria-label={text.openLabel(row.name)}
             disabled={saving || !!editingClassId} onClick={() => startClassEdit(row.classId)}>{text.open}</Button>
             {/* PLAN.md steg 27: ta bort en klass utan anmälda; annars ett besked om vad som måste flyttas. */}
-            <Button variant="quiet" aria-label={removalText.classDeleteLabel(row.name)} disabled={ws.disabled || !!editingClassId}
-              onClick={() => ws.prepareClassRemoval(row.classId)}>{removalText.classDelete}</Button></>}</td>
+            <Button variant="danger" aria-label={removalText.classDeleteLabel(row.name)} disabled={ws.disabled || !!editingClassId}
+              onClick={() => ws.prepareClassRemoval(row.classId)}>{removalText.classDelete}</Button></span>
+            {/* Översynen 2026-11-29 (B6): i telefonen radens meny «⋯». */}
+            <span className={styles.rowMenu}><RowMenu label={text.rowMenu(row.name)} testId="class-row-menu" items={[
+              { label: text.open, ariaLabel: text.openLabel(row.name), disabled: saving || !!editingClassId, onSelect: () => startClassEdit(row.classId) },
+              { label: removalText.classDelete, ariaLabel: removalText.classDeleteLabel(row.name), danger: true, disabled: ws.disabled || !!editingClassId,
+                onSelect: () => ws.prepareClassRemoval(row.classId) }]} /></span></>}</td>
         </tr>, editing && <tr key={`${row.classId}-editor`} className={styles.editorRow}>
           <td colSpan={columns}><ClassEditor ws={ws} row={row} /></td>
         </tr>, removing(row.classId) && <tr key={`${row.classId}-removal`} className={styles.editorRow}>

@@ -13,6 +13,7 @@ import { importEn } from "../i18n/import-admin-en";
 import type { Texts } from "../lib/language";
 import { courseVariantsSv } from "../i18n/course-variants-sv";
 import { relaySv } from "../i18n/relay-sv";
+import { FileInput } from "./ui";
 import {
   createIofImportAttempt,
   parseIofImportResponse,
@@ -214,7 +215,7 @@ export function ImportAdmin({ raceId }: { raceId: string }) {
         <p className="muted">{text.fileHelp}</p></div></div>
       <form className="stack" noValidate onSubmit={(event) => void importFile(event)}>
         <label>{text.fileLabel}
-          <input ref={fileInput} type="file" accept=".xml,application/xml" disabled={busy || attempt !== undefined} />
+          <FileInput ref={fileInput} accept=".xml,application/xml" disabled={busy || attempt !== undefined} />
         </label>
         <button className="primary" type="submit" disabled={busy || attempt !== undefined} aria-busy={busy}>{text.button}</button>
       </form>

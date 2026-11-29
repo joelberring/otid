@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createRace, registerAccount, today, unique, warmRoute } from "./helpers";
+import { addCourseAndClass, createRace, registerAccount, today, unique, warmRoute } from "./helpers";
 
 /**
  * Tävlingsraden (ägaren 2026-11-18, ADR-0227 tillägg): i telefonbredd inne i en tävling byts flikraden (Hem, Kartor …) mot
@@ -47,6 +47,40 @@ test("Tävlingsraden: tävlingens flikar i telefonbredd, växeln, Mer, vägen ut
   await tapTargets(owner, '[data-testid="race-mode-switch"] button');
   // Steg F7 (C07, C08): sidhuvudet med «‹» till Mitt O-Tid, arrangemangets namn, Hjälp och kontot.
   await expect(owner.getByTestId("race-top").getByRole("link", { name: "Tillbaka till Mitt O-Tid" })).toBeVisible();
+
+  // Översynen 2026-11-29 (B12, skiss C07): läget följer sidan. Banor på tävlingsdagen visar Förbereda med Banor markerad (inte
+  // Tävlingsdag med Mer), och arbetsytan utan vald del öppnar i telefonen tävlingsdagens första del.
+  const modeSwitch = owner.getByTestId("race-mode-switch");
+  await owner.goto(`/admin/${raceId}/manage?del=banor`);
+  await expect(modeSwitch.getByRole("button", { name: "Förbereda" })).toHaveAttribute("aria-pressed", "true");
+  await expect(bar.locator('[data-tab="courses"]')).toHaveAttribute("aria-current", "page");
+  await expect(bar.locator('[data-tab="more"]')).not.toHaveAttribute("data-active", "true");
+  await modeSwitch.getByRole("button", { name: "Tävlingsdag" }).click();
+  await owner.goto(`/admin/${raceId}/manage`);
+  await expect(bar.locator('[data-tab="secretariat"]')).toHaveAttribute("aria-current", "page");
+  await expect(modeSwitch.getByRole("button", { name: "Tävlingsdag" })).toHaveAttribute("aria-pressed", "true");
+
+  // Översynen 2026-11-29 (B6, skiss C07): i Banor en meny «⋯» per rad i stället för textlänkarna; tangentbordet fungerar och
+  // «Ta bort bana» står sist och rött.
+  await owner.setViewportSize({ width: 1280, height: 900 });
+  await owner.goto(`/admin/${raceId}/manage`);
+  await addCourseAndClass(owner, "Kort", "D21", "31 32 33");
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await owner.goto(`/admin/${raceId}/manage?del=banor`);
+  const rowMenu = owner.getByTestId("course-row-menu").first();
+  await expect(rowMenu).toBeVisible();
+  await expect(owner.getByRole("button", { name: /^Redigera / })).toHaveCount(0);
+  await rowMenu.getByRole("button", { name: /^Val för / }).focus();
+  await owner.keyboard.press("Enter");
+  const menuItems = rowMenu.getByRole("menuitem");
+  await expect(menuItems.first()).toBeFocused();
+  await expect(menuItems.last()).toHaveText("Ta bort bana");
+  await expect(menuItems.last()).toHaveCSS("color", "rgb(180, 38, 27)");
+  await owner.keyboard.press("Escape");
+  await expect(rowMenu.getByRole("menu")).toHaveCount(0);
+  await expect(rowMenu.getByRole("button", { name: /^Val för / })).toBeFocused();
+  await modeSwitch.getByRole("button", { name: "Tävlingsdag" }).click();
+  await owner.goto(`/admin/${raceId}/manage?del=avlasning`);
 
   // Sekretariat är arbetsytans kontrollvy (kvar i skogen, okända brickor, felstämplade, direktanmälan).
   await bar.locator('[data-tab="secretariat"]').click();

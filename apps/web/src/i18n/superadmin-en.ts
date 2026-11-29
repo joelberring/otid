@@ -4,7 +4,6 @@ import type { superadminSv } from "./superadmin-sv";
 
 /** Engelska del 35: superadminsidan. */
 export const superadminEn: Texts<typeof superadminSv> = {
-  kicker: "O-Tid · Operations",
   title: "Superadmin",
   sectionsLabel: "Superadmin sections",
   news: "News",

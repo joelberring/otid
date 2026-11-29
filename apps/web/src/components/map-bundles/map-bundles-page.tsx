@@ -1,7 +1,6 @@
 "use client";
 
 import { useHumanDate } from "../use-human-date";
-import { workspacePath } from "../../lib/race-sections";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mapBundlesEn } from "../../i18n/workspace-small-en";
 import { useTexts } from "../language-provider";
@@ -14,6 +13,7 @@ import { toCsv } from "../../lib/lists/csv";
 import { fetchMapBundles, recordMapPrint, saveMapReserve } from "../../lib/map-bundles-client";
 import { download } from "../lists/list-frame";
 import { BackSheet, backPageCss, DEFAULT_BACK_SETTINGS, type BackSettings } from "./map-back-pages";
+import { RaceBack } from "../race-administrator/race-back";
 import styles from "./map-bundles.module.css";
 
 /**
@@ -98,7 +98,7 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
   const race = joinRaceParts([raceTitle(data.eventName, data.raceName), day(data.raceDate)]);
   return <main className={styles.page} data-printing={printing}>
     <header className={`${styles.head} ${styles.noPrint}`}>
-      <Link className={styles.back} href={workspacePath(raceId, "START")}>{text.back}</Link>
+      <RaceBack raceId={raceId} section="START" />
       <h1>{text.title}</h1>
       <p>{race}</p>
       <p>{text.pageHelp}</p>

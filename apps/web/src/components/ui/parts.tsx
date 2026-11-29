@@ -200,7 +200,7 @@ export function SectionPage({ items, active, chosen, label, children, testId, af
       {after}
     </div>
     <div className={styles.sectionPageBody} data-testid="section-body">
-      {back && chosen && <Link className={styles.sectionPageBack} href={back.href}><span aria-hidden="true">‹ </span>{back.label}</Link>}
+      {back && chosen && <Link className={styles.sectionPageBack} href={back.href}><span aria-hidden="true">‹</span>{back.label}</Link>}
       {children}
     </div>
   </div>;
@@ -210,12 +210,25 @@ export function SectionPage({ items, active, chosen, label, children, testId, af
  * Steg F8 (docs/form.md, skal 2): raden överst i ett arbetsläge som fyller fönstret (speakern, Läs ut enheter) – på den grå ramen
  * «‹ tävlingen» tillbaka till arbetsytan, funktionens namn och till höger läget (t.ex. «uppdaterad»). Ersätter det publika sidhuvudet.
  */
-export function WorkHead({ backHref, backName, backLabel, title, titleIsHeading = false, children }: { backHref: string; backName: string;
-  backLabel: string; title: ReactNode; titleIsHeading?: boolean; children?: ReactNode }) {
+export function WorkHead({ backHref, backName, backLabel, title, titleIsHeading = false, nav, backTestId, children }: { backHref: string;
+  backName: string; backLabel: string; title?: ReactNode; titleIsHeading?: boolean;
+  /** Översynen 2026-11-29 (B5): sidans flikar efter namnet (banläggningens Banläggning, Layout, Utskrift). */
+  nav?: ReactNode; backTestId?: string | undefined; children?: ReactNode }) {
   return <header className={styles.workHead} data-work-head>
-    <Link className={styles.workBack} href={backHref} aria-label={backLabel}>
+    <Link className={styles.workBack} href={backHref} aria-label={backLabel} data-testid={backTestId}>
       <span aria-hidden="true">‹</span><span className={styles.workBackName}>{backName}</span></Link>
-    {titleIsHeading ? <h1 className={styles.workTitle}>{title}</h1> : <p className={styles.workTitle} aria-hidden="true">{title}</p>}
+    {title && (titleIsHeading ? <h1 className={styles.workTitle}>{title}</h1> : <p className={styles.workTitle} aria-hidden="true">{title}</p>)}
+    {nav}
     {children && <div className={styles.workState}>{children}</div>}
   </header>;
+}
+
+/**
+ * Översynen 2026-11-29 (A3, B5, B7): vägen tillbaka överst på en egen sida, «‹ namn» i dämpad Semi Condensed. `phone={false}` döljer
+ * den under 641 px, där sidhuvudet redan har «‹» (arrangemangets sidor med tävlingens sidhuvud, kontots undersidor).
+ */
+export function BackLink({ href, label, ariaLabel, phone = true, testId }: { href: string; label: ReactNode; ariaLabel?: string | undefined;
+  phone?: boolean | undefined; testId?: string | undefined }) {
+  return <Link className={styles.backLink} href={href} prefetch={false} aria-label={ariaLabel} data-phone={phone ? undefined : "hidden"}
+    data-testid={testId}><span aria-hidden="true">‹</span><span>{label}</span></Link>;
 }

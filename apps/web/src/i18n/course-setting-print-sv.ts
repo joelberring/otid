@@ -72,7 +72,6 @@ export const coursePrintSv = {
   },
   page: {
     title: "Utskrift av banor",
-    back: "← Till banläggningen",
     draft: "Utkast ur webbläsaren: färgerna är inte tryckkvalitet.",
     courses: "Banor",
     all: "Alla",

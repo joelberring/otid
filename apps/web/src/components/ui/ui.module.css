@@ -107,19 +107,21 @@
 /* Tabeller: täta rader, rubriker som följer med, markering vid hovring, inga ränder. */
 .tableWrap { min-width: 0; max-width: 100%; }
 .table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+/* Översynen 2026-11-29 (C): ord bryts bara när de inte ryms på en egen rad (`break-word`, inte `anywhere`), så att en smal spalt
+ * inte blir «Tävlin g» och «STA TUS»; rubrikerna bryts aldrig. Tabellen rullar i sin ruta i stället (docs/form.md «Tabeller»). */
 .table :is(th, td) { height: var(--row); padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle;
-  overflow-wrap: anywhere; }
+  overflow-wrap: break-word; }
 /* Rubrikraden (docs/form.md): versaler 13 px, spärrad, bläcklinje 1,5 px under; vit så att den täcker raderna när den följer med. */
 .table thead th { position: sticky; top: var(--sticky-top, 0px); z-index: 1; background: var(--surface); color: var(--muted);
   font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-  border-bottom: 1.5px solid var(--ink); }
+  border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
 .table tbody th { color: var(--ink); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 600; }
 .table tbody tr:hover > * { background: var(--subtle); }
 .table tbody tr[data-selected="true"] > * { background: var(--subtle); }
 .table tbody tr[data-selected="true"] > :first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .num { text-align: right !important; font-family: var(--font-dense); font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .tableWrap { overflow-x: auto; } }
 @media (max-width: 760px) {
-  .tableWrap { overflow-x: auto; }
   .table thead th { position: static; white-space: nowrap; }
   .table :is(th, td) { overflow-wrap: normal; word-break: normal; }
   .table tbody th { white-space: nowrap; }

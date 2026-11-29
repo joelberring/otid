@@ -34,7 +34,7 @@ export const coursePropertiesEn: Texts<typeof coursePropertiesSv> = {
     down: "Move down",
     upLabel: (name: string) => `Move ${name} up the list`,
     downLabel: (name: string) => `Move ${name} down the list`,
-    drag: "Drag the courses to change the order. The order applies to the list, printing, .ppen and the transfer to the event."
+    drag: "Drag the courses to change the order. The order applies to the list, printing, the Purple Pen file (.ppen) and the transfer to the event."
   },
   iof: {
     download: "Download IOF XML (courses)",
@@ -122,7 +122,6 @@ export const courseSettingDescriptionEn: Texts<typeof courseSettingDescriptionSv
   print: "Print descriptions",
   page: {
     title: "Control descriptions",
-    back: "Back to course setting",
     help: "Choose courses and how many of each. The descriptions are packed tightly on A4 to cut out. Print at 100 % scale.",
     loading: "Fetching the course setting …",
     failed: "The course setting could not be fetched.",

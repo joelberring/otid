@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { raceTabsEn } from "../../i18n/race-tabs-en";
 import { raceTabsSv } from "../../i18n/race-tabs-sv";
-import { activeRaceNavKey, raceNavigation, raceNavPlacement, type RaceMode, type RaceNavItem } from "../../lib/race-tabs";
+import { activeRaceNavKey, modeForPage, raceNavigation, raceNavPlacement, type RaceMode, type RaceNavItem } from "../../lib/race-tabs";
 import { useLanguage, useTexts } from "../language-provider";
 import { AccountMenu } from "../account-menu";
 import { HelpButton } from "../help/help-panel";
@@ -76,11 +76,29 @@ export function RaceTabBar() {
   const pathname = usePathname() ?? "";
   const follow = useFollow();
   const [moreOpen, setMoreOpen] = useState(false);
+  const active = nav ? activeRaceNavKey(pathname, nav.section) : undefined;
+  const first = useRef(true);
+  // Översynen 2026-11-29 (B12): när man går till en sida som hör till det andra läget byts läget (valet går att ändra igen). Arbetsytan
+  // utan vald del (`?del=`) öppnar Banor; i telefonen på tävlingsdagen öppnas i stället tävlingsdagens första del (Sekretariat), så att
+  // växeln, flikraden och innehållet stämmer.
+  useEffect(() => {
+    if (!nav || !active) return;
+    const initial = first.current;
+    first.current = false;
+    if (initial && raceNavPlacement(pathname) === "workspace" && !new URLSearchParams(window.location.search).get("del")) {
+      const raceDay = raceNavigation(nav.context, "RACE_DAY").tabs.find(item => item.section)?.section;
+      if (nav.mode === "RACE_DAY" && raceDay && active !== activeRaceNavKey(pathname, raceDay) && window.matchMedia("(max-width: 640px)").matches) {
+        nav.workspace.current?.navigate(raceDay);
+      }
+      return;
+    }
+    const page = modeForPage(nav.context, nav.mode, active);
+    if (page !== nav.mode) nav.setMode(page);
+  }, [active]);
   if (!nav) return null;
   const placement = raceNavPlacement(pathname);
   if (placement === "none") return null;
   const { tabs, more, all } = raceNavigation(nav.context, nav.mode);
-  const active = activeRaceNavKey(pathname, nav.section);
   if (placement === "narrow") {
     const current = all.find(item => item.key === active);
     // Byt funktion: samma val som raden, lägets flikar först.

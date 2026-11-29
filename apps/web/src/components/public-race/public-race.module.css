@@ -52,8 +52,11 @@ a.way:hover { border-color: var(--ink); }
 .way span { color: var(--muted); font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
 .way[data-current] { border-color: var(--accent); background: var(--accent); color: var(--surface); }
 a.way[data-current]:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
-.way[data-current] span { color: #f3dff0; }
+.way[data-current] span { color: var(--on-accent-muted); }
+/* Översynen 2026-11-29 (C, docs/form.md «En ruta med kant bara för det som är klickbart»): startlistan som inte finns än är text. */
+.way[data-pending] { border-color: transparent; padding-inline: 0; }
 .way[data-pending] strong { color: var(--muted); }
+.signUp { scroll-margin-top: 16px; }
 @container (max-width: 560px) {
   .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .way { min-height: 56px; padding: 6px 12px; }
@@ -72,7 +75,7 @@ a.way[data-current]:hover { border-color: var(--accent-hover); background: var(-
 .bingoCta { display: grid; gap: 4px; justify-items: center; min-height: 76px; padding: 14px 18px; border-radius: 6px; background: var(--accent);
   color: var(--surface); text-align: center; text-decoration: none; }
 .bingoCta strong { font-family: var(--font-dense); font-size: 24px; font-weight: 700; line-height: 1.2; }
-.bingoCta span { color: #f3dff0; font-size: var(--text-sm); }
+.bingoCta span { color: var(--on-accent-muted); font-size: var(--text-sm); }
 .bingoCta:hover { background: var(--accent-hover); }
 .bingoCta:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .bingoRules { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 17px; line-height: 1.35; }

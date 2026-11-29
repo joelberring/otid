@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { latestMailTo } from "./fake-smtp";
-import { registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
+import { newContext, registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
 
 /**
  * ADR-0221: terminsplaneringen. Ägaren skapar klubben, lägger till terminen, en träning varje vecka och en uppgift till en
@@ -66,7 +66,15 @@ test("terminsplanering: termin, varje vecka, uppgift med e-post, Skapa träninge
   await expect(first.getByTestId("plan-task")).toContainText(`Sätta ut kontroller · ${parentEmail} (väntar på inloggning)`);
   await expect.poll(() => latestMailTo(parentEmail, /Sätta ut kontroller/)?.text ?? "", { timeout: 20_000 }).toContain("Kurvbildsträning");
   // Användartestet 2026-11-12 (D): adressen har inget konto, så mejlet säger att det ska skapas och länkar till Skapa konto.
-  expect(latestMailTo(parentEmail, /Sätta ut kontroller/)?.text ?? "").toContain("/organizer?konto=skapa");
+  // Översynen 2026-11-29 (A1): länken leder till Klubb, där Mina uppgifter står; utan session öppnas «Skapa konto».
+  const taskMail = latestMailTo(parentEmail, /Sätta ut kontroller/)?.text ?? "";
+  expect(taskMail).toContain("under Klubb, Mina uppgifter");
+  const taskLink = new URL(/https?:\/\/\S+\/organizer\/clubs\?konto=skapa/.exec(taskMail)?.[0] ?? "http://x/saknas");
+  const stranger = await (await newContext(browser)).newPage();
+  await stranger.goto(`${taskLink.pathname}${taskLink.search}`);
+  await expect(stranger).toHaveURL(/\/organizer\?konto=skapa$/, { timeout: 30_000 });
+  await expect(stranger.getByLabel("Upprepa lösenordet", { exact: true })).toBeVisible();
+  await stranger.context().close();
 
   // Skapa träningen: länkarna till träningen och banläggningen.
   await first.getByRole("button", { name: "Skapa träningen" }).click();
@@ -124,7 +132,7 @@ test("terminsplanering: termin, varje vecka, uppgift med e-post, Skapa träninge
 
   // Föräldern: kontot med adressen, Mina uppgifter (steg F4: på Klubb) och banläggningen.
   const parent = await registerAccount(browser, parentEmail, "Fia Förälder");
-  await parent.goto("/organizer/clubs");
+  await parent.goto(`${taskLink.pathname}${taskLink.search}`);
   const mine = parent.getByTestId("my-plan-tasks");
   await expect(mine).toBeVisible({ timeout: 30_000 });
   await expect(mine.getByTestId("my-plan-task")).toHaveCount(1);

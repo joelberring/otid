@@ -156,9 +156,9 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 25%); font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
 .fieldRound { width: 44px; padding: 0; font-size: 1.3rem; line-height: 1; }
 .fieldButton { padding: 0 14px; }
-.fieldRound[aria-pressed="true"] { background: #1a5fd0; border-color: #1a5fd0; color: var(--surface); }
-.fieldRound[data-recording] { background: #d81b60; border-color: #d81b60; color: var(--surface); }
-.fieldButton[data-active] { background: #d81b60; border-color: #d81b60; color: var(--surface); }
+.fieldRound[aria-pressed="true"] { background: var(--select); border-color: var(--select); color: var(--surface); }
+.fieldRound[data-recording] { background: var(--mp); border-color: var(--mp); color: var(--surface); }
+.fieldButton[data-active] { background: var(--mp); border-color: var(--mp); color: var(--surface); }
 .fieldProblem { margin: 0; padding: 4px 8px; border-radius: 6px; background: rgb(255 255 255 / 92%); font-size: var(--text-xs); max-width: 16rem; }
 
 @media (max-width: 760px) {

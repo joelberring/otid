@@ -100,6 +100,14 @@ hela bredden – och `Facts` med en spalt för rutor under varandra (Publiceras 
 `hrefFor` (avsnittets adress när sidan har fler val i adressen, arbetsytans `?del=installningar&avsnitt=…`) och `back` (telefonens väg
 tillbaka till raderna där sidan saknar eget «‹»). Långa sidor med avsnittsmeny: Mitt konto, kartprojektet, arrangemangets
 Inställningar, träningsgruppen och superadmin. `--font-mono` bara för koder som skrivs av tecken för tecken; `--ok-tint` svag grön ton.
+Översynen 2026-11-29: `RowMenu` (`ui/row-menu.tsx`, «⋯» i en rad i telefonen med radens handlingar som meny; tangentbord enligt
+WAI-ARIA, «Ta bort» sist och rött – arbetsytans Banor och Klasser, skiss C07), `BackLink` (vägen tillbaka överst på en egen sida,
+«‹ namn»; `phone={false}` döljer den under 641 px där sidhuvudet har «‹» – arrangemangets egna sidor via `RaceBack`, kontots
+undersidor), `FileInput` (filväljaren med egen linjeknapp «Välj fil» och filnamnet på sidans språk, aldrig webbläsarens «Choose
+File») och `WorkHead` med `nav` (flikarna efter namnet): banläggningens sidor Layout, Utskrift, kontrollbeskrivningar och kartfel har
+samma överrad (`course-setting/course-setting-head.tsx`) och avsnitt utan yttre ram. `--select` markerar valt ark, vald rad och följ-GPS
+i arbetslägena; `--on-accent-muted` är den svaga texten på lila. Breda tabeller rullar i sin ruta upp till 1100 px; ord bryts bara när de
+inte ryms (`overflow-wrap: break-word`), rubrikraden aldrig. En flexrad i `<summary>` ritar sin egen pil (▸ stängd, ▾ öppen).
 
 ## Skal
 
@@ -195,3 +203,6 @@ Steg F9 (skisserna E01/E02, ADR-0170 tillägg 2026-11-29). Huvudbudskapet är va
 
 Telefonens skal är appens skal: inget webbsidhuvud, ingen sidfot, en väg tillbaka överst till vänster på varje sida,
 skärmens kanter hanteras i skalet, flikraden döljs medan man skriver i ett fält, språk och hjälp nås via kontot.
+I koden (översynen 2026-11-29): sidfoten döljs under 641 px i det inloggade skalet (`AppShell`) och inne i ett arrangemang (sidan har
+tävlingens sidhuvud, `data-race-top`). Inne i arrangemanget följer läget sidan: en sida som är en flik i det andra läget (Banor på
+tävlingsdagen) byter läget (`modeForPage`), och arbetsytan utan vald del öppnar i telefonen tävlingsdagens första del på tävlingsdagen.

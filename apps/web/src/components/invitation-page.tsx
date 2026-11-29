@@ -96,8 +96,9 @@ export function InvitationPage() {
   const signedInAsInvited = view && sessionEmail && sessionEmail.toLowerCase() === view.email.toLowerCase();
   const signedInAsOther = view && sessionEmail && !signedInAsInvited;
   const unverifiedEmail = signedInAsInvited && !sessionVerified ? sessionEmail : undefined;
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}><div><p className={styles.kicker}>{text.kicker}</p>
+  // Översynen 2026-11-29: sidan står i det publika skalet (ordbilden i sidhuvudet); ingen etikett «O-Tid · Konto» över rubriken.
+  return <main className={`public-page ${styles.narrow}`}>
+    <header className={styles.header}><div>
       <h1>{state.kind === "invalid" ? text.invalidTitle : text.title}</h1></div></header>
     {state.kind === "checking" && <p role="status">{text.checking}</p>}
     {state.kind === "no-token" && <Notice tone="error" role="alert">{text.noToken}</Notice>}

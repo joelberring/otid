@@ -30,7 +30,7 @@ export const coursePropertiesSv = {
     down: "Flytta ned",
     upLabel: (name: string) => `Flytta ${name} upp i listan`,
     downLabel: (name: string) => `Flytta ${name} ned i listan`,
-    drag: "Dra banorna för att ändra ordningen. Ordningen gäller listan, utskriften, .ppen och överföringen till tävlingen."
+    drag: "Dra banorna för att ändra ordningen. Ordningen gäller listan, utskriften, Purple Pen-filen (.ppen) och överföringen till tävlingen."
   },
   /** Exporten av banor (Fil). */
   iof: {

@@ -13,7 +13,6 @@ export const mapBundlesSv = {
   checkLink: "Kontrollera kopplingen",
   leg: (leg: number) => `sträcka ${leg}`,
   teamLeg: (team: number, leg: number | undefined) => leg !== undefined ? `lag ${team}, sträcka ${leg}` : `lag ${team}`,
-  back: "Tillbaka till arbetsytan",
   loading: "Läser in kartorna …",
   loadError: "Kartorna kunde inte läsas in. Försök igen.",
   retry: "Försök igen",

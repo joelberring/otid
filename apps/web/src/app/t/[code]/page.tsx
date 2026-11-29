@@ -21,7 +21,7 @@ import styles from "../../../components/public-race/public-race.module.css";
 import { raceDetails, shownRaceName } from "@o-tid/domain";
 import { hubEn, hubMoreEn, publicLinksEn, raceInfoViewEn, racePageEn, raceTypeNamesEn } from "../../../i18n/public-en";
 import { currentLanguage } from "../../../lib/language-server";
-import { raceGroupNameDisplay, readBingoLeaderboard, readMastermindStandings, visiblePictureUrl } from "@o-tid/application";
+import { raceGroupNameDisplay, readBingoLeaderboard, readMastermindStandings, readSelfRegistrationInfo, visiblePictureUrl } from "@o-tid/application";
 import { LiveBingoBoard } from "../../../components/bingo/bingo-board";
 import { LiveMastermindBoard } from "../../../components/mastermind/mastermind-board";
 import { db } from "../../../lib/db";
@@ -60,7 +60,7 @@ export default async function RaceHubPage({ params }: Params) {
   if (hub.raceType === "PARTY") redirect(`/fest/${hub.shortCode}`);
   const path = raceHubPath(hub.shortCode);
   const token = await accountSessionToken();
-  const [language, origin, names, bingoBoard, mastermindBoard, eventPicture, clubPicture] = await Promise.all([
+  const [language, origin, names, bingoBoard, mastermindBoard, eventPicture, clubPicture, registration] = await Promise.all([
     currentLanguage(),
     publicOrigin(),
     raceGroupNameDisplay(db, hub.raceId),
@@ -69,7 +69,9 @@ export default async function RaceHubPage({ params }: Params) {
     // ADR-0228: Mastermind med kontroller (bara en träning, bara på träningsdagen och när något spel finns).
     hub.raceType === "TRAINING" ? readMastermindStandings(db, { raceId: hub.raceId, staff: false }) : undefined,
     visiblePictureUrl(db, "event", hub.eventId, token),
-    hub.organiserClubId ? visiblePictureUrl(db, "club", hub.organiserClubId, token) : null
+    hub.organiserClubId ? visiblePictureUrl(db, "club", hub.organiserClubId, token) : null,
+    // Översynen 2026-11-29 (C): öppen registrering är en av rutnätets vägar (och den som gäller nu).
+    hub.bingo ? undefined : readSelfRegistrationInfo(db, hub.raceId).catch(() => undefined)
   ]);
   const en = language === "en";
   const text = en ? hubEn : publicRaceSv.hub, page = en ? racePageEn : publicRaceSv.page, links = en ? publicLinksEn : publicRaceSv.links;
@@ -86,11 +88,13 @@ export default async function RaceHubPage({ params }: Params) {
     { key: "start", label: page.firstStart, value: hub.firstStartTime ? clockText(hub.firstStartTime, language) : null },
     { key: "type", label: page.type, value: raceName ? `${typeName} · ${raceName}` : typeName },
     { key: "organiser", label: page.organiser, value: hub.organiserName }];
-  const now = (id: "starts" | "live" | "results") => (when === "BEFORE" && id === "starts") || (when === "TODAY" && id === "live")
-    || (when === "AFTER" && id === "results");
+  const signUpOpen = registration?.open === true;
+  const now = (id: "starts" | "live" | "results") => !signUpOpen && ((when === "BEFORE" && id === "starts") || (when === "TODAY" && id === "live")
+    || (when === "AFTER" && id === "results"));
   const way = (id: string, href: string, title: string, help: string, current = false) => <li key={id}>
     <Link className={styles.way} href={href} data-current={current || undefined}><strong>{title}</strong><span>{help}</span></Link></li>;
   const ways = [
+    signUpOpen && way("signup", "#anmal", page.signUp, page.signUpHelp, true),
     way("results", `/results/${hub.raceId}`, text.results, hub.hasResults ? (when === "TODAY" ? page.resultsNow : page.perClass) : page.resultsBefore,
       now("results")),
     hub.hasResults && hasSplitAnalysis(hub.raceType) && way("splits", `/results/${hub.raceId}/splits`, links.splits, page.perLeg),
@@ -125,7 +129,7 @@ export default async function RaceHubPage({ params }: Params) {
         </section>}
         <ul className={styles.ways} aria-label={text.navigation}>{ways}</ul>
         {/* En bingoträning har sin egen anmälan på löparsidan; den vanliga anmälan här skulle bara förvirra. */}
-        {!hub.bingo && <SelfRegistrationForm raceId={hub.raceId} startList={hub.startListPublished} names={names} />}
+        {!hub.bingo && <div id="anmal" className={styles.signUp}><SelfRegistrationForm raceId={hub.raceId} startList={hub.startListPublished} names={names} /></div>}
         {bingoBoard && <LiveBingoBoard raceId={hub.raceId} initial={bingoBoard} />}
         {mastermindBoard && <LiveMastermindBoard raceId={hub.raceId} initial={mastermindBoard} />}
         <div className={styles.hubFoot}>

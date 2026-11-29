@@ -18,7 +18,7 @@ export const raceCopySv = {
   includePeopleOff: "Bara du får behörighet till den nya tävlingen. Banläggningens behörigheter och notiser följer inte med.",
   copiedTitle: "Följer med",
   copiedList: "Banor med kontroller och gafflingar, klasser med startsätt och maxantal, stafettens sträckor, rogainingpoäng, " +
-    "karta med georeferens och radiokontroller (avstängda tills du slår på dem).",
+    "karta med georeferens, arrangemangets bild och radiokontroller (avstängda tills du slår på dem).",
   notCopiedTitle: "Följer inte med",
   notCopiedList: "Deltagare och lag, starttider och lottning, avläsningar, resultat, rutter, Eventor-kopplingen och publiceringen. " +
     "Den nya tävlingen är opublicerad och får en egen kort adress.",

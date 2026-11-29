@@ -82,3 +82,15 @@ karta, egna bilder får synas för alla, och en bild över hela kartan visas fö
 5. **Kartutsnitt.** Ett kartprojekts bild kan tas ur kartredigeraren (`?bild=utsnitt`): kartlagret som redigeraren redan har
    ritat beskärs i webbläsaren och sparas som en uppladdning. Ingen ny rendering på servern; startsidans kartutsnitt med bana
    (beslut 7) är fortfarande inte byggt.
+
+## Tillägg 2026-11-29: kartprojektets bild följer projektets synlighet (översynen B14)
+
+Översynen efter steg F8 fann att kartprojektets bild serverades till alla och i delade cacher i ett år, också när projektet är
+privat. Beslut 4 ändras för kartprojekt: bilden visas bara där projektet självt får visas för den som frågar. Är projektet
+publicerat i Kartbanken (en rad i `public_map_listing`) är bilden publik som förut (delad cache). Annars ser bara den som har en
+roll i projektet (medlemskap, också via klubben, `mapProjectRoleOf`) och superadmin bilden, privat och aldrig i en delad cache
+(`private, no-store`, `Vary: Cookie`); alla andra får 404. Prövningen läser bara (tar inte emot inbjudningar och rör inte
+`last_opened_at`). Klubbens bild och arrangemangets bild är oförändrade. Integrationstest: `steg-f5-bilder.test.ts`.
+
+Tillägg samma dag (översynen B13): arrangemangets bild följer med säkerhetskopian, återställningen och «Ny tävling som den här»
+(ADR-0187 tillägg 2026-11-29). Punkt 1:s «den ingår inte i tävlingens säkerhetskopia» gäller inte längre för arrangemangets bild.

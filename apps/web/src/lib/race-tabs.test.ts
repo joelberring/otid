@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeRaceNavKey, autoRaceMode, parseRaceMode, raceNavigation, raceNavPlacement, type RaceNavInput, type RaceMode } from "./race-tabs";
+import { activeRaceNavKey, autoRaceMode, modeForPage, parseRaceMode, raceNavigation, raceNavPlacement, type RaceNavInput, type RaceMode } from "./race-tabs";
 
 const ID = "1b0c5e2a-0000-4000-8000-000000000000";
 const RACE = `/admin/${ID}`;
@@ -96,6 +96,15 @@ describe("tävlingsraden", () => {
     expect(activeRaceNavKey(`${RACE}/maps`)).toBe("start");
     expect(activeRaceNavKey(`${RACE}/imports`)).toBe("entries");
     expect(activeRaceNavKey(`${RACE}/bingo`)).toBe("exercise");
+  });
+
+  it("läget följer sidan: Banor på tävlingsdagen visar Förbereda (översynen 2026-11-29, B12)", () => {
+    expect(modeForPage(admin("STANDARD"), "RACE_DAY", "courses")).toBe("PREPARE");
+    expect(modeForPage(admin("STANDARD"), "PREPARE", "readout")).toBe("RACE_DAY");
+    expect(modeForPage(admin("STANDARD"), "RACE_DAY", "results")).toBe("RACE_DAY");
+    // Under Mer i båda lägena (Personer) eller ingen rad: läget står kvar.
+    expect(modeForPage(admin("STANDARD"), "RACE_DAY", "people")).toBe("RACE_DAY");
+    expect(modeForPage(admin("STANDARD"), "PREPARE", undefined)).toBe("PREPARE");
   });
 
   it("läget väljs efter tävlingsdygnet i arrangemangets tidszon (ADR-0178)", () => {

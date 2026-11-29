@@ -25,11 +25,12 @@ export default async function GroupQrPage({ params }: Params) {
     clientKey: clientAddressFrom(await headers()) });
   if (read.status !== "ok") notFound();
   const path = `/g/${read.view.code}`;
+  const groupText = await currentLanguage() === "en" ? groupPublicEn : trainingGroupSv.public;
   const origin = await publicOrigin();
   const svg = await QRCode.toString(new URL(path, origin).toString(), { type: "svg", errorCorrectionLevel: "M", margin: 2,
     color: { dark: "#000000", light: "#ffffff" } });
   return <main className="stack">
-    <QrSheet hubPath={path} eventName={read.view.name} details={await currentLanguage() === "en" ? groupPublicEn.kicker : trainingGroupSv.public.kicker} address={displayAddress(origin, path)} code={read.view.code}
+    <QrSheet hubPath={path} eventName={read.view.name} details={groupText.kicker} backLabel={groupText.qrBack} address={displayAddress(origin, path)} code={read.view.code}
       qrImage={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} />
   </main>;
 }

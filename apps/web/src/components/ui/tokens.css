@@ -35,6 +35,9 @@
   --attention-tint: #fdf3ea;
   /* Steg F8: svag grön ton för godkänt (Masterminds träningsläge, banläggningens accepterade förslag). */
   --ok-tint: #e7f4ec;
+  /* Översynen 2026-11-29 (C): text på lila (rutnätets valda väg) och markerat i arbetslägena (valt ark, vald rad, följ GPS). */
+  --on-accent-muted: #f3dff0;
+  --select: #1d6fd1;
   /* Typsnitt och skala: 13 / 15 / 17 / 21 / 28 */
   --font-ui: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-dense: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;

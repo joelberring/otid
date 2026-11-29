@@ -9,7 +9,7 @@ import { RACE_MAP_SOURCE_MAX_BYTES, RACE_MAP_SOURCE_PARTS, type AdminRaceMapStat
 import { raceMapSv } from "../../i18n/race-map-sv";
 import { renderMapFile, type MapFileWorkerErrorCode } from "../../lib/map-file-worker-protocol";
 import sharingStyles from "../map-bank/map-sharing-panel.module.css";
-import { Button, Field } from "../ui";
+import { Button, Field, FileInput } from "../ui";
 import type { Message } from "./source-sync-actions";
 import styles from "./map-routes.module.css";
 
@@ -69,7 +69,7 @@ export function MapFileUpload({ disabled, hasMap, upload, onMessage, defaultLock
   const working = stage !== undefined;
   return <form className={styles.inlineForm} onSubmit={event => { event.preventDefault(); void run(); }} aria-busy={working || undefined}>
     <Field label={text.file} help={text.fileHelp}>
-      <input ref={input} type="file" accept=".ocd,.omap,.xmap" disabled={disabled || working} /></Field>
+      <FileInput ref={input} accept=".ocd,.omap,.xmap" disabled={disabled || working} /></Field>
     <div className={styles.actions}>
       <Button type="submit" disabled={disabled || working}>{hasMap ? text.replace : text.upload}</Button>
     </div>

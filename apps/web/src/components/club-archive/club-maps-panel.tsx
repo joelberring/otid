@@ -11,7 +11,7 @@ import type { ClubMapView, GroupSummary, MapAgreement } from "@o-tid/contracts";
 import { clubArchiveSv } from "../../i18n/club-archive-sv";
 import { renderMapVersion, sendRenderedMap, uploadMapVersion } from "../../lib/club-archive-client";
 import { clubBase, clubRequest } from "../../lib/club-request";
-import { Button, DateInput, EmptyState, Field, Notice, PromptDialog } from "../ui";
+import { Button, DateInput, EmptyState, Field, FileInput, Notice, PromptDialog } from "../ui";
 import { MapAgreementSummary } from "../training-group/map-agreement";
 import { clubArchiveChecksSv } from "../../i18n/club-archive-checks-sv";
 import { clubMapDuplicatesSv } from "../../i18n/club-map-duplicates-sv";
@@ -67,7 +67,7 @@ function UploadForm({ clubId, mapId, onDone, onMessage }: { clubId: string; mapI
   return <form className={styles.form} onSubmit={event => void submit(event)}>
     <p className={styles.small}>{text.uploadHelp}</p>
     {!mapId && <Field label={text.mapName}><input value={name} maxLength={120} onChange={event => setName(event.target.value)} /></Field>}
-    <Field label={text.file}><input type="file" accept=".ocd,.omap,.xmap" onChange={event => setFile(event.target.files?.[0])} /></Field>
+    <Field label={text.file}><FileInput accept=".ocd,.omap,.xmap" onChange={event => setFile(event.target.files?.[0])} /></Field>
     <div className={styles.inline}>
       <Field label={text.versionDate}><DateInput value={date} onChange={event => setDate(event.target.value)} /></Field>
       <Field label={text.note}><input value={note} maxLength={500} onChange={event => setNote(event.target.value)} /></Field>

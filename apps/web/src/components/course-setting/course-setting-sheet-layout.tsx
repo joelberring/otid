@@ -8,7 +8,7 @@ import {
 } from "@o-tid/course-setting";
 import { sheetLayoutSv } from "../../i18n/course-setting-print-profile-sv";
 import { gridOf, regrid } from "../../lib/course-setting-print-settings";
-import { Button, Notice } from "../ui";
+import { Button, FileInput, Notice } from "../ui";
 import { HelpLink } from "../help/help-panel";
 import styles from "./course-setting-print-page.module.css";
 
@@ -102,7 +102,7 @@ export function SheetLayoutPanel({ saved, selectedId, readOnly, onSelect, onDraf
       <div className={styles.row}><Button variant="secondary" onClick={() => edit({ ...template, texts: [...template.texts,
         { x: template.marginMm + 2, y: template.marginMm + 6, text: "{tävling} – {bana}", sizeMm: 5, bold: true }] })}>{text.addText}</Button></div>
       <div className={styles.row}>
-        <label className={styles.field}>{text.logo}<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={event => void logo(event.target.files?.[0])} /></label>
+        <label className={styles.field}>{text.logo}<FileInput accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={event => void logo(event.target.files?.[0])} /></label>
         {template.images.length > 0 && <Button variant="quiet" onClick={() => edit({ ...template, images: [] })}>{text.removeLogo}</Button>}
       </div>
       {/* Kontrollbeskrivningen ställs in per bana (Kontrollbeskrivning på kartan); en äldre mall med plats för den används

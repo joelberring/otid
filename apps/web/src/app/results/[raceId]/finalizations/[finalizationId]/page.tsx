@@ -1,17 +1,16 @@
 import { raceGroupNameDisplay, readPublicFrozenRaceResults } from "@o-tid/application";
 import { maskPublicNames } from "@o-tid/domain";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicFrozenRaceResults } from "../../../../../components/public-frozen-race-results";
-import { frozenResultsEn, frozenResultsSv } from "../../../../../i18n/public-en";
-import { pickTexts } from "../../../../../lib/language";
 import { currentLanguage } from "../../../../../lib/language-server";
 import { db } from "../../../../../lib/db";
 import { requirePublicRace } from "../../../../../lib/public-race-gate";
 import { PreviewBanner } from "../../../../../components/public-race/preview-banner";
+import { RaceSubpageHead } from "../../../../../components/public-race/race-subpage-head";
 
 export const dynamic = "force-dynamic";
 
+/** De fastställda resultaten. Översynen 2026-11-29 (B4): i det publika skalet med tävlingens huvud och flikarna. */
 export default async function PublicFrozenRaceResultsPage({ params }: { params: Promise<{ raceId: string; finalizationId: string }> }) {
   const { raceId, finalizationId } = await params;
   const [language, access] = await Promise.all([currentLanguage(), requirePublicRace(raceId)]);
@@ -20,9 +19,9 @@ export default async function PublicFrozenRaceResultsPage({ params }: { params: 
     raceGroupNameDisplay(db, raceId)
   ]);
   if (result.status !== "ok") notFound();
-  return <main className="stack">
-    <nav className="nav"><Link href={`/results/${raceId}`}>{pickTexts(language, frozenResultsSv, frozenResultsEn).back}</Link></nav>
-    <PreviewBanner access={access} />
-    <section className="panel"><PublicFrozenRaceResults result={maskPublicNames(result.response, nameDisplay)} language={language} /></section>
+  return <main className="stack public-page public-list-page" data-race-subpage>
+    <PreviewBanner access={access} language={language} />
+    <RaceSubpageHead raceId={raceId} current="results" language={language} />
+    <PublicFrozenRaceResults raceId={raceId} result={maskPublicNames(result.response, nameDisplay)} language={language} />
   </main>;
 }

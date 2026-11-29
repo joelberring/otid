@@ -77,3 +77,15 @@ annat konto än den som återställer behörighet direkt. Valet heter "Bjud in d
 vanliga inbjudningar (ADR-0188 beslut 6, mejl med spärrarna i ADR-0206) till adresserna i `personer.json`; svaret säger bara
 antalet (`invitations`, i stället för `linkedPeople`/`missingPeople`), likadant för en adress med och utan konto. Banläggningens
 behörigheter i kopian blir inbjudningar på samma sätt. Bara referensen med den återställandes egen adress kopplas till kontot.
+
+Tillägg 2026-11-29 (översynen B13): arrangemangets bild (`picture` med `event_id`, steg F5, ADR-0230 tillägg) följer med. Tabellen
+står i `RACE_BACKUP_TABLES` direkt efter `event`, avgränsad på arrangemanget (`t.event_id = eventId`); bilden ligger som fil i
+kopian som andra binära kolumner och får nya id vid återställningen, med valet «Bilden visar tävlingskartan» kvar. «Ny tävling som
+den här» kopierar bilden till det nya arrangemanget (den som kopierar står som den som bytte bilden). Klubbens och kartprojektets
+bilder hör inte till tävlingen och följer inte med. Integrationstester: `aterstallning.test.ts` och `steg-21-copy-race.test.ts`.
+
+Tillägg 2026-11-29 (översynen, migration 0151): migrationen tar bort rader i `account_race_visit` vars lopp redan är borttaget
+innan den lägger till nyckeln med `ON DELETE CASCADE`. Det är ett undantag från «inga borttagande migrationer» (AGENTS.md) och
+motiveras så: raderna är kontots egen markering «senast öppnad» (migration 0149, Fortsätt där du var), pekar på lopp som inte
+längre finns, syns ingenstans och kan inte återskapas till något meningsfullt; utan borttagningen går nyckeln inte att lägga till.
+Ingen tävlingsdata, inget resultat och ingen journal berörs. Tabellen står kvar utanför säkerhetskopian.

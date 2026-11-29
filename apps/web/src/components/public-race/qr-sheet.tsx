@@ -15,13 +15,15 @@ type Size = "A4" | "A5";
  * Arket med QR-koden (ADR-0172 beslut 4). Verktygsraden (tillbaka, storlek, skriv ut) syns bara på skärmen;
  * utskriften är bara arket. Hel sida skrivs på A4, halv sida på A5.
  */
-export function QrSheet({ hubPath, eventName, details, qrImage, address, code }: {
+export function QrSheet({ hubPath, eventName, details, qrImage, address, code, backLabel }: {
   hubPath: string; eventName: string; details: string; qrImage: string; address: string;
+  /** Översynen 2026-11-29 (C): vägen tillbaka när arket inte hör till tävlingssidan (gruppens sida). */
+  backLabel?: string | undefined;
   /** Koden för appen (översynen 2026-11-17): liten under adressen. */
   code: string;
 }) {
   const en = useLanguage() === "en";
-  const text = en ? qrEn : publicRaceSv.qr, back = en ? hubEn.back : publicRaceSv.hub.back;
+  const text = en ? qrEn : publicRaceSv.qr, back = backLabel ?? (en ? hubEn.back : publicRaceSv.hub.back);
   const [size, setSize] = useState<Size>("A4");
   return <div className={styles.qrPage}>
     <style>{`@page { size: ${size} portrait; margin: 12mm; }`}</style>

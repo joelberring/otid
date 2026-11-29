@@ -10,7 +10,7 @@ import {
 import { raceTitle } from "@o-tid/domain";
 import { raceBackupSv } from "../i18n/race-backup-sv";
 import { readOrganizerCsrf } from "../lib/organizer-client";
-import { Button, Dialog, Field, Notice } from "./ui";
+import { Button, Dialog, Field, FileInput, Notice } from "./ui";
 import styles from "./copy-race-dialog.module.css";
 
 
@@ -93,7 +93,7 @@ function RestoreRaceDialogContent({ onClose, onRestored }: { onClose: () => void
     <h2 id={titleId}>{text.title}</h2>
     {!preview && !result && <form className={styles.form} noValidate onSubmit={event => void check(event)}>
       <p className={styles.intro}>{text.intro}</p>
-      <Field label={text.file}><input type="file" accept=".zip,application/zip" disabled={busy}
+      <Field label={text.file}><FileInput accept=".zip,application/zip" disabled={busy}
         onChange={event => choose(event.target.files?.[0])} /></Field>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>

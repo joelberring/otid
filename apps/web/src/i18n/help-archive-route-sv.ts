@@ -106,7 +106,7 @@ export const archiveHelpArticles: readonly HelpArticle[] = [
     views: ["ARCHIVE_TRAININGS", "ARCHIVE_ENTRY", "EVENTS"],
     body: [
       "Klubbarkivet sparar klubbens kartor och banor från tidigare träningar, så att de kan användas igen. Det är aldrig publikt; bara inbjudna ser det.",
-      "Skapa det överst på ”Mitt O-Tid” → ”Mina klubbar” → ”Ny klubbyta”. Den som skapar klubben blir ägare.",
+      "Skapa det under fliken ”Klubb” → ”Ny klubbyta”. Den som skapar klubben blir ägare.",
       [
         "”Träningar”: sök på plats, övning eller bana och filtrera på år, karta, ledare, moment, nivå och egna ord.",
         "”Kartor”: kartorna med alla versioner. Se [Kartor, versioner och rättigheter](#arkiv-kartor).",

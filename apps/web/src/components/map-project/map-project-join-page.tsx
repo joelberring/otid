@@ -91,8 +91,9 @@ export function MapProjectJoinPage() {
 
   const view = state.kind === "valid" ? state.view : undefined;
   const until = view ? new Intl.DateTimeFormat(en ? "en-GB" : "sv-SE", { dateStyle: "long", timeZone: "Europe/Stockholm" }).format(new Date(view.expiresAt)) : "";
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}><div><p className={styles.kicker}>{text.kicker}</p>
+  // Översynen 2026-11-29: i det publika skalet, utan etiketten över rubriken.
+  return <main className={`public-page ${styles.narrow}`}>
+    <header className={styles.header}><div>
       <h1>{state.kind === "invalid" ? text.invalidTitle : text.title}</h1></div></header>
     {state.kind === "checking" && <p role="status">{text.checking}</p>}
     {state.kind === "no-token" && <Notice tone="error" role="alert">{text.noToken}</Notice>}

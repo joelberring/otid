@@ -187,7 +187,6 @@ export function invitationTargetPhraseEn(kind: InvitationKind, name: string, rac
 
 export const invitationEn: Texts<Pick<typeof invitationSv, "page" | "list" | "bulk">> = {
   page: {
-    kicker: "O-Tid · Invitation",
     title: "Invitation",
     checking: "Fetching the invitation …",
     invalidTitle: "The invitation is no longer valid",

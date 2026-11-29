@@ -7,7 +7,7 @@ import { newsSv } from "../../i18n/news-sv";
 import { clubRequest } from "../../lib/club-request";
 import { prepareNewsImage, type NewsImageUpload } from "../../lib/news-image";
 import { useLocale, useTexts } from "../language-provider";
-import { Button, Field, Hint, Notice, Section } from "../ui";
+import { Button, Field, FileInput, Hint, Notice, Section } from "../ui";
 import styles from "./news.module.css";
 
 type Draft = { newsId?: string; title: string; body: string; link: string; hidden: boolean; image: NewsImageUpload | null | undefined;
@@ -116,7 +116,7 @@ export function NewsEditor({ base, scope }: { base: string; scope: "superadmin" 
       <Field label={text.body}><textarea value={draft.body} maxLength={400} rows={3} onChange={event => setDraft({ ...draft, body: event.target.value })} /></Field>
       <Field label={text.link} help={text.linkHelp}><input value={draft.link} maxLength={500} inputMode="url" autoComplete="off"
         onChange={event => setDraft({ ...draft, link: event.target.value })} /></Field>
-      <Field label={text.image} help={text.imageHelp}><input ref={file} type="file" accept="image/jpeg,image/png,image/webp"
+      <Field label={text.image} help={text.imageHelp}><FileInput ref={file} accept="image/jpeg,image/png,image/webp"
         onChange={event => void choose(event.target.files?.[0])} /></Field>
       {draft.image && <img className={styles.preview} src={`data:${draft.image.mediaType};base64,${draft.image.base64}`} alt="" />}
       {draft.newsId && draft.hasImage && draft.image === undefined && <Hint>{text.keepImage}{" "}

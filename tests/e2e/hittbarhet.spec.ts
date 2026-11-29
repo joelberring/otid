@@ -64,7 +64,7 @@ test("hittbarhet: banläggningen i navigeringen, beskrivningen på papperet, BL-
   await owner.getByRole("button", { name: "Läs in .ppen" }).click();
   await expect(owner.getByTestId("course-setting-course").first()).toBeVisible({ timeout: 60_000 });
   // Tillbaka är tydligt: pilen och "Tävlingen".
-  await expect(owner.getByTestId("course-setting-back")).toHaveText("← Tävlingen");
+  await expect(owner.getByTestId("course-setting-back")).toHaveText("‹ Tävlingen");
 
   // 1. Arbetsytan: Banläggning bland stegspaltens verktyg (dator och mellanbredd) och under Mer (telefon).
   await owner.goto(`/admin/${raceId}/manage`);

@@ -128,7 +128,7 @@ describe("MapProjectPage (Delning & skydd och nedladdningsspärr)", () => {
       />
     );
     expect(html).toContain('data-testid="map-project-download-locked-badge"');
-    expect(html).toContain('data-testid="map-project-catalog-published"');
+    expect(html).not.toContain('data-testid="map-project-catalog-published"');
     expect(html).toContain('data-testid="map-project-archive-lock-note"');
     expect(html).toContain("ärvd från grundkartan i klubbarkivet");
     expect(html).toMatch(/disabled=""[^>]*data-testid="map-project-download-policy-select"|data-testid="map-project-download-policy-select"[^>]*disabled=""/);

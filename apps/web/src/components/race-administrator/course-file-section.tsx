@@ -5,7 +5,7 @@ import { sourcesEn } from "../../i18n/workspace-tools-en";
 import { useTexts } from "../language-provider";
 import { IOF_IMPORT_CONTENT_TYPE, IOF_IMPORT_MAX_BYTES, sourceSyncStatusSchema, syncPreviewResponseSchema, type SourceSyncStatus } from "@o-tid/contracts";
 import { sourcesSv } from "../../i18n/sources-sv";
-import { Button, Field, Notice, Section } from "../ui";
+import { Button, Field, FileInput, Notice, Section } from "../ui";
 import styles from "./sources.module.css";
 import { sourceTime } from "./eventor-section";
 import { importIssues } from "../../lib/import-issues";
@@ -83,7 +83,7 @@ export function CourseFileSection({ ws }: { ws: Workspace }) {
     <div className={styles.block}>
       {!review.preview && <form className={styles.inlineForm} onSubmit={event => { event.preventDefault(); void read(); }}>
         <Field label={text.fileLabel} help={last ? text.lastRead(last.fileName ?? "", sourceTime(last.appliedAt, timeZone)) : text.fileHelp}>
-          <input id={inputId} ref={file} className={styles.fileInput} type="file" accept=".xml,application/xml,text/xml" disabled={busy} /></Field>
+          <FileInput id={inputId} ref={file} accept=".xml,application/xml,text/xml" disabled={busy} /></Field>
         <div className={styles.actions}><Button type="submit" variant="secondary" disabled={busy}>
           {last ? text.readAgain : text.read}</Button></div>
       </form>}

@@ -144,9 +144,9 @@ export const clubPlanningSv = {
     repeats: (count: number, last: string) => `Samma träning varje vecka, ${count} gånger till och med ${last}.`,
     /** Användartestet 2026-11-12 (D): efter vem mottagaren är (medlem, adress med konto, adress utan konto). */
     open: {
-      MEMBER: "Du ser det under Mina uppgifter när du loggar in i O-Tid. När träningen finns ser du banorna där:",
-      ACCOUNT: "Logga in i O-Tid med den här adressen för att se det under Mina uppgifter. När träningen finns ser du banorna där:",
-      NONE: "Du behöver ett konto i O-Tid med just den här adressen. Skapa kontot med länken nedan och bekräfta adressen, så ser du det under Mina uppgifter:"
+      MEMBER: "Du ser det under Klubb, Mina uppgifter, när du loggar in i O-Tid. När träningen finns ser du banorna där:",
+      ACCOUNT: "Logga in i O-Tid med den här adressen för att se det under Klubb, Mina uppgifter. När träningen finns ser du banorna där:",
+      NONE: "Du behöver ett konto i O-Tid med just den här adressen. Skapa kontot med länken nedan och bekräfta adressen, så ser du det under Klubb, Mina uppgifter:"
     },
     ignore: "Känner du inte igen klubben kan du strunta i meddelandet.",
     signature: "O-Tid"

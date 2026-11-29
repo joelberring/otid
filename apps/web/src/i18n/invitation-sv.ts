@@ -40,7 +40,6 @@ export const invitationSv = {
     signature: "O-Tid"
   },
   page: {
-    kicker: "O-Tid · Inbjudan",
     title: "Inbjudan",
     checking: "Hämtar inbjudan …",
     invalidTitle: "Inbjudan gäller inte längre",

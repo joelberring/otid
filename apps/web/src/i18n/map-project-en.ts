@@ -56,7 +56,7 @@ export const mapProjectEn: Texts<typeof mapProjectSv> = {
     },
     courses: {
       title: "Put courses on the map",
-      help: "Choose Set courses in My O-Tid. In the course setting, then choose Choose map project and this project.",
+      help: "Choose Set courses under the Courses tab. In the course setting, then choose Choose map project and this project.",
       action: "To Courses"
     }
   },

@@ -46,7 +46,6 @@ export const notesEn: Texts<typeof notesSv> = {
   exportLink: "Map errors to the mapper …",
   export: {
     title: "Map errors to the mapper",
-    back: "Back to course setting",
     intro: "What is downloaded and printed is exactly what shows under Preview: the map, the drawing, the text and the chosen photos. No courses, controls, course names, control codes or names of the person who wrote.",
     textReminder: "Check that the text does not reveal control sites.",
     mapMakerIntro: "The map errors from the course setters, without courses and controls. Reply, mark them done when the map is corrected, or print and download them.",

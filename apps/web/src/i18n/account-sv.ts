@@ -6,7 +6,6 @@ export const accountSv = {
   sessionExpired: "Du är inte inloggad.",
   logIn: "Logga in",
   reset: {
-    kicker: "O-Tid · Konto",
     title: "Glömt lösenordet",
     checking: "Kontrollerar …",
     intro: "Skriv e-postadressen till ditt konto. Vi skickar en länk där du väljer ett nytt lösenord.",
@@ -30,7 +29,6 @@ export const accountSv = {
   },
   /** ADR-0186, ändrat av ADR-0205: bekräftelselänken bevisar adressen och personen väljer lösenordet. */
   verify: {
-    kicker: "O-Tid · Konto",
     title: "Bekräfta e-postadressen",
     intro: "Välj lösenordet du vill logga in med och skriv det två gånger. Det kan vara samma som när du skapade kontot eller ett nytt. Sedan är adressen bekräftad och du är inloggad.",
     sameBrowserIntro: "Du skapade kontot i den här webbläsaren. Lösenordet du valde då gäller, så du behöver inte skriva det igen. Tryck på knappen, så är adressen bekräftad och du är inloggad.",
@@ -65,7 +63,6 @@ export const accountSv = {
     logout: "Logga ut",
     loggingOut: "Loggar ut …",
     logoutPending: (count: number) => `${count} ändringar är inte skickade från den här webbläsaren. Logga ut ändå?`,
-    kicker: "O-Tid · Konto",
     title: "Mitt konto",
     loading: "Hämtar kontot …",
     details: "Uppgifter",
@@ -145,7 +142,6 @@ export const accountSv = {
   },
   /** ADR-0205 tillägg: sidan som bekräftar att Google-kopplingen flyttas från ett tomt konto (dubbletten). */
   googleMove: {
-    kicker: "O-Tid · Konto",
     title: "Flytta Google-kopplingen hit",
     loading: "Läser kopplingen …",
     what: (google: string, source: string, target: string) => `Google-kontot ${google} är kopplat till ett annat konto i O-Tid (${source}). `

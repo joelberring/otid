@@ -3,9 +3,12 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 import { PublicFrozenRaceResults } from "./public-frozen-race-results";
 
+// Definitionsrutan (`Facts`) ritas med den klassiska JSX-omvandlingen i vitest.
+(globalThis as { React?: typeof React }).React = React;
+
 describe("PublicFrozenRaceResults", () => {
   it("visar bara den lilla frysta publika projektionen", () => {
-    const html = renderToStaticMarkup(<PublicFrozenRaceResults result={{
+    const html = renderToStaticMarkup(<PublicFrozenRaceResults raceId="r1" result={{
       formatVersion: 1,
       eventName: "Skärgårdshelgen lång",
       finalizedAt: "2026-09-21T14:30:00.000Z",
@@ -18,7 +21,7 @@ describe("PublicFrozenRaceResults", () => {
   });
 
   it("visas på engelska för en besökare med engelska (översynen 2026-11-10, E)", () => {
-    const html = renderToStaticMarkup(<PublicFrozenRaceResults language="en" result={{
+    const html = renderToStaticMarkup(<PublicFrozenRaceResults raceId="r1" language="en" result={{
       formatVersion: 1,
       eventName: "Archipelago weekend",
       finalizedAt: "2026-09-21T14:30:00.000Z",
@@ -26,7 +29,9 @@ describe("PublicFrozenRaceResults", () => {
     }} />);
     expect(html).toContain("Official final results");
     expect(html).toContain("Mispunch");
-    expect(html).toMatch(/Finalised 21 Sep/);
+    // Översynen 2026-11-29 (B4): tidpunkten i definitionsrutan, datum som man säger det.
+    expect(html).toContain("Finalised");
+    expect(html).toMatch(/21 Sep/);
     expect(html).not.toContain("Fastställda");
     expect(html).not.toContain("Felstämplad");
   });

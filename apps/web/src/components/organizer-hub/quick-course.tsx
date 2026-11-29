@@ -10,7 +10,7 @@ import { organizerSv } from "../../i18n/organizer-sv";
 import { courseSettingCandidates, quickCourseName } from "../../lib/hub-start";
 import { useTexts } from "../language-provider";
 import { Button, Field } from "../ui";
-import styles from "./organizer-hub.module.css";
+import styles from "./hub.module.css";
 
 const NONE = "none";
 
@@ -83,7 +83,7 @@ export function QuickCourse({ events, busy, onOpen, onCreate, onClose }: {
       {mustChoose && <fieldset className={styles.organiser} disabled={busy} data-testid="quick-course-organiser"
         aria-invalid={choiceError ? true : undefined} aria-describedby="quick-organiser-help">
         <legend>{text.organiserLegend}</legend>
-        <p id="quick-organiser-help" className={styles.muted}>{text.organiserHelp}</p>
+        <p id="quick-organiser-help" className={styles.quickMuted}>{text.organiserHelp}</p>
         {(mine ?? []).map(organisation => <label key={organisation.organisationId}>
           <input type="radio" name="quickOrganiser" value={organisation.organisationId} checked={chosen === organisation.organisationId}
             onChange={() => { setChosen(organisation.organisationId); setChoiceError(undefined); }} />

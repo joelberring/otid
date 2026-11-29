@@ -15,6 +15,24 @@ async function noSidewaysScrollAt(page: Page, width: number) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 }
 
+/**
+ * Översynen 2026-11-29 (A2): i dag-raden med ett långt namn ryms i telefonen (namnet kapas med «…», pilen syns). Orsaken förut:
+ * radens li var ett rutnätsobjekt med min-width:auto i ett spår utan bredd, så den nowrap-raden drog ut spåret till sin min-content.
+ */
+async function todayRowFitsAt(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 640 });
+  const row = page.getByTestId("hub-today").getByRole("link").first();
+  await expect(row).toBeVisible();
+  const fits = await row.evaluate(link => {
+    const name = link.querySelector(":scope > span:nth-child(2)");
+    if (name) name.textContent = "Järflotta demotävling med ett riktigt långt namn som inte ryms · Torsdag";
+    const arrow = link.lastElementChild!.getBoundingClientRect();
+    return link.getBoundingClientRect().right <= window.innerWidth && arrow.right <= window.innerWidth
+      && document.documentElement.scrollWidth <= window.innerWidth;
+  });
+  expect(fits, `i dag-raden i ${width} px`).toBe(true);
+}
+
 test("Mitt O-Tid: tomt konto, Lägg banor, i dag-raden och Fortsätt, Ny träning eller tävling, Mer och «+»", async ({ browser }) => {
   test.setTimeout(300_000);
   const suffix = unique();
@@ -89,6 +107,9 @@ test("Mitt O-Tid: tomt konto, Lägg banor, i dag-raden och Fortsätt, Ny tränin
   await expect(owner.getByTestId("hub-upcoming")).toHaveCount(0);
   await reviewScreenshots(owner, "navet-med-traning");
   for (const width of [1280, 390]) await noSidewaysScrollAt(owner, width);
+  await todayRowFitsAt(owner, 360);
+  await owner.goto("/organizer/arrangemang");
+  await todayRowFitsAt(owner, 360);
 
   // Träningar och tävlingar: Återställ från säkerhetskopia under Mer.
   await owner.setViewportSize({ width: 1280, height: 900 });

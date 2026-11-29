@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate, schema } from "@o-tid/database";
+import { acceptAllInvitations } from "../../src/account-arrival";
 import { createClub, listMyClubs } from "../../src/clubs";
+import { createMapProjectFromUpload, inviteMapProjectMember } from "../../src/map-projects";
 import { createOrganizerEvent, listMyEvents } from "../../src/organizer-events";
 import { readPicture, readPictureState, removePicture, savePicture, visiblePictureUrl } from "../../src/pictures";
+import { upsertMapProjectCatalogListing } from "../../src/public-map-catalog";
 import { purgeRows } from "../../src/purge";
 import { setSuperadmin } from "../../src/superadmin";
 import { raceAuth, registerTestAccount } from "./accounts";
@@ -23,6 +27,7 @@ const { db, pool } = createDatabase(url.href);
 const NOW = new Date("2026-11-29T10:00:00Z");
 const RACE_DAY_EVENING = new Date("2026-12-09T20:00:00Z");
 const DAY_AFTER = new Date("2026-12-10T08:00:00Z");
+const mapBytes = new Uint8Array(await readFile(new URL("../../../../fixtures/maps/kartfil.omap", import.meta.url)));
 
 beforeAll(async () => {
   await admin.pool.query(`CREATE DATABASE "${databaseName}"`);
@@ -146,5 +151,37 @@ describe("steg F5 bilder", () => {
     expect(await readPicture(db, "event", eventId, null, new Date("2026-12-13T08:00:00Z"))).toMatchObject({ shared: true });
     expect(await readPicture(db, "event", "inte-ett-id", null, NOW)).toBeUndefined();
     expect(await readPicture(db, "club", eventId, null, NOW)).toBeUndefined();
+  });
+  it("kartprojektets bild (översynen 2026-11-29, B14): bara medlemmarna och privat tills projektet är publicerat i Kartbanken", async () => {
+    const owner = await registerTestAccount(db, undefined, NOW);
+    const member = await registerTestAccount(db, undefined, NOW);
+    const stranger = await registerTestAccount(db, undefined, NOW);
+    const created = await createMapProjectFromUpload(db, { ...owner.proof, metadata: { formatVersion: 1, requestId: randomUUID(), name: "Skogen",
+      fileName: "Skogen.omap" }, file: mapBytes }, NOW);
+    if (created.status !== "created") throw new Error(created.status);
+    const projectId = created.projectId;
+    expect((await inviteMapProjectMember(db, { ...owner.proof, projectId, request: { formatVersion: 1, requestId: randomUUID(), email: member.email,
+      role: "READ" } }, NOW, async () => undefined)).status).toBe("invited");
+    await db.transaction(tx => acceptAllInvitations(tx, member.accountId, NOW));
+    const target = { kind: "map-project" as const, projectId };
+    expect(await savePicture(db, { ...member.proof, target, request: picture() }, NOW)).toEqual({ status: "forbidden" });
+    expect((await savePicture(db, { ...owner.proof, target, request: picture() }, NOW)).status).toBe("saved");
+
+    // Privat projekt: ägaren och medlemmen ser bilden, aldrig i en delad cache; främlingen och den utan konto ser ingen.
+    expect(await readPicture(db, "map-project", projectId, owner.proof.sessionToken, NOW)).toMatchObject({ shared: false });
+    expect(await readPicture(db, "map-project", projectId, member.proof.sessionToken, NOW)).toMatchObject({ shared: false });
+    expect(await readPicture(db, "map-project", projectId, stranger.proof.sessionToken, NOW)).toBeUndefined();
+    expect(await readPicture(db, "map-project", projectId, null, NOW)).toBeUndefined();
+    expect(await visiblePictureUrl(db, "map-project", projectId, null, NOW)).toBeNull();
+    const superadmin = await registerTestAccount(db, undefined, NOW);
+    await setSuperadmin(db, { email: superadmin.email, superadmin: true });
+    expect(await readPicture(db, "map-project", projectId, superadmin.proof.sessionToken, NOW)).toMatchObject({ shared: false });
+
+    // Publicerat i Kartbanken: projektet syns för alla, och då bilden också (delad cache).
+    const listed = await upsertMapProjectCatalogListing(db, { ...owner.proof, projectId,
+      request: { formatVersion: 1, title: "Skogen", accessMode: "INFO_ONLY", showPreview: false } }, NOW);
+    expect(listed.status).toBe("ok");
+    expect(await readPicture(db, "map-project", projectId, null, NOW)).toMatchObject({ shared: true });
+    expect(await readPicture(db, "map-project", projectId, stranger.proof.sessionToken, NOW)).toMatchObject({ shared: true });
   });
 });

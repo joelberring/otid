@@ -9,7 +9,7 @@ import local from "./party.module.css";
 import styles from "../race-administrator-workspace.module.css";
 import { partySv } from "../../i18n/party-sv";
 import { CENTRUM_PRESET, NEUTRAL_PARTY_COLORS, partyThemeStyle } from "../../lib/party-theme-style";
-import { Button } from "../ui";
+import { Button, FileInput } from "../ui";
 
 /** Utseendet (PLAN.md steg 40): rubrik, två färger och loggan för bardisken och den publika sidan. Neutralt förval. */
 const HEX = /^#[0-9a-f]{6}$/;
@@ -55,7 +55,7 @@ export function PartyThemeForm({ state, busy, onChange, onLogo }: { state: Party
     </div>
     {error && <p role="alert" className={local.error}>{error}</p>}
     <label className={local.logo}>{text.logo}
-      <input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={event => {
+      <FileInput accept="image/png,image/jpeg" disabled={busy} onChange={event => {
         const file = event.target.files?.[0];
         if (!file) return;
         if (!["image/png", "image/jpeg"].includes(file.type) || file.size > LOGO_MAX_BYTES) { setError(text.logoInvalid); return; }

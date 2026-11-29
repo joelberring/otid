@@ -1,7 +1,6 @@
 /** ADR-0219 (K2): AI-kopplingen (godkännandet och Konto → AI-kopplingar). */
 export const aiSv = {
   authorize: {
-    kicker: "O-Tid · AI-koppling",
     title: "Koppla AI till ditt konto",
     checking: "Hämtar begäran …",
     loginNeeded: "Logga in i O-Tid för att godkänna kopplingen. Du kommer tillbaka hit efteråt.",

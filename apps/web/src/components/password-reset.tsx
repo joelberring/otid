@@ -91,9 +91,10 @@ export function PasswordReset() {
   }
 
   const notice = message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>;
-  return <main className={`${styles.page} ${styles.narrow}`}>
+  // Översynen 2026-11-29: sidan står i det publika skalet (ordbilden i sidhuvudet); ingen etikett «O-Tid · Konto» över rubriken.
+  return <main className={`public-page ${styles.narrow}`}>
     <header className={styles.header}>
-      <div><p className={styles.kicker}>{text.kicker}</p><h1>{token ? text.newTitle : text.title}</h1></div>
+      <div><h1>{token ? text.newTitle : text.title}</h1></div>
     </header>
     {!checked && <p role="status">{text.checking}</p>}
 

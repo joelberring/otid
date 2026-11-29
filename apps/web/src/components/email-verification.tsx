@@ -93,8 +93,9 @@ export function EmailVerification() {
     finally { setBusy(false); }
   }
 
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}><div><p className={styles.kicker}>{text.kicker}</p><h1>{text.title}</h1></div></header>
+  // Översynen 2026-11-29: sidan står i det publika skalet (ordbilden i sidhuvudet); ingen etikett «O-Tid · Konto» över rubriken.
+  return <main className={`public-page ${styles.narrow}`}>
+    <header className={styles.header}><div><h1>{text.title}</h1></div></header>
     {!checked && <p role="status">{accountSv.reset.checking}</p>}
     {checked && !token && <Notice tone="error" role="alert">{text.noToken}</Notice>}
     {checked && token && state === "valid" && <Section label={text.title}>

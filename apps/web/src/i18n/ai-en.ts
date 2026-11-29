@@ -3,7 +3,6 @@ import type { aiSv } from "./ai-sv";
 
 /** Godkännandet av en AI-koppling på engelska (översynen 2026-11-10, E). Kopplingarna på Mitt konto ligger i `account-en.ts`. */
 export const aiAuthorizeEn: Texts<typeof aiSv.authorize> = {
-  kicker: "O-Tid · AI connection",
   title: "Connect an AI to your account",
   checking: "Fetching the request …",
   loginNeeded: "Sign in to O-Tid to approve the connection. You will come back here afterwards.",

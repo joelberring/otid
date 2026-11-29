@@ -22,7 +22,6 @@ export const accountEntryEn: Texts<AccountEntry> = {
     hide: "Hide the password"
   },
   reset: {
-    kicker: "O-Tid · Account",
     title: "Forgot password",
     checking: "Checking …",
     intro: "Enter the email address of your account. We send a link where you choose a new password.",
@@ -45,7 +44,6 @@ export const accountEntryEn: Texts<AccountEntry> = {
     backToLogin: "Back to sign in"
   },
   verify: {
-    kicker: "O-Tid · Account",
     title: "Confirm the email address",
     intro: "Choose the password you want to sign in with and write it twice. It can be the same as when you created the account or a new one. Then the address is confirmed and you are signed in.",
     sameBrowserIntro: "You created the account in this browser. The password you chose then applies, so you do not need to write it again. Press the button and the address is confirmed and you are signed in.",
@@ -80,7 +78,6 @@ export const accountPageEn: Texts<AccountPage> = {
     logout: "Log out",
     loggingOut: "Logging out …",
     logoutPending: (count: number) => `${count} changes have not been sent from this browser. Log out anyway?`,
-    kicker: "O-Tid · Account",
     title: "My account",
     loading: "Loading account…",
     details: "Details",

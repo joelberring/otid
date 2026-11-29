@@ -53,8 +53,9 @@ export function OauthAuthorizePage() {
     } catch { setState({ kind: "failed" }); } finally { setBusy(false); }
   }
 
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}><div><p className={styles.kicker}>{text.kicker}</p><h1>{text.title}</h1></div></header>
+  // Översynen 2026-11-29: sidan står i det publika skalet (ordbilden i sidhuvudet); ingen etikett «O-Tid · Konto» över rubriken.
+  return <main className={`public-page ${styles.narrow}`}>
+    <header className={styles.header}><div><h1>{text.title}</h1></div></header>
     {state.kind === "checking" && <p role="status">{text.checking}</p>}
     {state.kind === "failed" && <Notice tone="error" role="alert">{text.failed}</Notice>}
     {state.kind === "invalid" && <Notice tone="error" role="alert">{text.invalid(state.description)}</Notice>}

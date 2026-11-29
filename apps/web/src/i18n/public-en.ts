@@ -15,9 +15,10 @@ import type { partyPublicSv } from "./party-public-sv";
  * Idéerna 2026-11-08: engelska, de publika sidorna först (startsidan, sidhuvudet, sidfoten, Om O-Tid och tävlingslistan).
  * Samma form som de svenska texterna.
  */
-export const siteEn: { readonly tagline: string; readonly login: string; readonly account: string; readonly accountNavigation: string;
-  readonly search: string } = {
-  tagline: "Course setting and timing for orienteering", login: "Sign in", account: "My O-Tid", accountNavigation: "Account", search: "Find your event" };
+export const siteEn: { readonly login: string; readonly account: string; readonly accountNavigation: string;
+  readonly search: string; readonly mapBank: string } = {
+  login: "Sign in", account: "My O-Tid", accountNavigation: "Account", search: "Search events",
+  mapBank: "Map bank" };
 /** Länken som byter språk: på svenska sidor "English", på engelska "Svenska". */
 export const languageSwitch: Readonly<Record<"sv" | "en", { readonly label: string; readonly title: string }>> = {
   sv: { label: "English", title: "Switch to English" },
@@ -25,8 +26,7 @@ export const languageSwitch: Readonly<Record<"sv" | "en", { readonly label: stri
 };
 
 export const publicHomeEn: Texts<typeof publicRaceSv.home> = {
-  title: "Find your event",
-  intro: "Start lists, results and split times from events and trainings timed with O-Tid.",
+  title: "Events",
   searchLabel: "Search events",
   searchPlaceholder: "Search events, for example Night championship",
   search: "Search",
@@ -357,10 +357,6 @@ export const homeEn: Texts<typeof homeSv> = {
   join: "Join",
   joinMissing: "The code was not found. Check that you typed it correctly.",
   joinBusy: "Too many attempts. Wait a while and try again.",
-  organizerTitle: "A new system for orienteering",
-  organizerFilm: "Watch the film",
-  organizerStart: "Create an account or sign in",
-  organizerStartHint: "Free. For course setters, mappers, coaches and organisers.",
   personalTitle: "Your O-Tid",
   myRaces: "My O-Tid",
   clubs: "Clubs",

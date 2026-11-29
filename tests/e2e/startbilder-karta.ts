@@ -1,17 +1,17 @@
 import { applyMapRevision, newMapFile, readMapFile, sha256Hex, type Path, type RevisionGeometry } from "../../packages/map-file/src/index";
 
 /**
- * En påhittad skogskarta för bildspelet på startsidan (`bildspel.spec.ts`): «Tallbacken», ISOM 2017-2 i 1:10 000, 240 × 170 mm.
+ * En påhittad skogskarta för förstasidans skärmbilder (`startbilder.spec.ts`): «Tallbacken», ISOM 2017-2 i 1:10 000, 240 × 170 mm.
  * Terrängen är en räknad höjdmodell (kullar, en sänka med en sjö och en tjärn, lite brus), så kurvorna, sjöarna, branterna och
  * stenarna hänger ihop. Grönt, öppen mark, sankmark, vägar och stigar är utlagda för hand. Inget av det finns på riktigt;
  * georeferensen är bara till för att fältläget ska kunna visa en position. Samma fil varje gång (ingen slump utan frö).
  */
 
 /** Kartans område i mm (y uppåt) runt referenspunkten. */
-export const DEMO_MAP_BOUNDS = { minX: -120, maxX: 120, minY: -85, maxY: 85 } as const;
+const DEMO_MAP_BOUNDS = { minX: -120, maxX: 120, minY: -85, maxY: 85 } as const;
 /** Referenspunkten i SWEREF 99 TM (påhittat område i Mälardalen). */
-export const DEMO_MAP_REF = { easting: 648_000, northing: 6_590_000 } as const;
-export const DEMO_MAP_SCALE = 10_000;
+const DEMO_MAP_REF = { easting: 648_000, northing: 6_590_000 } as const;
+const DEMO_MAP_SCALE = 10_000;
 
 type XY = readonly [number, number];
 
@@ -23,7 +23,7 @@ const HILLS: readonly (readonly [number, number, number, number])[] = [
 ];
 
 /** Höjden i meter i en punkt (kartans mm). */
-export function demoHeight(x: number, y: number): number {
+function demoHeight(x: number, y: number): number {
   let h = 40 + 0.05 * x;
   for (const [cx, cy, amp, sigma] of HILLS) h += amp * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sigma * sigma));
   h += 1.8 * Math.sin(x / 6.3 + 1.1) * Math.cos(y / 7.7 - 0.4) + 1.2 * Math.sin((x + y) / 4.1) + 0.8 * Math.cos((x - 2 * y) / 3.3 + 0.7);
@@ -185,11 +185,11 @@ const inside = (point: XY, ring: readonly XY[]) => {
 
 /**
  * Kartfilen (.omap) med alla objekt. Med `terrain: false` bara det som en ny grundkarta börjar med före laserkörningen (vägar,
- * stigar, gården, åkern, sjöarna och bäcken, som ur OpenStreetMap och Lantmäteriet): bildspelets bild av guiden Ny grundkarta.
+ * stigar, gården, åkern, sjöarna och bäcken, som ur OpenStreetMap och Lantmäteriet), som i guiden Ny grundkarta.
  */
 export function demoMapFile({ terrain = true }: { terrain?: boolean } = {}): Uint8Array {
   const base = newMapFile({ symbolSet: "ISOM2017-2", scale: DEMO_MAP_SCALE, refPoint: DEMO_MAP_REF,
-    notes: "Påhittad karta «Tallbacken» för O-Tids bildspel. Terrängen är räknad och finns inte på riktigt." });
+    notes: "Påhittad karta «Tallbacken» för O-Tids skärmbilder. Terrängen är räknad och finns inte på riktigt." });
   const map = readMapFile(base, "tallbacken.omap");
   const symbolOf = (code: string) => {
     const [main, sub = "0"] = code.split(".");
@@ -198,7 +198,7 @@ export function demoMapFile({ terrain = true }: { terrain?: boolean } = {}): Uin
     return found.id;
   };
   const changes: Parameters<typeof applyMapRevision>[1]["changes"][number][] = [];
-  const add = (code: string, geometry: RevisionGeometry) => changes.push({ kind: "add", id: `o${changes.length}`, author: "bildspel",
+  const add = (code: string, geometry: RevisionGeometry) => changes.push({ kind: "add", id: `o${changes.length}`, author: "startbilder",
     at: "2026-11-24T00:00:00.000Z", symbol: symbolOf(code), geometry });
   const area = (code: string, ring: readonly XY[]) => add(code, { kind: "area", rings: [pathOf(ring)] });
   const line = (code: string, points: readonly XY[]) => add(code, { kind: "line", path: pathOf(points) });

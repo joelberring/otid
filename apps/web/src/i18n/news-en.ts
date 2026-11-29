@@ -5,7 +5,6 @@ import type { newsSv } from "./news-sv";
 export const newsEn: Texts<typeof newsSv> = {
   title: "New in O-Tid",
   films: "Films",
-  imageAlt: title => `Picture for the news item ${title}`,
   editor: {
     generalTitle: "News",
     generalHelp: "General news is shown to everyone on the start page under New in O-Tid (at most three, newest first). Club news is listed here too; you can edit, hide or remove it.",

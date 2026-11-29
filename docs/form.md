@@ -22,7 +22,8 @@ Bärande idé: sidan är kartbladet. Vitt papper, bläck för text och linjer, b
 | Linje / Kant | `#dce0dd`, `#b9bfbb` | `--line`, `--line-strong` | Mellan rader; runt fält och linjeknappar. |
 | Loggans lila | `#a626ff` | `--logo` | Bara i loggan och ordbilden. |
 
-- Ingen lila yta större än en knapp eller en ruta i tävlingssidans rutnät.
+- Ingen lila yta större än en knapp eller en ruta i tävlingssidans rutnät. Uttalat undantag: det lila blocket överst på
+  förstasidan (se «Förstasidan»), bara där.
 - Gult och blått är aldrig textfärg och aldrig knappfärg.
 - Klubbens färg sitter bara som linje över klubbens rubrik, aldrig på något man trycker på.
 - Variabler i `tokens.css` byter aldrig namn och tas inte bort (avläsningens och Masterminds fristående skal läser samma
@@ -127,6 +128,32 @@ En sida hör till ett av tre skal och har aldrig mer än en vänsterspalt.
    Steg F8: kartbanken är rutor med förhandsbild (4:3, «Ingen förhandsbild» utan), sök, «Typ» och «Fler filter» (kommun, län,
    tillgång) och vyn Rutor | Karta; valen står i adressen (`?q=…&typ=skog|sprint|annan&kommun=…&lan=…&tillgang=…&vy=karta`). En
    adress som inte finns ger «Sidan finns inte» i det publika skalet (`app/not-found.tsx`).
+
+## Förstasidan
+
+Steg F9 (skisserna E01/E02, ADR-0170 tillägg 2026-11-29). Huvudbudskapet är vad O-Tid är, lika stort som det som pågår nu.
+
+- **Två block över hela bredden** (`components/home/home-top.tsx`), under sidhuvudet och med en bläcklinje under. Datorn 56/44
+  (`--home-split` i `home-top.module.css`: ändra där när det som händer ska få mer plats), under 820 px och i telefonen under
+  varandra. Blockens text linjerar med sidans 1120 px.
+- **Det lila blocket** (`--accent`, vit text, banan som vit dekor i hörnet, dold för skärmläsare): rubriken «Banor, kartor och
+  tid» i Barlow Semi Condensed 700 (datorn upp till 104 px, telefonen 50 px), en rad om vad O-Tid är (kortare i telefonen) och
+  knapparna «Skapa konto» (vit fylld) och «Logga in» (vit linje); inloggad en knapp «Till Mitt O-Tid». Den enda lila ytan
+  utöver knappar; vit på banlila klarar WCAG AA. Knapparna i blocket är inte sidans lila huvudknapp.
+- **Det som händer**: gult (`--now`) bara när något går i dag – «● Pågår nu · sön 29 nov» med de lopp som har börjat (högst tre,
+  namnet stort, typ och arrangör, Live och Resultat) och nederst nästa lopp senare i dag («I kväll: …») och «Alla tävlingar»;
+  «I dag» när dagens lopp inte har börjat. Inget i dag: ljust (`--subtle`) med «Nästa» och «Senaste resultat» i samma stil. Inga
+  publika lopp: bara det lila blocket. Samma data och regler som tävlingslistan (`lib/home-now.ts`).
+- **Nytt**: de tre senaste nyheterna i en rad (bild 16:9, datum, rubrik, en mening; hela rutan är länken, utan bild ingen
+  ruta), «Alla nyheter» till `/nytt`. Inga nyheter: avsnittet visas inte. Telefonen: två täta rader med liten bild.
+- **De tre delarna** «1 Lägg banor», «2 Rita kartor», «3 Ta tid»: skärmbild 3:2 ur programmet (`public/startsida/`, `pnpm
+  startbilder`), lila siffra, rubrik och en mening; till verktyget för den inloggade, annars till Skapa konto. Telefonen: täta
+  rader utan bild.
+- **Kommande och Genomförda** som täta rader bredvid varandra (fem var, «Alla kommande», «Alla resultat»), sist «Mer»
+  (kartbanken, Om O-Tid, filmerna, demon) och för den inloggade Ditt O-Tid och veckans målning.
+- Ordningen i telefonen: blocken, Nytt, Kommande, de tre delarna, Genomförda.
+- Sidhuvudet har på alla publika sidor ett litet sökfält «Sök tävling» (datorn; upp till 760 px en sökikon) och Kartbank.
+  Sökningen och «Alla tävlingar» är tävlingslistan (`/?q=…`, `/?visa=alla`): sökfältet, Pågår nu, Kommande och Genomförda.
 
 ## Täthet och bredder
 

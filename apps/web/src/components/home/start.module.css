@@ -1,50 +1,48 @@
 /*
- * Startsidan (skissen F3 2026-11-21, ADR-0170 beslut 2): en blickpunkt (sökningen, sidans enda mörka knapp), två
- * innehållszoner (tävlingarna brett till vänster, Nytt i O-Tid smalt till höger), linjer i stället för rutor, lila bara som
- * linje och text. Datorn: tre kolumner så att bilden överst (bildspelet för den som inte är inloggad, annars veckans målning) och
- * högerspalten under kan ha olika bredd. Smal skärm: sökningen, Pågår nu, Kommande, Genomförda, bilden, Nytt och filmerna.
+ * Förstasidan (steg F9, skisserna E01/E02, ADR-0170 tillägg 2026-11-29): de två blocken över hela bredden (`home-top`), under dem
+ * innehållet i sidans 1120 px. Datorn: Nytt, de tre delarna, Kommande och Genomförda bredvid varandra, Mer och (inloggad) Ditt
+ * O-Tid med veckans målning. Telefonen (skissen E02): Nytt, Kommande, de tre delarna, Genomförda, Mer.
+ * Tävlingslistan (`/?visa=alla`, sökningen `/?q=`) har sidans vanliga skal.
  */
-.page { display: grid; gap: 28px 48px; align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 160px) minmax(0, 372px);
-  grid-template-areas: "lead media media" "races races side"; }
-.lead { grid-area: lead; display: grid; gap: 14px; align-content: center; align-self: center; min-width: 0; }
-.lead h1 { font-size: 48px; line-height: 1.05; }
-.intro { margin: 0; max-width: 34rem; color: var(--muted); font-size: 18px; line-height: 1.4; }
-/* Sökningen (skissen D01): fältet och den lila Sök-knappen, 48 px höga. */
-.search { display: flex; gap: 8px; align-items: stretch; max-width: 34rem; }
-.search label { display: block; flex: 1 1 auto; min-width: 0; }
-.search input { min-height: 48px; padding: 0 12px; font-size: 15px; }
-.search button { flex: none; min-height: 48px; padding: 0 16px; font-size: 17px; }
+.home { width: 100%; max-width: none; margin: 0; padding: 0; }
+.body { display: grid; gap: 30px 44px; width: 100%; max-width: 1208px; margin: 0 auto; padding: 30px 44px 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "news news" "parts parts" "upcoming recent" "more more" "personal personal"; }
+.body > * { min-width: 0; }
+/* «Har du en kod?» över blocken (syns bara i appen eller med ett besked). */
+.join { margin: 14px max(44px, calc((100% - 1120px) / 2)); }
+.news { grid-area: news; }
+.parts { grid-area: parts; }
+.upcoming { grid-area: upcoming; }
+.recent { grid-area: recent; }
+.more { grid-area: more; }
+.personal { grid-area: personal; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 44px; }
+.personal > :first-child { flex: 1 1 420px; }
+.body > :empty { display: none; }
 
-/* Veckans målning: hel, aldrig beskuren eller utdragen (bredd och höjd auto inom ramen). */
-.painting { grid-area: media; display: grid; gap: 6px; justify-items: end; margin: 0; min-width: 0; }
-.painting img { display: block; width: auto; height: auto; max-width: 100%; max-height: 440px; border-radius: var(--radius); }
+/* Kommande och Genomförda: rubriken med bläcklinje, de täta raderna och «Alla …» under (i telefonen «Alla» i rubriken). */
+.raceSection { display: grid; gap: 0; min-width: 0; }
+.raceSection > ul { border-top: 0; }
+.headLink { display: none; }
+.footLink { justify-self: start; display: inline-flex; align-items: center; min-height: max(40px, var(--tap)); color: var(--ink);
+  font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Veckans målning för den inloggade: hel, aldrig beskuren eller utdragen. */
+.painting { display: grid; gap: 6px; justify-items: start; margin: 0; }
+.painting img { display: block; width: auto; height: auto; max-width: 100%; max-height: 360px; border-radius: var(--radius); }
 .painting figcaption { color: var(--muted); font-size: var(--text-xs); }
 .painting figcaption a { color: inherit; }
 
-/* Bildspelet (ägaren 2026-11-24): bytet är direkt, ingen övergång. Bilderna är alla 16:10 och visas hela. */
-.slideshow { grid-area: media; display: grid; gap: 8px; min-width: 0; }
-.slide { display: grid; gap: 4px; touch-action: pan-y; }
-.slideImage { display: block; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--subtle); }
-.slideImage img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; user-select: none; }
-.slide h2 { margin-top: 6px; font-size: var(--text-md); font-weight: 600; }
-.slide p { margin: 0; min-height: calc(3 * 1.35em); color: var(--muted); font-size: var(--text-sm); line-height: 1.35; }
-.slideControls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.slideControls > button { min-width: max(36px, var(--tap)); min-height: max(36px, var(--tap)); padding: 0 10px; font-size: var(--text-md); }
-.slideControls > .slidePause { margin-left: auto; font-size: var(--text-xs); }
-.slideDots { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.slideDots button, .slideDots button:hover { display: grid; place-items: center; width: max(24px, var(--tap)); min-width: 0; min-height: max(28px, var(--tap)); padding: 0;
-  border: 0; background: none; }
-.slideDots button::before { content: ""; width: 10px; height: 10px; border: 1.5px solid var(--muted); border-radius: 50%; }
-.slideDots button[aria-current="true"]::before { border-color: var(--logo); background: var(--logo); }
-.slideCount { display: none; color: var(--muted); font-size: var(--text-sm); }
-
-.races { grid-area: races; display: grid; gap: 22px; min-width: 0; }
-.raceSection { display: grid; gap: 0; min-width: 0; }
-.raceSection > ul { border-top: 0; }
+/* Tävlingslistan och sökningen. */
+.list { display: grid; gap: 22px; }
+.list h1 { margin: 0; }
+.search { display: flex; gap: 8px; align-items: stretch; max-width: 34rem; }
+.search label { display: block; flex: 1 1 auto; min-width: 0; }
+.search input { min-height: 44px; padding: 0 12px; font-size: 15px; }
+.search button { flex: none; min-height: 44px; padding: 0 16px; font-size: 16px; }
 .none { color: var(--muted); }
 
-/* Raden i Pågår nu (skissen D01): gul, med «I dag 18.30» eller «Pågår», namnet och typ · klubb; länkarna till höger. */
+/* Raden i Pågår nu (tävlingslistan, skissen D01): gul, med «I dag 18.30» eller «Pågår», namnet och typ · klubb; länkarna till höger. */
 .ongoing { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
 .ongoingRow { display: flex; align-items: center; gap: 8px 14px; min-width: 0; padding-right: 14px; border-radius: 6px; background: var(--now); }
 .ongoingLink { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; min-height: 44px; padding: 10px 0 10px 14px;
@@ -61,44 +59,16 @@
 .raceLinks a:hover { color: var(--ink); }
 .ongoingRow .raceLinks a { color: var(--ink); }
 
-.side { grid-area: side; display: grid; gap: 24px; min-width: 0; }
-.label { margin: 0; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; letter-spacing: 0.06em;
-  text-transform: uppercase; }
-/* Nytt i O-Tid (skissen D01): avsnittsrubrik med bläcklinje, en liten bild till vänster, datumet och rubriken. */
-.news { display: grid; gap: 0; }
-.newsTitle { padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
-.news ul { margin: 0; padding: 0; list-style: none; }
-.newsItem { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 2px 12px; align-content: start; padding: 10px 0;
-  border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.newsItem > :not(img) { grid-column: 2; }
-.newsItem img { grid-row: 1 / span 3; display: block; width: 96px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line);
-  border-radius: 4px; }
-.newsMeta { color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; letter-spacing: .06em;
-  text-transform: uppercase; }
-.newsItem h3 { font-size: 17px; font-weight: 600; line-height: 1.2; }
-.newsItem h3 a { display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: none; }
-.newsItem h3 a:hover { text-decoration: underline; }
-.newsItem p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.3; }
-.films { display: grid; gap: 0; }
-.films a { display: inline-flex; align-items: center; min-height: max(36px, var(--tap)); font-size: var(--text-sm); font-weight: 600; }
-
-@media (max-width: 1100px) {
-  .page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "lead media" "races races" "side side"; gap: 28px 32px; }
-  .side { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
-}
-@media (max-width: 1000px) {
-  /* Surfplatta och smala skärmar: 9 punkter (44 px på pekskärm) ryms inte bredvid pilarna, visa «3 av 9». */
-  .slideDots { display: none; }
-  .slideCount { display: inline; }
+@media (max-width: 760px) {
+  .body { gap: 24px; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "news" "upcoming" "parts" "recent" "more" "personal"; }
 }
 @media (max-width: 640px) {
-  /* Telefonen (skissen D02): sökningen, avsnitten och sist bilden och nyheterna; ingen bred bild överst. */
-  .page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "races" "media" "side"; gap: 16px; }
-  .lead { gap: 12px; }
-  .lead h1 { font-size: 26px; }
-  .intro { display: none; }
-  .search input, .search button { min-height: 44px; }
-  .races { gap: 14px; }
+  .join { margin: 10px 14px; }
+  .body { gap: 16px; padding: 10px 14px 28px; }
+  .headLink { display: inline-flex; align-items: center; justify-content: flex-end; min-width: var(--tap); min-height: var(--tap); color: var(--muted); font-size: 14px; font-weight: 400;
+    text-decoration: none; }
+  .footLink { display: none; }
   .raceLinks { display: none; }
   .ongoingRow { padding-right: 12px; }
   .ongoingLink { flex-wrap: nowrap; align-items: baseline; gap: 12px; padding: 10px 0 10px 12px; }
@@ -106,10 +76,4 @@
   .ongoingName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ongoingMeta { display: none; }
   .ongoingArrow { display: inline; margin-left: auto; }
-  /* Kant i kant (main har 14 px sidmarginal). */
-  .painting { justify-items: stretch; margin-inline: -14px; }
-  .painting img { width: 100%; max-height: none; border-radius: 0; }
-  .painting figcaption { padding-inline: 14px; }
-  .slideImage { margin-inline: -14px; border-inline: 0; border-radius: 0; }
-  .side { grid-template-columns: minmax(0, 1fr); }
 }

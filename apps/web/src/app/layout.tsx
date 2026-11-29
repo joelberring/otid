@@ -29,15 +29,22 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Hjälppanelen (en klientkomponent) visar länkarna till filmerna när adresserna finns; de läses här vid förfrågan.
   return <html lang={language}><body data-intro-film={introFilmUrl(process.env, language)} data-map-film={mapFilmUrl(process.env, language)}>
     <a className="skip-link" href="#main">{language === "en" ? "Skip to main content" : "Hoppa till huvudinnehåll"}</a>
-    {/* Steg F6: det publika sidhuvudet (skisserna D01–D09) – ordbilden och underraden (datorn) till vänster; sök (telefonen), språket och
-        «Mitt O-Tid» eller «Logga in» till höger. Samma för inloggade och andra; skalen för inloggade döljer det. */}
+    {/* Steg F6/F9: det publika sidhuvudet (skisserna E01/E02 och D03–D09) – ordbilden till vänster; till höger ett litet sökfält
+        (datorn; telefonen en sökikon till tävlingslistan), Kartbank, språket och «Mitt O-Tid» eller «Logga in». Samma för inloggade och
+        andra; skalen för inloggade döljer det. Sökningen visar träffarna på `/?q=…` (tävlingslistan). */}
     <header className="site-header" data-site-head>
       <Link className="site-header-brand" href="/" aria-label={sv.appName}><Wordmark size={38} /></Link>
-      <span className="site-header-tagline">{english ? siteEn.tagline : sv.tagline}</span>
+      <form className="site-header-find" role="search" action="/" method="get" aria-label={english ? siteEn.search : sv.siteSearch}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
+        <input type="search" name="q" maxLength={100} autoComplete="off" enterKeyHint="search"
+          placeholder={english ? siteEn.search : sv.siteSearch} aria-label={english ? siteEn.search : sv.siteSearch} />
+      </form>
       <nav className="site-header-nav" aria-label={english ? siteEn.accountNavigation : sv.siteAccountNavigation}>
-        <Link className="site-header-search" href="/#sok" aria-label={english ? siteEn.search : sv.siteSearch}>
+        <Link className="site-header-search" href="/?visa=alla#sok" aria-label={english ? siteEn.search : sv.siteSearch}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg></Link>
+        <Link className="site-header-mapbank" href="/kartbank">{english ? siteEn.mapBank : sv.siteMapBank}</Link>
         <LanguageSwitch language={language} className="site-header-language" />
         <Link className="site-header-account" href="/organizer">{token ? (english ? siteEn.account : sv.siteAccount)
           : english ? siteEn.login : sv.siteLogin}</Link>

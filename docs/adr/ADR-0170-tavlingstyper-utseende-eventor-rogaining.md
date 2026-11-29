@@ -64,6 +64,13 @@ finns kvar i en gemensam kärna – typen är en vy, inte en egen kodväg.
   och Läs ut enheter står utan det publika sidhuvudet. Långa sidor fick avsnittsmeny (Inställningar, träningsgruppen, superadmin)
   och kartbanken rutor med förhandsbild och filter i adressen. Hårdkodade färger är variabler där det är samma färg; kartans
   egna färger (banans tryck på kartan, nivåfärgerna, bingons mörka läge, utskrifterna) står kvar.
+  Tillägg 2026-11-29 (steg F9, förstasidan; ägaren valde variant A «Två block», skisserna E01/E02 som ersätter D01/D02):
+  förstasidans huvudbudskap är vad O-Tid är – «Banor, kartor och tid. För orientering. Lägg banor, rita kartor och ta tid – från
+  träningskväll till tävling. Gratis.» – lika stort som det som pågår nu. «Hitta din tävling» är inte längre rubriken; sökningen
+  är ett litet fält i sidhuvudet och leder till tävlingslistan. Målgruppen är nu främst nya arrangörer och klubbar, men sidan ska
+  fungera för löpare, publik och befintliga användare, och på sikt mest för dem: blockens proportioner är en variabel. Uttalat
+  undantag från regeln om lila ytor: det lila blocket överst på förstasidan är en fylld yta, bara där (`docs/form.md`
+  «Förstasidan»). Bildspelet togs bort; de tre delarna har riktiga skärmbilder med påhittade data. Nyheterna står kvar (Nytt).
 
 ### 3. Listor
 Start och resultat får en verktygsrad med vy (startlista per klass, per

@@ -1,0 +1,41 @@
+/*
+ * Nytt (steg F9, skissen E01/E02): datorn tre rutor i rad – bilden 16:9 (utan bild ingen ruta), datumet som etikett, rubriken
+ * 24 px och en mening (högst två rader). Telefonen: täta rader med liten bild (56 × 40), rubriken på en rad och datumet; den
+ * tredje nyheten bara på datorn. Avsnittet mäter sin egen bredd.
+ */
+.news { container-type: inline-size; min-width: 0; }
+.all { display: inline-flex; align-items: center; justify-content: flex-end; min-width: var(--tap); min-height: var(--tap); color: var(--ink); font-size: 15px; font-weight: 400;
+  text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.short { display: none; }
+.list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 16px 0 0; list-style: none; }
+.item { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--ink); font-weight: 400; text-decoration: none; }
+.item img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--subtle); }
+.date { color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; }
+.title { margin: 0; font-family: var(--font-dense); font-size: 24px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.item:hover .title { color: var(--accent); }
+.body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--muted);
+  line-height: 1.4; }
+.arrow { display: none; }
+
+@container (max-width: 700px) {
+  .list { gap: 20px; }
+  .title { font-size: 20px; }
+}
+@container (max-width: 560px) {
+  .long { display: none; }
+  .short { display: inline; }
+  .all { color: var(--muted); font-size: 14px; text-decoration: none; }
+  .list { display: block; padding: 0; }
+  .list > li:nth-child(n + 3) { display: none; }
+  .item { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "image title arrow" "image date arrow";
+    align-items: center; gap: 0 10px; min-height: 50px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .item.noImage { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title arrow" "date arrow"; }
+  .item img { grid-area: image; width: 56px; height: 40px; border-radius: 4px; }
+  .title { grid-area: title; overflow: hidden; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; text-overflow: ellipsis;
+    white-space: nowrap; }
+  .date { grid-area: date; font-family: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .body { display: none; }
+  .arrow { display: block; grid-area: arrow; color: var(--muted); font-size: 18px; }
+}

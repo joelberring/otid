@@ -97,7 +97,7 @@ describe("publika sökvägar (ADR-0177): en lista i koden och i deploy/Caddyfile
       if (file) expect(isPublic(file), file).toBe(true);
     }
     for (const name of readdirSync(path.join(webRoot, "public/icons"))) expect(isPublic(`/icons/${name}`), name).toBe(true);
-    for (const dir of ["bildspel", "malningar", "spel"]) {
+    for (const dir of ["startsida", "startsida/en", "malningar", "spel"]) {
       for (const name of readdirSync(path.join(webRoot, "public", dir))) expect(isPublic(`/${dir}/${name}`), `${dir}/${name}`).toBe(true);
     }
     expect(isPublic("/_next/static/chunks/a.js")).toBe(true);

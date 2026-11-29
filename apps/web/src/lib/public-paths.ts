@@ -7,9 +7,9 @@
  * Allt annat (arbetsytan, admin, konto, inloggning, svaren på kartritarens länk) går till `web`.
  */
 export const PUBLIC_PATHS = [
-  "/", "/om", "/integritet", "/sprak", "/kod", "/kartbank",
+  "/", "/om", "/integritet", "/sprak", "/kod", "/kartbank", "/nytt",
   "/results", "/results/*", "/starts", "/starts/*", "/t/*", "/fest/*", "/g/*", "/kartfel/*",
   "/api/public/*", "/api/races/*/start-list", "/api/races/*/start-list/*", "/api/mcp", "/.well-known/*",
-  "/_next/static/*", "/bildspel/*", "/malningar/*", "/spel/*",
+  "/_next/static/*", "/startsida/*", "/malningar/*", "/spel/*",
   "/favicon.ico", "/icon.svg", "/apple-icon.png", "/manifest.webmanifest", "/icons/*", "/robots.txt"
 ] as const;

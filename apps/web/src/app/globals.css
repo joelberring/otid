@@ -42,26 +42,42 @@ summary { cursor: pointer; }
 /* En kryssruta utan synlig etikett (t.ex. i en tabell): etiketten runt den är 44 × 44 px på pekskärm (översynen 2026-11-17). */
 .tap-check { display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap); }
 /*
- * Sidhuvudet (steg F6, skisserna D01–D09): över hela bredden med 44 px kant på datorn, 48 px högt med 12 px kant i telefonen.
- * Ordbilden och underraden till vänster; sök (bara telefonen), språket och kontot till höger.
+ * Sidhuvudet (steg F6, F9: skisserna E01/E02): över hela bredden med 44 px kant på datorn, 48 px högt med 12 px kant i telefonen.
+ * Ordbilden till vänster; till höger sökfältet «Sök tävling» (220 px), Kartbank, språket och kontot. Upp till 760 px en sökikon
+ * i stället för fältet, och i telefonen inte Kartbank.
  */
 body > header { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 44px; font-size: var(--text-xs); color: var(--muted); }
 body > header a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .site-header { display: flex; align-items: center; gap: 12px; min-height: 62px; padding-block: 8px; font-size: var(--text-sm); }
 .site-header-brand { display: inline-flex; flex: none; align-items: center; min-height: 44px; }
-.site-header-tagline { min-width: 0; color: var(--muted); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.site-header-find { display: flex; flex: 0 1 220px; align-items: center; gap: 8px; min-width: 0; height: 36px; margin-left: auto; padding: 0 12px;
+  border: 1px solid var(--line-strong); border-radius: 6px; color: var(--muted); background: var(--surface); }
+.site-header-find:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.site-header-find svg { flex: none; }
+body > header .site-header-find input { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; height: 34px; padding: 0; border: 0; outline: 0;
+  background: transparent; color: var(--ink); font: inherit; font-size: 15px; }
+.site-header-find input::placeholder { color: var(--muted); opacity: 1; }
 .site-header-nav { display: flex; flex: none; align-items: center; gap: 4px 22px; margin-left: auto; }
-body > header .site-header-language { display: inline-flex; align-items: center; min-height: 40px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.site-header-find + .site-header-nav { margin-left: 10px; }
+/* Tävlingslistan har sitt eget sökfält: sidhuvudets döljs där. */
+body:has(> main[data-race-list]) .site-header-find { display: none; }
+body:has(> main[data-race-list]) .site-header-nav { margin-left: auto; }
+body > header :is(.site-header-language, .site-header-mapbank) { display: inline-flex; align-items: center; min-height: 40px; color: var(--muted); font-size: 15px;
+  font-weight: 400; }
 body > header .site-header-account { display: inline-flex; align-items: center; min-height: 40px; font-size: 15px; font-weight: 600; }
 .site-header-search { display: none; }
-@media (max-width: 760px) { .site-header-tagline { display: none; } }
+@media (max-width: 760px) {
+  .site-header-find { display: none; }
+  .site-header-find + .site-header-nav { margin-left: auto; }
+  body > header .site-header-search { display: grid; place-items: center; width: 44px; height: 44px; }
+}
 @media (max-width: 640px) {
   body > header { padding: 0 6px 0 12px; }
   .site-header { gap: 8px; min-height: 48px; padding-block: 0; }
   .site-header-brand > span { --wordmark-size: 28px !important; }
   .site-header-brand svg { width: 28px; height: 28px; }
   .site-header-nav { gap: 0; }
-  body > header .site-header-search { display: grid; place-items: center; width: 44px; height: 44px; }
+  body > header .site-header-mapbank { display: none; }
   body > header :is(.site-header-language, .site-header-account) { min-height: 44px; padding: 0 8px; }
   body > header .site-header-language { font-size: var(--text-xs); }
 }
@@ -84,8 +100,9 @@ main.public-page { width: 100%; max-width: 1208px; padding: 28px 44px 40px; }
   /* En vanlig utfällbar rubrik: texten mitt i ytan. */
   summary:not([class]) { padding-block: calc((44px - 1lh) / 2); }
   label:has(> input:is([type="checkbox"], [type="radio"])) { min-height: 44px; align-items: center; }
-  body > header :is(.site-header-language, .site-header-account) { justify-content: center; min-width: 44px; min-height: 44px; }
+  body > header :is(.site-header-language, .site-header-account, .site-header-mapbank) { justify-content: center; min-width: 44px; min-height: 44px; }
   .site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  .site-header-find { height: 46px; }
 }
 body > .site-footer { padding: 14px 44px 20px; border-top: 1px solid var(--line); font-size: 14px; }
 @media (max-width: 640px) { body > .site-footer { padding: 12px 14px 20px; } }

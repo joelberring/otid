@@ -8,11 +8,15 @@
 .personalGroup ul { margin: 0; padding: 0; list-style: none; }
 .personalGroup li a, .personalGroup > a { display: inline-flex; align-items: center; min-height: 32px; }
 .personalGroup small { color: var(--muted); }
-.demo { display: grid; gap: 2px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
-.demo a { font-weight: 600; display: inline-flex; align-items: center; min-height: 32px; }
-.demo span { color: var(--muted); font-size: var(--text-sm); }
-.demo button { justify-self: start; }
-.demoProblem { margin: 0 0 6px; font-weight: 600; }
+/* Steg F9: «Mer» sist på förstasidan – länkarna på en rad och «Prova arbetsytan». */
+.more { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.moreLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin: 0; }
+.moreLinks a { display: inline-flex; align-items: center; min-height: max(36px, var(--tap)); font-size: var(--text-sm); font-weight: 600;
+  text-decoration: underline; text-decoration-color: currentcolor; text-underline-offset: 3px; }
+.guest { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
+.guest > span { color: var(--muted); font-size: var(--text-sm); }
+.guest > button { flex: none; }
+.demoProblem { flex-basis: 100%; margin: 0 0 6px; font-weight: 600; }
 /* Översynen av startsidan 2026-11-17: "Har du en kod?" och arrangörens rad. Tryckytor minst 44 px. Kodfältet syns bara i appen
    (`data-otid-app`, AppMark), med ett besked (`?kodfel=`, joinShown) och när adressen pekar på det (`/#kod`); på webben kommer
    man via länken eller QR-koden (ADR-0172, tillägget 2026-11-17, senare). */
@@ -24,13 +28,4 @@
 .joinForm input, .joinForm button { min-height: 44px; }
 .joinForm button { flex: 0 0 auto; }
 .join > .joinProblem { margin: 0; font-weight: 600; color: var(--ink); font-size: var(--text-sm); }
-/* Steg F6 (skissen D01): länkarna understrukna i bläck på en rad och en rad om vem O-Tid är för. */
-.organizer { display: grid; gap: 2px; max-width: 34rem; }
-.organizer p { margin: 0; }
-.organizerHint { color: var(--muted); }
-.organizerLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
-.organizer a { display: inline-flex; align-items: center; min-height: max(40px, var(--tap)); font-weight: 600; text-decoration: underline;
-  text-decoration-color: currentcolor; text-underline-offset: 3px; }
 .join.joinShown, .join:target, :global([data-otid-app]) .join { display: grid; }
-/* I appen (ADR-0227) behövs inte arrangörens rad (appen är deltagarens); kodfältet har samma storlek som andra fält. */
-:global([data-otid-app]) .organizer { display: none; }

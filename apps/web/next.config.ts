@@ -63,7 +63,7 @@ const nextConfig: NextConfig = {
       { source: "/mastermind/:path*", headers: [{ key: "Cache-Control", value: "no-cache" },
         { key: "Content-Security-Policy", value: READOUT_SHELL_CSP }, { key: "Referrer-Policy", value: "no-referrer" }, readout] },
       // Statiska bilder och ikoner för startsidan och appen: lång cache i webbläsaren, skickas till web-public.
-      ...["/bildspel/:path*", "/malningar/:path*", "/icons/:path*"].map((source) => ({
+      ...["/startsida/:path*", "/malningar/:path*", "/icons/:path*"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }]
       })),

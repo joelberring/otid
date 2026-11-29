@@ -91,13 +91,15 @@ test("alla sidor enligt docs/form.md: ingen sidledsrullning och högst en huvudk
   await expect(owner.locator("body > header.site-header")).toBeHidden();
 
   const pages: { path: string; who: "owner" | "anon" }[] = [
-    ...["/organizer", "/organizer/nytt", "/organizer/arrangemang", "/organizer/arrangemang/nytt", "/organizer/banor", "/organizer/clubs",
+    ...["/", "/organizer", "/organizer/nytt", "/organizer/arrangemang", "/organizer/arrangemang/nytt", "/organizer/banor", "/organizer/clubs",
       `/organizer/clubs/${club.club.clubId}`, "/organizer/map-projects", "/organizer/map-projects/ny", `/organizer/map-projects/${projectId}`,
       "/konto", "/konto?avsnitt=inloggning",
       ...STEPS.map(step => `/admin/${raceId}/manage?del=${step}`), `/admin/${partyId}/manage`, `/admin/${raceId}/speaker`,
       `/admin/${raceId}/stations`, `/admin/${raceId}/imports`, `/admin/${raceId}/maps`, `/admin/${raceId}/course-setting`]
       .map(path => ({ path, who: "owner" as const })),
-    ...["/", hub, `${hub}/live`, `/results/${raceId}`, `/results/${raceId}/splits`, `/starts/${raceId}`, "/kartbank", "/om", "/integritet",
+    // Steg F9: förstasidan (det lila blocket är formens undantag; dess knappar är vita, så sidan får högst en lila huvudknapp),
+    // tävlingslistan med sökningen och Alla nyheter.
+    ...["/", "/?visa=alla", "/?q=form", "/nytt", hub, `${hub}/live`, `/results/${raceId}`, `/results/${raceId}/splits`, `/starts/${raceId}`, "/kartbank", "/om", "/integritet",
       "/organizer", "/recover", "/finns-inte"].map(path => ({ path, who: "anon" as const }))
   ];
   for (const { path } of pages) await warmRoute(owner, path);

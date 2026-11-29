@@ -292,7 +292,7 @@ export { listRacePrintFiles, readRacePrintFile, removeRacePrintFile, saveRacePri
 export { fetchMapProjectWmsImage, readMapProjectWmsCapabilities, wmsRuntime, type WmsRuntime } from "./map-project-wms";
 export { BINGO_POSTS_PER_IP, BINGO_RUNNERS_PER_RACE_AND_DAY, loadBingoSetup, readBingoAsAdmin, readBingoLeaderboard, readBingoPublic, receiveBingoProgress, setBingoAsAdmin, type BingoMapImage, type BingoPublicRead, type BingoSetup } from "./bingo";
 export { readMastermindAsStaff, readMastermindStandings, receiveMastermindStation, setMastermindStationsAsAdmin, syncMastermindAsStaff, type MastermindResult } from "./mastermind";
-export { deleteClubNews, deleteNewsAsSuperadmin, listClubNews, listHomeNews, listNewsAsSuperadmin, readNewsImage, saveClubNews, saveNewsAsSuperadmin, type NewsFailure } from "./news";
+export { deleteClubNews, deleteNewsAsSuperadmin, listClubNews, listHomeNews, listNewsArchive, listNewsAsSuperadmin, readNewsImage, saveClubNews, saveNewsAsSuperadmin, type NewsFailure } from "./news";
 export { picturePath, pictureUrls, readPicture, readPictureState, removePicture, savePicture, visiblePictureUrl, type PictureTarget } from "./pictures";
 export { markRawLaserMailed, rawLaserFileName, rawLaserRunKey, recordRawLaserStep, removeExpiredRawLaser } from "./map-project-raw-laser";
 export type { RawLaserCleanup, RawLaserMail, RawLaserStep } from "./map-project-raw-laser";

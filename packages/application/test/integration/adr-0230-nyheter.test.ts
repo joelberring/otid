@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate, schema } from "@o-tid/database";
 import { createClub } from "../../src/clubs";
 import {
-  deleteClubNews, deleteNewsAsSuperadmin, listClubNews, listHomeNews, listNewsAsSuperadmin, readNewsImage, saveClubNews, saveNewsAsSuperadmin
+  deleteClubNews, deleteNewsAsSuperadmin, listClubNews, listHomeNews, listNewsArchive, listNewsAsSuperadmin, readNewsImage, saveClubNews, saveNewsAsSuperadmin
 } from "../../src/news";
 import { setSuperadmin } from "../../src/superadmin";
 import { registerTestAccount } from "./accounts";
@@ -130,6 +130,10 @@ describe("ADR-0230 nyheter", () => {
     expect(await listNewsAsSuperadmin(db, okaa.leader.proof, LATER)).toEqual({ status: "forbidden" });
     expect(await deleteNewsAsSuperadmin(db, { ...boss.proof, newsId: club.item.newsId }, LATER)).toEqual({ status: "removed" });
     expect(await titles(okaa.reader.proof.sessionToken)).toEqual(["Bild"]);
+    // Steg F9: «Alla nyheter» har samma läsare (klubbens för medlemmen), aldrig dolda.
+    const archive = async (token: string | null) => (await listNewsArchive(db, token, LATER)).map(item => item.title);
+    expect(await archive(okaa.reader.proof.sessionToken)).toEqual(["Bild"]);
+    expect(await archive(null)).toEqual([]);
     expect(await deleteClubNews(db, { ...okaa.reader.proof, clubId: okaa.clubId, newsId: withImage.item.newsId }, LATER)).toEqual({ status: "forbidden" });
     expect(await deleteClubNews(db, { ...okaa.leader.proof, clubId: okaa.clubId, newsId: withImage.item.newsId }, LATER)).toEqual({ status: "removed" });
     expect(await deleteNewsAsSuperadmin(db, { ...boss.proof, newsId: randomUUID() }, LATER)).toEqual({ status: "not-found" });

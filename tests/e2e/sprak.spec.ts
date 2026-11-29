@@ -10,12 +10,14 @@ test("språk: engelska för den som inte har svenska, och språkvalet", async ({
   const page = await english.newPage();
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your event");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Courses, maps and timing");
   await expect(page.getByRole("contentinfo")).toContainText("About O-Tid");
-  // Bildspelet med skärmbilder ur det engelska gränssnittet och engelska alt-texter.
-  const slide = page.getByTestId("home-slideshow").getByRole("img");
-  await expect(slide).toHaveAttribute("src", "/bildspel/en/grundkarta.webp");
-  await expect(slide).toHaveAttribute("alt", /^The map editor with the New base map guide/);
+  expect(await page.title()).toBe("O-Tid – courses, maps and timing for orienteering");
+  // De tre delarna med skärmbilder ur det engelska gränssnittet och engelska alt-texter (steg F9).
+  const parts = page.getByTestId("home-parts").getByRole("img");
+  await expect(parts.first()).toHaveAttribute("src", "/startsida/en/banor.webp");
+  await expect(parts.first()).toHaveAttribute("alt", /^Course setting in O-Tid/);
+  await expect(page.getByRole("search", { name: "Search events" })).toBeVisible();
   await page.goto("/om");
   await expect(page.getByRole("heading", { name: "Clubs outside Sweden" })).toBeVisible();
   await expect(page.locator("[data-testid=language-switch]:visible")).toHaveText("Svenska");
@@ -23,15 +25,15 @@ test("språk: engelska för den som inte har svenska, och språkvalet", async ({
   await expect(page).toHaveURL(/\/om$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Om O-Tid");
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hitta din tävling");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Banor, kartor och tid");
   await page.locator("[data-testid=language-switch]:visible").click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your event");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Courses, maps and timing");
   await english.close();
 
   const swedish = await browser.newContext();
   const svPage = await swedish.newPage();
   await svPage.goto("/");
-  await expect(svPage.getByRole("heading", { level: 1 })).toHaveText("Hitta din tävling");
+  await expect(svPage.getByRole("heading", { level: 1 })).toHaveText("Banor, kartor och tid");
   await expect(svPage.locator("[data-testid=language-switch]:visible")).toHaveText("English");
   await swedish.close();
 });

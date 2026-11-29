@@ -1622,6 +1622,11 @@ ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den för
   tävlingsdagens kontrollvy, avläsningen (också det fristående skalet), speaker, sekretariat och start, i dator och telefon.
 - [x] F8 Arbetslägena och slutgenomgång: banläggningen och kartredigeraren får knapparnas, fältens och typens form;
   genomgång av alla sidor mot `docs/form.md` i de bredder som står nedan; hela testsviten.
+- [x] F9 – Förstasidan: två block, nytt, de tre delarna (ägaren 2026-11-29, variant A «Två block», skisserna E01/E02 ersätter
+  D01/D02; ADR-0170 tillägg 2026-11-29). Överst det lila blocket «Banor, kartor och tid» med Skapa konto/Logga in (inloggad: Till
+  Mitt O-Tid) och det som händer (gult «Pågår nu»/«I dag», annars ljust «Nästa» och «Senaste resultat»), Nytt med «Alla nyheter»
+  (`/nytt`), de tre delarna med skärmbilder (`pnpm startbilder`), Kommande och Genomförda. Sök som litet fält i sidhuvudet, till
+  tävlingslistan (`/?q=`, `/?visa=alla`). Bildspelet borttaget.
 
 Prov i varje delsteg: 390 × 844 och 360 × 640 px, 700, 900, 1100 och 1280 px, 130 % textstorlek och engelska.
 

@@ -92,7 +92,7 @@ test("klubbarkiv: provkörning, import, bläddra, bjud in en läsare och Använd
     await expect(entries.first()).not.toContainText("Banor, kartan från annan träning");
     await expect(owner).toHaveURL(/[?&]ord=Keps/);
     await owner.getByRole("button", { name: "Rensa" }).click();
-    await owner.getByLabel("Sök").fill("parken");
+    await owner.getByLabel("Sök", { exact: true }).fill("parken");
     await expect(entries).toHaveCount(1);
     await owner.getByRole("button", { name: "Rensa" }).click();
     await owner.getByLabel("År").selectOption("2019");

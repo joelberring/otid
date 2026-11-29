@@ -5,6 +5,8 @@ import { homeSv } from "../../i18n/home-sv";
 import { homeEn } from "../../i18n/public-en";
 import { mapBankEn } from "../../i18n/map-bank-en";
 import { mapBankSv } from "../../i18n/map-bank-sv";
+import { startEn } from "../../i18n/start-en";
+import { startSv } from "../../i18n/start-sv";
 import type { Language } from "../../lib/language";
 import type { JoinCodeProblem } from "../../lib/join-code";
 import styles from "./home.module.css";
@@ -57,9 +59,9 @@ export function HomePersonal({ personal, language }: { personal: Personal; langu
  * JavaScript), som leder till tävlingen, festen eller gruppen eller tillbaka hit med beskedet (`problem`). Tangentbordet i
  * mobilen: inga versaler eller rättningar, vanliga tecken (koderna är a–z, 0–9 och bindestreck, och en länk ska gå att klistra in).
  */
-export function JoinCode({ language, problem }: { language: Language; problem?: JoinCodeProblem | undefined }) {
+export function JoinCode({ language, problem, className }: { language: Language; problem?: JoinCodeProblem | undefined; className?: string | undefined }) {
   const text = texts(language);
-  return <section className={problem ? `${styles.join} ${styles.joinShown}` : styles.join} id="kod" aria-labelledby="kod-rubrik"
+  return <section className={[styles.join, problem && styles.joinShown, className].filter(Boolean).join(" ")} id="kod" aria-labelledby="kod-rubrik"
     data-testid="home-join">
     <h2 id="kod-rubrik">{text.joinTitle}</h2>
     <p id="kod-hjalp">{text.joinHelp}</p>
@@ -74,39 +76,25 @@ export function JoinCode({ language, problem }: { language: Language; problem?: 
 }
 
 /**
- * Arrangörens väg under sökningen för den som inte är inloggad (översynen 2026-11-17, steg F6 skissen D01): länkarna "Skapa konto
- * eller logga in" (`/organizer`, ägaren 2026-11-22: inte "arrangör"), den publika kartbanken och filmen när den är inställd, och en
- * rad om vem O-Tid är för. Rubriken finns för skärmläsare.
+ * Mer (steg F9): en rad sist på förstasidan med Publik kartbank, Om O-Tid, filmerna (när adresserna är satta), demotävlingen och
+ * «Prova arbetsytan» (demoläget del 2: bara utan inloggning och med `OTID_GUEST_DEMO=1`, med beskedet efter ett försök).
  */
-export function OrganizerStart({ language, film }: { language: Language; film?: string | undefined }) {
+export function HomeMore({ language, demo, guest, films }: { language: Language; demo?: string | undefined;
+  guest?: { message?: "busy" | "failed" | undefined } | undefined; films: readonly { href: string; label: string }[] }) {
   const text = texts(language);
-  const mapBankText = language === "en" ? mapBankEn : mapBankSv;
-  return <section className={styles.organizer} data-testid="home-organizer" aria-labelledby="home-organizer-title">
-    <h2 id="home-organizer-title" className="visually-hidden">{text.organizerTitle}</h2>
-    <p className={styles.organizerLinks}>
-      <Link href="/organizer">{text.organizerStart}</Link>
-      <Link href="/kartbank">{mapBankText.navLinkFull}</Link>
-      {film && <a href={film}>{text.organizerFilm}</a>}
-    </p>
-    <p className={styles.organizerHint}>{text.organizerStartHint}</p>
-  </section>;
-}
-
-/**
- * Prova O-Tid (skissen F3 2026-11-21): demotävlingen och "Prova arbetsytan" som korta rader i högerspalten, under filmerna.
- * Rutorna "Mer än tidtagning" finns inte längre på startsidan (vad O-Tid gör står på Om O-Tid).
- */
-export function HomeTry({ language, demo, guest }: { language: Language; demo?: string | undefined;
-  /** Demoläget del 2: "Prova arbetsytan" (bara utan inloggning och med `OTID_GUEST_DEMO=1`) och beskedet efter ett försök. */
-  guest?: { message?: "busy" | "failed" | undefined } | undefined }) {
-  const text = texts(language);
+  const start = language === "en" ? startEn : startSv;
   const guestText = language === "en" ? guestDemoHomeEn : guestDemoHomeSv;
-  if (!demo && !guest) return null;
-  return <>
-    {demo && <p className={styles.demo} data-testid="home-demo"><Link href={demo}>{text.demo}</Link> <span>{text.demoHelp}</span></p>}
-    {guest && <form className={styles.demo} action="/api/demo/guest" method="post" data-testid="home-guest-demo">
+  return <section className={styles.more} aria-labelledby="mer-rubrik" data-testid="home-more">
+    <h2 id="mer-rubrik" className="visually-hidden">{start.moreTitle}</h2>
+    <p className={styles.moreLinks}>
+      <Link href="/kartbank">{start.mapBank}</Link>
+      <Link href="/om">{start.about}</Link>
+      {films.map(film => <a key={film.href} href={film.href} data-testid="home-film">{film.label}</a>)}
+      {demo && <Link href={demo} data-testid="home-demo" title={text.demoHelp}>{text.demo}</Link>}
+    </p>
+    {guest && <form className={styles.guest} action="/api/demo/guest" method="post" data-testid="home-guest-demo">
       {guest.message && <p role="alert" className={styles.demoProblem}>{guest.message === "busy" ? guestText.busy : guestText.failed}</p>}
-      <button type="submit" className="secondary">{guestText.button}</button> <span>{guestText.explanation}</span>
+      <button type="submit">{guestText.button}</button> <span>{guestText.explanation}</span>
     </form>}
-  </>;
+  </section>;
 }

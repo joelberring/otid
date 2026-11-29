@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * En falsk `otidgeo` för webbläsartesterna (`kartprojekt-geo.spec.ts` och `bildspel.spec.ts`, Etapp G4B).
+ * En falsk `otidgeo` för webbläsartesterna (`kartprojekt-geo.spec.ts`, Etapp G4B).
  * Stöder `run`, `veg` och `rasters`: läser JSON-rutan ur de falska laserfilerna (eller 40-bytes-huvudet ur `mark*.bin`)
  * och skriver minimala men fullständiga DXF-, PNG/PGW-, GeoJSON- och JSON-utdata i SWEREF 99 TM.
  */
 import { Buffer } from "node:buffer";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { crc32, deflateSync } from "node:zlib";
@@ -99,27 +99,16 @@ if (sub === "run" || sub === "veg") {
   const box = readBoxFromInput();
   writeVegOutputs(outDir, box);
   if (sub === "run") {
-    const ready = process.env.OTID_BILDSPEL_LASER;
-    if (ready && existsSync(join(ready, "merged_contours.dxf"))) {
-      copyFileSync(join(ready, "merged_contours.dxf"), join(outDir, "kurvor.dxf"));
-      writeFileSync(join(outDir, "formlinjer.dxf"), dxfDoc([]));
-      writeFileSync(join(outDir, "knollar.dxf"), dxfDoc([]));
-      if (hasFlag("--overview") && existsSync(join(ready, "merged.png"))) {
-        copyFileSync(join(ready, "merged.png"), join(outDir, "karta.png"));
-        copyFileSync(join(ready, "merged.pgw"), join(outDir, "karta.pgw"));
-      }
-    } else {
-      const cx = (box.minX + box.maxX) / 2, cy = (box.minY + box.maxY) / 2, r = (box.maxX - box.minX) / 6;
-      const ring = Array.from({ length: 24 }, (_, i) => [cx + r * Math.cos(i / 24 * 2 * Math.PI), cy + r * Math.sin(i / 24 * 2 * Math.PI)]);
-      const outer = ring.map(([x, y]) => [cx + (x - cx) * 2, cy + (y - cy) * 2]);
-      writeFileSync(join(outDir, "kurvor.dxf"), dxfDoc([...lwPolyline("contour", ring, true), ...lwPolyline("contour_index", outer, true)]));
-      writeFileSync(join(outDir, "formlinjer.dxf"), dxfDoc([]));
-      writeFileSync(join(outDir, "knollar.dxf"), dxfDoc([]));
-      if (hasFlag("--overview")) {
-        const w = 200, a = (box.maxX - box.minX) / w, h = Math.max(10, Math.round((box.maxY - box.minY) / a));
-        writeFileSync(join(outDir, "karta.png"), rgbaPng(w, h, () => [200, 120, 40, 255]));
-        writeFileSync(join(outDir, "karta.pgw"), [a, 0, 0, -a, box.minX + a / 2, box.maxY - a / 2].join("\n") + "\n");
-      }
+    const cx = (box.minX + box.maxX) / 2, cy = (box.minY + box.maxY) / 2, r = (box.maxX - box.minX) / 6;
+    const ring = Array.from({ length: 24 }, (_, i) => [cx + r * Math.cos(i / 24 * 2 * Math.PI), cy + r * Math.sin(i / 24 * 2 * Math.PI)]);
+    const outer = ring.map(([x, y]) => [cx + (x - cx) * 2, cy + (y - cy) * 2]);
+    writeFileSync(join(outDir, "kurvor.dxf"), dxfDoc([...lwPolyline("contour", ring, true), ...lwPolyline("contour_index", outer, true)]));
+    writeFileSync(join(outDir, "formlinjer.dxf"), dxfDoc([]));
+    writeFileSync(join(outDir, "knollar.dxf"), dxfDoc([]));
+    if (hasFlag("--overview")) {
+      const w = 200, a = (box.maxX - box.minX) / w, h = Math.max(10, Math.round((box.maxY - box.minY) / a));
+      writeFileSync(join(outDir, "karta.png"), rgbaPng(w, h, () => [200, 120, 40, 255]));
+      writeFileSync(join(outDir, "karta.pgw"), [a, 0, 0, -a, box.minX + a / 2, box.maxY - a / 2].join("\n") + "\n");
     }
   }
   writeFileSync(join(outDir, "summary.json"), JSON.stringify({ mode: sub, msTotal: 5 }) + "\n");

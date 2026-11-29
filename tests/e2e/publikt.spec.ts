@@ -73,12 +73,13 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   // Besökaren ser den inte: inte på startsidan, resultatlistan, tävlingssidan, QR-sidan eller i API:t, och inget namn läcker.
   const visitor = await anonymous(browser);
   await visitor.goto("/");
-  await expect(visitor.getByRole("heading", { name: "Hitta din tävling", level: 1 })).toBeVisible();
-  // Sidhuvudet (steg F3): ordbilden («o-tid» bredvid loggan, länken heter O-Tid) och "Banläggning och tidtagning för orientering".
+  await expect(visitor.getByRole("heading", { name: "Banor, kartor och tid", level: 1 })).toBeVisible();
+  // Sidhuvudet (steg F3, F9): ordbilden («o-tid» bredvid loggan, länken heter O-Tid), sökfältet «Sök tävling» och Kartbank.
   // Filmlänken bara med NEXT_PUBLIC_INTRO_FILM_URL.
   await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveAccessibleName("O-Tid");
   await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveText("o-tid");
-  await expect(visitor.locator("[data-site-head]")).toContainText("Banläggning och tidtagning för orientering");
+  await expect(visitor.locator("[data-site-head]").getByRole("search", { name: "Sök tävling" })).toBeVisible();
+  await expect(visitor.locator("[data-site-head]").getByRole("link", { name: "Kartbank" })).toHaveAttribute("href", "/kartbank");
   await expect(visitor.locator("[data-site-head] a[href='/'] svg[aria-hidden='true']")).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Se vad O-Tid kan (film)" })).toHaveCount(0);
   await expect(visitor.getByText(todayName)).toHaveCount(0);
@@ -129,15 +130,17 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   await owner.goto("/");
   await expect(owner.getByRole("navigation", { name: "Konto" }).getByRole("link", { name: "Mitt O-Tid" })).toHaveAttribute("href", "/organizer");
 
-  // Sök på namn (utan hänsyn till versaler).
-  await visitor.getByLabel("Sök tävling").fill(`HÖSTSPRINTEN ${suffix}`);
-  await visitor.getByRole("button", { name: "Sök" }).click();
+  // Sök på namn (utan hänsyn till versaler) från sidhuvudets fält på förstasidan (steg F9), sedan i tävlingslistans fält.
+  await visitor.goto("/");
+  await visitor.locator("[data-site-head]").getByRole("searchbox", { name: "Sök tävling" }).fill(`HÖSTSPRINTEN ${suffix}`);
+  await visitor.locator("[data-site-head]").getByRole("searchbox", { name: "Sök tävling" }).press("Enter");
   await visitor.waitForURL(/\?q=/);
   await expect(visitor.getByRole("status")).toHaveText(`Sökträffar för ”HÖSTSPRINTEN ${suffix}”`);
   await expect(visitor.getByRole("link", { name: upcomingName })).toBeVisible();
   await expect(visitor.getByRole("link", { name: todayName })).toHaveCount(0);
-  await visitor.getByLabel("Sök tävling").fill(`finns inte ${suffix}`);
-  await visitor.getByRole("button", { name: "Sök" }).click();
+  await expect(visitor.locator("#sok").getByRole("searchbox", { name: "Sök tävling" })).toHaveValue(`HÖSTSPRINTEN ${suffix}`);
+  await visitor.locator("#sok").getByRole("searchbox", { name: "Sök tävling" }).fill(`finns inte ${suffix}`);
+  await visitor.locator("#sok").getByRole("button", { name: "Sök" }).click();
   await expect(visitor.getByRole("status")).toHaveText(`Ingen publicerad tävling matchar ”finns inte ${suffix}”.`);
 
   // Kort adress till tävlingssidan: navet med vägarna vidare.

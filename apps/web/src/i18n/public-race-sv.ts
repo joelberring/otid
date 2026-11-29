@@ -1,8 +1,8 @@
 /** ADR-0172 beslut 4: startsidan, tävlingssidan, förhandsvisningen, QR-sidan och publiceringen i arbetsytan. */
 export const publicRaceSv = {
   home: {
-    title: "Hitta din tävling",
-    intro: "Startlistor, resultat och sträcktider från tävlingar och träningar som tar tid med O-Tid.",
+    /** Steg F9: tävlingslistan (`/?visa=alla`) och sökningen; förstasidan har egna texter (`start-sv.ts`). */
+    title: "Tävlingar",
     searchLabel: "Sök tävling",
     searchPlaceholder: "Sök tävling, till exempel Natt-KM",
     search: "Sök",

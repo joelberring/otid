@@ -4,7 +4,6 @@
 export const newsSv = {
   title: "Nytt i O-Tid",
   films: "Filmer",
-  imageAlt: (title: string) => `Bild till nyheten ${title}`,
   editor: {
     generalTitle: "Nyheter",
     generalHelp: "Allmänna nyheter syns för alla på startsidan under Nytt i O-Tid (högst tre, nyast först). Här syns också klubbarnas nyheter, som du kan ändra, dölja eller ta bort.",

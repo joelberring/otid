@@ -1,0 +1,25 @@
+/*
+ * Alla nyheter (`/nytt`, steg F9): en lista med linje mellan nyheterna – bilden 16:9 till vänster (utan bild ingen ruta), datumet
+ * som etikett, rubriken och texten. Telefonen: liten bild.
+ */
+.page { display: grid; gap: 16px; max-width: 880px; }
+.page h1 { margin: 0; }
+.empty { color: var(--muted); }
+.list { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }
+.item { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 4px 20px; padding: 16px 0;
+  border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+.item:target { background: var(--subtle); }
+.item.noImage { grid-template-columns: minmax(0, 1fr); }
+.item img { grid-row: 1 / span 3; display: block; width: 200px; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+  border: 1px solid var(--line); border-radius: 6px; }
+.date { color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; }
+.item h2 { margin: 0; font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.item h2 a { color: var(--ink); font-weight: inherit; }
+.item p { margin: 0; color: var(--muted); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .item { grid-template-columns: 96px minmax(0, 1fr); gap: 2px 12px; padding: 12px 0; }
+  .item img { width: 96px; border-radius: 4px; }
+  .item h2 { font-size: 18px; }
+  .item p { font-size: var(--text-sm); }
+}

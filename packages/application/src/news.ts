@@ -73,7 +73,24 @@ export async function listHomeNews(db: Database, sessionToken: string | null, no
   });
 }
 
-export type DecodedImage = { bytes: Buffer; mediaType: "image/webp" | "image/jpeg" | "image/png"; width: number; height: number; sha256: string };
+/** Steg F9: «Alla nyheter» (`/nytt`) – samma läsare och regler som startsidan, men utan åldersgränsen och högst så många. */
+const ARCHIVE_LIMIT = 60;
+
+/** Alla nyheter som startsidan kunde visa (allmänna för alla, klubbens för dess inloggade medlemmar), nyast först. */
+export async function listNewsArchive(db: Database, sessionToken: string | null, now = new Date()): Promise<NewsItem[]> {
+  return db.transaction(async tx => {
+    let clubIds = new Set<string>();
+    if (sessionToken) {
+      const auth = await authenticateUserAccountSessionForProtectedRead(tx, { sessionToken }, now);
+      if (auth.status === "authenticated") clubIds = await memberClubIds(tx, auth.principal.accountId);
+    }
+    const audience = clubIds.size > 0 ? or(isNull(news.clubId), inArray(news.clubId, [...clubIds])) : isNull(news.clubId);
+    const rows = await select(tx, and(isNull(news.hiddenAt), lte(news.publishedAt, now), audience), ARCHIVE_LIMIT);
+    return rows.map(row => dto(row));
+  });
+}
+
+export type DecodedImage ={ bytes: Buffer; mediaType: "image/webp" | "image/jpeg" | "image/png"; width: number; height: number; sha256: string };
 
 /**
  * Bilden ur anropet: rätt typ enligt filens egna bytes, de angivna måtten och högst `NEWS_IMAGE_MAX_BYTES`. Också klubbens,

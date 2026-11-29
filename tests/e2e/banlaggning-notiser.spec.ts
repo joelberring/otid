@@ -249,10 +249,10 @@ test("notiser på datorn: rita ett kartfel, välj det på kartan, filtrera, expo
     "Stigen går söder om kullen, beståndsgränsen ligger fel"]);
   await kim.context().close();
 
-  // 8. Kartritaren: Mina tävlingar leder till kartfelen; inget av banläggningen, svarar och markerar klart.
+  // 8. Kartritaren: Mitt O-Tid leder till kartfelen (steg F4: Fortsätt-kortet); inget av banläggningen, svarar och markerar klart.
   const mia = await (await browser.newContext({ storageState: miaState })).newPage();
   await mia.goto("/organizer");
-  await mia.getByRole("button", { name: "Öppna kartfelen" }).click();
+  await mia.getByTestId("hub-continue").getByRole("link", { name: "Kartfel", exact: true }).click();
   await expect(mia.getByRole("heading", { name: "Kartfel till kartritaren" })).toBeVisible({ timeout: 30_000 });
   expect((await mia.request.get(`${admin}/course-setting`)).status()).toBe(403);
   expect((await mia.request.get(`${admin}/course-setting/suggestions`)).status()).toBe(403);

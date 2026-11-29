@@ -6,8 +6,8 @@ import { registerAccount, unique, warmRoute } from "./helpers";
  * Översynen av kartstegen 2026-11-17 (ägaren: «arbetsstegen … kan vara förvirrande med många oklara namn och undermenyer av
  * samma storlek»). En ny användare ska kunna läsa ordningen uppifrån och ned och se vad som är ett steg och vad som är ett val
  * inom steget:
- * - Projektsidan: «Nästa steg» i fyra steg (underlag och grundkarta, rita, kontrollera och exportera, banor), och sektionerna
- *   «Kartan» och «Exportera» (ny kartversion och bara ändringarna på ett ställe).
+ * - Projektsidan: «Nästa steg» i fyra steg (underlag och grundkarta, rita, kontrollera och exportera, banor), och avsnittet
+ *   «Exportera» (ny kartversion och bara ändringarna på ett ställe). Steg F4: stegen som ringar på en rad.
  * - Kartredigeraren, fliken Grundkarta (översynen av första kartan: tidigare under Lager): tre numrerade huvudsteg (h3) – Hämta
  *   underlag, Ta fram grundkartan, Gå igenom utkastet – och valen indragna under, i mindre stil. Guiden är en del av steg 2 (h4),
  *   med laserkörningarna som en utfällning sist i guiden.
@@ -36,16 +36,19 @@ test("översynen: kartstegen i ordning, huvudsteg skilda från valen under dem",
   await owner.goto(`/organizer/map-projects/${projectId}`);
   const next = owner.getByTestId("map-project-next");
   await expect(next).toBeVisible({ timeout: 60_000 });
-  await expect(next.getByRole("heading", { level: 3 })).toHaveText([/^Ta fram grundkartan/, /^Rita färdigt/,
+  // Steg F4 (skissen B05): stegen som ringar på en rad, och meningen för steget man står i under raden.
+  await expect(next.getByRole("listitem")).toHaveText([/^Ta fram grundkartan/, /^Rita färdigt/,
     /^Kontrollera och exportera/, /^Lägg banor på kartan/]);
   await expect(next.getByTestId("map-project-step-draw")).toHaveAttribute("data-next", "true");
-  await expect(next.getByTestId("map-project-step-export")).toContainText("Granska › Normkontroll");
+  await expect(next).toContainText("Välj en symbol under Symboler och rita");
+  // Avsnitten under stegen (steg F4: avsnittsmeny, Exportera först).
   const sections = owner.locator("main").getByRole("heading", { level: 2 });
   const names = await sections.allTextContents();
-  expect(names.indexOf("Kartan")).toBeGreaterThan(names.indexOf("Nästa steg"));
-  expect(names.indexOf("Exportera")).toBe(names.indexOf("Kartan") + 1);
+  expect(names.indexOf("Exportera")).toBeGreaterThan(names.indexOf("Nästa steg"));
+  expect(names.indexOf("Nästa steg")).toBeGreaterThanOrEqual(0);
   const exporting = owner.locator("#exportera");
-  await expect(exporting.getByRole("heading", { level: 3 })).toHaveText(["Ny kartversion", "Bara ändringarna", "Konvertera hela kartan", "Versioner ur projektet"]);
+  await expect(exporting.getByRole("heading", { level: 3 })).toHaveText(["Ny kartversion", "Bara ändringarna", "Konvertera hela kartan",
+    "Ladda ner grundfilen", "Versioner ur projektet"]);
   await expect(exporting.getByRole("link", { name: "Exportera ändringarna (GeoJSON)" })).toBeVisible();
 
   // Kartredigeraren, fliken Grundkarta.

@@ -46,6 +46,9 @@ test("kontrollbeskrivning: symbol i D och text i F, sparad efter omladdning och 
   const wanted = picker.locator(`[role="option"][data-symbol="${SYMBOL.id}"]`);
   await expect(wanted).toHaveCount(1);
   await wanted.hover();
+  await expect(wanted).toHaveAttribute("aria-selected", "true");
+  // Musen bort från listan: annars kan listan rulla under den stillastående musen vid pil ned och markera en annan rad.
+  await owner.mouse.move(0, 0);
   await search.press("ArrowDown");
   await search.press("ArrowUp");
   await expect(wanted).toHaveAttribute("aria-selected", "true");

@@ -85,13 +85,17 @@ test("språk: Mitt konto på engelska", async ({ browser }) => {
   const owner = await registerAccount(browser, `konto.${unique()}@exempel.se`, "Kim Konto");
   await owner.goto(`/sprak?till=en&tillbaka=${encodeURIComponent("/konto")}`);
   await expect(owner.getByRole("heading", { name: "My account", level: 1 })).toBeVisible();
+  // Steg F4: ett avsnitt i taget (`?avsnitt=`).
+  await owner.goto("/konto?avsnitt=inloggning");
   await expect(owner.getByRole("button", { name: "Sign out from all devices" })).toBeVisible();
   // Del 9: AI-kopplingarna och Lantmäteriet.
+  await owner.goto("/konto?avsnitt=kopplingar");
   await expect(owner.getByRole("heading", { name: "AI connections" })).toBeVisible();
   await expect(owner.getByText("No AI connections.", { exact: false })).toBeVisible();
   await expect(owner.getByRole("heading", { name: "Lantmäteriet (Swedish mapping authority)" })).toBeVisible();
   await expect(owner.getByRole("button", { name: "Save the credentials" })).toBeVisible();
   // Del 10: Mina klubbar.
+  await owner.goto("/konto?avsnitt=klubbar");
   await expect(owner.getByRole("heading", { name: "My clubs" })).toBeVisible();
   await expect(owner.getByRole("combobox", { name: "Search club" })).toBeVisible();
   await owner.getByRole("button", { name: "Account: Kim Konto" }).click();
@@ -158,10 +162,11 @@ test("språk: arbetsytans skal på engelska", async ({ browser }) => {
   await help.getByRole("button", { name: "Close" }).click();
   // Del 33: kartprojekten.
   await owner.goto("/organizer/map-projects");
-  await expect(owner.getByRole("heading", { name: "My map projects" })).toBeVisible({ timeout: 30_000 });
-  // Del 35: träningsgrupperna.
+  await expect(owner.getByRole("heading", { name: "Maps", level: 1 })).toBeVisible({ timeout: 30_000 });
+  // Del 35: träningsgrupperna (steg F4: «New group» i Mitt O-Tid leder till Klubb med formuläret öppet).
   await owner.goto("/organizer");
-  await owner.getByRole("button", { name: "New group" }).click();
+  await owner.getByRole("link", { name: "New group" }).click();
+  await owner.waitForURL(/\/organizer\/clubs\?ny=grupp$/);
   await expect(owner.getByLabel("Group name")).toBeVisible();
   await expect(owner.getByRole("button", { name: "Create group" })).toBeVisible();
   // Del 28: banläggningen utan kartfil.

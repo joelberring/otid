@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { ClubSummary, GroupSummary, MapProjectList, NewsItem, OrganizerMyEventsResponse } from "@o-tid/contracts";
 import { isInternalNewsLink } from "@o-tid/domain";
+import { clubArchiveEn } from "../../i18n/club-archive-en";
+import { clubArchiveSv } from "../../i18n/club-archive-sv";
 import { hubEn } from "../../i18n/hub-en";
 import { hubSv } from "../../i18n/hub-sv";
 import { organizerEn } from "../../i18n/organizer-en";
@@ -48,6 +50,7 @@ export function HubPage({ events, eventsLoaded, eventsError, onReload, news, fil
   const text = useTexts(hubSv, hubEn);
   const copy = useTexts(organizerSv, organizerEn);
   const groupText = useTexts(trainingGroupSv, trainingGroupEn);
+  const clubText = useTexts(clubArchiveSv, clubArchiveEn);
   const language = useLanguage();
   const used = useUsedText();
   const [clubs, setClubs] = useState<ClubSummary[]>();
@@ -106,7 +109,7 @@ export function HubPage({ events, eventsLoaded, eventsError, onReload, news, fil
             data-testid="hub-new-club">{text.newClub}</Link>} />
           {clubs.length > 0 && <RowList label={text.myClubs} className={styles.rows}>
             {clubs.map(club => <ListRow key={club.clubId} href={`/organizer/clubs/${encodeURIComponent(club.clubId)}`} title={club.name}
-              thumb={clubThumb(clubs, club)} meta={[text.clubLine(club.entries, club.maps ?? 0), club.pending ? text.pending(club.pending) : ""].filter(Boolean).join(" · ")} />)}
+              thumb={clubThumb(clubs, club)} meta={[clubText.roles[club.role], text.clubLine(club.entries, club.maps ?? 0), club.pending ? text.pending(club.pending) : ""].filter(Boolean).join(" · ")} />)}
           </RowList>}
           {(!groups || groups.length === 0) && <p className={styles.small}><Link className={styles.textLink} href="/organizer/clubs?ny=grupp"
             data-testid="hub-new-group">{text.newGroup}</Link></p>}

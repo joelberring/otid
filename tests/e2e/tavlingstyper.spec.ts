@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addCourseAndClass, addEntry, createRace, openStep, readExercise, registerAccount, sectionButton, today, unique, warmRoute,
+import { addCourseAndClass, addEntry, createRace, openCreateRace, openStep, readExercise, registerAccount, sectionButton, today, unique, warmRoute,
   type RaceTypeName, type SectionName } from "./helpers";
 
 /**
@@ -24,7 +24,7 @@ test("varje tävlingstyp visar sina delar och inga andra", async ({ browser }) =
   const suffix = unique();
   const owner = await registerAccount(browser, `typer.${suffix}@exempel.se`, "Tea Typ");
   for (const type of Object.keys(EXPECTED) as RaceTypeName[]) {
-    await owner.goto("/organizer");
+    await openCreateRace(owner);
     // ADR-0188 beslut 5: gaffling följer av banorna; ingen egen typ.
     await expect(owner.getByRole("radio", { name: "Tävling", exact: true })).toBeVisible();
     await expect(owner.getByRole("radio", { name: /gafflade/ })).toHaveCount(0);

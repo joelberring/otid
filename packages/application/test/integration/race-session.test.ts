@@ -158,10 +158,11 @@ describe("skyddad raceöversikt", () => {
       eventName: fixture.overview.race.eventName,
       name: fixture.overview.race.name,
       raceDate: fixture.overview.race.raceDate,
+      raceType: "SMALL",
       shortCode: summary.shortCode
     });
     expect(summary.shortCode).toMatch(/^[2-9a-hjkmnp-z]{6}$/);
-    expect(Object.keys(summary).sort()).toEqual(["eventName", "id", "name", "raceDate", "shortCode"]);
+    expect(Object.keys(summary).sort()).toEqual(["eventName", "id", "name", "raceDate", "raceType", "shortCode"]);
   });
 
   it("isolerar tävlingen och gör 100 samtidiga läsningar utan skrivningar", async () => {

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { raceTabsEn } from "../../i18n/race-tabs-en";
 import { raceTabsSv } from "../../i18n/race-tabs-sv";
-import { activeRaceNavKey, raceNavigation, raceNavPlacement, type RaceMode, type RaceNavItem } from "../../lib/race-tabs";
+import { activeRaceNavKey, modeForPage, raceNavigation, raceNavPlacement, type RaceMode, type RaceNavItem } from "../../lib/race-tabs";
 import { useLanguage, useTexts } from "../language-provider";
 import { AccountMenu } from "../account-menu";
 import { HelpButton } from "../help/help-panel";
@@ -76,11 +76,17 @@ export function RaceTabBar() {
   const pathname = usePathname() ?? "";
   const follow = useFollow();
   const [moreOpen, setMoreOpen] = useState(false);
+  const active = nav ? activeRaceNavKey(pathname, nav.section) : undefined;
+  // Översynen 2026-11-29 (B12): när man kommer till en sida som hör till det andra läget byts läget (valet går att ändra igen).
+  useEffect(() => {
+    if (!nav) return;
+    const page = modeForPage(nav.context, nav.mode, active);
+    if (page !== nav.mode) nav.setMode(page);
+  }, [active]);
   if (!nav) return null;
   const placement = raceNavPlacement(pathname);
   if (placement === "none") return null;
   const { tabs, more, all } = raceNavigation(nav.context, nav.mode);
-  const active = activeRaceNavKey(pathname, nav.section);
   if (placement === "narrow") {
     const current = all.find(item => item.key === active);
     // Byt funktion: samma val som raden, lägets flikar först.

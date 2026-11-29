@@ -156,7 +156,7 @@ export const raceAdministratorSv = {
   courseEditHelp: "Rätta en bana här, även när löpare redan har läst ut. Resultaten räknas om när du sparar.",
   courseEditCourse: "Bana", courseEditControlsColumn: "Kontroller", courseEditClasses: "Klasser",
   courseEditEntries: "Anmälda", courseEditReadOut: "Avlästa", courseEditAction: "Ändra",
-  courseEditOpen: "Redigera", courseEditOpenLabel: (name: string) => `Redigera ${name}`,
+  courseEditOpen: "Redigera", courseEditOpenLabel: (name: string) => `Redigera ${name}`, courseRowMenu: (name: string) => `Val för ${name}`,
   // Längd och stigning (PLAN.md steg 25).
   // Efter tävlingen: kvar i skogen blir ej start (PLAN.md steg 25).
   remainingTitle: "Markera alla kvar i skogen som ej start",

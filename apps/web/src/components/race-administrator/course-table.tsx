@@ -10,7 +10,7 @@ import styles from "../race-administrator-workspace.module.css";
 import type { CourseEditListResponse } from "@o-tid/contracts";
 import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
 import { courseVariantsSv } from "../../i18n/course-variants-sv";
-import { Button, Field, LinkButton, Notice, Section, Table, numeric } from "../ui";
+import { Button, Field, LinkButton, Notice, RowMenu, Section, Table, numeric } from "../ui";
 import { RemovalReview } from "./removal-review";
 import { removalSv } from "../../i18n/removal-sv";
 import { courseMeasures } from "../../lib/lists/result-list-model";
@@ -109,7 +109,7 @@ export function CourseTable({ ws, visible }: { ws: Workspace; visible: boolean }
               onClick={() => openAssignedClass(raceClass.classId)}>{raceClass.name}</button>)}</td>
           <td className={numeric} data-label={text.courseEditEntries}>{course.entryCount}</td>
           <td className={numeric} data-label={text.courseEditReadOut}>{course.readOutCount}</td>
-          <td className={styles.rowAction}>{!editing && !forked && <Button variant="quiet" aria-label={text.courseEditOpenLabel(course.name)}
+          <td className={styles.rowAction}><span className={styles.rowButtons}>{!editing && !forked && <Button variant="quiet" aria-label={text.courseEditOpenLabel(course.name)}
             disabled={saving || !!editingCourseId} onClick={() => startCourseEdit(course.courseId)}>{text.courseEditOpen}</Button>}
             {/* Steg 49: en bana gafflas i bilden; grundföljden är banans kontroller. */}
             {!editing && !forked && variants && !profile.features.rogaining && <Button variant="quiet" aria-label={forking.makeForkedLabel(course.name)}
@@ -117,8 +117,18 @@ export function CourseTable({ ws, visible }: { ws: Workspace; visible: boolean }
             {!details && <Button variant="quiet" aria-label={text.courseDetailsOpenLabel(course.name)} disabled={saving || !!ws.detailsCourseId}
               onClick={() => ws.startCourseDetails(course.courseId)}>{text.courseDetailsOpen}</Button>}
             {/* PLAN.md steg 27: ta bort en bana som ingen klass använder; annars ett besked om vilka klasser. */}
-            {!editing && !details && <Button variant="quiet" aria-label={removalText.courseDeleteLabel(course.name)}
-              disabled={ws.disabled || !!editingCourseId} onClick={() => ws.prepareCourseRemoval(course.courseId)}>{removalText.courseDelete}</Button>}</td>
+            {!editing && !details && <Button variant="danger" aria-label={removalText.courseDeleteLabel(course.name)}
+              disabled={ws.disabled || !!editingCourseId} onClick={() => ws.prepareCourseRemoval(course.courseId)}>{removalText.courseDelete}</Button>}</span>
+            {/* Översynen 2026-11-29 (B6, skiss C07): i telefonen samma val i radens meny «⋯». */}
+            <span className={styles.rowMenu}><RowMenu label={text.courseRowMenu(course.name)} testId="course-row-menu" items={[
+              ...(!editing && !forked ? [{ label: text.courseEditOpen, ariaLabel: text.courseEditOpenLabel(course.name), disabled: saving || !!editingCourseId,
+                onSelect: () => startCourseEdit(course.courseId) }] : []),
+              ...(!editing && !forked && variants && !profile.features.rogaining ? [{ label: forking.makeForked, ariaLabel: forking.makeForkedLabel(course.name),
+                disabled: saving || !!editingCourseId, onSelect: () => ws.startForkingEdit(course.courseId) }] : []),
+              ...(!details ? [{ label: text.courseDetailsOpen, ariaLabel: text.courseDetailsOpenLabel(course.name), disabled: saving || !!ws.detailsCourseId,
+                onSelect: () => ws.startCourseDetails(course.courseId) }] : []),
+              ...(!editing && !details ? [{ label: removalText.courseDelete, ariaLabel: removalText.courseDeleteLabel(course.name), danger: true,
+                disabled: ws.disabled || !!editingCourseId, onSelect: () => ws.prepareCourseRemoval(course.courseId) }] : [])]} /></span></td>
         </tr>,
         // Steg 49: gafflingarna (bild, gafflingssätt, knappar och varianter) i en egen rad över hela tabellens bredd.
         forked && variants && <tr key={`${course.courseId}-forking`} className={styles.forkingRow}>

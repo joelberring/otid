@@ -61,6 +61,16 @@ test("fest: bardisken checkar in, verifierar köp och checkar ut med mål", asyn
   await expect(labels.getByTestId("party-labels")).toContainText("kod 34");
   await expect(labels.getByTestId("party-labels")).toContainText("Gå hem – stämpla här");
   await reviewScreenshots(labels, "fest-etiketter");
+  // Översynen 2026-11-29 (A3): «‹ tävlingen» tillbaka till Fest på datorn, rubrik och knapp; i telefonen rullar arket i sin ruta och
+  // sidan blir inte bredare än skärmen (tävlingens sidhuvud har «‹», så sidans egen länk döljs).
+  const labelsBack = labels.getByTestId("party-labels-back");
+  await expect(labelsBack).toHaveAttribute("href", `/admin/${raceId}/manage?del=fest`);
+  await expect(labelsBack).toHaveAccessibleName(/^Tillbaka till /);
+  await expect(labels.getByRole("heading", { level: 1, name: "Etiketter till kontrollenheterna" })).toBeVisible();
+  await labels.setViewportSize({ width: 390, height: 844 });
+  await expect(labelsBack).toBeHidden();
+  expect(await labels.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(labels.getByRole("button", { name: "Skriv ut" })).toBeInViewport();
   await labels.close();
 
   // Bardisken: ett fönster, stationens knappar syns tills den är ansluten.

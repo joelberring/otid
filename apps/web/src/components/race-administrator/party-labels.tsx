@@ -6,6 +6,8 @@ import { useTexts } from "../language-provider";
 import { partyStateResponseSchema, type PartyStateResponse } from "@o-tid/contracts";
 import { formatPartyKronor } from "@o-tid/domain";
 import { partySv } from "../../i18n/party-sv";
+import { Button, Field } from "../ui";
+import { RaceBack } from "./race-back";
 import styles from "./party-labels.module.css";
 
 /**
@@ -28,17 +30,23 @@ export function PartyLabels({ raceId }: { raceId: string }) {
   }, [raceId]);
   const items = state?.items.filter(item => !item.hidden) ?? [];
   const { width, height } = SIZES[size];
+  // Översynen 2026-11-29 (A3): «‹ tävlingen» och sidans namn överst, valen som fält och knapp, och arket (fast bredd i mm) i en
+  // egen ruta som rullar i sidled i telefonen, så att sidan själv aldrig blir bredare än skärmen.
   return <main className={styles.page}>
-    <div className={styles.controls}>
+    <RaceBack raceId={raceId} section="PARTY" testId="party-labels-back" />
+    <header className={styles.head}>
       <h1>{text.labelsTitle}</h1>
       <p>{text.labelsPrintHelp}</p>
-      <label>{text.labelSize}
+    </header>
+    <div className={styles.controls}>
+      <Field label={text.labelSize}>
         <select value={size} onChange={event => setSize(event.target.value as Size)}>
           {(Object.keys(SIZES) as Size[]).map(key => <option key={key} value={key}>{text.labelSizes[key]}</option>)}
-        </select></label>
-      <button className="primary" type="button" onClick={() => window.print()}>{text.print}</button>
-      {failed ? <p role="alert">{text.loadError}</p> : !state ? <p role="status">{text.loading}</p> : items.length === 0 ? <p>{text.labelsEmpty}</p> : null}
+        </select></Field>
+      <Button variant="primary" onClick={() => window.print()}>{text.print}</Button>
     </div>
+    {failed ? <p role="alert">{text.loadError}</p> : !state ? <p role="status">{text.loading}</p> : items.length === 0 ? <p className={styles.muted}>{text.labelsEmpty}</p> : null}
+    <div className={styles.sheetScroll} data-scroll-x>
     <div className={styles.sheet} data-size={size} style={{ gridTemplateColumns: `repeat(auto-fill, ${width}mm)`, gridAutoRows: `${height}mm` }}
       data-testid="party-labels">
       {items.flatMap(item => [0, 1].map(copy => <div key={`${item.id}-${copy}`} className={styles.label}>
@@ -50,6 +58,7 @@ export function PartyLabels({ raceId }: { raceId: string }) {
         <strong className={styles.name}>{text.labelFinish}</strong>
         <span className={styles.price}>{text.labelFinishHelp}</span>
       </div>) : null}
+    </div>
     </div>
   </main>;
 }

@@ -211,7 +211,6 @@ export const bingoEn: Texts<typeof bingoSv> = {
     title: "Bingo – the leader",
     shipsTitle: "Battleships – the leader",
     help: "Updated every ten seconds. The tracks are only shown here.",
-    back: "Back to the event",
     offHeading: "Phone exercise",
     offTitle: "No phone exercise is switched on for this training.",
     offWhere: "Bingo, Battleships and virtual controls are switched on in course setting: the Training forms tab, the box ”With the phone”. Then the leader's table is shown here.",

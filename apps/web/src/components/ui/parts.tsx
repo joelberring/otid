@@ -219,3 +219,13 @@ export function WorkHead({ backHref, backName, backLabel, title, titleIsHeading 
     {children && <div className={styles.workState}>{children}</div>}
   </header>;
 }
+
+/**
+ * Översynen 2026-11-29 (A3, B5, B7): vägen tillbaka överst på en egen sida, «‹ namn» i dämpad Semi Condensed. `phone={false}` döljer
+ * den under 641 px, där sidhuvudet redan har «‹» (arrangemangets sidor med tävlingens sidhuvud, kontots undersidor).
+ */
+export function BackLink({ href, label, ariaLabel, phone = true, testId }: { href: string; label: ReactNode; ariaLabel?: string | undefined;
+  phone?: boolean | undefined; testId?: string | undefined }) {
+  return <Link className={styles.backLink} href={href} prefetch={false} aria-label={ariaLabel} data-phone={phone ? undefined : "hidden"}
+    data-testid={testId}><span aria-hidden="true">‹</span><span>{label}</span></Link>;
+}

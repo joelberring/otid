@@ -62,9 +62,6 @@
 /* Ledarens vy. */
 .leader { display: grid; gap: 14px; max-width: 1200px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
 /* Översynen 2026-11-17: vägen tillbaka till tävlingen överst och knappen till banläggningen när ingen övning är påslagen. */
-.leaderBack a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: var(--text-sm);
-  font-weight: 600; text-decoration: none; }
-.leaderBack a:hover { color: var(--ink); text-decoration: underline; }
 .buttonLink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong);
   border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; }
 .buttonLink:hover { border-color: var(--ink); }

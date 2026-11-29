@@ -716,7 +716,6 @@ export const mapBundlesEn: Texts<typeof mapBundlesSv> = {
   checkLink: "Check the link",
   leg: leg => `leg ${leg}`,
   teamLeg: (team, leg) => leg !== undefined ? `team ${team}, leg ${leg}` : `team ${team}`,
-  back: "Back to the workspace",
   loading: "Loading the maps …",
   loadError: "The maps could not be loaded. Try again.",
   retry: "Try again",

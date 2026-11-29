@@ -5,6 +5,9 @@ export const raceTabsSv = {
   label: "Tävlingens meny",
   back: "Mitt O-Tid",
   backLabel: "Tillbaka till Mitt O-Tid",
+  /** Översynen 2026-11-29: vägen tillbaka till arbetsytan överst på arrangemangets egna sidor. */
+  race: "Tävlingen",
+  backTo: (name: string) => `Tillbaka till ${name}`,
   mode: "Läge",
   modes: { PREPARE: "Förbereda", RACE_DAY: "Tävlingsdag" },
   more: "Mer",

@@ -210,8 +210,7 @@ export const bingoSv = {
     title: "Bingo – ledaren",
     shipsTitle: "Sänka skepp – ledaren",
     help: "Uppdateras var tionde sekund. Spåren syns bara här.",
-    /** Översynen 2026-11-17: ett lugnt besked med vägen dit övningen slås på, och vägen tillbaka till tävlingen. */
-    back: "Tillbaka till tävlingen",
+    /** Översynen 2026-11-17: ett lugnt besked med vägen dit övningen slås på (vägen tillbaka är `RaceBack`). */
     offHeading: "Övning i mobilen",
     offTitle: "Ingen övning i mobilen är påslagen för den här träningen.",
     offWhere: "Bingo, Sänka skepp och virtuella kontroller slås på i banläggningen: fliken Träningsformer, rutan ”Med telefonen”. Sedan visas ledarens tabell här.",

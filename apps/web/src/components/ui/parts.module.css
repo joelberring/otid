@@ -123,3 +123,11 @@
   .workBackName { display: none; }
   .workHead .workTitle { font-family: var(--font-ui); font-size: var(--text-md); }
 }
+
+/* Översynen 2026-11-29: vägen tillbaka överst på en egen sida (`BackLink`). */
+.backLink { display: inline-flex; align-items: center; gap: 6px; justify-self: start; align-self: flex-start; min-width: 0; max-width: 100%;
+  min-height: 44px; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-weight: 600; text-decoration: none; }
+.backLink:hover { color: var(--ink); }
+.backLink > span:first-child { font-size: 1.4em; line-height: 1; }
+.backLink > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .backLink[data-phone="hidden"] { display: none; } }

@@ -283,7 +283,6 @@ export const clubAffiliationAccountEn: Texts<ClubAffiliationAccount> = {
 
 /** Engelska del 36: sidan som bekräftar att Google-kopplingen flyttas från ett tomt konto (ADR-0205 tillägg). */
 export const googleMoveEn: Texts<typeof accountSv.googleMove> = {
-  kicker: "O-Tid · Account",
   title: "Move the Google link here",
   loading: "Reading the link …",
   what: (google: string, source: string, target: string) => `The Google account ${google} is linked to another account in O-Tid (${source}). `

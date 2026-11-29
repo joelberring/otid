@@ -92,6 +92,16 @@ export function raceNavigation(input: RaceNavInput, mode: RaceMode): { tabs: Rac
   return { tabs, more: all.filter(item => !tabs.includes(item)), all };
 }
 
+/**
+ * Översynen 2026-11-29 (B12, skiss C07): läget följer sidan. Är sidans rad en flik i det andra läget men inte i det valda (Banor på
+ * tävlingsdagen), gäller det andra läget, så att växeln och flikraden visar var man är och inte Tävlingsdag med Mer markerat.
+ */
+export function modeForPage(input: RaceNavInput, mode: RaceMode, active: RaceNavKey | undefined): RaceMode {
+  if (!active || raceNavigation(input, mode).tabs.some(item => item.key === active)) return mode;
+  const other: RaceMode = mode === "PREPARE" ? "RACE_DAY" : "PREPARE";
+  return raceNavigation(input, other).tabs.some(item => item.key === active) ? other : mode;
+}
+
 /** Var i arrangemanget sidan ligger: arbetsytan, en egen sida med rad, en stressvy med smal rad eller ingen rad. */
 export type RaceNavPlacement = "workspace" | "page" | "narrow" | "none";
 

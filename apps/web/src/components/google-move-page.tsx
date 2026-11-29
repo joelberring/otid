@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { googleMoveDetailsSchema, googleMoveResponseSchema, type GoogleMoveDetails } from "@o-tid/contracts";
 import { accountSv } from "../i18n/account-sv";
@@ -9,7 +8,7 @@ import { useTexts, useLocale } from "./language-provider";
 import { accountRequest } from "../lib/account-client";
 import { readOrganizerCsrf } from "../lib/organizer-client";
 import { PasswordInput } from "./password-field";
-import { Button, Notice, Section } from "./ui";
+import { BackLink, Button, Notice, Section } from "./ui";
 import styles from "./account-pages.module.css";
 
 /**
@@ -67,10 +66,9 @@ export function GoogleMovePage() {
 
   const created = details ? new Date(details.sourceCreatedAt).toLocaleDateString(locale) : "";
   return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}>
-      <div><p className={styles.kicker}>{text.kicker}</p><h1>{text.title}</h1></div>
-      <nav className={styles.headerNav} aria-label={accountText.me.title}><Link href="/konto">{accountText.me.title}</Link></nav>
-    </header>
+    {/* Översynen 2026-11-29 (B7): «‹ Mitt konto» på datorn; i telefonen har sidhuvudet «‹». */}
+    <BackLink href="/konto" label={accountText.me.title} phone={false} />
+    <header className={styles.header}><h1>{text.title}</h1></header>
     {!details && !problem && <p role="status">{text.loading}</p>}
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}
     {details && who && <Section id="flytta-google" title={text.title}>

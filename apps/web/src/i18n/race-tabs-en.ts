@@ -6,6 +6,8 @@ export const raceTabsEn: Texts<typeof raceTabsSv> = {
   label: "Race menu",
   back: "My O-Tid",
   backLabel: "Back to My O-Tid",
+  race: "The event",
+  backTo: (name: string) => `Back to ${name}`,
   mode: "Mode",
   modes: { PREPARE: "Prepare", RACE_DAY: "Race day" },
   more: "More",

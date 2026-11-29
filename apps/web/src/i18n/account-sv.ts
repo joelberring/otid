@@ -145,7 +145,6 @@ export const accountSv = {
   },
   /** ADR-0205 tillägg: sidan som bekräftar att Google-kopplingen flyttas från ett tomt konto (dubbletten). */
   googleMove: {
-    kicker: "O-Tid · Konto",
     title: "Flytta Google-kopplingen hit",
     loading: "Läser kopplingen …",
     what: (google: string, source: string, target: string) => `Google-kontot ${google} är kopplat till ett annat konto i O-Tid (${source}). `

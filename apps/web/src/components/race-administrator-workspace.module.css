@@ -119,6 +119,9 @@
 .subLine { display: block; color: var(--muted); font-size: var(--text-xs); }
 .rowAction { width: 1%; text-align: right !important; white-space: nowrap; }
 .rowAction button { min-height: 32px; padding: 0 10px; font-size: var(--text-xs); }
+/* Översynen 2026-11-29 (B6): knapparna i raden på datorn, menyn «⋯» i telefonen. */
+.rowButtons { display: contents; }
+.rowMenu { display: none; }
 .editorRow > td, .editorRow:hover > td { padding: 12px 10px 16px !important; background: var(--subtle) !important; }
 .inlineLink { min-height: 0; padding: 0; margin-right: 10px; border: 0; background: transparent; color: var(--ink); font-weight: 500;
   text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .18em; }
@@ -352,6 +355,11 @@ summary.drawSummaryRow:hover { background: var(--subtle); }
   .cardTable tbody td[colspan], .cardTable tbody td.rowAction { flex: 1 0 100%; width: auto; }
   .cardTable tbody td.rowAction { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px !important; }
   .cardTable tbody td.rowAction button { margin: 0; }
+  /* Översynen 2026-11-29 (B6, skiss C07): «⋯» uppe till höger i raden i stället för textlänkarna. */
+  .cardTable tbody tr:has(> td.rowAction) { position: relative; padding-right: 48px; }
+  .cardTable tbody td.rowAction:has(.rowMenu) { position: absolute; top: 2px; right: 0; width: auto; padding: 0 !important; }
+  .cardTable .rowButtons { display: none; }
+  .cardTable .rowMenu { display: inline-flex; }
   .cardTable tbody tr.forkingRow, .cardTable tbody tr.editorRow { padding-top: 0; }
   .courseTable.cardTable :is(thead th, tbody th, .inlineLink) { white-space: normal; }
   /* Steg F7 (C07): en tät rad per bana – namn, längd, klasser och anmälda på första raden, kontrollerna under, åtgärderna sist. */
@@ -360,7 +368,7 @@ summary.drawSummaryRow:hover { background: var(--subtle); }
   .courseTable.cardTable tbody td.courseLength { font-weight: 600; }
   .courseTable.cardTable tbody :is(td.courseLength, td.controlCodes)::before { display: none; }
   .courseTable.cardTable tbody td.controlCodes { order: 5; flex: 1 0 100%; }
-  .courseTable.cardTable tbody td.rowAction { order: 6; gap: 2px 14px; padding-top: 2px !important; }
+  .courseTable.cardTable tbody td.rowAction:not(:has(.rowMenu)) { order: 6; }
   .courseTable.cardTable tbody td:not(.controlCodes, .rowAction, .courseLength) { color: var(--muted); font-size: var(--text-sm); }
   .drawCommonFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .drawCommon { padding: 10px 0; }

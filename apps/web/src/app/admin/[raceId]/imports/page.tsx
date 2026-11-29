@@ -1,5 +1,4 @@
-import { workspacePath } from "../../../../lib/race-sections";
-import Link from "next/link";
+import { RaceBack } from "../../../../components/race-administrator/race-back";
 import { ImportAdmin } from "../../../../components/import-admin";
 import { importEn } from "../../../../i18n/import-admin-en";
 import { importSv } from "../../../../i18n/import-admin-sv";
@@ -11,9 +10,10 @@ export const dynamic = "force-dynamic";
 
 export default async function ImportAdminPage({ params }: { params: Promise<{ raceId: string }> }) {
   const { raceId } = await params;
-  const language = await currentLanguage(), text = pickTexts(language, importSv, importEn);
+  const text = pickTexts(await currentLanguage(), importSv, importEn);
   return <main className={`${styles.page} stack`}>
-    <nav className="nav"><Link href={workspacePath(raceId, "ENTRIES")}>{text.backToRace}</Link><Link href="/organizer">{language === "en" ? "My O-Tid" : "Mitt O-Tid"}</Link></nav>
+    {/* Översynen 2026-11-29 (B7): «‹ tävlingen» till Anmälda; i telefonen har tävlingens sidhuvud «‹». */}
+    <RaceBack raceId={raceId} section="ENTRIES" />
     <section><h1>{text.pageHeading}</h1>
       <p>{text.pageLead}</p></section>
     <ImportAdmin raceId={raceId} />

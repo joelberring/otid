@@ -16,14 +16,17 @@ import { mapProjectBase } from "../../lib/map-project-client";
 import { ClubMemberPicker, JoinLinks } from "./map-project-join-panel";
 import { ProjectStatsSection } from "./map-stats-sections";
 import { MapProjectNextSteps } from "./map-project-next-steps";
-import { mapProjectSteps } from "../../lib/map-project-next-steps";
 import { InvitationActions, invitationSentText } from "../invitation-actions";
 import { mapBankEn } from "../../i18n/map-bank-en";
 import { mapBankSv } from "../../i18n/map-bank-sv";
 import type { CatalogStatusResponse } from "../map-bank/map-sharing-panel";
 import { MapProjectPolicyBadges, MapProjectSharingSection } from "./map-project-sharing-section";
 import { MapProjectConvertExport } from "./map-project-convert-export";
-import { Button, Field, Notice, Select } from "../ui";
+import { ActionRow, Button, Facts, Field, LinkButton, Notice, SectionHeading, SectionPage, Select, type SectionPageItem } from "../ui";
+import { useSearchParams } from "next/navigation";
+import { useUsedText } from "../organizer-hub/hub-parts";
+import hub from "../organizer-hub/hub.module.css";
+import head from "./map-project-head.module.css";
 import styles from "./map-project.module.css";
 
 const ROLES: readonly MapProjectRole[] = ["READ", "SUGGEST", "EDIT", "OWNER"];
@@ -46,6 +49,9 @@ export function MapProjectPage({
   initialCatalog?: CatalogStatusResponse | undefined;
   initialConversionReport?: MapConversionReportView | undefined;
 }) {
+  // Steg F4: avsnittet i adressen (`?avsnitt=exportera`); utan val visar datorn det första och telefonen raderna.
+  const section = useSearchParams()?.get("avsnitt") ?? undefined;
+  const used = useUsedText();
   const failure = useMapProjectFailure();
   const text = useTexts(mapProjectSv, mapProjectEn);
   const mapProjectEditorText = useTexts(mapProjectEditorSv, mapProjectEditorEn);
@@ -103,116 +109,98 @@ export function MapProjectPage({
   const canDownloadSource = project.viewer.canDownloadSource;
   const mailEnabled = project.mailEnabled ?? false;
   const showNextSteps = project.status === "OPEN" && (project.viewer.canEdit || project.viewer.canPropose);
-  const openInNextSteps = showNextSteps && canDownloadSource && ["base", "draw"].includes(mapProjectSteps(project).next);
-  return <main className={styles.page}>
-    <header className={styles.header}>
-      <div>
-        <p className={styles.kicker}><Link href="/organizer/map-projects">{text.list.title}</Link> · {project.club?.name ?? text.page.ownProject}</p>
-        <h1>{project.name}</h1>
+  const published = catalogPublished ?? project.publishedInCatalog;
+  const mapHref = `/organizer/map-projects/${encodeURIComponent(projectId)}/map`;
+  const sections: SectionPageItem[] = [
+    { id: "exportera", label: text.page.sections.exportera, help: text.page.exportShort },
+    { id: "delning", label: text.page.sections.delning, help: published ? text.page.published : text.page.unpublished },
+    { id: "medlemmar", label: text.page.sections.medlemmar, help: text.page.membersShort(project.members.length) },
+    { id: "statistik", label: text.page.sections.statistik, help: text.page.changed(project.changedObjects) },
+    ...(manage ? [{ id: "namn", label: text.page.sections.namn, help: project.status === "OPEN" ? text.page.open : text.list.closed },
+      { id: "radera", label: text.page.sections.radera, help: text.page.deleteShort }] : [])
+  ];
+  const active = sections.some(item => item.id === section) ? section! : "exportera";
+  const facts = (phone: boolean) => <Facts columns={phone ? 2 : 4} testId={phone ? undefined : "map-project-facts"} items={[
+    ...(phone ? [] : [{ key: "base", label: text.page.base, value: project.base.source === "NEW"
+      ? `${project.base.fileName} · ${text.page.newMap}` : project.base.fileName },
+      { key: "size", label: text.page.size, value: <span data-testid="map-project-size" title={text.page.sizes(byteSize(project.storage.mapFileBytes, locale),
+        byteSize(project.storage.totalBytes, locale))}>{byteSize(project.storage.mapFileBytes, locale)}</span> }]),
+    { key: "changes", label: text.page.changes, value: text.page.objects(project.changedObjects) },
+    { key: "used", label: text.page.lastUsed, value: used(project.lastActiveAt) }
+  ].sort((left, right) => order.indexOf(left.key) - order.indexOf(right.key))} />;
+  return <main className={hub.page}>
+    <p className={head.crumbs}><Link href="/organizer/map-projects">{text.list.title}</Link> · <span>{project.name}</span></p>
+    <header className={head.head}>
+      <div className={head.headBody}>
+        <h1 className={head.name}>{project.name}</h1>
+        <p className={head.sub}>{[project.club?.name ?? text.page.ownShort, published ? text.page.published : text.page.unpublished,
+          project.status === "CLOSED" ? text.list.closed : ""].filter(Boolean).join(" · ")}</p>
         <MapProjectPolicyBadges project={project} publishedInCatalog={catalogPublished} />
+        <div className={head.wideOnly}>{facts(false)}</div>
+        <div className={head.narrowOnly}>{facts(true)}</div>
+        <div className={head.actions}>
+          {canDownloadSource && <LinkButton variant="primary" href={mapHref} data-testid="map-project-open-map">{mapProjectEditorText.openMap}</LinkButton>}
+          {canDownloadSource && <a className={`${head.wideOnly} ${styles.buttonLink}`} href={`${base}/source`} download>{text.page.download}</a>}
+        </div>
+        {!canDownloadSource && <Notice tone="attention" role="status">
+          <span data-testid="map-project-source-locked-notice">{mapBankText.projectProtection.lockedForMember}</span></Notice>}
+        {project.base.format === "OCD" && !project.viewer.canWriteVersion && (
+          <p className={styles.muted} data-testid="map-project-ocad-note">{text.page.ocadLater}</p>
+        )}
       </div>
     </header>
     {project.status === "CLOSED" && <Notice tone="attention">{text.page.closed}</Notice>}
     {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}
       {message.refusals && <ul className={styles.refusals}>{message.refusals.map((line, index) => <li key={index}>{line}</li>)}</ul>}</Notice>}
-    <div className={styles.sections}>
-      {showNextSteps && <MapProjectNextSteps view={project} />}
-      {/* Översynen av kartstegen 2026-11-17: «Kartan» (fakta, öppna, grundfilen) och «Exportera» (ny kartversion och bara
-          ändringarna), i stället för exporten under «Grundversion» och en egen «Ny kartversion». */}
-      <section aria-labelledby="map-project-base">
-        <h2 id="map-project-base">{text.page.map}</h2>
-        <dl className={styles.facts}>
-          <dt>{text.page.club}</dt><dd>{project.club?.name ?? text.page.ownProject}</dd>
-          <dt>{text.page.base}</dt><dd>{project.base.mapName} · {project.base.fileName}{project.base.versionDate ? ` · ${project.base.versionDate}` : ""}
-            {project.base.source === "NEW" ? ` · ${text.page.newMap}` : ""}</dd>
-          <dt>{text.page.changes}</dt><dd>{text.page.changed(project.changedObjects)}</dd>
-          <dt>{text.page.size}</dt><dd data-testid="map-project-size">{text.page.sizes(byteSize(project.storage.mapFileBytes, locale),
-            byteSize(project.storage.totalBytes, locale))}</dd>
-        </dl>
-        {/* K7 (översynen av första kartan): en «Öppna kartan»; när Nästa steg visar den står den bara där. */}
-        {canDownloadSource && !openInNextSteps && <><div className={styles.actions}><Link className={styles.buttonLink} href={`/organizer/map-projects/${encodeURIComponent(projectId)}/map`}
-          data-testid="map-project-open-map">{mapProjectEditorText.openMap}</Link></div>
-        <p className={styles.muted}>{mapProjectEditorText.openMapHelp}</p></>}
-        {project.base.format === "OCD" && !project.viewer.canWriteVersion && (
-          <p className={styles.muted} data-testid="map-project-ocad-note">{text.page.ocadLater}</p>
-        )}
-        {canDownloadSource ? (
-          <div className={styles.actions}>
-            <a className={styles.buttonLink} href={`${base}/source`} download>{text.page.download}</a>
-          </div>
-        ) : (
-          <Notice tone="attention" role="status">
-            <span data-testid="map-project-source-locked-notice">{mapBankText.projectProtection.lockedForMember}</span>
-          </Notice>
-        )}
-      </section>
-
-      <section aria-labelledby="map-project-version" id="exportera">
-        <h2 id="map-project-version">{text.version.title}</h2>
-        <p className={styles.muted}>{text.version.help}</p>
-        <h3>{text.version.newVersion}</h3>
-        <p className={styles.muted}>{text.version.newVersionHelp}</p>
-        {project.viewer.canManage || project.viewer.canWriteVersion ? <>
-          {project.viewer.canArchive && <label className={styles.check}>
+    {showNextSteps && <MapProjectNextSteps view={project} />}
+    <SectionPage items={sections} active={active} chosen={section !== undefined} label={text.page.sectionsLabel} testId="map-project-sections">
+      {active === "exportera" && <section aria-labelledby="map-project-version" id="exportera">
+        <SectionHeading id="map-project-version" title={text.page.sections.exportera} />
+        <ActionRow title={text.version.newVersion} help={text.version.newVersionHelp}
+          action={project.viewer.canManage || project.viewer.canWriteVersion ? <Button disabled={busy || !project.viewer.canWriteVersion}
+            onClick={() => void writeVersion(project.viewer.canArchive && archive)}>{text.version.button}</Button> : undefined}>
+          {(project.viewer.canManage || project.viewer.canWriteVersion) && project.viewer.canArchive && <label className={styles.check}>
             <input type="checkbox" checked={archive} disabled={busy || !project.viewer.canWriteVersion} onChange={event => setArchive(event.target.checked)} />
             <span>{text.version.archive}<small className={styles.muted}> {text.version.archiveHelp}</small></span>
           </label>}
-          <Button disabled={busy || !project.viewer.canWriteVersion} onClick={() => void writeVersion(project.viewer.canArchive && archive)}>
-            {text.version.button}</Button>
+          {!(project.viewer.canManage || project.viewer.canWriteVersion) && <p className={styles.muted}>{text.version.notOwner}</p>}
           {project.base.format === "OCD" && !project.viewer.canWriteVersion && (
             <p className={styles.muted} data-testid="map-project-ocad-version-disabled">{text.version.ocadDisabled}</p>
           )}
-        </> : <p className={styles.muted}>{text.version.notOwner}</p>}
-        <h3>{text.page.exportChanges}</h3>
-        <p className={styles.muted}>{text.page.exportHelp}</p>
-        <div className={styles.actions}>
+        </ActionRow>
+        <ActionRow title={text.page.exportChanges} help={text.page.exportHelp} action={<>
           {project.base.format === "OMAP" && canDownloadSource && <a className={styles.buttonLink} href={`${base}/export?format=omap`} download>{text.page.exportMapper}</a>}
           {project.base.format === "OCD" && canDownloadSource && <a className={styles.buttonLink} href={`${base}/export?format=ocd`} download>{text.page.exportOcd}</a>}
-          <a className={styles.buttonLink} href={`${base}/export?format=geojson`} download>{text.page.exportGeojson}</a>
-        </div>
-        {!canDownloadSource && (
-          <p className={styles.muted} data-testid="map-project-export-locked-note">
-            {project.base.format === "OCD" ? mapBankText.projectProtection.exportOcdLocked : mapBankText.projectProtection.exportMapperLocked}
-          </p>
-        )}
-        <MapProjectConvertExport
-          base={base}
-          sourceFormat={project.base.format}
-          canDownloadSource={canDownloadSource}
-          initialReport={initialConversionReport}
-        />
-        <h3>{text.page.outputs}</h3>
+          <a className={styles.buttonLink} href={`${base}/export?format=geojson`} download>{text.page.exportGeojson}</a></>}>
+          {!canDownloadSource && <p className={styles.muted} data-testid="map-project-export-locked-note">
+            {project.base.format === "OCD" ? mapBankText.projectProtection.exportOcdLocked : mapBankText.projectProtection.exportMapperLocked}</p>}
+        </ActionRow>
+        <div className={head.convert}><MapProjectConvertExport base={base} sourceFormat={project.base.format} canDownloadSource={canDownloadSource}
+          initialReport={initialConversionReport} /></div>
+        {canDownloadSource && <ActionRow title={text.page.download} help={project.base.fileName}
+          action={<a className={styles.buttonLink} href={`${base}/source`} download>{text.page.downloadShort}</a>} />}
+        <h3 className={head.listLabel}>{text.page.outputs}</h3>
         {project.outputs.length === 0 ? <p className={styles.muted}>{text.page.noOutputs}</p>
-          : <ul className={styles.list} data-testid="map-project-outputs">{project.outputs.map(output => <li key={output.outputId}>
-            <div><span>{text.page.outputLine(output.fileName, output.changes, day(output.createdAt))}{output.versionId ? ` · ${text.page.inArchive}` : ""}</span></div>
-            <div className={styles.actions}>
-              {canDownloadSource
-                ? <a className={styles.buttonLink} href={`${base}/outputs/${encodeURIComponent(output.outputId)}`} download
-                  aria-label={text.page.downloadOutput(output.fileName)}>{text.page.downloadShort}</a>
-                : <span className={styles.muted} data-testid="map-project-output-locked">{mapBankText.badges.downloadLocked}</span>}
-            </div></li>)}</ul>}
-      </section>
-
-      <MapProjectSharingSection
-        project={project}
-        base={base}
-        busy={busy}
-        run={run}
-        onSaved={load}
-        onCatalogStatusChange={setCatalogPublished}
-        initialCatalog={initialCatalog}
-      />
-
-      <MembersSection view={project} base={base} busy={busy} mailEnabled={mailEnabled} run={run} onChanged={load} onMessage={setMessage} />
-
-      <ProjectStatsSection base={base} canDecide={project.viewer.canDecide} />
-
-      {manage && <ProjectSettings view={project} base={base} busy={busy} run={run} />}
-
-      {manage && <DeleteProject view={project} base={base} />}
-    </div>
+          : <ul className={head.outputs} data-testid="map-project-outputs">{project.outputs.map(output => <li key={output.outputId}>
+            <span>{text.page.outputLine(output.fileName, output.changes, day(output.createdAt))}{output.versionId ? ` · ${text.page.inArchive}` : ""}</span>
+            {canDownloadSource
+              ? <a className={hub.textLink} href={`${base}/outputs/${encodeURIComponent(output.outputId)}`} download
+                aria-label={text.page.downloadOutput(output.fileName)}>{text.page.downloadShort}</a>
+              : <span className={styles.muted} data-testid="map-project-output-locked">{mapBankText.badges.downloadLocked}</span>}
+          </li>)}</ul>}
+      </section>}
+      {active === "delning" && <MapProjectSharingSection project={project} base={base} busy={busy} run={run} onSaved={load}
+        onCatalogStatusChange={setCatalogPublished} initialCatalog={initialCatalog} />}
+      {active === "medlemmar" && <MembersSection view={project} base={base} busy={busy} mailEnabled={mailEnabled} run={run} onChanged={load}
+        onMessage={setMessage} />}
+      {active === "statistik" && <ProjectStatsSection base={base} canDecide={project.viewer.canDecide} />}
+      {active === "namn" && manage && <ProjectSettings view={project} base={base} busy={busy} run={run} />}
+      {active === "radera" && manage && <DeleteProject view={project} base={base} />}
+    </SectionPage>
   </main>;
 }
+
+const order = ["base", "changes", "size", "used"];
 
 type Run = (action: () => Promise<{ status: number; json: unknown }>, ok: string, conflict?: string) => Promise<unknown>;
 

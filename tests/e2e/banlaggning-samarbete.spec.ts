@@ -80,11 +80,12 @@ test("banläggning tillsammans: förslag som godkänns, notis som syns direkt oc
   await openStep(manage, "Banor");
   await manage.close();
 
-  // Hjälparen ser loppet i Mina tävlingar och öppnar banläggningen, men inte resten av tävlingen.
-  await helper.reload();
-  await expect(helper.getByText(`Samarbete ${suffix}`)).toBeVisible();
-  await expect(helper.getByRole("button", { name: "Öppna arbetsytan" })).toHaveCount(0);
-  await helper.getByRole("button", { name: "Banläggning", exact: true }).click();
+  // Hjälparen ser loppet i Mitt O-Tid och öppnar banläggningen, men inte resten av tävlingen (steg F4: Fortsätt-kortet).
+  await helper.goto("/organizer");
+  const resume = helper.getByTestId("hub-continue");
+  await expect(resume).toContainText(`Samarbete ${suffix}`);
+  await expect(resume.getByRole("link", { name: "Öppna arbetsytan" })).toHaveCount(0);
+  await resume.getByRole("link", { name: "Banläggning", exact: true }).click();
   await helper.waitForURL(/course-setting$/);
   await expect(helper.getByText("Du kan föreslå ändringar")).toBeVisible({ timeout: 30_000 });
   expect((await helper.request.get(`/api/admin/races/${raceId}/administrator/participants`)).status()).toBe(401);
@@ -131,8 +132,8 @@ test("banläggning tillsammans: förslag som godkänns, notis som syns direkt oc
   await shoot(helper, "samarbete-hjalpare");
 
   // Två med "ändra" flyttar olika kontroller samtidigt (31 och 33): båda ändringarna finns kvar hos båda.
-  await erik.reload();
-  await erik.getByRole("button", { name: "Banläggning", exact: true }).click();
+  await erik.goto("/organizer");
+  await erik.getByTestId("hub-continue").getByRole("link", { name: "Banläggning", exact: true }).click();
   await erik.waitForURL(/course-setting$/);
   const erikMap = await openLong(erik);
   const start = await state(owner, raceId);

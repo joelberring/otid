@@ -122,8 +122,8 @@ export function AccountMenu({ who: known, mayLeave, superadmin = false, place, l
         <Link className={styles.item} onClick={guard} href="/organizer">{text.createAccount}</Link>
       </nav> : <nav aria-label={text.open(who.displayName)} style={{ display: "grid", gap: 2 }}>
         <Link className={styles.item} onClick={guard} href="/organizer">{text.myEvents}</Link>
-        <Link className={styles.item} onClick={guard} href="/organizer#mina-klubbar">{text.myClubs}</Link>
-        <Link className={styles.item} onClick={guard} href="/organizer#mina-grupper">{text.myGroups}</Link>
+        <Link className={styles.item} onClick={guard} href="/organizer/clubs">{text.myClubs}</Link>
+        <Link className={styles.item} onClick={guard} href="/organizer/clubs#mina-grupper">{text.myGroups}</Link>
         <Link className={styles.item} onClick={guard} href="/organizer/map-projects">{text.myMapProjects}</Link>
         <Link className={styles.item} onClick={guard} href="/konto">{text.myAccount}</Link>
         {superadmin && <Link className={styles.item} onClick={guard} href="/superadmin">{text.superadmin}</Link>}

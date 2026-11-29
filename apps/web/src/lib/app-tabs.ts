@@ -7,23 +7,17 @@ export type AppTab = "home" | "maps" | "courses" | "events" | "club";
 
 export interface AppTabLink { tab: AppTab; href: string }
 
-/**
- * Flikarnas mål. Det finns ingen egen listsida för banor, träningar eller klubbar: Banor öppnar panelen Lägg banor i Mitt O-Tid
- * (`#lagg-banor`), Träningar listan Dina tävlingar och Klubb remsan Mina klubbar (där man också går med i en klubb).
- */
+/** Flikarnas mål. Steg F4: egna sidor för Banor, Träningar och Klubb (förut ankare i Mitt O-Tid). */
 export const APP_TAB_LINKS: readonly AppTabLink[] = [
   { tab: "home", href: "/organizer" },
   { tab: "maps", href: "/organizer/map-projects" },
-  { tab: "courses", href: "/organizer#lagg-banor" },
-  { tab: "events", href: "/organizer#dina-tavlingar" },
-  { tab: "club", href: "/organizer#mina-klubbar" }
+  { tab: "courses", href: "/organizer/banor" },
+  { tab: "events", href: "/organizer/arrangemang" },
+  { tab: "club", href: "/organizer/clubs" }
 ];
 
-/** Ankaret i Mitt O-Tid som öppnar panelen Lägg banor. */
+/** Ankaret på Banor som öppnar panelen Lägg banor (Mitt O-Tids knapp och «+» leder dit). */
 export const COURSE_TAB_HASH = "#lagg-banor";
-
-/** Händelsen som öppnar panelen Lägg banor utan omladdning när Mitt O-Tid redan är öppet. */
-export const OPEN_COURSE_EVENT = "otid:open-course";
 
 const ADMIN = /^\/admin\/[^/]+(\/.*)?$/;
 
@@ -44,35 +38,46 @@ export function appTabsHidden(pathname: string): boolean {
   return false;
 }
 
-/** Fliken som hör till sidan (och ankaret i Mitt O-Tid), eller null (Mitt konto, superadmin). */
-export function activeAppTab(pathname: string, hash = ""): AppTab | null {
+/** Fliken som hör till sidan, eller null (Mitt konto, superadmin). */
+export function activeAppTab(pathname: string): AppTab | null {
   const path = trim(pathname);
-  if (path === "/organizer") {
-    const anchor = hash || (pathname.includes("#") ? pathname.slice(pathname.indexOf("#")) : "");
-    if (anchor === COURSE_TAB_HASH) return "courses";
-    if (anchor === "#dina-tavlingar") return "events";
-    if (anchor === "#mina-klubbar") return "club";
-    return "home";
-  }
+  if (path === "/organizer" || path === "/organizer/nytt") return "home";
   if (path === "/organizer/map-projects" || path.startsWith("/organizer/map-projects/")) return "maps";
+  if (path === "/organizer/banor") return "courses";
+  if (path === "/organizer/arrangemang" || path.startsWith("/organizer/arrangemang/")) return "events";
   if (/^\/organizer\/(clubs|groups)(\/|$)/.test(path)) return "club";
   const admin = ADMIN.exec(path);
   if (admin) return /^\/course-setting(\/|$)/.test(admin[1] ?? "") ? "courses" : "events";
   return null;
 }
 
+/** Huvudsidorna (en per flik): telefonens sidhuvud har loggan i stället för «‹». */
+const MAIN_PAGES = new Set(APP_TAB_LINKS.map(link => link.href));
+
 /**
- * Steg F1 (ADR-0170 tillägg 2026-11-28): telefonens sidhuvud i det inloggade skalet. Huvudsidorna (Mitt O-Tid med sina ankare
- * och Mina kartprojekt) har loggan till vänster och ger null; alla andra sidor får en bakåtlänk till sin förälder.
+ * Steg F1 (ADR-0170 tillägg 2026-11-28): telefonens sidhuvud i det inloggade skalet. Huvudsidorna har loggan till vänster och ger
+ * null; alla andra sidor får en bakåtlänk till sin förälder. Steg F4: en sida med ett valt avsnitt (`?avsnitt=…`, kontot och
+ * kartprojektet) går tillbaka till sin lista med avsnitten.
  */
-export function appTabParent(pathname: string): string | null {
+export function appTabParent(pathname: string, search = ""): string | null {
   const path = trim(pathname);
-  if (path === "/organizer" || path === "/organizer/map-projects") return null;
+  if (new URLSearchParams(search).has("avsnitt")) return path;
+  if (MAIN_PAGES.has(path)) return null;
   if (path.startsWith("/organizer/map-projects/")) return "/organizer/map-projects";
+  if (path.startsWith("/organizer/arrangemang/")) return "/organizer/arrangemang";
   const club = /^\/organizer\/clubs\/([^/]+)\/.+$/.exec(path);
   if (club) return `/organizer/clubs/${club[1]}`;
+  if (/^\/organizer\/(clubs|groups)\/[^/]+$/.test(path)) return "/organizer/clubs";
   if (/^\/konto\/.+$/.test(path)) return "/konto";
   return "/organizer";
+}
+
+/** Steg F4: «+» i telefonens sidhuvud på Hem och Träningar, till sidan med det man kan skapa. */
+export function appTopNew(pathname: string): string | null {
+  const path = trim(pathname);
+  if (path === "/organizer") return "/organizer/nytt";
+  if (path === "/organizer/arrangemang") return "/organizer/arrangemang/nytt";
+  return null;
 }
 
 /** Rubriken mitt i telefonens sidhuvud: «Mitt O-Tid» i navet, annars flikens namn, Mitt konto eller Superadmin. */

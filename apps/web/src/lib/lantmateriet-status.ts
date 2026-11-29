@@ -48,6 +48,6 @@ export function lantmaterietGap(view: MapSourceCredentialView | undefined): Lant
 export type LantmaterietProduct = "laser" | "ortho";
 
 /** Var uppgifterna läggs in (Mitt konto, delen Lantmäteriet). */
-export const LANTMATERIET_ACCOUNT_HREF = "/konto#konto-lantmateriet";
+export const LANTMATERIET_ACCOUNT_HREF = "/konto?avsnitt=kopplingar#konto-lantmateriet";
 /** Hjälpartikeln «Så kopplar du Lantmäteriet». */
 export const LANTMATERIET_HELP_ARTICLE = "lantmateriet-koppla";

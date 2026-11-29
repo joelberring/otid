@@ -17,5 +17,6 @@ export const appTabsEn: Texts<typeof appTabsSv> = {
     superadmin: "Superadmin"
   },
   back: "Back",
+  create: "New",
   start: "O-Tid, to the start page"
 };

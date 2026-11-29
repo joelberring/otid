@@ -91,7 +91,7 @@ export const courseSettingHelpArticlesEn: readonly HelpArticle[] = [
       [
         "”Courses” → ”Import course file”: if the event has a map file, ”Put the courses in course setting” is offered.",
         "If there are courses already: ”Replace the course setting's courses …” and ”Yes, replace”. The old one is saved as an earlier version.",
-        "”Use again” in the club archive on a training with only a course file opens course setting with the courses directly.",
+        "”Use in a new training” in the club archive on a training with only a course file opens course setting with the courses directly.",
         "The controls end up in the same place on the map file as in the program that wrote the file. Start, finish, crossings, score courses and classes come along.",
         "Variants become forks or loops when it fits exactly; otherwise each variant becomes its own course and the message says so.",
         "The course file has no control descriptions. Fill them in under the tab ”Description”."

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { buildOcd, concat, element, ocdCoord, symbolBody } from "../../packages/map-file/test/ocd-builder";
-import { registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
+import { registerAccount, reviewScreenshots, unique, warmRoute, openMoreTab } from "./helpers";
 
 /**
  * ADR-0196: klubbarkivets kartor. Ägaren har importerat en syntetisk OCAD 11-karta och en OCAD 7-karta (som inte går att läsa)
@@ -98,14 +98,14 @@ test("klubbarkivets kartor: OCAD 11 fungerar, OCAD 7 säger varför, bilder, ban
     [`/api/organizer/clubs/${none}/map-versions/${none}`, "GET"], [`/api/organizer/clubs/${none}/archive/${none}`, "GET"]] as const) {
     await warmRoute(owner, path, method);
   }
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Kartor ${suffix}`);
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await owner.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   const clubId = /clubs\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   // ADR-0204: kommandot och nyckeln ligger hopfällda under importen i webbläsaren.
   await owner.getByText("För den som kan Git: kommandoraden").click();
   await owner.getByRole("button", { name: "Skapa importnyckel" }).click();

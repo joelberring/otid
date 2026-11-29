@@ -1,0 +1,58 @@
+/* Steg F4 (skisserna B05, B06): kartprojektets huvud, stegen och listan med versioner. */
+.crumbs { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.crumbs a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.head { display: flex; gap: 28px; min-width: 0; }
+.headBody { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-width: 0; }
+.name { margin: 0; font-family: var(--font-dense); font-size: var(--text-page); font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
+.sub { margin: -8px 0 0; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions > a { flex: none; }
+.wideOnly { display: block; }
+.actions > .wideOnly { display: inline-flex; }
+.narrowOnly { display: none; }
+
+/* Nästa steg: ringarna med linje emellan på ram-grå botten, och meningen med en linjeknapp. */
+.steps { display: grid; gap: 10px; padding: 14px 18px; border-radius: var(--radius); background: var(--subtle); }
+.ringRow { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ringStep { display: flex; flex: 1 1 0; align-items: center; gap: 10px; min-width: 0; }
+.ringStep:last-child { flex: 0 1 auto; }
+.ringStep:not(:last-child)::after { content: ""; flex: 1 1 24px; min-width: 16px; height: 2px; margin-right: 10px; background: var(--line-strong); }
+.ringStep[data-done="true"]:not(:last-child)::after { background: var(--accent); }
+.ringLabel { flex: none; max-width: 14em; color: var(--ink); font-weight: 500; line-height: 1.2; }
+.ringStep[aria-current="step"] .ringLabel { color: var(--accent); font-weight: 700; }
+.ringStep[data-done="false"]:not([aria-current="step"]) .ringLabel { color: var(--muted); }
+.nextBody { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
+.nextBody > div:first-child { flex: 1 1 24rem; min-width: 0; }
+.nextLabel { margin: 0; color: var(--accent); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; }
+.nextTitle { display: none; margin: 0; font-weight: 600; }
+.nextHelp { margin: 2px 0 0; }
+.nextAction { display: flex; flex: none; }
+.wide { display: inline; }
+.narrow { display: none; }
+
+.listLabel { margin: 16px 0 0; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; }
+.outputs { margin: 4px 0 0; padding: 0; list-style: none; }
+.outputs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 48px;
+  padding: 4px 0; border-bottom: 1px solid var(--line); }
+.outputs li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .name { font-size: 26px; }
+  .crumbs { display: none; }
+  .sub { margin: -10px 0 0; font-size: 14px; }
+  .wideOnly, .actions > .wideOnly { display: none; }
+  .narrowOnly { display: block; }
+  .actions > a { flex: 1 1 auto; justify-content: center; }
+  .steps { padding: 12px 14px; }
+  .ringLabel { display: none; }
+  .ringStep { gap: 8px; }
+  .wide { display: none; }
+  .narrow { display: inline; }
+  .nextTitle { display: block; }
+  .nextHelp { color: var(--muted); font-size: 14px; }
+  .nextAction, .nextAction > a { flex: 1 1 100%; justify-content: center; }
+}
+.convert { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.convert h3 { margin: 0; font-size: var(--text-md); font-weight: 600; }

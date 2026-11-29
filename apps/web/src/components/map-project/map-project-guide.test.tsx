@@ -70,7 +70,7 @@ describe("guiden Ny grundkarta på sidan", () => {
 
   it("säger lugnt att Lantmäteriet inte är kopplat än, med länkarna, när uppgifterna saknas", () => {
     const html = render(laser({ ready: false }));
-    expect(html).toContain('href="/konto#konto-lantmateriet"');
+    expect(html).toContain('href="/konto?avsnitt=kopplingar#konto-lantmateriet"');
     expect(html).toContain('data-problem="missing"');
     expect(html).toContain("Lantmäteriet är inte kopplat än");
     expect(html).toContain("Så kopplar du Lantmäteriet");

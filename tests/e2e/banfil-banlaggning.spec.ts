@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { createRace, openStep, registerAccount, reviewScreenshots, unique, warmCourseSetting, warmRoute } from "./helpers";
+import { createRace, openStep, registerAccount, reviewScreenshots, unique, warmCourseSetting, warmRoute, openMoreTab } from "./helpers";
 
 /**
  * En banfil utan .ppen blir banläggning. Klubbarkivets träning har bara kartan och en IOF XML (CourseData): "Använd igen"
@@ -38,14 +38,14 @@ test("banfil utan .ppen: Använd igen öppnar banläggningen, starten flyttas oc
   const none = "00000000-0000-4000-8000-000000000000";
   for (const path of ["/api/organizer/clubs", `/organizer/clubs/${none}`, `/organizer/clubs/${none}/arkiv/${none}`]) await warmRoute(owner, path);
   await warmRoute(owner, "/api/organizer/events", "POST");
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Banfil ${suffix}`);
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await owner.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   const clubId = /clubs\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   // ADR-0204: kommandot och nyckeln ligger hopfällda under importen i webbläsaren.
   await owner.getByText("För den som kan Git: kommandoraden").click();
   await owner.getByRole("button", { name: "Skapa importnyckel" }).click();
@@ -58,7 +58,7 @@ test("banfil utan .ppen: Använd igen öppnar banläggningen, starten flyttas oc
   await owner.getByTestId("archive-entries").getByRole("link").filter({ hasText: "Kvällsträning" }).click();
   await owner.waitForURL(/\/arkiv\/[0-9a-f-]+$/);
   await expect(owner.getByTestId("course-file")).toContainText("Kvällsträning.xml");
-  await owner.getByTestId("archive-read-only").getByRole("button", { name: "Använd igen" }).click();
+  await owner.getByRole("button", { name: "Använd i ny träning" }).click();
   const dialog = owner.getByRole("dialog", { name: "Använd träningen igen" });
   await dialog.getByLabel("Namn").fill(`Kväll igen ${suffix}`);
   await dialog.getByRole("button", { name: "Skapa träningen" }).click();
@@ -146,12 +146,13 @@ test("Banläggning i rogaining och fest: syns i arbetsytan och Mina tävlingar, 
     await owner.goto("/organizer");
     const raceId = await createRace(owner, `${type} ${suffix}`, undefined, type);
     await expect(owner.getByTestId("nav-course-setting")).toBeVisible();
-    await owner.goto("/organizer");
-    const row = owner.getByRole("listitem").filter({ hasText: `${type} ${suffix}` });
-    await expect(row.getByTestId("open-course-setting")).toBeVisible();
+    // Steg F4: sidan Banor listar loppen där kontot lägger banor; raden öppnar banläggningen.
+    await owner.goto("/organizer/banor");
+    const row = owner.getByTestId("course-row").filter({ hasText: `${type} ${suffix}` }).getByRole("link");
+    await expect(row).toHaveAttribute("href", `/admin/${raceId}/course-setting`);
     await warmCourseSetting(owner, raceId);
     // Utan kartfil: kartfilen laddas upp här, som för andra typer.
-    await row.getByTestId("open-course-setting").click();
+    await row.click();
     await owner.waitForURL(new RegExp(`/admin/${raceId}/course-setting$`));
     await expect(owner.getByRole("heading", { name: "Banläggning", level: 1 })).toBeVisible();
     await owner.getByLabel("Kartfil (.ocd, .omap eller .xmap, högst 75 MB)").setInputFiles(fileURLToPath(new URL("../../fixtures/maps/kartfil.omap", import.meta.url)));

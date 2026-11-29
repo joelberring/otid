@@ -22,12 +22,10 @@ test("träningsgrupp: ledare, upprepning, gruppsidan med förnamn och kartans av
   const second = await registerAccount(browser, `ledare2.${suffix}@exempel.se`, "Leo Ledare");
   for (const path of ["/api/organizer/groups", "/organizer/groups/00000000-0000-4000-8000-000000000000"]) await warmRoute(leader, path);
 
-  // Mina tävlingar → Mina grupper → Skapa grupp. Kortnamnet föreslås ur namnet.
-  await leader.goto("/organizer");
+  // Klubb → Mina grupper → Ny grupp (steg F4). Kortnamnet föreslås ur namnet.
+  await leader.goto("/organizer/clubs");
   const groups = leader.getByRole("region", { name: "Mina grupper" });
-  // Användartest 2026-11-12: klubbfrågan står överst; remsan upprepar den inte.
   await expect(leader.getByTestId("club-step")).toBeVisible();
-  await expect(leader.getByTestId("my-places")).not.toContainText("Välj din klubb under Mitt konto");
   await groups.getByRole("button", { name: "Ny grupp" }).click();
   await groups.getByLabel("Gruppens namn").fill(`Ungdom OK ÄÖ ${suffix}`);
   await expect(groups.getByLabel("Kortnamn i länken")).toHaveValue(`ungdom-ok-ao-${suffix}`);
@@ -107,7 +105,7 @@ test("träningsgrupp: ledare, upprepning, gruppsidan med förnamn och kartans av
   await reviewScreenshots(visitor, "traningsgrupp-publik");
 
   // Ledaren ändrar till fullt namn; det syns på gruppsidan.
-  await leader.goto("/organizer");
+  await leader.goto("/organizer/clubs");
   await leader.getByRole("region", { name: "Mina grupper" }).getByRole("link", { name: /Ledare/ }).click();
   await leader.waitForURL(/\/organizer\/groups\//);
   const settings = await leaderSection(leader, "Inställningar");

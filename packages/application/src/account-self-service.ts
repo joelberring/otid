@@ -87,6 +87,8 @@ export async function deleteAccountWithOwnedEvents(tx: DbExecutor, accountId: st
   await tx.delete(schema.mapSourceCredentials).where(eq(schema.mapSourceCredentials.accountId, accountId));
   // K3: spåren är personuppgifter och tas bort med kontot; bekräftelserna står kvar (som ändringarna).
   await purgeMapProjectTracksForAccount(tx, accountId);
+  // Steg F4: när kontot senast öppnade sina lopp (ingen nyckel till kontot).
+  await tx.delete(schema.accountRaceVisits).where(eq(schema.accountRaceVisits.accountId, accountId));
   await purgeRows(tx, "user_account", [accountId]);
   return { eventIds: events.map((event) => event.eventId) };
 }

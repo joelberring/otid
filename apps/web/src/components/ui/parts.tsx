@@ -146,3 +146,37 @@ export function SearchField({ label, className, ...props }: Omit<InputHTMLAttrib
     <input type="search" autoComplete="off" {...props} />
   </label>;
 }
+
+/**
+ * Steg F4: en rad i ett avsnitt (kartprojektets Exportera, kontots avsnitt): namnet, högst en rad förklaring och åtgärden till
+ * höger (en linjeknapp eller en textlänk). Linje under, ingen ruta. Det som hör till raden (en kryssruta, ett formulär) står under.
+ */
+export function ActionRow({ title, help, action, children, testId, className }: { title: ReactNode; help?: ReactNode; action?: ReactNode;
+  children?: ReactNode; testId?: string | undefined; className?: string | undefined }) {
+  return <div className={join(styles.actionRow, className)} data-testid={testId}>
+    <div className={styles.actionRowHead}>
+      <div className={styles.actionRowText}><h3>{title}</h3>{help && <p>{help}</p>}</div>
+      {action && <div className={styles.actionRowAction}>{action}</div>}
+    </div>
+    {children}
+  </div>;
+}
+
+export type SectionPageItem = { id: string; label: string; help?: ReactNode };
+
+/**
+ * Steg F4: en sida med avsnittsmeny (kartprojektet, Mitt konto). Valt avsnitt står i adressen (`?avsnitt=…`), så att bakåt och
+ * länkar fungerar. Datorn: menyn till vänster och ett avsnitt i taget (utan val det första). Telefonen: utan val avsnitten som
+ * rader med en rad förklaring och «›»; med val bara avsnittet (sidhuvudets «‹» går tillbaka till raderna).
+ */
+export function SectionPage({ items, active, chosen, label, children, testId, after }: { items: readonly SectionPageItem[]; active: string;
+  chosen: boolean; label: string; children: ReactNode; testId?: string | undefined; after?: ReactNode }) {
+  return <div className={styles.sectionPage} data-chosen={chosen} data-testid={testId}>
+    <div className={styles.sectionPageMenu}>
+      <SectionMenu label={label} active={active} items={items.map(item => ({ id: item.id, href: `?avsnitt=${encodeURIComponent(item.id)}`,
+        label: <span className={styles.sectionPageLabel}><span>{item.label}</span>{item.help && <small>{item.help}</small>}</span> }))} />
+      {after}
+    </div>
+    <div className={styles.sectionPageBody} data-testid="section-body">{children}</div>
+  </div>;
+}

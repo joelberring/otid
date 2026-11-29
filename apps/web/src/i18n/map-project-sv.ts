@@ -5,9 +5,16 @@ import { plural } from "./plural";
 export const mapProjectSv = {
   title: "Kartprojekt",
   list: {
-    title: "Mina kartprojekt",
+    title: "Kartor",
     back: "Mitt O-Tid",
     hint: "Kartor som du ritar ensam eller med andra – starta från en kartfil här eller från en kartversion i klubbarkivet.",
+    lead: (count: number) => `${count === 1 ? "1 kartprojekt" : `${count} kartprojekt`} som du ritar ensam eller med andra.`,
+    club: "Klubb",
+    allClubs: "alla",
+    showMore: (count: number) => `Visa fler – ${count} kartprojekt till`,
+    newTitle: "Ny karta",
+    newLead: "Rita en ny karta, eller starta ett kartprojekt från en kartfil du har.",
+    statsTitle: "Statistik och topplistor",
     empty: "Du är inte med i något kartprojekt än.",
     own: "eget",
     changed: (count: number) => plural(count, "ändrat objekt", "ändrade objekt"),
@@ -16,11 +23,12 @@ export const mapProjectSv = {
     hideClosed: "Visa bara aktiva",
     noActive: "Inga aktiva kartprojekt. Avslutade projekt visas med «Visa avslutade».",
     search: "Sök bland kartprojekten",
-    searchPlaceholder: "Sök kartprojekt",
+    searchPlaceholder: "Sök namn, klubb eller fil",
     noMatch: "Inget kartprojekt matchar sökningen.",
-    newProject: "Nytt kartprojekt"
+    newProject: "Ny karta"
   },
   nextSteps: {
+    stepOf: (step: number, total: number) => `Steg ${step} av ${total}`,
     title: "Nästa steg",
     done: "Klart",
     started: "Påbörjat",
@@ -44,7 +52,7 @@ export const mapProjectSv = {
     courses: {
       title: "Lägg banor på kartan",
       help: "Välj Lägg banor i Mitt O-Tid. I banläggningen väljer du sedan Välj kartprojekt och det här projektet.",
-      action: "Till Mitt O-Tid"
+      action: "Till Banor"
     }
   },
   roles: { OWNER: "Ägare", EDIT: "Ändra", SUGGEST: "Föreslå", READ: "Läsa" } satisfies Record<MapProjectRole, string>,
@@ -121,8 +129,19 @@ export const mapProjectSv = {
     quota: "Kvoten för kartfiler är full."
   },
   page: {
+    sections: { exportera: "Exportera", delning: "Delning och skydd", medlemmar: "Medlemmar", statistik: "Statistik",
+      namn: "Namn och status", radera: "Radera projektet" },
+    sectionsLabel: "Kartprojektets avsnitt",
+    exportShort: "Ny version, bara ändringarna, konvertera",
+    membersShort: (count: number) => count <= 1 ? "Bara du" : `${count} medlemmar`,
+    open: "Öppet",
+    deleteShort: "Kan inte ångras",
+    ownShort: "Eget projekt",
+    published: "publicerad i kartbanken",
+    unpublished: "inte publicerad",
+    lastUsed: "Senast använd",
+    objects: (count: number) => `${count.toLocaleString("sv-SE")} objekt`,
     kicker: "O-Tid · Kartprojekt",
-    ownProject: "Eget projekt (ingen klubb)",
     newMap: "ny karta från O-Tid",
     loading: "Hämtar kartprojektet …",
     map: "Kartan",

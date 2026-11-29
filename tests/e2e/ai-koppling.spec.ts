@@ -97,7 +97,7 @@ test("AI-koppling: godkänn i O-Tid, MCP ser kartan och lämnar ett förslag, ko
   await expect(page.getByTestId("map-project-proposals")).toContainText("Stig enligt flygbilden");
 
   // Mitt konto → AI-kopplingar: kopplingen syns och tas bort; nyckeln slutar gälla.
-  await page.goto("/konto");
+  await page.goto("/konto?avsnitt=kopplingar");
   const connections = page.getByTestId("ai-connections");
   await expect(connections).toContainText("Claude");
   await expect(page.getByTestId("mcp-address")).toHaveText(`${baseURL}/api/mcp`);

@@ -4,55 +4,45 @@ import { expect, test, type Page } from "@playwright/test";
 import { registerAccount, reviewScreenshots, today, unique, warmRoute } from "./helpers";
 
 /**
- * Översynen av navet 2026-11-17: /organizer heter Mitt O-Tid och har fyra val överst. "Lägg banor" skapar en träning i
- * bakgrunden (namnet går att byta) och öppnar banläggningen, och erbjuder sedan den befintliga. Klubbfrågan är ett block bara
- * första gången, därefter en rad. Knappen i formuläret följer typen, listans knappar står i ordningen Öppna arbetsytan,
- * Banläggning, Kopiera, och Återställ från säkerhetskopia ligger under Mer. Kom igång och hjälpartikeln för den som är ny.
+ * Steg F4 (skisserna B01, B02, B02b, B07, B08): Mitt O-Tid. Ett tomt konto får Kom igång (tre steg, Lägg banor, Mer du kan göra)
+ * och klubbfrågan; «Lägg banor» skapar en träning i bakgrunden på sidan Banor och öppnar banläggningen, och erbjuder sedan den
+ * befintliga. «Ny träning eller tävling» är en egen sida där knappen följer typen. Med ett arrangemang i dag syns i dag-raden och
+ * Fortsätt där du var; Återställ från säkerhetskopia ligger under Mer på Träningar och tävlingar. I telefonen leder «+» till en
+ * egen sida som bakåt stänger.
  */
-async function fitsWidth(page: Page, width: number) {
+async function noSidewaysScrollAt(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  for (const choice of await page.getByTestId("hub-choices").locator("li > *").all()) {
-    const box = (await choice.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-  }
 }
 
-test("Mitt O-Tid: fyra val, Lägg banor direkt, klubbfrågan på en rad, knapparnas namn och ordning, Mer", async ({ browser }) => {
+test("Mitt O-Tid: tomt konto, Lägg banor, i dag-raden och Fortsätt, Ny träning eller tävling, Mer och «+»", async ({ browser }) => {
   test.setTimeout(300_000);
   const suffix = unique();
   const owner = await registerAccount(browser, `navet.${suffix}@exempel.se`, "Nora Nav");
   await warmRoute(owner, "/admin/00000000-0000-4000-8000-000000000000/course-setting");
 
-  // Namnet och de fyra valen.
+  // Tomt konto: Kom igång med tre steg (det första är nu), Lägg banor och Mer du kan göra; inget i dag och inget att fortsätta med.
   await expect(owner).toHaveTitle("Mitt O-Tid – O-Tid");
-  await expect(owner.getByRole("heading", { name: "Mitt O-Tid", level: 1 })).toBeVisible();
-  const choices = owner.getByRole("navigation", { name: "Vad vill du göra?" });
-  await expect(choices.getByRole("link", { name: "Ta fram en karta" })).toHaveAttribute("href", "/organizer/map-projects");
-  await expect(choices.getByRole("button", { name: "Lägg banor" })).toHaveAttribute("aria-expanded", "false");
-  await expect(choices.getByRole("link", { name: "Skapa träning eller tävling" })).toHaveAttribute("href", "#organizer-create-event");
-  await expect(choices.getByRole("link", { name: "Min klubb" })).toHaveAttribute("href", "#mina-klubbar");
-
-  // Första besöket: klubbfrågan som block, Kom igång och hjälpartikeln för den som är ny.
-  await expect(owner.getByRole("heading", { name: "Vilken klubb tillhör du?" })).toBeVisible();
+  await expect(owner.getByTestId("hub-date")).toBeVisible();
+  const actions = owner.getByTestId("hub-actions");
+  await expect(actions.getByRole("link", { name: "Ny karta" })).toHaveAttribute("href", "/organizer/map-projects/ny");
+  await expect(actions.getByRole("link", { name: "Lägg banor" })).toHaveAttribute("href", "/organizer/banor#lagg-banor");
+  await expect(actions.getByRole("link", { name: "Ny träning eller tävling" })).toHaveAttribute("href", "/organizer/arrangemang/nytt");
   const start = owner.getByTestId("hub-start");
-  await expect(start.getByTestId("hub-start-account")).toHaveAttribute("data-done", "true");
-  await expect(start.getByTestId("hub-start-course")).toHaveAttribute("data-next", "true");
-  await owner.getByTestId("hub-new-here").getByRole("button", { name: "Kom igång: lägga en träning på 10 minuter" }).click();
-  const help = owner.getByRole("dialog", { name: "Hjälp" });
-  await expect(help.locator("details[open] > summary").first()).toHaveText("Kom igång: lägga en träning på 10 minuter");
-  await owner.keyboard.press("Escape");
-  await expect(help).toBeHidden();
+  await expect(start.getByRole("heading", { name: "Kom igång på tio minuter" })).toBeVisible();
+  await expect(start.getByTestId("hub-start-step-1")).toContainText("Lägg en bana");
+  await expect(start.getByTestId("hub-more-map")).toHaveAttribute("href", "/organizer/map-projects/ny");
+  await expect(start.getByTestId("hub-more-club")).toHaveAttribute("href", "/organizer/clubs");
+  await expect(owner.getByTestId("hub-today")).toHaveCount(0);
+  await expect(owner.getByTestId("hub-continue")).toHaveCount(0);
+  // Första besöket: klubbfrågan som block.
+  await expect(owner.getByRole("heading", { name: "Vilken klubb tillhör du?" })).toBeVisible();
+  await reviewScreenshots(owner, "navet-ny");
+  for (const width of [1280, 390]) await noSidewaysScrollAt(owner, width);
+  await owner.setViewportSize({ width: 1280, height: 900 });
 
-  // Återställ från säkerhetskopia under Mer.
-  const restore = owner.getByRole("button", { name: "Återställ tävling från säkerhetskopia" });
-  await expect(restore).toBeHidden();
-  await owner.getByTestId("hub-more").locator("summary").click();
-  await expect(restore).toBeVisible();
-
-  // Knappen i formuläret följer typen.
+  // Ny träning eller tävling: en egen sida, knappen följer typen.
+  await owner.goto("/organizer/arrangemang/nytt");
   const submit = owner.getByTestId("create-race-submit");
   await expect(submit).toHaveText("Skapa träning");
   await owner.getByRole("radio", { name: "Tävling", exact: true }).check();
@@ -60,21 +50,10 @@ test("Mitt O-Tid: fyra val, Lägg banor direkt, klubbfrågan på en rad, knappar
   await owner.getByRole("radio", { name: "Stafett", exact: true }).check();
   await expect(submit).toHaveText("Skapa stafett");
 
-  await reviewScreenshots(owner, "navet-ny");
-  for (const width of [1280, 390]) await fitsWidth(owner, width);
-  await owner.setViewportSize({ width: 1280, height: 900 });
-
-  // Andra besöket: klubbfrågan på en rad, som går att fälla ut.
-  await owner.reload();
-  const line = owner.getByTestId("club-step");
-  await expect(line).toHaveAttribute("data-variant", "line");
-  await expect(line).toContainText("Vilken klubb tillhör du? Valfritt.");
-  await expect(owner.getByRole("heading", { name: "Vilken klubb tillhör du?" })).toHaveCount(0);
-  await line.getByRole("button", { name: "Välj klubb" }).click();
-  await expect(owner.getByRole("heading", { name: "Vilken klubb tillhör du?" })).toBeVisible();
-
   // Lägg banor: en träning med förvalt namn (som går att byta); utan klubbar inget klubbval. Banläggningen öppnas direkt.
-  await choices.getByRole("button", { name: "Lägg banor" }).click();
+  await owner.goto("/organizer");
+  await start.getByTestId("hub-start-course").click();
+  await owner.waitForURL(/\/organizer\/banor#lagg-banor$/);
   const quick = owner.getByTestId("quick-course");
   await expect(quick.getByLabel("Namn")).toHaveValue(`Banläggning ${today()}`);
   await expect(quick.getByRole("button", { name: "Starta banläggningen" })).toBeEnabled();
@@ -86,19 +65,59 @@ test("Mitt O-Tid: fyra val, Lägg banor direkt, klubbfrågan på en rad, knappar
   await owner.waitForURL(/\/admin\/[0-9a-f-]+\/course-setting$/, { timeout: 120_000 });
   const raceId = owner.url().split("/").at(-2)!;
 
-  // Tillbaka i navet: träningen i listan med knapparna i ordning, och Lägg banor erbjuder den.
-  await owner.goto("/organizer");
-  const row = owner.getByRole("listitem").filter({ has: owner.getByRole("heading", { name: `Banor ${suffix}` }) });
-  await expect(row).toContainText("Träning");
-  await expect(row.getByRole("button")).toHaveText(["Öppna arbetsytan", "Banläggning", "Kopiera"]);
-  await expect(owner.getByTestId("hub-start")).toHaveCount(0);
-  await choices.getByRole("button", { name: "Lägg banor" }).click();
+  // Banor listar träningen, och Lägg banor erbjuder den.
+  await owner.goto("/organizer/banor");
+  await expect(owner.getByTestId("course-row").filter({ hasText: `Banor ${suffix}` }).getByRole("link")).toHaveAttribute("href", `/admin/${raceId}/course-setting`);
+  await owner.getByTestId("hub-course").click();
   await quick.getByTestId("quick-course-existing").getByRole("button", { name: new RegExp(`Banor ${suffix}`) }).click();
   await owner.waitForURL(new RegExp(`/admin/${raceId}/course-setting$`), { timeout: 120_000 });
 
+  // Tillbaka i Mitt O-Tid: i dag-raden och Fortsätt där du var (banläggningen öppnades nyss); Kom igång är borta.
   await owner.goto("/organizer");
+  await expect(owner.getByTestId("hub-start")).toHaveCount(0);
+  const todayRow = owner.getByTestId("hub-today").getByRole("link");
+  await expect(todayRow).toHaveCount(1);
+  await expect(todayRow).toContainText(`Banor ${suffix}`);
+  await expect(todayRow).toContainText("Öppna tävlingsdagen");
+  await expect(todayRow).toHaveAttribute("href", `/admin/${raceId}/manage`);
+  const resume = owner.getByTestId("hub-continue");
+  await expect(resume.getByRole("heading", { name: `Banor ${suffix}` })).toBeVisible();
+  await expect(resume.getByRole("link", { name: "Öppna arbetsytan" })).toHaveAttribute("href", `/admin/${raceId}/manage`);
+  await expect(resume.getByRole("link", { name: "Banläggning" })).toHaveAttribute("href", `/admin/${raceId}/course-setting`);
+  await expect(resume.getByRole("term")).toContainText(["Datum", "Typ"]);
+  // Dagens träning står inte en gång till under Kommande.
+  await expect(owner.getByTestId("hub-upcoming")).toHaveCount(0);
   await reviewScreenshots(owner, "navet-med-traning");
-  for (const width of [1280, 390]) await fitsWidth(owner, width);
+  for (const width of [1280, 390]) await noSidewaysScrollAt(owner, width);
+
+  // Träningar och tävlingar: Återställ från säkerhetskopia under Mer.
+  await owner.setViewportSize({ width: 1280, height: 900 });
+  await owner.goto("/organizer/arrangemang");
+  const restore = owner.getByRole("button", { name: "Återställ tävling från säkerhetskopia" });
+  await expect(restore).toBeHidden();
+  await owner.getByTestId("hub-more").locator("summary").click();
+  await expect(restore).toBeVisible();
+
+  // Andra besöket: klubbfrågan på en rad på Klubb, som går att fälla ut.
+  await owner.goto("/organizer/clubs");
+  const line = owner.getByTestId("club-step");
+  await expect(line).toHaveAttribute("data-variant", "line");
+  await expect(line).toContainText("Vilken klubb tillhör du? Valfritt.");
+  await line.getByRole("button", { name: "Välj klubb" }).click();
+  await expect(owner.getByRole("heading", { name: "Vilken klubb tillhör du?" })).toBeVisible();
+
+  // Telefonen: «+» i sidhuvudet leder till en egen sida med de tre valen, och bakåt kommer tillbaka.
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await owner.goto("/organizer");
+  await owner.getByTestId("app-top-new").click();
+  await owner.waitForURL(/\/organizer\/nytt$/);
+  await expect(owner.getByTestId("new-choices").getByRole("link")).toHaveCount(3);
+  await expect(owner.getByTestId("new-event")).toHaveAttribute("href", "/organizer/arrangemang/nytt");
+  await owner.goBack();
+  await owner.waitForURL(/\/organizer$/);
+  await expect(owner.getByTestId("hub-today")).toBeVisible();
+  await owner.goto("/organizer/arrangemang");
+  await expect(owner.getByTestId("app-top-new")).toHaveAttribute("href", "/organizer/arrangemang/nytt");
 });
 
 /**
@@ -138,7 +157,8 @@ test("Skalet: vänstermenyn på datorn, ikonremsan, telefonens sidhuvud och flik
     { clubId: string };
   const raceId = (await post(page, "/api/organizer/events", { formatVersion: 1, eventName: `Skalträning ${suffix}`, raceName: "",
     raceDate: today(), timeZone: "Europe/Stockholm", raceType: "TRAINING" })).raceId as string;
-  await page.goto("/organizer/map-projects");
+  await page.goto("/organizer/map-projects/ny");
+  await page.getByRole("tab", { name: "Nytt kartprojekt från en kartfil" }).click();
   const form = page.getByRole("form", { name: "Nytt kartprojekt från en kartfil" });
   await form.getByLabel("Kartfil (.omap, .xmap eller .ocd)").setInputFiles({ name: "Skalet.omap", mimeType: "application/octet-stream",
     buffer: Buffer.from(mapBytes) });
@@ -154,6 +174,7 @@ test("Skalet: vänstermenyn på datorn, ikonremsan, telefonens sidhuvud och flik
   // Datorn: vänstermenyn med fem länkar och sidans flik markerad; inget globalt sidhuvud, flikraden och telefonens sidhuvud syns inte.
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [path, current] of [["/organizer", "Hem"], ["/organizer/map-projects", "Kartor"], [projectPath, "Kartor"],
+    ["/organizer/banor", "Banor"], ["/organizer/arrangemang", "Träningar"], ["/organizer/clubs", "Klubb"],
     [`/organizer/clubs/${club.clubId}`, "Klubb"], ["/konto", null]] as const) {
     await page.goto(path);
     await expect(rail, path).toBeVisible();
@@ -185,16 +206,21 @@ test("Skalet: vänstermenyn på datorn, ikonremsan, telefonens sidhuvud och flik
   expect(await rail.getByRole("link", { name: "Hem" }).evaluate(element => getComputedStyle(element).fontWeight)).toBe("700");
   // Menyn står kvar när sidan rullar.
   await page.setViewportSize({ width: 1440, height: 500 });
-  await expect(page.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await page.goto("/organizer/map-projects/ny");
+  await expect(page.getByRole("heading", { name: "Ny karta", level: 1 })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 600));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   expect((await rail.boundingBox())!.y).toBe(0);
   expect((await rail.boundingBox())!.height).toBe(500);
   await page.setViewportSize({ width: 1440, height: 900 });
-  // Banor öppnar Lägg banor i navet.
+  // Banor är en egen sida (steg F4); «Lägg banor» där öppnar panelen.
+  await page.goto("/organizer");
   await rail.getByRole("link", { name: "Banor" }).click();
-  await expect(page.getByTestId("quick-course")).toBeVisible();
+  await page.waitForURL(/\/organizer\/banor$/);
   await expect(rail.locator('[aria-current="page"]')).toHaveText("Banor");
+  await page.getByTestId("hub-course").click();
+  await expect(page.getByTestId("quick-course")).toBeVisible();
+  await page.goto("/organizer");
   await reviewScreenshots(page, "skal-mitt-o-tid", [1440, 900, 390]);
 
   // Mellanbredd: ikonremsan, namnen för skärmläsare och som title, och ingen sidledsrullning.
@@ -244,13 +270,12 @@ test("Skalet: vänstermenyn på datorn, ikonremsan, telefonens sidhuvud och flik
   await page.keyboard.press("Escape");
   await noSidewaysScroll(page);
 
-  // Bakåtlänken till sidans förälder: kartprojektet → Mina kartprojekt, klubben → Mitt O-Tid, Mitt konto → Mitt O-Tid.
-  for (const [path, parent, title] of [[projectPath, "/organizer/map-projects", "Kartor"], [`/organizer/clubs/${club.clubId}`, "/organizer", "Klubb"],
+  // Bakåtlänken till sidans förälder: kartprojektet → Kartor, klubben → Klubb, Mitt konto → Mitt O-Tid.
+  for (const [path, parent, title] of [[projectPath, "/organizer/map-projects", "Kartor"], [`/organizer/clubs/${club.clubId}`, "/organizer/clubs", "Klubb"],
     ["/konto", "/organizer", "Mitt konto"]] as const) {
     await page.goto(path);
     await expect(top.getByRole("link", { name: "Tillbaka" }), path).toHaveAttribute("href", parent);
     await expect(top).toContainText(title);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await noSidewaysScroll(page);
   }
   await top.getByRole("link", { name: "Tillbaka" }).click();

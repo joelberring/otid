@@ -10,9 +10,16 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export const mapProjectEn: Texts<typeof mapProjectSv> = {
   title: "Map projects",
   list: {
-    title: "My map projects",
+    title: "Maps",
     back: "My O-Tid",
     hint: "Maps you draw on your own or with others – start from a map file here or from a map version in the club archive.",
+    lead: (n: number) => `${n === 1 ? "1 map project" : `${n} map projects`} you draw on your own or with others.`,
+    club: "Club",
+    allClubs: "all",
+    showMore: (n: number) => `Show more – ${n} more map projects`,
+    newTitle: "New map",
+    newLead: "Draw a new map, or start a map project from a map file you have.",
+    statsTitle: "Statistics and leaderboards",
     empty: "You are not in any map project yet.",
     own: "own",
     changed: (n: number) => count(n, "changed object", "changed objects"),
@@ -21,11 +28,12 @@ export const mapProjectEn: Texts<typeof mapProjectSv> = {
     hideClosed: "Show active only",
     noActive: "No active map projects. Closed projects are shown with “Show closed”.",
     search: "Search the map projects",
-    searchPlaceholder: "Search map projects",
+    searchPlaceholder: "Search name, club or file",
     noMatch: "No map project matches the search.",
-    newProject: "New map project"
+    newProject: "New map"
   },
   nextSteps: {
+    stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
     title: "Next steps",
     done: "Done",
     started: "Started",
@@ -49,7 +57,7 @@ export const mapProjectEn: Texts<typeof mapProjectSv> = {
     courses: {
       title: "Put courses on the map",
       help: "Choose Set courses in My O-Tid. In the course setting, then choose Choose map project and this project.",
-      action: "To My O-Tid"
+      action: "To Courses"
     }
   },
   roles: { OWNER: "Owner", EDIT: "Edit", SUGGEST: "Suggest", READ: "Read" } satisfies Record<MapProjectRole, string>,
@@ -126,8 +134,19 @@ export const mapProjectEn: Texts<typeof mapProjectSv> = {
     quota: "The quota for map files is full."
   },
   page: {
+    sections: { exportera: "Export", delning: "Sharing and protection", medlemmar: "Members", statistik: "Statistics",
+      namn: "Name and status", radera: "Delete the project" },
+    sectionsLabel: "Map project sections",
+    exportShort: "New version, only the changes, convert",
+    membersShort: (count: number) => count <= 1 ? "Only you" : `${count} members`,
+    open: "Open",
+    deleteShort: "Cannot be undone",
+    ownShort: "Own project",
+    published: "published in the map bank",
+    unpublished: "not published",
+    lastUsed: "Last used",
+    objects: (count: number) => `${count.toLocaleString("en-GB")} objects`,
     kicker: "O-Tid · Map project",
-    ownProject: "Own project (no club)",
     newMap: "new map from O-Tid",
     loading: "Fetching the map project …",
     map: "The map",
@@ -267,7 +286,6 @@ export const mapProjectEditorEn: Texts<typeof mapProjectEditorSv> = {
   panel: "Panel",
   offline: (when: string) => `No network: the project as it was ${when}. Changes and tracks are sent when the network is back.`,
   openMap: "Open the map",
-  openMapHelp: "The map with all changes. With the role Edit you draw directly in it.",
   back: "To the map project",
   loading: "Fetching the map …",
   failed: "The map could not be read.",

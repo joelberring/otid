@@ -40,7 +40,7 @@ export const clubArchiveSv = {
   usage: (bytes: number, maps: number, versions: number, entries: number) =>
     `${mb(bytes)} · ${plural(maps, "karta", "kartor")} (${plural(versions, "version", "versioner")}) · ${plural(entries, "träning", "träningar")}`,
   /** Steg F2: raden under klubbens namn, utan megabyte (lagringen står under Klubben). */
-  usageShort: (maps: number, entries: number) => `${plural(maps, "karta", "kartor")} · ${plural(entries, "träning", "träningar")}`,
+  usageShort: (maps: number, entries: number) => `${plural(entries, "träning", "träningar")} · ${plural(maps, "karta", "kartor")}`,
   filters: {
     search: "Sök",
     searchPlaceholder: (total: number) => `Sök bland ${plural(total, "träning", "träningar")}`,
@@ -75,9 +75,11 @@ export const clubArchiveSv = {
     reader: "Ingen har importerat något än."
   },
   entry: {
+    map: "Karta",
+    files: "Filer",
     mapBankClosed: "Kartfilerna och Använd igen är för klubbens ledare och administratörer (klubbens val under Vem ser vad).",
     fromRace: "Från tävlingen",
-    readOnlyHint: "Arkivet visar träningen som den gjordes. Vill du ändra banorna: Använd igen – då öppnas en kopia i banläggningen.",
+    readOnlyHint: "Arkivet visar träningen som den gjordes. Vill du ändra banorna: Använd i ny träning – då öppnas en kopia i banläggningen.",
     courses: "Banor",
     noCourses: "Inga banfiler i den här träningen.",
     courseCount: (count: number) => plural(count, "bana", "banor"),
@@ -138,7 +140,7 @@ export const clubArchiveSv = {
     none: "Inga särskilda villkor angivna."
   },
   reuse: {
-    open: "Använd igen",
+    open: "Använd i ny träning",
     title: "Använd träningen igen",
     help: "En ny träning med kartan och banorna. Arkivet ändras inte.",
     eventName: "Namn",

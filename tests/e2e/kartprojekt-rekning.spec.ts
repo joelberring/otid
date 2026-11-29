@@ -205,7 +205,7 @@ test("kartprojekt: statistik och frivillig topplista", async ({ browser, baseURL
   await warmRoute(owner, `${api}/stats`);
   await warmRoute(owner, "/api/account/map-stats");
 
-  await owner.goto(`/organizer/map-projects/${projectId}`);
+  await owner.goto(`/organizer/map-projects/${projectId}?avsnitt=statistik`);
   const section = owner.getByTestId("map-project-stats");
   await expect(section.getByTestId("map-stats-mine")).toContainText("1 nytt objekt", { timeout: 30_000 });
   await expect(section).toContainText("Topplistan är av i det här projektet.");
@@ -215,8 +215,9 @@ test("kartprojekt: statistik och frivillig topplista", async ({ browser, baseURL
   await expect(section.getByTestId("map-stats-leaderboard")).toContainText("Du", { timeout: 15_000 });
   await reviewScreenshots(owner, "kartprojekt-statistik");
 
-  // Den egna statistiken på listan över kartprojekten.
+  // Den egna statistiken sist på Kartor, hopfälld (steg F4).
   await owner.goto("/organizer/map-projects");
+  await owner.getByTestId("map-projects-stats").locator("summary").click();
   await expect(owner.getByTestId("my-map-stats-total")).toContainText("1 nytt objekt", { timeout: 30_000 });
   await expect(owner.getByTestId("my-map-stats").getByTestId("map-stats-opt-in")).toBeChecked();
 });

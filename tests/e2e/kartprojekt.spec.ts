@@ -3,14 +3,14 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { readMapFile, sha256Hex } from "../../packages/map-file/src";
 import { baseKey, objectRefFor } from "../../packages/map-revision/src";
-import { registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
+import { registerAccount, reviewScreenshots, unique, warmRoute, openNewMap, openMoreTab } from "./helpers";
 
 /**
  * ADR-0219 (steg K0): kartprojekt. Ägaren importerar Mapper-fixturen till klubbarkivet och startar ett kartprojekt från
  * kartversionen i Kartor-fliken. På projektets sida bjuder ägaren in en kartritare med e-post; kartritaren skapar konto
  * med länken i mejlet och hamnar på projektet med rollen Ändra. En ändring (punkten flyttad) synkas genom projektets API, som
  * ritverktygen i K1 kommer att göra, och ägaren skapar en ny kartversion som syns i projektet och i klubbarkivet.
- * Ett eget projekt (rättelsen 2026-11-07): vem som helst startar ett från en kartfil i Mina kartprojekt, utan klubb, och den nya
+ * Ett eget projekt (rättelsen 2026-11-07): vem som helst startar ett från en kartfil under Kartor → Ny karta, utan klubb, och den nya
  * versionen sparas i projektet och går att ladda ner.
  */
 const mapBytes = new Uint8Array(readFileSync(new URL("../../fixtures/maps/kartfil.omap", import.meta.url)));
@@ -32,14 +32,14 @@ test("kartprojekt: starta från klubbarkivet, bjud in en kartritare, synka en ä
     await warmRoute(owner, path, method);
   }
 
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Kartprojekt ${suffix}`);
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await owner.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   const clubId = /clubs\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   await owner.getByText("För den som kan Git: kommandoraden").click();
   await owner.getByRole("button", { name: "Skapa importnyckel" }).click();
   const token = (await owner.getByTestId("import-token").textContent())!.trim();
@@ -61,6 +61,9 @@ test("kartprojekt: starta från klubbarkivet, bjud in en kartritare, synka en ä
   await owner.waitForURL(/\/organizer\/map-projects\/[0-9a-f-]+$/);
   const projectId = /map-projects\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
   await expect(owner.getByRole("heading", { name: "Rekning hösten", level: 1 })).toBeVisible();
+  // Steg F4: avsnittsmenyn, ett avsnitt i taget och valt avsnitt i adressen.
+  await owner.getByTestId("map-project-sections").getByRole("link", { name: "Medlemmar" }).click();
+  await expect(owner).toHaveURL(/\?avsnitt=medlemmar$/);
   await expect(owner.getByTestId("map-project-members")).toContainText("Kim Kartägare (du)");
 
   // Bjud in en kartritare med e-post; hen skapar konto med länken och hamnar på projektet.
@@ -73,9 +76,10 @@ test("kartprojekt: starta från klubbarkivet, bjud in en kartritare, synka en ä
   await expect(owner.getByRole("status").filter({ hasText: "Inbjudan sparad." })).toBeVisible();
   await expect(owner.getByTestId("map-project-members")).toContainText(mapperEmail);
   const mapper = await registerAccount(browser, mapperEmail, "Mia Kartritare");
-  await mapper.goto(`/organizer/map-projects/${projectId}`);
+  await mapper.goto(`/organizer/map-projects/${projectId}?avsnitt=medlemmar`);
   await expect(mapper.getByTestId("map-project-members")).toContainText("Mia Kartritare (du)");
   await expect(mapper.getByTestId("map-project-members")).toContainText("Ändra");
+  await mapper.goto(`/organizer/map-projects/${projectId}`);
   await expect(mapper.getByText("Bara projektets ägare skapar nya kartversioner.")).toBeVisible();
 
   // En ändring synkas genom API:t (ritverktygen kommer i K1): punkten flyttas 5 mm.
@@ -91,8 +95,8 @@ test("kartprojekt: starta från klubbarkivet, bjud in en kartritare, synka en ä
   expect((await synced.json() as { results: { status: string }[] }).results[0]!.status).toBe("APPLIED");
 
   // Ägaren skapar en ny kartversion; den syns i projektet och i klubbarkivet.
-  await owner.reload();
-  await expect(owner.getByText("1 ändrat objekt")).toBeVisible();
+  await owner.goto(`/organizer/map-projects/${projectId}?avsnitt=exportera`);
+  await expect(owner.getByTestId("map-project-facts")).toContainText("1 objekt");
   owner.once("dialog", dialog => void dialog.accept());
   await owner.getByRole("button", { name: "Skapa ny kartversion" }).click();
   await expect(owner.getByLabel("Lägg också den nya versionen i klubbarkivet")).toBeChecked();
@@ -103,9 +107,9 @@ test("kartprojekt: starta från klubbarkivet, bjud in en kartritare, synka en ä
   await owner.getByRole("tab", { name: "Kartor" }).click();
   await expect(owner.getByTestId("club-map-version")).toHaveCount(2);
 
-  // Mina tävlingar visar projektet i remsan.
+  // Mitt O-Tid visar projektet under Senaste kartorna (steg F4).
   await owner.goto("/organizer");
-  await expect(owner.getByRole("region", { name: "Mina kartprojekt" })).toContainText("Rekning hösten");
+  await expect(owner.getByTestId("hub-maps")).toContainText("Rekning hösten");
 });
 
 test("kartprojekt: eget projekt från en kartfil, utan klubb, med en ny version i projektet", async ({ browser, baseURL }) => {
@@ -116,7 +120,7 @@ test("kartprojekt: eget projekt från en kartfil, utan klubb, med en ny version 
   for (const path of ["/organizer/map-projects", "/api/organizer/map-projects", `/api/organizer/map-projects/${none}`]) await warmRoute(owner, path);
   await warmRoute(owner, "/api/organizer/map-projects/upload", "POST");
 
-  await owner.goto("/organizer/map-projects");
+  await openNewMap(owner, "file");
   const form = owner.getByRole("form", { name: "Nytt kartprojekt från en kartfil" });
   await form.getByLabel("Kartfil (.omap, .xmap eller .ocd)").setInputFiles({ name: "Kungshatt.omap", mimeType: "application/octet-stream",
     buffer: Buffer.from(mapBytes) });
@@ -125,7 +129,7 @@ test("kartprojekt: eget projekt från en kartfil, utan klubb, med en ny version 
   await owner.waitForURL(/\/organizer\/map-projects\/[0-9a-f-]+$/);
   const projectId = /map-projects\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
   await expect(owner.getByRole("heading", { name: "Kungshatt", level: 1 })).toBeVisible();
-  await expect(owner.getByText("Eget projekt (ingen klubb)").first()).toBeVisible();
+  await expect(owner.getByText(/^Eget projekt · /)).toBeVisible();
   await expect(owner.getByLabel("Lägg också den nya versionen i klubbarkivet")).toHaveCount(0);
 
   const parsed = readMapFile(mapBytes, "Kungshatt.omap", { sources: true });

@@ -32,12 +32,13 @@ test("översynen: första kartan utan Lantmäteriet, stegen och vägen till expo
   await owner.goto(`/organizer/map-projects/${projectId}`);
   const base = owner.getByTestId("map-project-step-base");
   await expect(base).toHaveAttribute("data-next", "true", { timeout: 60_000 });
-  await expect(base.getByRole("heading", { level: 3 })).toContainText("Ta fram grundkartan");
-  const status = base.getByTestId("lantmateriet-status");
+  await expect(base).toContainText("Ta fram grundkartan");
+  // Steg F4: stegen som ringar på en rad; meningen och läget för steget man står i under raden.
+  const status = owner.getByTestId("map-project-next").getByTestId("lantmateriet-status");
   await expect(status).toHaveAttribute("data-link", "missing");
   await expect(status).toContainText("Lantmäteriet: inte kopplat än.");
   await expect(status.getByRole("button", { name: "Så kopplar du Lantmäteriet" })).toBeVisible();
-  await expect(status.getByRole("link", { name: "Mitt konto" })).toHaveAttribute("href", "/konto#konto-lantmateriet");
+  await expect(status.getByRole("link", { name: "Mitt konto" })).toHaveAttribute("href", "/konto?avsnitt=kopplingar#konto-lantmateriet");
   await expect(owner.getByTestId("map-project-open-map")).toHaveCount(1);
 
   // Kartan: en ny karta utan objekt öppnas i fliken Grundkarta.
@@ -58,7 +59,7 @@ test("översynen: första kartan utan Lantmäteriet, stegen och vägen till expo
   await expect(notice).toContainText("Lantmäteriet är inte kopplat än");
   await expect(notice).toHaveAttribute("role", "status");
   await expect(guide.getByRole("alert")).toHaveCount(0);
-  await expect(notice.getByRole("link", { name: "Mitt konto" })).toHaveAttribute("href", "/konto#konto-lantmateriet");
+  await expect(notice.getByRole("link", { name: "Mitt konto" })).toHaveAttribute("href", "/konto?avsnitt=kopplingar#konto-lantmateriet");
   await notice.getByRole("button", { name: "Så kopplar du Lantmäteriet" }).click();
   const help = owner.getByRole("dialog");
   await expect(help.locator("[data-help-article='lantmateriet-koppla']")).toHaveAttribute("open", "");
@@ -99,7 +100,7 @@ test("översynen: första kartan utan Lantmäteriet, stegen och vägen till expo
   expect(await owner.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   // Mitt konto: produkterna att beställa bredvid fälten.
-  await owner.goto("/konto");
+  await owner.goto("/konto?avsnitt=kopplingar#konto-lantmateriet");
   const products = owner.locator("#konto-lantmateriet").getByTestId("lantmateriet-products");
   await expect(products).toContainText("Laserdata Nedladdning, skog", { timeout: 60_000 });
   await expect(products.locator("tr[data-first='true']")).toHaveCount(1);

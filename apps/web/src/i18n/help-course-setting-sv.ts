@@ -94,7 +94,7 @@ export const courseSettingHelpArticles: readonly HelpArticle[] = [
       [
         "”Banor” → ”Läs in banfil”: har tävlingen en kartfil erbjuds ”Lägg banorna i banläggningen”.",
         "Finns redan banor: ”Ersätt banläggningens banor …” och ”Ja, ersätt”. Den gamla banläggningen sparas som en tidigare version.",
-        "”Använd igen” i klubbarkivet på en träning med bara banfil öppnar banläggningen med banorna direkt.",
+        "”Använd i ny träning” i klubbarkivet på en träning med bara banfil öppnar banläggningen med banorna direkt.",
         "Kontrollerna hamnar på samma ställe på kartfilen som i programmet som skrev filen. Start, mål, passager, poängbanor och klasser följer med.",
         "Varianter blir gafflingar eller slingor när det går exakt; annars blir varje variant en egen bana och beskedet säger det.",
         "Banfilen har inga kontrollbeskrivningar. Fyll i dem under fliken ”Beskrivning”."

@@ -13,7 +13,7 @@ import { writeDemoLaser } from "./bildspel-laser";
 import { archivePpen, ownMap, slideCourses, slideLeg, slideMap, type XY } from "./bildspel-underlag";
 import { E2E_GEO_WORKER_TOKEN } from "./fake-geodata";
 import { addCourseAndClass, addEntry, chooseOrganiser, mapSettled, openStep, registerAccount, today, unique, warmCourseSetting,
-  warmRoute } from "./helpers";
+  warmRoute, openCreateRace, openMoreTab } from "./helpers";
 
 /**
  * Startsidans bildspel (ägaren 2026-11-24): skärmbilderna ur programmet tas här, mot en lokal instans med påhittade data, och
@@ -185,7 +185,7 @@ test("data: konto, kartprojekt, tävling och klubb", async ({ browser, baseURL }
   const clockOffset = Math.abs(serverNow - Date.now()) > 60_000 ? serverNow - Date.now() : 0;
   const firstStart = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .format(new Date(Math.floor((serverNow - 50 * 60_000) / 300_000) * 300_000));
-  await owner.goto("/organizer");
+  await openCreateRace(owner);
   await owner.getByLabel("Tävlingens namn").fill(RACE_NAME.sv);
   await owner.getByLabel("Datum").fill(today(new Date(serverNow)));
   await owner.getByRole("radio", { name: "Tävling", exact: true }).check();
@@ -250,14 +250,14 @@ test("data: konto, kartprojekt, tävling och klubb", async ({ browser, baseURL }
   await expect(owner.getByTestId("course-setting-status")).toHaveText("Sparat", { timeout: 20_000 });
 
   // Klubben och klubbarkivet ur påhittade zip-filer (som klubbens Drive-mappar), importerade med kommandot i repot.
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill("OK Tallbacken");
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await owner.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   const clubId = /clubs\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   await owner.getByText("För den som kan Git: kommandoraden").click();
   await owner.getByRole("button", { name: "Skapa importnyckel" }).click();
   const token = (await owner.getByTestId("import-token").textContent())!.trim();

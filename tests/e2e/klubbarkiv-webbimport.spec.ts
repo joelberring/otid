@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { syntheticCourseData, syntheticMap, syntheticPpen } from "../../packages/club-archive/test/synthetic-archive";
-import { registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
+import { registerAccount, reviewScreenshots, unique, warmRoute, openMoreTab } from "./helpers";
 
 /**
  * ADR-0204: importen till klubbarkivet i webbläsaren. Ägaren väljer en mapp (syntetisk: en påhittad karta, en .ppen, en
@@ -35,7 +35,7 @@ test("klubbarkiv: importen i webbläsaren – välj mapp, förhandsgranska, impo
     const bodies: string[] = [];
     owner.on("request", request => { const body = request.postDataBuffer(); if (body) bodies.push(body.toString("utf8")); });
 
-    await owner.goto("/organizer");
+    await owner.goto("/organizer/clubs");
     const clubs = owner.getByRole("region", { name: "Mina klubbar" });
     await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
     await clubs.getByLabel("Klubbens namn").fill(`OK Webbimport ${suffix}`);
@@ -45,7 +45,7 @@ test("klubbarkiv: importen i webbläsaren – välj mapp, förhandsgranska, impo
     for (const path of ["check", "batch"]) await warmRoute(owner, `/api/organizer/clubs/${clubId}/import/${path}`, "POST");
     await warmRoute(owner, `/api/organizer/clubs/${clubId}/import/content/${"0".repeat(64)}`, "PUT");
 
-    await owner.getByRole("tab", { name: "Import" }).click();
+    await openMoreTab(owner, "Import");
     await expect(owner.getByRole("heading", { name: "Importera klubbens gamla träningar" })).toBeVisible();
     // Kommandot ligger hopfällt under importen i webbläsaren.
     await expect(owner.getByText("För den som kan Git: kommandoraden")).toBeVisible();
@@ -72,7 +72,7 @@ test("klubbarkiv: importen i webbläsaren – välj mapp, förhandsgranska, impo
     await owner.getByRole("button", { name: "Importera", exact: true }).click();
     await expect(owner.getByText("Klart: 1 kartfiler uppladdade (0 fanns redan), 1 nya träningar (0 fanns redan), 2 nya banfiler.")).toBeVisible({ timeout: 60_000 });
     await expect(preview).toContainText("Det finns inget nytt att importera.");
-    await expect(owner.getByTestId("club-usage")).toHaveText("1 karta · 1 träning");
+    await expect(owner.getByTestId("club-usage")).toHaveText("1 träning · 1 karta");
 
     // Omkörningen (som efter ett avbrott eller en stängd flik) laddar inte upp något igen och gör inga dubbletter.
     await owner.getByRole("button", { name: "Importera igen" }).click();

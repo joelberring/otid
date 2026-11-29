@@ -124,22 +124,23 @@ test("klubbtillhörighet: välj klubb, koppla till Eventor, bekräfta, bjud in f
   await member.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   await expect(member.getByTestId("club-eventor-badge")).toHaveText("Kopplad till Eventor · OK Älvsjö-Örby");
   await expect(member.getByText("Arkivet är tomt")).toBeVisible();
-  await expect(member.getByRole("tab", { name: "Klubben" })).toHaveCount(0);
+  await member.getByRole("tab", { name: /^Mer/ }).click();
+  await expect(member.getByRole("group", { name: "Mer" }).getByRole("button", { name: "Klubben" })).toHaveCount(0);
   // Kom igång är bara för ägare och administratörer.
   await expect(member.getByTestId("club-start")).toHaveCount(0);
 
   // 4. Administratören skapar en tävling i går (väljer arrangörsklubben aktivt) och bjuder in medlemmen "Från klubben".
-  await admin.goto("/organizer");
+  await admin.goto("/organizer/banor");
   await warmRoute(admin, `/api/admin/races/${none}/administrator/session`);
   // Översynen 2026-11-17: "Lägg banor" gissar inte heller klubben; den som har en klubb väljer den eller Ingen klubb.
-  await admin.getByTestId("hub-choices").getByRole("button", { name: "Lägg banor" }).click();
+  await admin.getByTestId("hub-course").click();
   const quick = admin.getByTestId("quick-course");
   const quickOrganiser = quick.getByTestId("quick-course-organiser");
   await expect(quickOrganiser.getByRole("radio", { name: /Älvsjö-Örby/ })).not.toBeChecked();
   await expect(quickOrganiser.getByRole("radio", { name: "Ingen klubb (eget)" })).not.toBeChecked();
   await quick.getByRole("button", { name: "Starta banläggningen" }).click();
   await expect(quick.getByTestId("quick-course-organiser-error")).toHaveText("Välj arrangörsklubb, eller Ingen klubb.");
-  await expect(admin).toHaveURL(/\/organizer$/);
+  await expect(admin).toHaveURL(/\/organizer\/banor$/);
   await quick.getByRole("button", { name: "Stäng" }).click();
   await expect(quick).toHaveCount(0);
   // Kopplad till Eventor har klubben kortnamnet OKÄÖ (fake-eventor.ts), och knappen visar kortnamnet.
@@ -180,7 +181,7 @@ test("klubbtillhörighet: välj klubb, koppla till Eventor, bekräfta, bjud in f
   await expect(member.getByTestId("entry-source-race")).toContainText(`Klubbkvällen ${suffix}`);
   await expect(member.getByTestId("course-file").first()).toBeVisible();
   // Kartbanken är för alla medlemmar som förval: medlemmen kan använda träningen igen.
-  await expect(member.getByRole("button", { name: "Använd igen" }).first()).toBeVisible();
+  await expect(member.getByRole("button", { name: "Använd i ny träning" }).first()).toBeVisible();
   await expect(member.getByTestId("map-bank-closed")).toHaveCount(0);
   await reviewScreenshots(member, "klubb-arkivets-traning");
   await fitsPhone(member);
@@ -197,6 +198,6 @@ test("klubbtillhörighet: välj klubb, koppla till Eventor, bekräfta, bjud in f
   await expect(access.getByRole("status")).toContainText("Vem ser vad är sparat.");
   await member.reload();
   await expect(member.getByTestId("map-bank-closed")).toBeVisible();
-  await expect(member.getByRole("button", { name: "Använd igen" })).toHaveCount(0);
+  await expect(member.getByRole("button", { name: "Använd i ny träning" })).toHaveCount(0);
   expect(raceId).toMatch(/^[0-9a-f-]{36}$/);
 });

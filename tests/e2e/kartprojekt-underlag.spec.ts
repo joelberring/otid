@@ -407,7 +407,7 @@ test("kartprojekt: ortofoto från Lantmäteriet med egna uppgifter", async ({ br
   test.setTimeout(240_000);
   const owner = await registerAccount(browser, `orto.${unique()}@exempel.se`, "Orvar Orto");
   await warmRoute(owner, "/api/account/map-sources/lantmateriet");
-  await owner.goto("/konto");
+  await owner.goto("/konto?avsnitt=kopplingar");
   const section = owner.locator("#konto-lantmateriet");
   await expect(section.getByTestId("map-source-state")).toHaveText("Inga uppgifter sparade.");
   await section.getByLabel("Användarnamn", { exact: true }).fill("geotorget-orvar");

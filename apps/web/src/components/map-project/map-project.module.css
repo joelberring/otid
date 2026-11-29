@@ -69,3 +69,11 @@
   font-size: 1.2rem; cursor: pointer; }
 .pickerCredit { position: absolute; right: 4px; bottom: 2px; background: rgb(255 255 255 / 80%); padding: 0 4px; font-size: .75rem; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Steg F4: Kartor som rutnät på datorn och täta rader i telefonen (skisserna B03, B04). */
+.gridOnly { display: block; }
+.rowsOnly { display: none; }
+@media (max-width: 640px) {
+  .gridOnly { display: none; }
+  .rowsOnly { display: block; }
+}

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { createRace, registerAccount, today, unique, warmCourseSetting, warmRoute } from "./helpers";
+import { createRace, registerAccount, today, unique, warmCourseSetting, warmRoute, openMoreTab } from "./helpers";
 
 /**
  * Grenen hjalp-banlaggning: Hjälp i banläggningen (flikens artiklar först), sökning med synonymer (kartdef), länkar
@@ -132,7 +132,7 @@ test("hjälp i banläggningen, i Layout och i klubbarkivet", async ({ browser })
 
   // Klubbarkivet: Hjälp med flikens artiklar och "?" vid importen.
   await warmRoute(owner, "/organizer/clubs/00000000-0000-4000-8000-000000000000");
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Hjälp ${suffix}`);
@@ -141,7 +141,7 @@ test("hjälp i banläggningen, i Layout och i klubbarkivet", async ({ browser })
   await owner.getByRole("button", { name: "Hjälp", exact: true }).click();
   await expect(summaries(owner).first()).toHaveText("Klubbarkivet");
   await owner.keyboard.press("Escape");
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   await owner.getByRole("button", { name: "Hjälp", exact: true }).click();
   await expect(summaries(owner).first()).toHaveText("Importera till klubbarkivet från datorn");
   // ADR-0204: importen i webbläsaren i sex steg.

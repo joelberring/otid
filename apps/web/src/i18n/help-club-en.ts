@@ -134,7 +134,7 @@ export const clubHelpArticlesEn: readonly HelpArticle[] = [
     title: "Use a training again",
     views: ["ARCHIVE_ENTRY", "ARCHIVE_TRAININGS"],
     body: [
-      "Open a training in the archive and press ”Use again”. The archive never changes; you get a new training with the map and the courses.",
+      "Open a training in the archive and press ”Use in a new training”. The archive never changes; you get a new training with the map and the courses.",
       [
         "”Name” and ”Date” for the new training.",
         "”Where”: ”New training (My O-Tid)” or in a training group.",
@@ -153,7 +153,7 @@ export const clubHelpArticlesEn: readonly HelpArticle[] = [
     title: "Maps, versions and rights",
     views: ["ARCHIVE_MAPS", "ARCHIVE_ENTRY"],
     body: [
-      "A map is an area with versions. Old trainings show the version they were set on; ”Use again” chooses the latest.",
+      "A map is an area with versions. Old trainings show the version they were set on; ”Use in a new training” chooses the latest.",
       [
         "”New map” and ”Upload new version”: OCAD (.ocd) or Mapper (.omap, .xmap), at most 75 MB.",
         "”Merge marked” or ”Possible duplicates” makes several maps into one. ”Move the version to …” moves one version.",
@@ -246,7 +246,7 @@ export const clubHelpArticlesEn: readonly HelpArticle[] = [
         "Under ”Tasks” you add what needs doing, for example ”Print maps” or ”Put out controls”, and who does it.",
         "When it is time: ”Create the training”. It becomes a real training with the heading, date and time, and the responsible person becomes administrator.",
         "If the course setting already exists, your own or in a group: ”Link a training” on the week and choose it.",
-        "From the archive: ”Use again” and choose the week under ”To the term plan”.",
+        "From the archive: ”Use in a new training” and choose the week under ”To the term plan”.",
         "The other way, a finished training goes into the archive with ”Put in the club archive” on the training's page."
       ] },
       [

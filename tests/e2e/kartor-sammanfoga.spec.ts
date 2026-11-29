@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { buildOcd, concat, element, ocdCoord, symbolBody } from "../../packages/map-file/test/ocd-builder";
-import { chooseOrganiser, registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
+import { chooseOrganiser, registerAccount, reviewScreenshots, unique, warmRoute, openCreateRace, openMoreTab } from "./helpers";
 
 /**
  * ADR-0210: dubbletter och versioner av klubbarkivets kartor. Klubben har importerat tre filer av samma påhittade karta under
@@ -73,14 +73,14 @@ test("dubbletter i kartarkivet: förslaget, slå ihop med år, kopiera till alla
     [`/api/organizer/clubs/${none}/map-versions/${none}/check`, "PUT"], [`/api/organizer/clubs/${none}/map-versions/${none}`, "PUT"]] as const) {
     await warmRoute(owner, path, method);
   }
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Dubblett ${suffix}`);
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await owner.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   const clubId = /clubs\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   await owner.getByText("För den som kan Git: kommandoraden").click();
   await owner.getByRole("button", { name: "Skapa importnyckel" }).click();
   const token = (await owner.getByTestId("import-token").textContent())!.trim();
@@ -138,7 +138,7 @@ test("dubbletter i kartarkivet: förslaget, slå ihop med år, kopiera till alla
   await expect(owner.getByTestId("map-duplicates").getByTestId("duplicate-map")).toHaveCount(3);
 
   // En ny träning med kartan ur klubbarkivet: banläggningen öppnas med kartan.
-  await owner.goto("/organizer");
+  await openCreateRace(owner);
   await owner.getByLabel("Tävlingens namn").fill(`Träning ur arkivet ${suffix}`);
   await owner.getByLabel("Datum").fill(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }));
   await owner.getByRole("radio", { name: "Träning", exact: true }).check();

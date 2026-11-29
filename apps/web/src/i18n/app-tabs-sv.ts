@@ -18,5 +18,6 @@ export const appTabsSv = {
     superadmin: "Superadmin"
   },
   back: "Tillbaka",
+  create: "Nytt",
   start: "O-Tid, till startsidan"
 } as const;

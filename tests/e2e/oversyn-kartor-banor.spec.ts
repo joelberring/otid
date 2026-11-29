@@ -4,7 +4,7 @@ import { createRace, registerAccount, today, unique, warmCourseSetting, warmRout
 
 /**
  * Översynen av användbarheten 2026-11-17: kartprojekten och banläggningen för en ny användare.
- * - Mina kartprojekt: «Nytt kartprojekt» överst och «Öppna» per projekt; projektets sida visar «Nästa steg» i ordning.
+ * - Kartor: «Ny karta» överst (egen sida) och hela raden som länk; projektets sida visar «Nästa steg» i ordning.
  * - Kartredigeraren i telefonen har en tillbakalänk («‹», 44 px) till projektet.
  * - Banläggningen: panelflikarna heter Utsnitt och Träningsformer (Utskrift är bara sidan), ett grått verktyg säger varför
  *   när man trycker på det, banväljaren klipps inte på datorn och raden överst ryms i 390 px.
@@ -25,10 +25,13 @@ test("översynen: kartprojektens nästa steg och banläggningens namn", async ({
   await warmRoute(owner, "/organizer/map-projects");
   await warmRoute(owner, "/api/organizer/map-projects");
 
-  // Mina kartprojekt: «Nytt kartprojekt» leder till formulären; ett eget projekt från en kartfil.
+  // Kartor: «Ny karta» leder till sidan med de två sätten (steg F4); ett eget projekt från en kartfil.
   await owner.setViewportSize({ width: 1280, height: 900 });
   await owner.goto("/organizer/map-projects");
-  await expect(owner.getByTestId("map-projects-new")).toHaveAttribute("href", "#nytt-kartprojekt");
+  await expect(owner.getByTestId("map-projects-new")).toHaveAttribute("href", "/organizer/map-projects/ny");
+  await owner.getByTestId("map-projects-new").click();
+  await owner.waitForURL(/\/organizer\/map-projects\/ny$/);
+  await owner.getByRole("tab", { name: "Nytt kartprojekt från en kartfil" }).click();
   const upload = owner.getByRole("form", { name: "Nytt kartprojekt från en kartfil" });
   await upload.getByLabel("Projektets namn").fill(`Skogen ${suffix}`);
   await upload.locator("input[type=file]").setInputFiles(fixture("maps/kartfil.omap"));
@@ -38,13 +41,14 @@ test("översynen: kartprojektens nästa steg och banläggningens namn", async ({
 
   // Nästa steg: underlaget är kartfilen (klart), nästa steg är att rita, banorna kommer sedan.
   const steps = owner.getByTestId("map-project-next");
-  await expect(steps.getByRole("heading", { name: "Nästa steg", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(steps.getByTestId("map-project-step-draw")).toBeVisible({ timeout: 30_000 });
   await expect(steps.getByTestId("map-project-step-base")).toHaveAttribute("data-done", "true");
   await expect(steps.getByTestId("map-project-step-draw")).toHaveAttribute("data-next", "true");
   await expect(steps.getByTestId("map-project-step-courses")).toContainText("Lägg banor på kartan");
   await expect(steps.getByRole("link", { name: "Öppna kartan" })).toHaveAttribute("href", `${projectPath}/map`);
 
-  // Listan (steg F2): hela raden är länken till projektet, ingen knapp «Öppna» per rad.
+  // Listan (steg F2): hela raden är länken till projektet, ingen knapp «Öppna» per rad (steg F4: rutor på datorn, rader i telefonen).
+  await owner.setViewportSize({ width: 390, height: 844 });
   await owner.goto("/organizer/map-projects");
   const row = owner.getByTestId("map-project-row").filter({ hasText: `Skogen ${suffix}` });
   await expect(row.getByRole("link")).toHaveAttribute("href", projectPath);

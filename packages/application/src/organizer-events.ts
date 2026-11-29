@@ -12,6 +12,7 @@ import {
 import type { Database } from "@o-tid/database";
 import { schema } from "@o-tid/database";
 import {
+  authenticateUserAccountSession,
   authenticateUserAccountSessionForMutation,
   authenticateUserAccountSessionForProtectedRead,
   type UserAccountSessionProof
@@ -185,7 +186,7 @@ export async function listMyEvents(
       if (activeByEvent.length > 0) {
         const eventIds = activeByEvent.map(entry => entry.eventId);
         const eventRows = await tx.select({ id: schema.events.id, name: schema.events.name,
-          startsOn: schema.events.startsOn, timeZone: schema.events.timeZone })
+          startsOn: schema.events.startsOn, timeZone: schema.events.timeZone, createdAt: schema.events.createdAt })
           .from(schema.events).where(inUuids(schema.events.id, eventIds));
         const eventById = new Map(eventRows.map(row => [row.id, row]));
         const raceRows = await tx.select({ id: schema.races.id, eventId: schema.races.eventId,
@@ -204,7 +205,7 @@ export async function listMyEvents(
           if (!event) throw new Error("Eventgrant utan event");
           eventIndexes.set(event.id, events.length);
           events.push({ eventId: event.id, eventName: event.name, startsOn: event.startsOn,
-            timeZone: event.timeZone, role, races: racesByEvent.get(event.id) ?? [] });
+            timeZone: event.timeZone, createdAt: event.createdAt.toISOString(), role, races: racesByEvent.get(event.id) ?? [] });
         }
       }
     }
@@ -229,6 +230,57 @@ export async function listMyEvents(
       else event.races.push({ raceId: grant.raceId, raceName: grant.raceName, raceDate: grant.raceDate, raceType: grant.raceType,
         courseSetting: grant.level });
     }
+    await addRaceFacts(tx, auth.principal.accountId, events);
     return { status: "ok", response: organizerMyEventsResponseSchema.parse({ formatVersion: 1, events }) } as const;
   });
+}
+
+/**
+ * Steg F4 (Mitt O-Tid): det som raderna och «Fortsätt där du var» visar om varje lopp – arrangörsklubben, första start,
+ * kartfilens namn, antal banor och när kontot senast öppnade loppet. Fyra läsningar för alla lopp tillsammans.
+ */
+async function addRaceFacts(tx: DbExecutor, accountId: string, events: OrganizerMyEventsResponse["events"]): Promise<void> {
+  const races = events.flatMap(event => event.races);
+  if (races.length === 0) return;
+  const ids = races.map(race => race.raceId);
+  const [starts, organisers, maps, courses, visits] = await Promise.all([
+    tx.select({ id: schema.races.id, firstStartTime: schema.races.firstStartTime }).from(schema.races).where(inUuids(schema.races.id, ids)),
+    tx.select({ raceId: schema.raceOrganisers.raceId, name: schema.organisations.name }).from(schema.raceOrganisers)
+      .innerJoin(schema.organisations, eq(schema.organisations.id, schema.raceOrganisers.organisationId))
+      .where(inUuids(schema.raceOrganisers.raceId, ids)),
+    tx.select({ raceId: schema.raceMaps.raceId, fileName: schema.raceMaps.fileName }).from(schema.raceMaps)
+      .where(inUuids(schema.raceMaps.raceId, ids)),
+    tx.select({ raceId: schema.courses.raceId, count: sql<number>`count(*)::int` }).from(schema.courses)
+      .where(inUuids(schema.courses.raceId, ids)).groupBy(schema.courses.raceId),
+    tx.select({ raceId: schema.accountRaceVisits.raceId, openedAt: schema.accountRaceVisits.openedAt }).from(schema.accountRaceVisits)
+      .where(and(eq(schema.accountRaceVisits.accountId, accountId), inUuids(schema.accountRaceVisits.raceId, ids)))
+  ]);
+  const start = new Map(starts.map(row => [row.id, row.firstStartTime]));
+  const organiser = new Map(organisers.map(row => [row.raceId, row.name]));
+  const map = new Map(maps.map(row => [row.raceId, row.fileName]));
+  const count = new Map(courses.map(row => [row.raceId, Number(row.count)]));
+  const visit = new Map(visits.map(row => [row.raceId, row.openedAt]));
+  for (const race of races) {
+    const first = start.get(race.raceId), club = organiser.get(race.raceId)?.trim(), file = map.get(race.raceId)?.trim();
+    const courseCount = count.get(race.raceId), opened = visit.get(race.raceId);
+    if (first) race.firstStartTime = first;
+    if (club) race.organiser = club.slice(0, 200);
+    if (file) race.mapName = file.slice(0, 300);
+    if (courseCount !== undefined) race.courseCount = courseCount;
+    if (opened) race.lastOpenedAt = opened.toISOString();
+  }
+}
+
+/**
+ * Steg F4: kontot öppnade loppets arbetsyta eller banläggning (sätts av sidorna, högst en gång i minuten per konto och lopp).
+ * Utan giltig session händer inget. Raden säger bara när; vad kontot får se avgörs som förut av rollerna.
+ */
+export async function recordRaceVisit(db: Database, input: { raceId: string; sessionToken: string | null }, now = new Date()): Promise<void> {
+  if (!input.sessionToken || !/^[0-9a-f-]{36}$/.test(input.raceId)) return;
+  const auth = await authenticateUserAccountSession(db, { sessionToken: input.sessionToken, allowGuest: true }, validDate(now));
+  if (auth.status !== "authenticated") return;
+  await db.execute(sql`insert into account_race_visit (account_id, race_id, opened_at)
+    values (${auth.principal.accountId}, ${input.raceId}, ${now.toISOString()})
+    on conflict (account_id, race_id) do update set opened_at = excluded.opened_at
+    where account_race_visit.opened_at < excluded.opened_at - interval '1 minute'`);
 }

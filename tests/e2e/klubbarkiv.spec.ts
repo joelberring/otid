@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { syntheticYearZips } from "../../packages/club-archive/test/synthetic-archive";
-import { registerAccount, reviewScreenshots, unique, warmCourseSetting, warmRoute } from "./helpers";
+import { registerAccount, reviewScreenshots, unique, warmCourseSetting, warmRoute, openMoreTab } from "./helpers";
 
 /**
  * ADR-0194: klubbarkivet. Ägaren skapar klubben och en importnyckel, provkör importkommandot (inget skickas) och importerar
@@ -29,13 +29,10 @@ test("klubbarkiv: provkörning, import, bläddra, bjud in en läsare och Använd
     const owner = await registerAccount(browser, `agare.${suffix}@exempel.se`, "Joel Ägare");
     for (const path of ["/api/organizer/clubs", "/organizer/clubs/00000000-0000-4000-8000-000000000000"]) await warmRoute(owner, path);
 
-    // Mina tävlingar → Mina klubbar → Ny klubb.
-    await owner.goto("/organizer");
+    // Klubb → Mina klubbar → Ny klubbyta (steg F4: egen sida; klubbfrågan står överst för den som inte är med i någon klubbyta).
+    await owner.goto("/organizer/clubs");
     const clubs = owner.getByRole("region", { name: "Mina klubbar" });
-    // Ägaren 2026-11-04: utan klubbar och grupper en rad i remsan överst, men inte när klubbfrågan redan står ovanför
-    // (användartest 2026-11-12).
     await expect(owner.getByTestId("club-step")).toBeVisible();
-    await expect(owner.getByTestId("my-places")).not.toContainText("Välj din klubb under Mitt konto");
     await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
     await clubs.getByLabel("Klubbens namn").fill(`OK Älvsjö-Örby ${suffix}`);
     await clubs.getByRole("button", { name: "Skapa klubben" }).click();
@@ -55,7 +52,7 @@ test("klubbarkiv: provkörning, import, bläddra, bjud in en läsare och Använd
     expect(report).toContain("2020/10-10 Klubbmöte");
 
     // Importnyckeln (visas en gång) och den riktiga importen.
-    await owner.getByRole("tab", { name: "Import" }).click();
+    await openMoreTab(owner, "Import");
     // ADR-0204: kommandot och nyckeln ligger hopfällda under importen i webbläsaren.
     await owner.getByText("För den som kan Git: kommandoraden").click();
     // Kommandot kan klistras in som det står: ingen klubb (den följer av nyckeln) och inga <platshållare>.
@@ -83,7 +80,7 @@ test("klubbarkiv: provkörning, import, bläddra, bjud in en läsare och Använd
     await expect(entries).toHaveCount(4);
     // Steg F2: raden under namnet utan megabyte (lagringen står under Klubben), datumbrickan («tis 2 apr») med hela datumet
     // i klartext för skärmläsare, grupper per år.
-    await expect(owner.getByTestId("club-usage")).toHaveText("2 kartor · 4 träningar");
+    await expect(owner.getByTestId("club-usage")).toHaveText("4 träningar · 2 kartor");
     await expect(owner.getByTestId("archive-entries").getByRole("heading", { name: "2019" })).toBeVisible();
     await expect(entries.filter({ hasText: "tis 2 apr tisdag 2 april 2019" })).toHaveCount(1);
     await expect(entries.first().getByRole("button")).toHaveCount(0);
@@ -156,7 +153,7 @@ test("klubbarkiv: provkörning, import, bläddra, bjud in en läsare och Använd
     await reviewScreenshots(owner, "klubbarkiv-medlemmar");
 
     // Läsaren ser klubben, kan inte ändra, och använder Skogen-träningen igen (senaste kartversionen, samma georeferens).
-    await reader.goto("/organizer");
+    await reader.goto("/organizer/clubs");
     const readerClubs = reader.getByRole("region", { name: "Mina klubbar" });
     await expect(readerClubs).toContainText("Medlem · 4 träningar");
     await readerClubs.getByRole("link", { name: /Medlem · 4 träningar/ }).click();
@@ -164,9 +161,9 @@ test("klubbarkiv: provkörning, import, bläddra, bjud in en läsare och Använd
     await reader.getByTestId("archive-entries").getByRole("link").filter({ hasText: "tisdag 2 april 2019" }).click();
     await expect(reader.getByRole("heading", { name: "Skogen", level: 1 })).toBeVisible();
     await expect(reader.getByRole("button", { name: "Ändra" })).toHaveCount(0);
-    // Arkivet visar bara: beskedet och Använd igen direkt under kartan.
+    // Arkivet visar bara: beskedet och «Använd i ny träning» (steg F4: bredvid kartan, under definitionsrutan).
     await expect(reader.getByTestId("archive-read-only")).toContainText("Arkivet visar träningen som den gjordes.");
-    await reader.getByTestId("archive-read-only").getByRole("button", { name: "Använd igen" }).click();
+    await reader.getByRole("button", { name: "Använd i ny träning" }).click();
     const dialog = reader.getByRole("dialog", { name: "Använd träningen igen" });
     const version = dialog.getByRole("combobox", { name: "Kartversion" });
     await expect(version.locator("option:checked")).toContainText("(senaste)");

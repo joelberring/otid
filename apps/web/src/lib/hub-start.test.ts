@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OrganizerMyEventsResponse } from "@o-tid/contracts";
 import { organizerEn } from "../i18n/organizer-en";
 import { organizerSv } from "../i18n/organizer-sv";
-import { courseSettingCandidates, createSubmitLabel, myClubHref, quickCourseName } from "./hub-start";
+import { courseSettingCandidates, createSubmitLabel, quickCourseName } from "./hub-start";
 
 type MyEvent = OrganizerMyEventsResponse["events"][number];
 type Race = MyEvent["races"][number];
@@ -43,10 +43,4 @@ describe("navet Mitt O-Tid (översynen 2026-11-17)", () => {
     expect(createSubmitLabel("TRAINING", organizerEn.createSubmit)).toBe("Create training");
   });
 
-  it("Min klubb: en klubbyta öppnas direkt, annars remsans Mina klubbar", () => {
-    expect(myClubHref([{ clubId: "a b" }])).toBe("/organizer/clubs/a%20b");
-    expect(myClubHref([{ clubId: "a" }, { clubId: "b" }])).toBe("#mina-klubbar");
-    expect(myClubHref([])).toBe("#mina-klubbar");
-    expect(myClubHref(undefined)).toBe("#mina-klubbar");
-  });
 });

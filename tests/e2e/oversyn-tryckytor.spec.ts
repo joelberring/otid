@@ -92,7 +92,7 @@ test("översynen: tryckytor på minst 44 px i telefonen", async ({ browser }) =>
   for (const path of ["/api/organizer/groups", "/organizer/groups/00000000-0000-4000-8000-000000000000"]) await warmRoute(leader, path);
 
   // En grupp med dagens träning: en bana, en deltagare med resultat, publicerad.
-  await leader.goto("/organizer");
+  await leader.goto("/organizer/clubs");
   const groups = leader.getByRole("region", { name: "Mina grupper" });
   await groups.getByRole("button", { name: "Ny grupp" }).click();
   await groups.getByLabel("Gruppens namn").fill(`Tryck ${suffix}`);
@@ -114,9 +114,9 @@ test("översynen: tryckytor på minst 44 px i telefonen", async ({ browser }) =>
   const hubPath = await leader.getByRole("link", { name: "Förhandsvisa tävlingssidan" }).getAttribute("href");
 
   // En klubbyta.
-  await leader.goto("/organizer");
+  // Steg F4: «Ny klubbyta» i Mitt O-Tid leder till Klubb med formuläret öppet.
+  await leader.goto("/organizer/clubs?ny=klubb");
   const clubs = leader.getByRole("region", { name: "Mina klubbar" });
-  await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Tryck ${suffix}`);
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await leader.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);

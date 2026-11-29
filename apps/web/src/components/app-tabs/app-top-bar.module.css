@@ -12,6 +12,7 @@
   .side:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .logo { color: var(--logo); }
   .back { width: 26px; height: 26px; }
+  .plus { width: 26px; height: 26px; }
   .title { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--ink); font-size: var(--text-md); font-weight: 700;
     text-overflow: ellipsis; white-space: nowrap; }
   .tools { display: flex; align-items: center; flex: none; gap: 0; }

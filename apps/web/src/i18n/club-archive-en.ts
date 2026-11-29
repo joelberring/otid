@@ -41,7 +41,7 @@ export const clubArchiveEn: Texts<typeof clubArchiveSv> = {
   loadFailed: "The archive could not be fetched. Are you signed in and a member of the club?",
   usage: (bytes: number, maps: number, versions: number, entries: number) =>
     `${mb(bytes)} · ${count(maps, "map", "maps")} (${count(versions, "version", "versions")}) · ${count(entries, "training", "trainings")}`,
-  usageShort: (maps: number, entries: number) => `${count(maps, "map", "maps")} · ${count(entries, "training", "trainings")}`,
+  usageShort: (maps: number, entries: number) => `${count(entries, "training", "trainings")} · ${count(maps, "map", "maps")}`,
   filters: {
     search: "Search",
     searchPlaceholder: (total: number) => `Search ${count(total, "training", "trainings")}`,
@@ -75,9 +75,11 @@ export const clubArchiveEn: Texts<typeof clubArchiveSv> = {
     reader: "Nobody has imported anything yet."
   },
   entry: {
+    map: "Map",
+    files: "Files",
     mapBankClosed: "The map files and Use again are for the club's leaders and administrators (the club's choice under Who sees what).",
     fromRace: "From the event",
-    readOnlyHint: "The archive shows the training as it was done. To change the courses: Use again – then a copy opens in course setting.",
+    readOnlyHint: "The archive shows the training as it was done. To change the courses: Use in a new training – then a copy opens in course setting.",
     courses: "Courses",
     noCourses: "No course files in this training.",
     courseCount: (n: number) => count(n, "course", "courses"),
@@ -137,7 +139,7 @@ export const clubArchiveEn: Texts<typeof clubArchiveSv> = {
     none: "No special terms given."
   },
   reuse: {
-    open: "Use again",
+    open: "Use in a new training",
     title: "Use the training again",
     help: "A new training with the map and the courses. The archive does not change.",
     eventName: "Name",

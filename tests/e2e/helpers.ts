@@ -181,7 +181,7 @@ export async function verifyEmail(page: Page, email: string): Promise<void> {
   await expect(page.getByText("Du skapade kontot i den här webbläsaren.", { exact: false })).toBeVisible();
   await expect(page.getByLabel("Upprepa lösenordet", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Bekräfta och logga in" }).click();
-  await expect(page.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Konto: / })).toBeVisible();
 }
 
 /** Loggar in på /organizer med e-post och lösenord. */
@@ -243,12 +243,38 @@ export async function chooseOrganiser(owner: Page, club?: RegExp): Promise<void>
 /** ADR-0188 beslut 5: "Tävling med gafflade banor" är en del av Tävling (gaffling följer av banorna). */
 export type RaceTypeName = "Träning" | "Liten tävling" | "Tävling" | "Stafett" | "Rogaining" | "Fest";
 
+/** Steg F4: «Ny träning eller tävling» är en egen sida (förut ett formulär i Mitt O-Tid). Väntar tills formuläret är klart. */
+export async function openCreateRace(owner: Page): Promise<void> {
+  await owner.goto("/organizer/arrangemang/nytt");
+  await expect(owner.getByTestId("create-race-submit")).toBeEnabled();
+}
+
+/** Steg F4: «Ny karta» är en egen sida med två flikar: en ny karta (förval) och ett kartprojekt från en kartfil (`#fil`). */
+export async function openNewMap(page: Page, way: "new" | "file" = "new"): Promise<void> {
+  await page.goto(`/organizer/map-projects/ny${way === "file" ? "#fil" : ""}`);
+  await expect(page.getByRole("tab", { name: way === "file" ? "Nytt kartprojekt från en kartfil" : "Ny karta" }))
+    .toHaveAttribute("aria-selected", "true");
+}
+
+/** Steg F4: klubbsidans Enheter, Klubben och Import ligger under fliken «Mer». */
+export async function openMoreTab(page: Page, name: "Import" | "Klubben" | "Enheter"): Promise<void> {
+  await page.getByRole("tab", { name: /^Mer/ }).click();
+  await page.getByRole("group", { name: "Mer" }).getByRole("button", { name, exact: true }).click();
+}
+
+/** Steg F4: Träningar och tävlingar (`/organizer/arrangemang`), listan med kontots arrangemang. */
+export async function openMyEvents(page: Page): Promise<void> {
+  await page.goto("/organizer/arrangemang");
+  await expect(page.getByRole("heading", { name: "Träningar och tävlingar", level: 1 })).toBeVisible();
+}
+
 /**
- * Skapar tävling av vald typ (som standard i dag, tävlingsdagen, i Stockholms tid). "Skapa tävling" leder direkt in i den nya
- * tävlingens arbetsyta (PLAN.md steg 24). Returnerar loppets id.
+ * Skapar tävling av vald typ (som standard i dag, tävlingsdagen, i Stockholms tid) på sidan «Ny träning eller tävling». «Skapa
+ * tävling» leder direkt in i den nya tävlingens arbetsyta (PLAN.md steg 24). Returnerar loppets id.
  */
 export async function createRace(owner: Page, eventName: string, date = today(), type: RaceTypeName = "Tävling",
   timeZone = TIME_ZONE, club?: RegExp): Promise<string> {
+  await openCreateRace(owner);
   await owner.getByLabel("Tävlingens namn").fill(eventName);
   await owner.getByLabel("Etapp/lopp (valfritt)").fill("Torsdag");
   await owner.getByLabel("Datum").fill(date);

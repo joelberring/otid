@@ -18,11 +18,11 @@ import styles from "./app-tab-bar.module.css";
  */
 export function AppTabBar() {
   const text = useTexts(appTabsSv, appTabsEn);
-  const { pathname, active, follow } = useActiveAppTab();
+  const { pathname, active } = useActiveAppTab();
   if (appTabsHidden(pathname)) return null;
   return <nav className={styles.bar} aria-label={text.label} data-app-tabs data-testid="app-tabs">
     {APP_TAB_LINKS.map(link => <Link key={link.tab} className={styles.tab} href={link.href}
-      aria-current={link.tab === active ? "page" : undefined} data-tab={link.tab} onClick={follow(link)}>
+      aria-current={link.tab === active ? "page" : undefined} data-tab={link.tab}>
       <span className={styles.icon}><AppIcon name={APP_TAB_ICONS[link.tab]} size={22} /></span><span>{text.tabs[link.tab]}</span>
     </Link>)}
   </nav>;

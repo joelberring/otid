@@ -22,7 +22,7 @@ import styles from "./app-rail.module.css";
 export function AppRail({ account }: { account: ShellAccount }) {
   const text = useTexts(appTabsSv, appTabsEn);
   const language = useLanguage();
-  const { pathname, active, follow } = useActiveAppTab();
+  const { pathname, active } = useActiveAppTab();
   return <div className={styles.rail} data-testid="app-rail">
     <Link className={styles.brand} href="/" title={text.start} aria-label={text.start}>
       <Wordmark size={38} className={styles.wordmark} /><Wordmark size={34} compact className={styles.ring} />
@@ -30,7 +30,7 @@ export function AppRail({ account }: { account: ShellAccount }) {
     <nav aria-label={text.label}>
       <ul className={styles.links}>{APP_TAB_LINKS.map(link => <li key={link.tab}>
         <Link className={styles.link} href={link.href} title={text.tabs[link.tab]} aria-current={link.tab === active ? "page" : undefined}
-          data-tab={link.tab} onClick={follow(link)}>
+          data-tab={link.tab}>
           <span className={styles.icon}><AppIcon name={APP_TAB_ICONS[link.tab]} size={22} /></span>
           <span className={styles.label}>{text.tabs[link.tab]}</span>
         </Link>

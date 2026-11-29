@@ -93,18 +93,19 @@ test("hittbarhet: banläggningen i navigeringen, beskrivningen på papperet, BL-
   const setterEmail = `banlaggare.${suffix}@exempel.se`;
   const setter = await registerAccount(browser, setterEmail, "Bo Banläggare");
   await addPerson(owner, setterEmail, "Banläggning: föreslå");
-  await setter.reload();
-  await expect(setter.getByText(`Hittbarhet ${suffix}`)).toBeVisible();
-  await expect(setter.getByRole("button", { name: "Öppna arbetsytan" })).toHaveCount(0);
-  await expect(setter.getByRole("button", { name: "Banläggning", exact: true })).toBeVisible();
+  await setter.goto("/organizer");
+  const resume = setter.getByTestId("hub-continue");
+  await expect(resume).toContainText(`Hittbarhet ${suffix}`);
+  await expect(resume.getByRole("link", { name: "Öppna arbetsytan" })).toHaveCount(0);
+  await expect(resume.getByRole("link", { name: "Banläggning", exact: true })).toBeVisible();
   await shot(setter, "02-mina-tavlingar-banlaggare");
   await setter.goto(`/admin/${raceId}/manage`);
   await setter.waitForURL(new RegExp(`/admin/${raceId}/course-setting$`), { timeout: 30_000 });
   await expect(setter.getByTestId("course-setting-back")).toHaveText("← Mitt O-Tid", { timeout: 30_000 });
   await setter.context().close();
-  // Ägaren har Banläggning direkt i Mina tävlingar.
+  // Ägaren har Banläggning direkt i Mitt O-Tid (steg F4: Fortsätt där du var).
   await owner.goto("/organizer");
-  await expect(owner.getByRole("button", { name: "Banläggning", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(owner.getByTestId("hub-continue").getByRole("link", { name: "Banläggning", exact: true })).toBeVisible({ timeout: 30_000 });
 
   // 2. Kontrollbeskrivningen på papperet (fliken Layout): på från början, automatiskt i ett fritt hörn, dras och sparas.
   await layoutOnly(owner, raceId, "1");

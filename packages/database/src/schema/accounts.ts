@@ -304,3 +304,13 @@ export const userAccountEventCreationRequests = pgTable("user_account_event_crea
   foreignKey({ name: "user_account_event_creation_race_event_fk", columns: [table.raceId, table.eventId],
     foreignColumns: [races.id, races.eventId] })
 ]);
+
+/**
+ * Steg F4 (migration 0149): när kontot senast öppnade ett lopps arbetsyta eller banläggning, för «Fortsätt där du var» i Mitt
+ * O-Tid. En rad per konto och lopp; ingen nyckel till kontot eller loppet (raden tas bort med kontot och betyder inget utan loppet).
+ */
+export const accountRaceVisits = pgTable("account_race_visit", {
+  accountId: uuid("account_id").notNull(),
+  raceId: uuid("race_id").notNull(),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull()
+}, (table) => [primaryKey({ columns: [table.accountId, table.raceId] })]);

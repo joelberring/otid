@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { daysFromToday, registerAccount, reviewScreenshots, today, unique, warmRoute } from "./helpers";
+import { daysFromToday, registerAccount, reviewScreenshots, today, unique, warmRoute, openMoreTab } from "./helpers";
 
 /**
  * Steg F2 (ADR-0170 tillägg 2026-11-28): den täta raden i Mina kartprojekt och klubbarkivet. Hela raden är länken (ingen knapp
@@ -44,7 +44,7 @@ async function importEntries(page: Page, clubId: string, token: string, entries:
   expect(batch.status(), await batch.text()).toBe(200);
 }
 
-test("täta rader: Mina kartprojekt och klubbarkivet, datorn och telefonen", async ({ browser, baseURL }) => {
+test("täta rader: Kartor och klubbarkivet, datorn och telefonen", async ({ browser, baseURL }) => {
   test.setTimeout(600_000);
   const suffix = unique();
   const owner = await registerAccount(browser, `rader.${suffix}@exempel.se`, "Rut Rad");
@@ -63,39 +63,52 @@ test("täta rader: Mina kartprojekt och klubbarkivet, datorn och telefonen", asy
     expect(created.status(), await created.text()).toBeLessThan(300);
   }
   await owner.goto("/organizer/map-projects");
+  // Steg F4 (skisserna B03, B04): på datorn ett rutnät med bildrutor («Ingen bild än» tills miniatyrerna finns), i telefonen rader.
+  const tiles = owner.getByTestId("map-projects-grid").getByTestId("map-project-tile");
+  await expect(tiles).toHaveCount(2);
+  const skogenTile = tiles.filter({ hasText: `Skogen ${suffix}` });
+  await expect(skogenTile).toHaveAttribute("href", /\/organizer\/map-projects\/[0-9a-f-]+$/);
+  await expect(skogenTile).toContainText(`eget · i dag · Skogen gammal.omap`);
+  await expect(skogenTile.getByTestId("map-no-picture")).toHaveText("Ingen bild än");
+  await expect(owner.getByTestId("map-projects")).toBeHidden();
+  await expect(owner.getByTestId("map-projects-search")).toBeVisible();
+  await expect(owner.getByTestId("map-projects-new")).toHaveText("Ny karta");
+  // Det långa namnet bryts och kapas till högst två rader i rutan.
+  const tileName = tiles.filter({ hasText: LONG }).locator("span").nth(1);
+  expect((await tileName.boundingBox())!.height).toBeLessThanOrEqual(2 * 16 * 1.2 + 2);
+  for (const width of [1440, 900]) {
+    await owner.setViewportSize({ width, height: 900 });
+    await noSidewaysScroll(owner);
+  }
+  await reviewScreenshots(owner, "f2-kartprojekt", [1440, 900, 390, 360]);
   const projects = owner.getByTestId("map-projects");
   const rows = projects.getByRole("listitem");
-  await expect(rows).toHaveCount(2);
-  // Hela raden är länken, ingen knapp: namnet, «eget», «i dag», och filnamnet bara när det skiljer sig från namnet.
-  const skogen = rows.filter({ hasText: `Skogen ${suffix}` });
-  await expect(skogen.getByRole("link")).toHaveAttribute("href", /\/organizer\/map-projects\/[0-9a-f-]+$/);
-  await expect(skogen.getByRole("button")).toHaveCount(0);
-  await expect(skogen).toContainText(`eget · i dag · Skogen gammal.omap`);
-  await expect(skogen).not.toContainText("Ägare");
-  await expect(rows.filter({ hasText: LONG })).not.toContainText(`${LONG}.omap`);
-  await expect(owner.getByTestId("map-projects-search")).toBeVisible();
-  await expect(owner.getByTestId("map-projects-new")).toHaveText("Nytt kartprojekt");
-  // Det långa namnet bryts och kapas till högst två rader i datorn och en rad i telefonen.
-  const title = rows.filter({ hasText: LONG }).getByRole("link").locator("span").nth(1);
-  expect((await title.boundingBox())!.height).toBeLessThanOrEqual(2 * 17 * 1.25 + 2);
-  await reviewScreenshots(owner, "f2-kartprojekt", [1440, 900, 390, 360]);
+  // Telefonen: hela raden är länken, ingen knapp: namnet, «eget», «i dag», och filnamnet bara när det skiljer sig från namnet.
   for (const width of [390, 360]) {
     await owner.setViewportSize({ width, height: 844 });
+    await expect(rows).toHaveCount(2);
+    const skogen = rows.filter({ hasText: `Skogen ${suffix}` });
+    await expect(skogen.getByRole("link")).toHaveAttribute("href", /\/organizer\/map-projects\/[0-9a-f-]+$/);
+    await expect(skogen.getByRole("button")).toHaveCount(0);
+    await expect(skogen).toContainText(`eget · i dag · Skogen gammal.omap`);
+    await expect(skogen).not.toContainText("Ägare");
+    await expect(rows.filter({ hasText: LONG })).not.toContainText(`${LONG}.omap`);
     await noSidewaysScroll(owner);
+    const title = rows.filter({ hasText: LONG }).getByRole("link").locator("span").nth(1);
     expect((await title.boundingBox())!.height).toBeLessThanOrEqual(16 * 1.25 + 2);
     expect((await rows.first().boundingBox())!.height).toBeLessThanOrEqual(56);
   }
   await owner.setViewportSize({ width: 1280, height: 900 });
 
   // Klubben och arkivet: 62 träningar de senaste månaderna, två 2024, en 2019, en med långt namn, en utan karta och en odaterad.
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Rad ${suffix}`);
   await clubs.getByRole("button", { name: "Skapa klubben" }).click();
   await owner.waitForURL(/\/organizer\/clubs\/[0-9a-f-]+$/);
   const clubId = /clubs\/([0-9a-f-]+)$/.exec(owner.url())![1]!;
-  await owner.getByRole("tab", { name: "Import" }).click();
+  await openMoreTab(owner, "Import");
   await owner.getByText("För den som kan Git: kommandoraden").click();
   await owner.getByRole("button", { name: "Skapa importnyckel" }).click();
   const token = (await owner.getByTestId("import-token").textContent())!.trim();
@@ -112,7 +125,7 @@ test("täta rader: Mina kartprojekt och klubbarkivet, datorn och telefonen", asy
   const list = owner.getByTestId("archive-entries");
   const items = list.getByRole("listitem");
   await expect(owner.getByTestId("archive-search")).toHaveAttribute("placeholder", `Sök bland ${entries.length} träningar`);
-  await expect(owner.getByTestId("club-usage")).toHaveText(`1 karta · ${entries.length} träningar`);
+  await expect(owner.getByTestId("club-usage")).toHaveText(`${entries.length} träningar · 1 karta`);
   // Lagringen står under Klubben, inte på Träningar.
   await expect(owner.getByTestId("club-storage")).toHaveCount(0);
   // De första 60 raderna och «Visa fler».
@@ -171,10 +184,10 @@ test("täta rader: Mina kartprojekt och klubbarkivet, datorn och telefonen", asy
   await owner.getByRole("button", { name: "Rensa" }).click();
 
   // Fliken Klubben har lagringen; den valda fliken har banlila linje.
-  await owner.getByRole("tab", { name: "Klubben" }).click();
+  await openMoreTab(owner, "Klubben");
   await expect(owner.getByTestId("club-storage")).toBeVisible();
   await reviewScreenshots(owner, "f2-klubben", [1440, 390]);
-  expect(await owner.getByRole("tab", { name: "Klubben" }).evaluate(tab => getComputedStyle(tab).borderBottomWidth)).toBe("3px");
+  expect(await owner.getByRole("tab", { name: /^Mer/ }).evaluate(tab => getComputedStyle(tab).borderBottomWidth)).toBe("3px");
   await owner.getByRole("tab", { name: "Träningar" }).click();
 
   // Telefonen: sökrutan och en knapp Filter, som fäller ut alla val; minst fem träningar på första skärmen; ingen sidledsrullning.

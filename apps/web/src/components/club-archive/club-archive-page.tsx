@@ -9,7 +9,10 @@ import type { ClubArchiveList, ClubView } from "@o-tid/contracts";
 import { clubArchiveSv } from "../../i18n/club-archive-sv";
 import type { HelpView } from "../../i18n/help-sv";
 import { clubBase, clubRequest } from "../../lib/club-request";
-import { Notice, Tabs, panelId, tabId } from "../ui";
+import { Button, LinkButton, Notice, Tabs, panelId, tabId } from "../ui";
+import { hubEn } from "../../i18n/hub-en";
+import { hubSv } from "../../i18n/hub-sv";
+import { ClubSide } from "./club-side";
 import { ArchiveList } from "./archive-list";
 import { ClubImportPanel } from "./club-import-panel";
 import { ClubMapsPanel } from "./club-maps-panel";
@@ -27,6 +30,8 @@ import styles from "./club-archive.module.css";
 
 type Tab = "trainings" | "news" | "planning" | "maps" | "members" | "devices" | "club" | "import";
 const TABS: readonly Tab[] = ["trainings", "news", "planning", "maps", "members", "devices", "club", "import"];
+/** Steg F4 (skisserna B09, B10): Enheter, Klubben och Import ligger under «Mer». */
+const MORE: readonly Tab[] = ["devices", "club", "import"];
 const TAB_HELP: Record<Tab, HelpView> = { trainings: "ARCHIVE_TRAININGS", news: "ARCHIVE_NEWS", planning: "ARCHIVE_PLANNING", maps: "ARCHIVE_MAPS", members: "ARCHIVE_MEMBERS", devices: "ARCHIVE_MEMBERS", club: "ARCHIVE_CLUB",
   import: "ARCHIVE_IMPORT" };
 
@@ -43,6 +48,7 @@ function initialTab(): Tab {
 export function ClubArchivePage({ clubId }: { clubId: string }) {
   const text = useTexts(clubArchiveSv, clubArchiveEn);
   const clubAffiliationText = useTexts(clubAffiliationSv, clubAffiliationEn);
+  const hub = useTexts(hubSv, hubEn);
   const [list, setList] = useState<ClubArchiveList>();
   const [club, setClub] = useState<ClubView>();
   const [failed, setFailed] = useState(false);
@@ -90,31 +96,37 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
   const checks = useArchiveChecks(clubId, list, admin || Boolean(list?.viewer.access.archive && list.viewer.access.mapBank), load);
   const usage = useMemo(() => club ? text.usageShort(club.usage.maps, club.usage.entries) : "", [club, text]);
 
-  if (failed) return <main className={styles.page}><p className={styles.kicker}><Link href="/organizer">{text.back}</Link></p>
+  if (failed) return <main className={styles.page}><p className={styles.kicker}><Link href="/organizer/clubs">{hub.clubsTitle}</Link></p>
     <Notice tone="error" role="alert">{text.loadFailed}</Notice></main>;
   if (!list || !club) return <main className={styles.page}><p role="status">{text.loading}</p></main>;
+  const shownTabs = TABS.filter(name => (admin || name !== "club") && (leader || name !== "planning"));
+  const moreTabs = shownTabs.filter(name => MORE.includes(name));
+  const activeTab = MORE.includes(tab) ? "more" : tab;
   return <main className={styles.page}>
+    <p className={styles.kicker}><Link href="/organizer/clubs">{hub.clubsTitle}</Link> · {list.clubName}</p>
     <header className={styles.header}>
-      <div>
-        <p className={styles.kicker}><Link href="/organizer">{text.back}</Link> · {text.title}</p>
+      <div className={styles.headBody}>
         <h1>{list.clubName}</h1>
         {/* ADR-0209 beslut D: en klubbyta utan Eventor-nyckel är inte bevisad. */}
-        <p className={styles.muted} data-testid="club-eventor-badge">{club.eventorClub ? clubAffiliationText.space.linkedBadge(club.eventorClub)
-          : clubAffiliationText.space.unlinked}</p>
+        <p className={styles.usage}><span data-testid="club-usage">{usage}</span> · <span data-testid="club-eventor-badge">{club.eventorClub
+          ? clubAffiliationText.space.linkedBadge(club.eventorClub) : clubAffiliationText.space.unlinked}</span></p>
       </div>
-      <div className={styles.headSide}>
-        <p className={styles.usage} data-testid="club-usage">{usage}</p>
-      </div>
+      {leader && <LinkButton variant="primary" className={styles.newTraining} href="/organizer/arrangemang/nytt">{hub.newTraining}</LinkButton>}
     </header>
     <ClubStartCard club={club} clubName={list.clubName} onGo={go} />
     {/* PLAN.md steg M7: beskedet vid 80 % för ledare och uppåt; själva lagringen står under Klubben (steg F2). */}
     {club.storage && <ClubStorageNotice storage={club.storage} />}
     {/* Översynen 2026-11-17: flikarna rullar i telefonen och visar med toning och pil att raden fortsätter (som arbetsytans steg). */}
     <div ref={tabs} className={styles.tabsWrap}>
-      <Tabs label={text.title} active={tab} tabs={TABS.filter(name => (admin || name !== "club") && (leader || name !== "planning"))
-        .map(name => ({ id: name, label: text.tabs[name] }))} onChange={name => { setFocus(undefined); choose(name); }} />
+      <Tabs label={text.title} active={activeTab} tabs={[...shownTabs.filter(name => !MORE.includes(name)).map(name => ({ id: name as Tab | "more",
+        label: text.tabs[name] })), { id: "more", label: <>{hub.more} <span aria-hidden="true">▾</span></> }]}
+        onChange={name => { setFocus(undefined); choose(name === "more" ? (MORE.includes(tab) ? tab : moreTabs[0] ?? "devices") : name); }} />
+      {activeTab === "more" && <div className={styles.moreTabs} role="group" aria-label={hub.more}>
+        {moreTabs.map(name => <Button key={name} variant={name === tab ? "selected" : undefined} aria-pressed={name === tab}
+          onClick={() => choose(name)}>{text.tabs[name]}</Button>)}</div>}
     </div>
-    <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+    <div className={styles.tabBody}>
+    <div role="tabpanel" id={panelId(activeTab)} aria-labelledby={tabId(activeTab)}>
       {tab === "trainings" && (list.viewer.access.archive ? <ArchiveList clubId={clubId} list={list} admin={admin} />
         : <Notice role="status">{clubAffiliationText.space.archiveClosed}</Notice>)}
       {/* ADR-0230: klubbens nyheter; medlemmar läser, ledare och uppåt skriver. */}
@@ -128,6 +140,8 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
       {tab === "club" && admin && <ClubSpacePanel clubId={clubId} clubName={list.clubName} focus={focus} onInvite={() => choose("members")}
         onChanged={load} />}
       {tab === "import" && <ClubImportPanel club={club} onChanged={load} />}
+    </div>
+    {tab === "trainings" && <ClubSide clubId={clubId} maps={list.maps} onMaps={() => choose("maps")} />}
     </div>
   </main>;
 }

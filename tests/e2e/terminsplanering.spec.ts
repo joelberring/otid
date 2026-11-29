@@ -12,7 +12,7 @@ test("terminsplanering: termin, varje vecka, uppgift med e-post, Skapa träninge
   const suffix = unique();
   const owner = await registerAccount(browser, `planerare.${suffix}@exempel.se`, "Petra Planerare");
   for (const path of ["/api/organizer/clubs", "/organizer/clubs/00000000-0000-4000-8000-000000000000"]) await warmRoute(owner, path);
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(`OK Planering ${suffix}`);
@@ -122,9 +122,9 @@ test("terminsplanering: termin, varje vecka, uppgift med e-post, Skapa träninge
   await expect(copied.getByRole("button", { name: "Skapa träningen" })).toBeVisible();
   await expect(planning.getByRole("button", { name: "Hämta ur arkivet vecka 33" })).toBeVisible();
 
-  // Föräldern: kontot med adressen, Mina uppgifter och banläggningen.
+  // Föräldern: kontot med adressen, Mina uppgifter (steg F4: på Klubb) och banläggningen.
   const parent = await registerAccount(browser, parentEmail, "Fia Förälder");
-  await parent.goto("/organizer");
+  await parent.goto("/organizer/clubs");
   const mine = parent.getByTestId("my-plan-tasks");
   await expect(mine).toBeVisible({ timeout: 30_000 });
   await expect(mine.getByTestId("my-plan-task")).toHaveCount(1);

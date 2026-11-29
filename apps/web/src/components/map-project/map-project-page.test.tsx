@@ -1,12 +1,20 @@
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactElement } from "react";
 import type { MapConversionReportView, MapProjectView } from "@o-tid/contracts";
 import { LanguageProvider } from "../language-provider";
 import { decodeConversionReportHeader } from "./map-project-convert-export";
 import { MapProjectPage } from "./map-project-page";
 
 (globalThis as { React?: typeof React }).React = React;
+
+/** Steg F4: ett avsnitt i taget (`?avsnitt=…`); testerna läser sidan med vart och ett av avsnitten. */
+let section = "exportera";
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(`avsnitt=${section}`) }));
+function renderAll(element: ReactElement): string {
+  return ["exportera", "delning", "medlemmar", "statistik", "namn"].map(name => { section = name; return renderToStaticMarkup(element); }).join("\n");
+}
 
 const PROJECT_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const OUTPUT_ID = "99999999-9999-4999-8999-999999999999";
@@ -85,7 +93,7 @@ function makeProject(overrides: Partial<MapProjectView> = {}): MapProjectView {
 
 describe("MapProjectPage (Delning & skydd och nedladdningsspärr)", () => {
   it("lyfter upp synlig Delning & skydd-sektion direkt efter Exportera med lokal spärrväxlare och Kartbanken", () => {
-    const html = renderToStaticMarkup(
+    const html = renderAll(
       <MapProjectPage
         projectId={PROJECT_ID}
         initialView={makeProject()}
@@ -107,7 +115,7 @@ describe("MapProjectPage (Delning & skydd och nedladdningsspärr)", () => {
   });
 
   it("visar tydlig ärvd-arkivspärr-förklaring och inaktiverar växlaren när spärren kommer från klubbarkivet", () => {
-    const html = renderToStaticMarkup(
+    const html = renderAll(
       <MapProjectPage
         projectId={PROJECT_ID}
         initialView={makeProject({
@@ -127,7 +135,7 @@ describe("MapProjectPage (Delning & skydd och nedladdningsspärr)", () => {
   });
 
   it("döljer råa nedladdningsknappar och vektorredigerarlänk men behåller GeoJSON-export när !viewer.canDownloadSource", () => {
-    const html = renderToStaticMarkup(
+    const html = renderAll(
       <MapProjectPage
         projectId={PROJECT_ID}
         initialView={makeProject({
@@ -160,7 +168,7 @@ describe("MapProjectPage (Delning & skydd och nedladdningsspärr)", () => {
   });
 
   it("renderar engelska texter korrekt under LanguageProvider", () => {
-    const html = renderToStaticMarkup(
+    const html = renderAll(
       <LanguageProvider language="en">
         <MapProjectPage
           projectId={PROJECT_ID}
@@ -207,7 +215,7 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
   }
 
   it("låser upp knappen Skapa ny kartversion och döljer OCAD-spärrtexter när viewer.canWriteVersion är true", () => {
-    const html = renderToStaticMarkup(
+    const html = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: true, canWriteVersion: true, canArchive: true })} />
     );
     expect(html).toMatch(/<button(?![^>]*\bdisabled\b)[^>]*>Skapa ny kartversion<\/button>/);
@@ -217,7 +225,7 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
   });
 
   it("inaktiverar Skapa ny kartversion med tydlig förklaring för OCAD-ägare när viewer.canWriteVersion är false", () => {
-    const html = renderToStaticMarkup(
+    const html = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: true, canWriteVersion: false, canArchive: true })} />
     );
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Skapa ny kartversion<\/button>/);
@@ -228,14 +236,14 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
   });
 
   it("visar ägarbesked (inte knappen) för icke-ägare i OCAD-projekt samt engelsk text för inaktiverad OCAD-skrivning", () => {
-    const nonOwnerHtml = renderToStaticMarkup(
+    const nonOwnerHtml = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: false, canWriteVersion: false, canArchive: false })} />
     );
     expect(nonOwnerHtml).toContain("Bara projektets ägare skapar nya kartversioner.");
     expect(nonOwnerHtml).not.toContain(">Skapa ny kartversion</button>");
     expect(nonOwnerHtml).toContain('data-testid="map-project-ocad-note"');
 
-    const enLockedHtml = renderToStaticMarkup(
+    const enLockedHtml = renderAll(
       <LanguageProvider language="en">
         <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: true, canWriteVersion: false, canArchive: false })} />
       </LanguageProvider>
@@ -244,7 +252,7 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
     expect(enLockedHtml).toContain("Creating a new OCAD version is turned off in the server settings.");
     expect(enLockedHtml).toContain("Creating a new OCAD version requires owner permission and OCAD writing enabled in the server settings");
 
-    const enUnlockedHtml = renderToStaticMarkup(
+    const enUnlockedHtml = renderAll(
       <LanguageProvider language="en">
         <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: true, canWriteVersion: true, canArchive: false })} />
       </LanguageProvider>
@@ -255,7 +263,7 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
   });
 
   it("visar Exportera ändringar (.ocd) för OCAD-projekt när canDownloadSource är true och döljer den med låsnotis när false (sv + en)", () => {
-    const allowedSv = renderToStaticMarkup(
+    const allowedSv = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canDownloadSource: true })} />
     );
     expect(allowedSv).toContain(`/api/organizer/map-projects/${PROJECT_ID}/export?format=ocd`);
@@ -264,7 +272,7 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
     expect(allowedSv).toContain(`/api/organizer/map-projects/${PROJECT_ID}/export?format=geojson`);
     expect(allowedSv).not.toContain('data-testid="map-project-export-locked-note"');
 
-    const lockedSv = renderToStaticMarkup(
+    const lockedSv = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: false, canWriteVersion: false, canDownloadSource: false })} />
     );
     expect(lockedSv).not.toContain(`/api/organizer/map-projects/${PROJECT_ID}/export?format=ocd`);
@@ -272,14 +280,14 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
     expect(lockedSv).toContain("OCAD-export av ändringarna är spärrad");
     expect(lockedSv).toContain(`/api/organizer/map-projects/${PROJECT_ID}/export?format=geojson`);
 
-    const allowedEn = renderToStaticMarkup(
+    const allowedEn = renderAll(
       <LanguageProvider language="en">
         <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canDownloadSource: true })} />
       </LanguageProvider>
     );
     expect(allowedEn).toContain("Export changes (.ocd)");
 
-    const lockedEn = renderToStaticMarkup(
+    const lockedEn = renderAll(
       <LanguageProvider language="en">
         <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: false, canWriteVersion: false, canDownloadSource: false })} />
       </LanguageProvider>
@@ -288,12 +296,12 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
   });
 
   it("Etapp 5B: visar fullkarta-konvertering (.omap <-> .ocd) bara när canDownloadSource är true samt visar formatgapsvarningar (sv + en)", () => {
-    const omapAllowed = renderToStaticMarkup(<MapProjectPage projectId={PROJECT_ID} initialView={makeProject()} />);
+    const omapAllowed = renderAll(<MapProjectPage projectId={PROJECT_ID} initialView={makeProject()} />);
     expect(omapAllowed).toContain('data-testid="map-project-export-ocd-full"');
     expect(omapAllowed).toContain("Exportera som OCAD (.ocd)");
     expect(omapAllowed).not.toContain('data-testid="map-project-export-omap-full"');
 
-    const ocdAllowed = renderToStaticMarkup(
+    const ocdAllowed = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canDownloadSource: true })} />
     );
     expect(ocdAllowed).toContain('data-testid="map-project-export-omap-full"');
@@ -301,14 +309,14 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
     expect(ocdAllowed).not.toContain('data-testid="map-project-export-ocd-full"');
 
     // Säkerhetsspärr: döljs helt när !canDownloadSource på både OMAP och OCD.
-    const omapLocked = renderToStaticMarkup(
+    const omapLocked = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeProject({
         viewer: { ...makeProject().viewer, canManage: false, canWriteVersion: false, canDownloadSource: false }
       })} />
     );
     expect(omapLocked).not.toContain('data-testid="map-project-export-ocd-full"');
 
-    const ocdLocked = renderToStaticMarkup(
+    const ocdLocked = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeOcdProject({ canManage: false, canWriteVersion: false, canDownloadSource: false })} />
     );
     expect(ocdLocked).not.toContain('data-testid="map-project-export-omap-full"');
@@ -328,14 +336,14 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
         { code: "COMBINED_SPLIT", count: 2, message: "2 sammansatta symboler delades." }
       ]
     };
-    const warningsSv = renderToStaticMarkup(
+    const warningsSv = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeProject()} initialConversionReport={reportWithWarnings} />
     );
     expect(warningsSv).toContain('data-testid="map-project-conversion-warnings"');
     expect(warningsSv).toContain("kungshatt.ocd exporterad (420 objekt) med 2 formatnoteringar:");
     expect(warningsSv).toContain("15 objekt avrundades från 0,001 mm till OCAD:s 0,01 mm-upplösning.");
 
-    const warningsEn = renderToStaticMarkup(
+    const warningsEn = renderAll(
       <LanguageProvider language="en">
         <MapProjectPage projectId={PROJECT_ID} initialView={makeProject()} initialConversionReport={reportWithWarnings} />
       </LanguageProvider>
@@ -345,7 +353,7 @@ describe("MapProjectPage (Etapp 3B: OCAD Skapa ny kartversion upplåst via viewe
     expect(warningsEn).toContain("15 objects were rounded from 0.001 mm to OCAD&#x27;s 0.01 mm precision.");
 
     const cleanReport: MapConversionReportView = { ...reportWithWarnings, warnings: [] };
-    const cleanHtml = renderToStaticMarkup(
+    const cleanHtml = renderAll(
       <MapProjectPage projectId={PROJECT_ID} initialView={makeProject()} initialConversionReport={cleanReport} />
     );
     expect(cleanHtml).toContain('data-testid="map-project-conversion-ok"');

@@ -51,3 +51,31 @@
 /* AI-kopplingen steg för steg (ägaren 2026-11-10). */
 .howTo { margin: .5rem 0 1rem; }
 .howTo ol { margin: .5rem 0 0; padding-left: 1.4rem; display: grid; gap: .35rem; }
+
+/* Steg F4 (skisserna B13, B14): Mitt konto med avsnittsmeny. Telefonens huvud och raderna Språk, Hjälp, Logga ut och Ta bort
+   kontot syns bara i telefonen och bara i listan med avsnitten. */
+.account { max-width: 1200px; }
+.account section + section { margin-top: 20px; }
+.phoneWho, .phoneMore { display: none; }
+.initials { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--line);
+  font-size: 14px; font-weight: 700; }
+.phoneWho > span:last-child { display: grid; min-width: 0; }
+.phoneWho strong { font-size: 20px; }
+.phoneWho span span { overflow: hidden; color: var(--muted); text-overflow: ellipsis; }
+.phoneRows { margin: 0; padding: 0; list-style: none; }
+.phoneRows li { border-bottom: 1px solid var(--line); }
+.phoneRows a, .helpRow > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 4px;
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-md); font-weight: 600; text-align: left;
+  text-decoration: none; }
+.phoneRows a::after, .helpRow > button::after { content: "›"; color: var(--muted); font-size: 1.3em; font-weight: 400; }
+.phoneRows a > span { display: grid; }
+.phoneRows small { color: var(--muted); font-size: 14px; font-weight: 400; }
+.logout { width: 100%; margin-top: 16px; }
+.deleteLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--mp); text-decoration: underline; }
+@media (max-width: 640px) {
+  .phoneWho { display: flex; align-items: center; gap: 12px; }
+  .phoneMore { display: block; }
+  .account [data-testid="account-sections"] > div:first-child > nav li:last-child { display: none; }
+}
+.details { display: grid; gap: 12px; max-width: 620px; }
+.details > p { margin: 0; }

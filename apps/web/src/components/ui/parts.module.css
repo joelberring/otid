@@ -74,3 +74,26 @@
 /* Sökfältet: som ett fält, utan synlig etikett. */
 .search { display: block; min-width: 0; }
 .search input { width: 100%; }
+
+/* Raden i ett avsnitt: namn, en rad förklaring och åtgärden till höger; linje under. */
+.actionRow { display: grid; gap: 8px; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.actionRowHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
+.actionRowText { flex: 1 1 18rem; min-width: 0; }
+.actionRowText h3 { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.actionRowText p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
+.actionRowAction { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+.actionRowAction > :is(a, button) { flex: none; }
+
+/* Sida med avsnittsmeny: menyn till vänster på datorn; i telefonen raderna eller det valda avsnittet. */
+.sectionPage { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 30px; align-items: start; min-width: 0; }
+.sectionPageBody { min-width: 0; }
+.sectionPageLabel { display: grid; gap: 1px; min-width: 0; }
+.sectionPageLabel > small { display: none; }
+@media (max-width: 640px) {
+  .sectionPage { grid-template-columns: minmax(0, 1fr); }
+  .sectionPage[data-chosen="false"] > .sectionPageBody { display: none; }
+  .sectionPage[data-chosen="true"] > .sectionPageMenu { display: none; }
+  .sectionPageLabel > span { font-weight: 600; }
+  .sectionPageLabel > small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; text-overflow: ellipsis;
+    white-space: nowrap; }
+}

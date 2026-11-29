@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addCourseAndClass, addEntry, addPerson, createRace, logIn, openStep, readExercise, registerAccount, sectionButton, today, unique,
-  warmRoute } from "./helpers";
+  warmRoute, openMyEvents } from "./helpers";
 
 /**
  * Steg 18 (ADR-0172 beslut 3): funktionärer. Ägaren lägger till ett befintligt konto som funktionär under
@@ -41,7 +41,7 @@ test("admin lägger till funktionär som läser av från två enheter men inte n
   // Funktionären har ett eget konto men ser ingenting förrän ägaren lägger till det.
   const staffEmail = `funk.${suffix}@exempel.se`;
   const staff = await registerAccount(browser, staffEmail, "Frida Funktionär");
-  await expect(staff.getByText("Inga tävlingar ännu")).toBeVisible();
+  await expect(staff.getByTestId("hub-start")).toBeVisible();
 
   // ADR-0188 beslut 6: en adress utan konto får samma svar som en med konto; behörigheten väntar på inloggning.
   await openStep(owner, "Personer");
@@ -62,13 +62,13 @@ test("admin lägger till funktionär som läser av från två enheter men inte n
   await people.getByRole("listitem").filter({ hasText: staffEmail }).getByTestId("person-role").selectOption({ label: "Funktionär" });
   await expect(people.getByRole("status")).toContainText("har nu rollen Funktionär", { timeout: 30_000 });
 
-  // Mina tävlingar visar tävlingen med rollen Funktionär; arbetsytan har bara Start och Avläsning.
-  await staff.reload();
-  await expect(staff.getByText(`Klubbtävling ${suffix}`)).toBeVisible();
-  await expect(staff.getByText("Funktionär", { exact: true })).toBeVisible();
+  // Träningar och tävlingar visar tävlingen (i dag) med rollen Funktionär; arbetsytan har bara Start och Avläsning.
+  await openMyEvents(staff);
+  const todayRow = staff.getByTestId("hub-today").getByRole("link", { name: new RegExp(`Klubbtävling ${suffix}`) });
+  await expect(todayRow).toContainText("Funktionär");
   // Kopiera tävlingen (steg 21) är bara för ägare och administratörer.
   await expect(staff.getByRole("button", { name: /^Kopiera / })).toHaveCount(0);
-  await staff.getByRole("button", { name: "Öppna arbetsytan" }).click();
+  await todayRow.click();
   await staff.waitForURL(/manage$/);
   await expect(sectionButton(staff, "Avläsning")).toHaveAttribute("aria-current", "step");
   await expect(sectionButton(staff, "Start")).toBeVisible();
@@ -99,7 +99,7 @@ test("admin lägger till funktionär som läser av från två enheter men inte n
   // Samma konto på en andra enhet: egen inloggning, läser av Bo samtidigt.
   const second = await (await browser.newContext()).newPage();
   await logIn(second, staffEmail);
-  await expect(second.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(second.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await openReadout(second, raceId);
   await readRunner(second, RUNNERS[1]);
   await expect(second.getByTestId("queue-status")).toHaveText("0 väntar", { timeout: 30_000 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addCourseAndClass, addEntry, createRace, daysFromToday, publishRace, registerAccount, reviewScreenshots, sectionButton, today,
-  unique } from "./helpers";
+import { addCourseAndClass, addEntry, createRace, daysFromToday, openMyEvents, publishRace, registerAccount, reviewScreenshots, sectionButton,
+  today, unique } from "./helpers";
 
 /**
  * Steg 21 (PLAN.md): "Ny tävling som …" och kvitto vid avläsning. Förra veckans träning kopieras från Mina tävlingar;
@@ -31,10 +31,10 @@ test("kopiera förra veckans träning, läs av i kopian och skriv ut kvitto", as
   await addEntry(owner, { className: "H21", givenName: "Förra", familyName: "Veckan", club: "OK Test", card: "8201001" });
   await publishRace(owner);
 
-  // Mina tävlingar: "Kopiera" på loppet öppnar dialogen med samma namn och datumet en vecka senare.
-  await owner.goto("/organizer");
-  // Ägaren 2026-11-04: förra veckans träning ligger under "Tidigare tävlingar (1)".
-  await owner.getByTestId("past-events").locator("summary").click();
+  // Träningar och tävlingar: «Kopiera» på raden öppnar dialogen med samma namn och datumet en vecka senare. Steg F4: förra
+  // veckans träning står under Genomförda.
+  await openMyEvents(owner);
+  await expect(owner.getByTestId("events-past")).toContainText(`Träning v${suffix}`);
   await owner.getByRole("button", { name: "Kopiera Torsdag till en ny tävling" }).click();
   const dialog = owner.getByRole("dialog", { name: "Ny tävling som …" });
   await expect(dialog.getByLabel("Tävlingens namn")).toHaveValue(`Träning v${suffix}`);
@@ -120,16 +120,12 @@ test("kopiera förra veckans träning, läs av i kopian och skriv ut kvitto", as
   await expect(receipt).toContainText("FELSTÄMPLAD");
   await expect(receipt).toContainText("Saknar:");
 
-  // Steg 27: Mina tävlingar i ordningen idag, kommande (närmast först), sedan gångna (senaste först).
-  await owner.goto("/organizer");
+  // Steg 27 och F4: i dag-raden först, sedan Kommande (närmast först) och Genomförda (senaste först).
   await createRace(owner, `Nästa månad ${suffix}`, daysFromToday(30), "Träning");
-  await owner.goto("/organizer");
   await createRace(owner, `Nästa vecka ${suffix}`, daysFromToday(7), "Träning");
-  await owner.goto("/organizer");
-  // Ägaren 2026-11-04: de gångna under "Tidigare tävlingar (n)", ihopfällda; öppnade för att se hela ordningen.
-  await owner.getByTestId("past-events").locator("summary").click();
-  const events = owner.locator("section").filter({ has: owner.getByRole("heading", { name: "Dina tävlingar" }) })
-    .getByRole("heading", { level: 3 });
-  await expect(events).toHaveText([`Träning denna vecka ${suffix}`, `Nästa vecka ${suffix}`, `Nästa månad ${suffix}`, `Träning v${suffix}`]);
+  await openMyEvents(owner);
+  await expect(owner.getByTestId("hub-today")).toContainText(`Träning denna vecka ${suffix}`);
+  await expect(owner.getByTestId("events-upcoming").getByTestId("race-row")).toContainText([`Nästa vecka ${suffix}`, `Nästa månad ${suffix}`]);
+  await expect(owner.getByTestId("events-past").getByTestId("race-row")).toContainText([`Träning v${suffix}`]);
   await reviewScreenshots(owner, "step27-mina-tavlingar");
 });

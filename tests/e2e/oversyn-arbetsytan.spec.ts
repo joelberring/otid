@@ -7,7 +7,7 @@ import { createRace, openStep, registerAccount, sectionButton, unique, warmRoute
  * övning är påslagen, Meny är en fullständig väg i telefonen och klubbytans flikar nås i 390 px.
  */
 async function createClub(owner: Page, name: string): Promise<string> {
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(name);
@@ -117,12 +117,19 @@ test("översynen: Personer, Övning i mobilen, ledarens och deltagarens besked o
   await createClub(owner, `OK Översyn ${suffix}`);
   const tabs = owner.getByRole("tablist").first();
   await expect(owner.getByTestId("scroll-row-forward")).toBeVisible({ timeout: 30_000 });
-  for (const name of ["Träningar", "Planering", "Kartor", "Medlemmar", "Enheter", "Klubben", "Import"]) {
-    const tab = tabs.getByRole("tab", { name, exact: true });
+  // Steg F4: Enheter, Klubben och Import ligger under «Mer».
+  for (const name of ["Träningar", "Planering", "Kartor", "Medlemmar", /^Mer/]) {
+    const tab = tabs.getByRole("tab", typeof name === "string" ? { name, exact: true } : { name });
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
     // Nästan hela fliken i bild (en bråkdels pixel kan falla utanför vid kanten).
     await expect(tab).toBeInViewport({ ratio: 0.9 });
+  }
+  for (const name of ["Enheter", "Klubben", "Import"]) {
+    const choice = owner.getByRole("group", { name: "Mer" }).getByRole("button", { name, exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(choice).toBeInViewport();
   }
   await insideWidth(owner, owner.getByTestId("club-start").getByRole("button", { name: "Be klubbens Eventor-administratör koppla" }), 390);
 });

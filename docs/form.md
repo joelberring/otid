@@ -86,7 +86,9 @@ Barlow för text. Barlow Semi Condensed för rubriker, datum, tider och etikette
 I `apps/web/src/components/ui/`: `Button` (`variant`: ingen = linjeknapp, `primary`, `quiet`, `danger`, `selected` för valt läge i
 en grupp) och `LinkButton`; råa `<button>` får klasserna `primary` och `danger` i `globals.css`. `Facts` (definitionsrutan, 2 eller
 4 spalter), `SectionHeading` och `Section` (avsnitt med bläcklinje), `Tabs`, `SectionMenu`, `NowBadge`, `LiveBadge`, `Status`,
-`StepRing`, `Chip`, `SearchField`, `Field`, `Table` och raden i `list-row.tsx`. Ordbilden är `brand/wordmark.tsx`. Typskalan finns som
+`StepRing`, `Chip`, `SearchField`, `Field`, `Table` och raden i `list-row.tsx`. Steg F4: `ActionRow` (raden i ett avsnitt: namn, en
+rad förklaring och åtgärden till höger) och `SectionPage` (sida med avsnittsmeny; valt avsnitt i adressen, `?avsnitt=…`; i telefonen
+raderna eller det valda avsnittet). Ordbilden är `brand/wordmark.tsx`. Typskalan finns som
 variabler i `tokens.css`: `--text-page`, `--text-section`, `--text-label`, `--text-row` (telefonens mått under 641 px), och
 `--font-word` för ordbilden. I banläggningen och kartredigeraren markeras valt verktyg som förut eller med `selected`, aldrig med en
 lila yta.

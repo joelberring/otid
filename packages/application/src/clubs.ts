@@ -65,11 +65,15 @@ export async function listMyClubs(db: Database, proof: ClubProof, now = new Date
     const entries = new Map((await tx.select({ clubId: schema.clubArchiveEntries.clubId, value: count() }).from(schema.clubArchiveEntries)
       .where(inArray(schema.clubArchiveEntries.clubId, rows.map(row => row.clubId))).groupBy(schema.clubArchiveEntries.clubId))
       .map(row => [row.clubId, row.value]));
+    // Steg F4: «140 träningar · 34 kartor» i Mitt O-Tid.
+    const maps = new Map((await tx.select({ clubId: schema.clubMaps.clubId, value: count() }).from(schema.clubMaps)
+      .where(inArray(schema.clubMaps.clubId, rows.map(row => row.clubId))).groupBy(schema.clubMaps.clubId))
+      .map(row => [row.clubId, row.value]));
     // Ägaren 2026-11-04: ägare och administratörer ser hur många som väntar på bekräftelse, direkt i Mina tävlingar.
     const adminClubIds = rows.filter(row => row.role === "OWNER" || row.role === "ADMIN").map(row => row.clubId);
     const pending = await pendingClubAffiliationsMany(tx, adminClubIds);
     return { status: "ok", clubs: rows.map(row => ({ clubId: row.clubId, name: row.name, role: row.role, entries: entries.get(row.clubId) ?? 0,
-      ...(pending.has(row.clubId) ? { pending: pending.get(row.clubId)! } : {}) })) } as const;
+      maps: maps.get(row.clubId) ?? 0, ...(pending.has(row.clubId) ? { pending: pending.get(row.clubId)! } : {}) })) } as const;
   });
 }
 

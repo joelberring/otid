@@ -121,7 +121,7 @@ export const archiveHelpArticles: readonly HelpArticle[] = [
     title: "Använd en träning igen",
     views: ["ARCHIVE_ENTRY", "ARCHIVE_TRAININGS"],
     body: [
-      "Öppna en träning i arkivet och tryck på ”Använd igen”. Arkivet ändras aldrig; du får en ny träning med kartan och banorna.",
+      "Öppna en träning i arkivet och tryck på ”Använd i ny träning”. Arkivet ändras aldrig; du får en ny träning med kartan och banorna.",
       [
         "”Namn” och ”Datum” för den nya träningen.",
         "”Var”: ”Ny träning (Mitt O-Tid)” eller i en träningsgrupp.",
@@ -140,7 +140,7 @@ export const archiveHelpArticles: readonly HelpArticle[] = [
     title: "Kartor, versioner och rättigheter",
     views: ["ARCHIVE_MAPS", "ARCHIVE_ENTRY"],
     body: [
-      "En karta är ett område med versioner. Gamla träningar visar versionen de gjordes på; ”Använd igen” väljer den senaste.",
+      "En karta är ett område med versioner. Gamla träningar visar versionen de gjordes på; ”Använd i ny träning” väljer den senaste.",
       [
         "”Ny karta” och ”Ladda upp ny version”: OCAD (.ocd) eller Mapper (.omap, .xmap), högst 75 MB.",
         "”Slå ihop markerade” eller ”Möjliga dubbletter” gör flera kartor till en. ”Flytta versionen till …” flyttar en version.",

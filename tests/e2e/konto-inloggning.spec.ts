@@ -102,12 +102,12 @@ test("fel lösenord vid registreringen: återställning i en annan webbläsare, 
   await fillNewPassword(phone, INTENDED, "Nytt lösenord");
   await screenshots(phone, "nytt-losenord");
   await phone.getByRole("button", { name: "Spara och logga in" }).click();
-  await expect(phone.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await expect(phone.getByText("Din e-postadress är inte bekräftad.")).toHaveCount(0);
 
   // Tillbaka på datorn: spärren gäller inte längre eftersom lösenordet är bytt.
   await logIn(laptop, email, INTENDED);
-  await expect(laptop.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(laptop.getByRole("button", { name: /^Konto: / })).toBeVisible();
 
   // Ordning 2: den gamla bekräftelselänken i en tredje webbläsare säger att adressen redan är bekräftad, utan lösenord.
   const third = await otherBrowser(browser);
@@ -117,7 +117,7 @@ test("fel lösenord vid registreringen: återställning i en annan webbläsare, 
   await screenshots(third, "redan-bekraftad");
   await third.getByLabel("Bekräfta e-postadressen").getByRole("link", { name: "Logga in" }).click();
   await logIn(third, email, INTENDED);
-  await expect(third.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(third.getByRole("button", { name: /^Konto: / })).toBeVisible();
   for (const page of [laptop, phone, third]) await page.context().close();
 });
 
@@ -140,13 +140,13 @@ test("fel lösenord vid registreringen: bekräftelselänken i en annan webbläsa
   await fillNewPassword(phone, INTENDED);
   await screenshots(phone, "bekrafta");
   await phone.getByRole("button", { name: "Bekräfta och logga in" }).click();
-  await expect(phone.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: /^Konto: / })).toBeVisible();
 
   // Datorn: det tänkta lösenordet gäller nu, registreringens inte.
   await logIn(laptop, email, TYPO);
   await expect(laptop.getByText(WRONG)).toBeVisible();
   await logIn(laptop, email, INTENDED);
-  await expect(laptop.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(laptop.getByRole("button", { name: /^Konto: / })).toBeVisible();
 
   // Samma länk igen: redan bekräftad. Återställningen fungerar sedan som vanligt och loggar in.
   const again = await otherBrowser(browser);
@@ -160,7 +160,7 @@ test("fel lösenord vid registreringen: bekräftelselänken i en annan webbläsa
   await again.goto(await resetLink(email));
   await fillNewPassword(again, "tredje-lösen-3", "Nytt lösenord");
   await again.getByRole("button", { name: "Spara och logga in" }).click();
-  await expect(again.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(again.getByRole("button", { name: /^Konto: / })).toBeVisible();
   for (const page of [laptop, phone, again]) await page.context().close();
 });
 
@@ -190,14 +190,14 @@ test("två gånger räcker: länken i webbläsaren som registrerade bekräftar m
   await expect(laptop.getByRole("button", { name: "Välj ett annat lösenord" })).toBeVisible();
   await screenshots(laptop, "bekrafta-samma-webblasare");
   await laptop.getByRole("button", { name: "Bekräfta och logga in" }).click();
-  await expect(laptop.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(laptop.getByRole("button", { name: /^Konto: / })).toBeVisible();
 
   // Ägarens lösenord gäller, den andras inte; den andras länk säger bara att adressen redan är bekräftad.
   const third = await otherBrowser(browser);
   await logIn(third, email, OTHER);
   await expect(third.getByText(WRONG)).toBeVisible();
   await logIn(third, email, INTENDED);
-  await expect(third.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(third.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await intruder.goto(intruderLink);
   await expect(intruder.getByText("E-postadressen är redan bekräftad.")).toBeVisible();
   for (const page of [intruder, laptop, third]) await page.context().close();

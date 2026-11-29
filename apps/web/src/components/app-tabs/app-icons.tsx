@@ -42,3 +42,9 @@ export function BackIcon({ className }: { className?: string | undefined }) {
   return <svg className={className} width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6" /></svg>;
 }
+
+/** «+» i telefonens sidhuvud (steg F4). */
+export function PlusIcon({ className }: { className?: string | undefined }) {
+  return <svg className={className} width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg>;
+}

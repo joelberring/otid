@@ -29,6 +29,7 @@ async function openMembers(page: Page, clubId: string): Promise<void> {
 async function createClub(owner: Page, name: string): Promise<string> {
   // registerAccount landar redan i Mina tävlingar.
   if (!owner.url().endsWith("/organizer")) await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const clubs = owner.getByRole("region", { name: "Mina klubbar" });
   await clubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await clubs.getByLabel("Klubbens namn").fill(name);

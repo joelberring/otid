@@ -54,6 +54,17 @@ export const accountSv = {
     hide: "Dölj lösenordet"
   },
   me: {
+    sections: { uppgifter: "Uppgifter", inloggning: "Inloggning", klubbar: "Klubbar", kopplingar: "Kopplingar", lagring: "Lagring",
+      "ta-bort": "Ta bort kontot" },
+    sectionHelp: { uppgifter: "Namn och e-postadress", inloggning: "Lösenord, Google och aktiva inloggningar", klubbar: "Klubbarna du tillhör",
+      kopplingar: "AI-kopplingar och Lantmäteriet", lagring: "Kartfiler och underlag", "ta-bort": "Kontot och tävlingarna det äger" },
+    sectionsLabel: "Kontots avsnitt",
+    language: "Språk",
+    languageName: "Svenska",
+    help: "Hjälp",
+    logout: "Logga ut",
+    loggingOut: "Loggar ut …",
+    logoutPending: (count: number) => `${count} ändringar är inte skickade från den här webbläsaren. Logga ut ändå?`,
     kicker: "O-Tid · Konto",
     title: "Mitt konto",
     loading: "Hämtar kontot …",

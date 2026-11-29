@@ -167,3 +167,48 @@
 .deviceTable th, .deviceTable td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, #ddd); vertical-align: middle; }
 .deviceTable input { width: 100%; min-width: 10ch; }
 .deviceWrap { overflow-x: auto; }
+
+/* Steg F4 (skisserna B09, B10): klubbsidans huvud, «Mer» bland flikarna och sidospalten på fliken Träningar. */
+.headBody { display: grid; gap: 2px; min-width: 0; }
+.header h1 { font-family: var(--font-dense); font-size: var(--text-page); line-height: 1.05; }
+.newTraining { flex: none; }
+.moreTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.moreTabs > button { flex: none; }
+.tabBody { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 48px; }
+.tabBody > [role="tabpanel"] { flex: 5 1 560px; min-width: 0; }
+.side { display: flex; flex: 2 1 280px; flex-direction: column; gap: 24px; min-width: 0; }
+.sideLink { display: inline-flex; align-items: center; min-height: max(28px, var(--tap)); padding: 0; border: 0; background: none;
+  color: var(--muted); font: inherit; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sideLink:hover:not(:disabled) { border: 0; background: none; color: var(--accent); }
+.sideMaps { margin: 0; padding: 0; list-style: none; }
+.sideMaps li { border-bottom: 1px solid var(--line); }
+.sideMaps button { display: grid; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-radius: 0; background: none; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; }
+.sideMaps button:hover:not(:disabled) { border: 0; background: none; color: var(--accent); }
+.sideMaps strong { font-size: var(--text-md); font-weight: 600; }
+.sideMaps span { color: var(--muted); font-size: var(--text-sm); }
+.sideDate { margin: 12px 0 0; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; }
+.sideNews { margin: 2px 0 0; font-weight: 600; }
+@media (max-width: 1100px) { .side { display: none; } }
+@media (max-width: 640px) {
+  .header h1 { font-size: 24px; }
+  .newTraining { display: none; }
+}
+
+/* Steg F4 (skissen B11): träningens sida – stor bild till vänster, namn, definitionsruta och knappar till höger, filerna som rader. */
+.entryTop { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 24px 32px; align-items: start; margin-bottom: 24px; }
+.entryPicture { min-width: 0; }
+.entryFacts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.entryFacts h1 { margin: 0; font-family: var(--font-dense); font-size: var(--text-page); line-height: 1.05; overflow-wrap: anywhere; }
+.entryFacts > p { margin: 0; }
+.fileRows { margin: 0 0 24px; padding: 0; list-style: none; }
+.fileRows > li { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fileRows > li > p { margin: 0; }
+.fileRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.fileText { min-width: 0; }
+.fileText h3 { margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.fileText p { margin: 0; }
+.fileLinks { display: flex; flex: none; gap: 14px; }
+@media (max-width: 900px) { .entryTop { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .entryFacts h1 { font-size: 26px; } }

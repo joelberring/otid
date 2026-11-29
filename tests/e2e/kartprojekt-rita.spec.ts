@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { mapPointToWgs84, readMapFile, type MapObject } from "../../packages/map-file/src";
-import { registerAccount, reviewScreenshots, unique, warmRoute } from "./helpers";
+import { registerAccount, reviewScreenshots, unique, warmRoute, openNewMap } from "./helpers";
 
 /** Översynen av första kartan (K6): magnetisk nord och färgerna ligger i en stängd utfällning sist under Lager. */
 async function openMapSettings(page: Page): Promise<void> {
@@ -698,7 +698,7 @@ test("kartprojekt: delområde, förslag från Föreslå och godkännande", async
     data: { formatVersion: 1, requestId: crypto.randomUUID(), email: suggesterEmail, role: "SUGGEST" } });
   expect(invited.status(), await invited.text()).toBeLessThan(300);
   const suggester = await registerAccount(browser, suggesterEmail, "Fia Föreslår");
-  await suggester.goto(`/organizer/map-projects/${projectId}`);
+  await suggester.goto(`/organizer/map-projects/${projectId}?avsnitt=medlemmar`);
   await expect(suggester.getByTestId("map-project-members")).toContainText("Fia Föreslår (du)");
 
   // Ägaren ritar delområdet Norr (fyra klick och Enter) och sparar det utan kartritare.
@@ -773,7 +773,7 @@ test("kartprojekt: ny karta från en polygon, rita i den tomma kartan", async ({
   const owner = await registerAccount(browser, `nykarta.${unique()}@exempel.se`, "Nils Nykarta");
   await warmRoute(owner, "/api/organizer/map-projects/new", "POST");
   await owner.setViewportSize({ width: 1280, height: 900 });
-  await owner.goto("/organizer/map-projects");
+  await openNewMap(owner);
   const form = owner.getByRole("form", { name: "Ny karta" });
   await form.getByLabel("Kartans namn").fill("Kungshatt");
   await form.getByLabel("Skala").selectOption("10000");

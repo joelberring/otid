@@ -64,9 +64,9 @@ test("ladda ner säkerhetskopia och återställ den som en ny tävling med samma
   await section.scrollIntoViewIfNeeded();
   await reviewScreenshots(owner, "aterstallning-nedladdning");
 
-  // Ett annat konto (som på en ny server) återställer från Mitt O-Tid (översynen 2026-11-17: under Mer längst ned).
+  // Ett annat konto (som på en ny server) återställer från Träningar och tävlingar (steg F4: under Mer längst ned).
   const restorer = await registerAccount(browser, `ny.${suffix}@exempel.se`, "Nils Ny");
-  await restorer.goto("/organizer");
+  await restorer.goto("/organizer/arrangemang");
   await expect(restorer.getByRole("button", { name: "Återställ tävling från säkerhetskopia" })).toBeHidden();
   await restorer.getByTestId("hub-more").locator("summary").click();
   await restorer.getByRole("button", { name: "Återställ tävling från säkerhetskopia" }).click();

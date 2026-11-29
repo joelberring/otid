@@ -107,35 +107,34 @@ test("kontomenyn finns på varje inloggad sida, och utloggningen frågar först 
     }
   }
 
-  // Mina tävlingar: remsan överst med klubbytan och gruppen, och den tidigare tävlingen ihopfälld.
+  // Steg F4: Mitt O-Tid har klubbytan och gruppen i sidospalten (Ny klubbyta och Ny grupp som textlänkar), och Träningar och
+  // tävlingar har dagens träning i i dag-raden och den tidigare under Genomförda.
   for (const width of WIDTHS) {
     await owner.setViewportSize({ width, height: 900 });
     await owner.goto("/organizer");
-    const strip = owner.getByTestId("my-places");
-    await expect(strip.getByRole("region", { name: "Mina klubbar" }).getByRole("link", { name: new RegExp(`OK Menyn ${suffix}.*Ägare · 0 träningar`) }))
-      .toBeVisible();
-    await expect(strip.getByRole("region", { name: "Mina grupper" }).getByRole("link", { name: new RegExp(`Ungdom ${suffix}.*Ledare`) })).toBeVisible();
-    await expect(strip.getByRole("button", { name: "Ny klubbyta" })).toBeVisible();
-    await expect(strip.getByRole("button", { name: "Ny grupp" })).toBeVisible();
-    // Remsan står före tävlingarna.
-    const stripTop = (await strip.boundingBox())!.y;
-    expect(stripTop).toBeLessThan((await owner.getByRole("heading", { name: "Dina tävlingar" }).boundingBox())!.y);
-    const past = owner.getByTestId("past-events");
-    await expect(past.locator("summary")).toHaveText("Tidigare tävlingar (1)");
-    await expect(past.getByRole("heading", { name: `Förra veckan ${suffix}` })).toBeHidden();
-    await expect(owner.getByRole("heading", { name: `Kvällsträning ${suffix}` })).toBeVisible();
+    await expect(owner.getByTestId("hub-clubs").getByRole("link", { name: new RegExp(`OK Menyn ${suffix}`) })).toBeVisible();
+    await expect(owner.getByTestId("hub-groups").getByRole("link", { name: new RegExp(`Ungdom ${suffix}`) })).toBeVisible();
+    await expect(owner.getByTestId("hub-new-club")).toHaveAttribute("href", "/organizer/clubs?ny=klubb");
+    await expect(owner.getByTestId("hub-new-group")).toHaveAttribute("href", "/organizer/clubs?ny=grupp");
+    await expect(owner.getByTestId("hub-today")).toContainText(`Kvällsträning ${suffix}`);
     await noSidewaysScroll(owner);
     await shot(owner, "mina-tavlingar-remsan");
+    await owner.goto("/organizer/arrangemang");
+    await expect(owner.getByTestId("events-past").getByTestId("race-row")).toContainText([`Förra veckan ${suffix}`]);
+    await expect(owner.getByTestId("hub-today")).toContainText(`Kvällsträning ${suffix}`);
+    await noSidewaysScroll(owner);
   }
-  // Sökningen gäller också de tidigare.
-  await owner.getByLabel("Sök tävling eller lopp").fill("Förra veckan");
-  await expect(owner.getByTestId("past-events").getByRole("heading", { name: `Förra veckan ${suffix}` })).toBeVisible();
-  await expect(owner.getByRole("heading", { name: `Kvällsträning ${suffix}` })).toHaveCount(0);
-  // Kontomenyns Mina grupper går till remsan.
-  await owner.getByLabel("Sök tävling eller lopp").fill("");
+  // Sökningen gäller också de tidigare, och står i adressen.
+  await owner.setViewportSize({ width: 1280, height: 900 });
+  await owner.getByTestId("events-search").fill("Förra veckan");
+  await expect(owner.getByTestId("race-row")).toHaveCount(1);
+  await expect(owner.getByTestId("hub-today")).toHaveCount(0);
+  await expect(owner).toHaveURL(/\/organizer\/arrangemang\?q=F/);
+  // Kontomenyns Mina grupper går till Klubb.
   await openMenu(owner);
   await menu(owner).getByRole("link", { name: "Mina grupper" }).click();
-  await expect(owner).toHaveURL(/\/organizer#mina-grupper$/);
+  await expect(owner).toHaveURL(/\/organizer\/clubs#mina-grupper$/);
+  await expect(owner.getByRole("region", { name: "Mina grupper" }).getByRole("link", { name: new RegExp(`Ungdom ${suffix}`) })).toBeVisible();
 
   // Webbläsarens data: två ändringar i banläggningens kö (fältläget utan nät), en följd löpare och en inställning.
   await owner.setViewportSize({ width: 390, height: 900 });
@@ -194,7 +193,7 @@ test("Kom ihåg mig och Logga ut från alla enheter", async ({ browser }) => {
   await expect(laptop.getByText("Använd inte på en lånad dator")).toBeVisible();
   for (const width of WIDTHS) { await laptop.setViewportSize({ width, height: 900 }); await shot(laptop, "inloggning-kom-ihag"); }
   await logIn(laptop, email);
-  await expect(laptop.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(laptop.getByRole("button", { name: /^Konto: / })).toBeVisible();
   expect((await session(laptop))?.expires).toBe(-1);
   await logOutWithMenu(laptop);
 
@@ -203,14 +202,14 @@ test("Kom ihåg mig och Logga ut från alla enheter", async ({ browser }) => {
   await laptop.getByLabel("Lösenord", { exact: true }).fill(password);
   await laptop.getByRole("checkbox", { name: "Kom ihåg mig på den här datorn" }).check();
   await laptop.getByRole("button", { name: "Logga in", exact: true }).click();
-  await expect(laptop.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(laptop.getByRole("button", { name: /^Konto: / })).toBeVisible();
   expect((await session(laptop))!.expires * 1000).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
 
   // En annan dator (telefonen), sedan Logga ut från alla enheter under Mitt konto.
   const phone = await (await browser.newContext()).newPage();
   await logIn(phone, email);
-  await expect(phone.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
-  await laptop.goto("/konto");
+  await expect(phone.getByRole("button", { name: /^Konto: / })).toBeVisible();
+  await laptop.goto("/konto?avsnitt=inloggning");
   await laptop.getByRole("button", { name: "Logga ut från alla enheter" }).click();
   await expect(laptop.getByText("Du är utloggad på alla enheter.")).toBeVisible();
   expect((await phone.request.get("/api/account")).status()).toBe(401);
@@ -229,23 +228,27 @@ for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await openMenu(page);
     await menu(page).getByRole("link", { name: "Mitt konto" }).click();
+    // Steg F4: Google står under avsnittet Inloggning (i adressen).
+    await page.getByRole("link", { name: /^Inloggning/ }).click();
+    await expect(page).toHaveURL(/\/konto\?avsnitt=inloggning$/);
     await expect(page.getByText("Inget Google-konto är kopplat.")).toBeVisible();
     await nextGoogleIdentity({ sub, email: gmail, name: "Joel på Google" });
     await page.getByRole("button", { name: "Koppla Google-konto" }).click();
     await expect(page.getByText(`Google-kontot (${gmail}) är kopplat – du kan logga in med Google.`)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(`Kopplat Google-konto: ${gmail}`)).toBeVisible();
-    // Kontots adress står kvar.
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page).toHaveURL(/avsnitt=inloggning/);
     await noSidewaysScroll(page);
     await shot(page, "google-kopplat");
 
     await logOutWithMenu(page);
     await nextGoogleIdentity({ sub, email: gmail });
     await page.getByRole("link", { name: "Logga in med Google" }).click();
-    await expect(page.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /^Konto: / })).toBeVisible({ timeout: 30_000 });
     await expect(menuButton(page)).toHaveAccessibleName("Konto: Joel Koppla");
-    await page.goto("/konto");
-    await expect(page.getByText(email)).toBeVisible();
+    // Kontots adress står kvar.
+    await page.goto("/konto?avsnitt=uppgifter");
+    await expect(page.locator("dd", { hasText: email })).toBeVisible();
+    await page.goto("/konto?avsnitt=inloggning");
     await expect(page.getByText(`Kopplat Google-konto: ${gmail}`)).toBeVisible();
 
     // Ta bort kopplingen: kontot har ett eget lösenord.
@@ -270,8 +273,8 @@ test("ägarens fall: Google skapade en dubblett med Gmail-adressen; kopplingen f
 
   // Inloggad som vanligt kopplas Google: sidan säger vad som händer och flytten bekräftas med lösenordet.
   await logIn(page, email);
-  await expect(page.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
-  await page.goto("/konto");
+  await expect(page.getByRole("button", { name: /^Konto: / })).toBeVisible();
+  await page.goto("/konto?avsnitt=inloggning");
   await nextGoogleIdentity({ sub, email: gmail });
   await page.getByRole("button", { name: "Koppla Google-konto" }).click();
   await expect(page).toHaveURL(/\/konto\/flytta-google$/, { timeout: 30_000 });
@@ -304,7 +307,7 @@ test("ändrat 2026-11-07: ett konto som bara loggar in med Google tas bort efter
   await nextGoogleIdentity({ sub, email: gmail, name: "Bara Google" });
   await page.getByRole("link", { name: "Logga in med Google" }).click();
   await expect(menuButton(page)).toHaveAccessibleName("Konto: Bara Google", { timeout: 30_000 });
-  await page.goto("/konto");
+  await page.goto("/konto?avsnitt=ta-bort");
   const section = page.getByTestId("account-delete-google");
   await expect(section).toContainText("Du loggar in med Google och har inget eget lösenord.");
   await expect(page.getByLabel("Skriv ditt lösenord för att bekräfta")).toHaveCount(0);

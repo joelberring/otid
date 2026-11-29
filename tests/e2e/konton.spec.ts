@@ -70,7 +70,7 @@ test("konto med e-post och glömt lösenord via e-post", async ({ browser }) => 
   // ADR-0205: lösenordet två gånger, och länken loggar in direkt.
   await fillNewPassword(ulla, "nytt-lösen-2", "Nytt lösenord");
   await ulla.getByRole("button", { name: "Spara och logga in" }).click();
-  await expect(ulla.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(ulla.getByRole("button", { name: /^Konto: / })).toBeVisible();
   // ADR-0205 tillägg: Logga ut i kontomenyn (namnet i överlisten).
   await ulla.getByRole("button", { name: /^Konto: / }).click();
   await ulla.getByTestId("account-menu").getByRole("button", { name: "Logga ut" }).click();
@@ -86,13 +86,13 @@ test("konto med e-post och glömt lösenord via e-post", async ({ browser }) => 
   await logIn(ulla, email, password);
   await expect(ulla.getByText("E-postadressen eller lösenordet stämmer inte.")).toBeVisible();
   await logIn(ulla, email, "nytt-lösen-2");
-  await expect(ulla.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(ulla.getByRole("button", { name: /^Konto: / })).toBeVisible();
 
   // Mitt konto.
   await ulla.getByRole("button", { name: /^Konto: / }).click();
   await ulla.getByTestId("account-menu").getByRole("link", { name: "Mitt konto" }).click();
   await expect(ulla.getByRole("heading", { name: "Mitt konto" })).toBeVisible();
-  await expect(ulla.getByText(email)).toBeVisible();
+  await expect(ulla.locator("dd", { hasText: email })).toBeVisible();
   await ulla.getByLabel("Namn", { exact: true }).fill("Ulla Minnesgod");
   await ulla.getByRole("button", { name: "Spara namn" }).click();
   await expect(ulla.getByText("Namnet är sparat.")).toBeVisible();
@@ -188,7 +188,7 @@ test("superadmin döljer och tar bort en skräptävling och spärrar kontot", as
   await expect(accounts.getByText("Obekräftad adress")).toHaveCount(0);
   await expect(accounts.getByRole("button", { name: `Bekräfta adressen ${pendingEmail}` })).toHaveCount(0);
   await logIn(pendingPage, pendingEmail);
-  await expect(pendingPage.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(pendingPage.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await pendingPage.context().close();
 
   const log = boss.getByRole("region", { name: "Logg" });

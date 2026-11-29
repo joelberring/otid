@@ -74,7 +74,7 @@ async function addTeams(owner: Page, className: string, teams: number, legs: num
 async function secondComputer(browser: Browser, email: string, raceId: string) {
   const page = await (await newContext(browser)).newPage();
   await logIn(page, email);
-  await expect(page.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await openReadout(page, raceId);
   return page;
 }
@@ -211,7 +211,7 @@ test("linjestafett: egen bana per sträcka, flygande och fast omstart, avläsnin
   // Funktionärsvyn: omstarten räknas från ledarens växling, och lag 1 har inte växlat till sträcka 3.
   const control = await (await newContext(browser)).newPage();
   await logIn(control, email);
-  await expect(control.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
+  await expect(control.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await control.goto(`/admin/${raceId}/manage`);
   await openStep(control, "Avläsning");
   const restarts = control.getByTestId("relay-restarts");

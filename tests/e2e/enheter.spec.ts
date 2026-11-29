@@ -55,7 +55,7 @@ test("läs ut en enhet: systemdata, klockan och brickorna i backupminnet med lö
   await addEntry(owner, { className: "Öppen", givenName: "Ada", familyName: "Backup", club: "OK Test", card: "7360001" });
 
   // Klubben vars enhetsregister utläsningen sparas i.
-  await owner.goto("/organizer");
+  await owner.goto("/organizer/clubs");
   const myClubs = owner.getByRole("region", { name: "Mina klubbar" });
   await myClubs.getByRole("button", { name: "Ny klubbyta" }).click();
   await myClubs.getByLabel("Klubbens namn").fill("OK Enhet");

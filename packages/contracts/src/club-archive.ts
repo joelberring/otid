@@ -132,7 +132,9 @@ export type ClubImportCourseFile = z.infer<typeof clubImportCourseFileSchema>;
 // --- Vyerna ----------------------------------------------------------------------------------------------------------------
 
 /** `pending`: för ägare och administratörer, hur många som väntar på bekräftelse som medlemmar. */
-export interface ClubSummary { clubId: string; name: string; role: ClubRole; entries: number; pending?: number }
+export interface ClubSummary { clubId: string; name: string; role: ClubRole; entries: number; pending?: number;
+  /** Steg F4: klubbens kartor (för «140 träningar · 34 kartor»). */
+  maps?: number }
 
 /**
  * En rad i klubbens medlemslista. ADR-0209 beslut 5–6: bara ägare och administratörer får hela listan; medlemmar och ledare får

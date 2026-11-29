@@ -1608,10 +1608,10 @@ uppbyggnad.
 står i `docs/form.md`. Ordbilden är loggan och «o-tid» i Poppins Bold; menyn och flikraden markerar aktiv sida med linje,
 ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den första uppdelningen (F3–F7).
 
-- [ ] F3 Grunden: färger, typskala och knappar enligt `docs/form.md` (vitt innehåll, linjeknapp som förval, lila
+- [x] F3 Grunden: färger, typskala och knappar enligt `docs/form.md` (vitt innehåll, linjeknapp som förval, lila
   huvudknapp uttryckligen), ordbilden, linje i menyn och flikraden, och de gemensamma byggdelarna (definitionsruta,
   avsnittsrubrik, flikar, avsnittsmeny, märken och status, tabell). Genomgång av alla knappar utan angiven sort.
-- [ ] F4 Inloggade sidor enligt skisserna: Mitt O-Tid (i dag, Fortsätt där du var, Kommande, senaste kartorna, klubbarna;
+- [x] F4 Inloggade sidor enligt skisserna: Mitt O-Tid (i dag, Fortsätt där du var, Kommande, senaste kartorna, klubbarna;
   tomt konto med Kom igång), Träningar och tävlingar som egen sida, att skapa som handling, Kartor som bildrutor,
   kartprojektets sida och Mitt konto med avsnittsmeny, träningens sida i arkivet, klubbsidans huvud.
 - [ ] F5 Bilder: valfri bild på klubb, arrangemang och kartprojekt (uppladdning med beskärning, samma gränser som

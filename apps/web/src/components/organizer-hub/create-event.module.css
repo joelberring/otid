@@ -1,0 +1,17 @@
+/* Steg F4: formuläret «Ny träning eller tävling» på egen sida. */
+.form { display: grid; gap: .6rem; max-width: 36rem; min-width: 0; }
+.form input:not([type="radio"]) { width: 100%; min-height: 44px; }
+.date { max-width: 14rem; }
+.more { border-top: 1px solid var(--line); padding-top: 6px; }
+.more > summary { display: flex; align-items: center; min-height: 36px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.more[open] > summary { margin-bottom: 6px; }
+.form > .submit { justify-self: start; min-height: 44px; padding-inline: 20px; }
+.uncertain { max-width: 36rem; padding: 12px 14px; border-left: 3px solid var(--attention); background: var(--attention-tint); }
+.uncertain h2 { margin: 0; font-size: 1.05rem; }
+.uncertain p { margin: .35rem 0; }
+.uncertain dl { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .3rem .6rem; margin: .6rem 0; }
+.uncertain dt { font-weight: 600; }
+.uncertain dd { margin: 0; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions > button { flex: none; min-height: 44px; }
+@media (max-width: 480px) { .form > .submit { justify-self: stretch; } }

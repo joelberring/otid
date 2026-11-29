@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addCourseAndClass, addEntry, addPerson, createRace, openStep, publishRace, registerAccount, unique } from "./helpers";
+import { addCourseAndClass, addEntry, addPerson, createRace, openMyEvents, openStep, publishRace, registerAccount, unique } from "./helpers";
 
 /**
  * Steg 1 (ADR-0168): två behörighetsnivåer.
@@ -23,16 +23,17 @@ test("konto, tävling, medadministratör och publik vy", async ({ browser, reque
   // En annan person registrerar sig men ser ingenting förrän ägaren bjuder in.
   const helperEmail = `bertil.${suffix}@exempel.se`;
   const helper = await registerAccount(browser, helperEmail, "Bertil Hjälpare");
-  await expect(helper.getByText("Inga tävlingar ännu")).toBeVisible();
+  // Steg F4: ett tomt konto får Kom igång i Mitt O-Tid.
+  await expect(helper.getByTestId("hub-start")).toBeVisible();
   const helperForbidden = await helper.request.get(`/api/admin/races/${raceId}/administrator/participants`);
   expect(helperForbidden.status()).toBe(401);
 
   await addPerson(owner, helperEmail, "Administratör");
 
-  await helper.reload();
-  await expect(helper.getByText(eventName)).toBeVisible();
-  await expect(helper.getByText("Administratör", { exact: true })).toBeVisible();
-  await helper.getByRole("button", { name: "Öppna arbetsytan" }).first().click();
+  await openMyEvents(helper);
+  const todayRow = helper.getByTestId("hub-today").getByRole("link", { name: new RegExp(eventName) });
+  await expect(todayRow).toContainText("Administratör");
+  await todayRow.click();
   await helper.waitForURL(/manage$/);
   await openStep(helper, "Anmälda");
   await expect(helper.getByRole("button", { name: "Eva Löpare OK Test" })).toBeVisible();

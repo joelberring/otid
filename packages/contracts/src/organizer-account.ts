@@ -108,7 +108,14 @@ const organizerEventRaceSchema = z.object({
   raceDate: z.iso.date(),
   raceType: raceTypeSchema,
   /** Steg 66: behörighet för banläggningen på loppet (utan roll på eventet når kontot bara den). */
-  courseSetting: z.enum(["EDIT", "SUGGEST", "COMMENT", "MAP"]).optional()
+  courseSetting: z.enum(["EDIT", "SUGGEST", "COMMENT", "MAP"]).optional(),
+  /** Steg F4: arrangörsklubbens namn, första start (HH:MM), kartfilens namn och antal banor när de är kända. */
+  organiser: z.string().trim().min(1).max(200).optional(),
+  firstStartTime: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional(),
+  mapName: z.string().trim().min(1).max(300).optional(),
+  courseCount: z.number().int().min(0).optional(),
+  /** Steg F4: när kontot senast öppnade loppets arbetsyta eller banläggning («Fortsätt där du var»). */
+  lastOpenedAt: z.iso.datetime({ offset: true }).optional()
 }).strict();
 
 const organizerEventSchema = z.object({
@@ -118,6 +125,8 @@ const organizerEventSchema = z.object({
   role: z.enum(["OWNER", "ADMIN", "FUNCTIONARY", "COURSE_SETTER"]),
   startsOn: z.iso.date(),
   timeZone: z.string().trim().min(1).max(100),
+  /** Steg F4: när arrangemanget skapades (för «senast skapade» när inget annat finns att fortsätta med). */
+  createdAt: z.iso.datetime({ offset: true }).optional(),
   races: z.array(organizerEventRaceSchema).max(10_000)
 }).strict();
 

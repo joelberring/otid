@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { chooseOrganiser, openStep, registerAccount, sectionButton, today, unique, warmRoute } from "./helpers";
+import { chooseOrganiser, openCreateRace, openStep, registerAccount, sectionButton, today, unique, warmRoute } from "./helpers";
 
 /**
  * Steg 24 (PLAN.md): enklare arbetsyta. "Skapa tävling" leder direkt in, tomlägen har en primär knapp,
@@ -40,7 +40,8 @@ test("ny tävling: direkt in, tomlägen med åtgärd, svenska fältfel och tre d
   const suffix = unique();
   const owner = await registerAccount(browser, `arbetsyta.${suffix}@exempel.se`, "Ada Arbetsyta");
 
-  // Skapa tävling: tomt formulär ger svenska fel vid fälten, ingen webbläsarruta, och tidszonen ligger under "Mer".
+  // Skapa tävling (steg F4: egen sida): tomt formulär ger svenska fel vid fälten, ingen webbläsarruta, och tidszonen ligger under "Mer".
+  await openCreateRace(owner);
   const create = owner.locator("form").filter({ has: owner.getByTestId("create-race-submit") });
   await expect(create).toHaveAttribute("novalidate", "");
   await expect(create.getByLabel("Tidszon")).toBeHidden();
@@ -53,7 +54,7 @@ test("ny tävling: direkt in, tomlägen med åtgärd, svenska fältfel och tre d
   // Ägaren 2026-11-17: arrangörsklubben har inget förval; den (eller Ingen klubb) måste väljas.
   await expect(create.getByTestId("create-organiser-chosen")).toHaveText("Inte vald");
   await expect(create.getByTestId("create-organiser-error")).toHaveText("Välj arrangörsklubb, eller Ingen klubb.");
-  await expect(owner).toHaveURL(/\/organizer$/);
+  await expect(owner).toHaveURL(/\/organizer\/arrangemang\/nytt$/);
 
   // Etappen är valfri. "Skapa tävling" leder direkt in i arbetsytan.
   await create.getByLabel("Tävlingens namn").fill(`Arbetsyta ${suffix}`);
@@ -233,7 +234,7 @@ test("rogaining och stafett: ett tomläge och en väg vidare", async ({ browser 
   const suffix = unique();
   const owner = await registerAccount(browser, `tomlagen.${suffix}@exempel.se`, "Tom Läge");
   const create = async (name: string, type: string) => {
-    await owner.goto("/organizer");
+    await openCreateRace(owner);
     await owner.getByLabel("Tävlingens namn").fill(name);
     await owner.getByLabel("Datum").fill(today());
     await owner.getByRole("radio", { name: type, exact: true }).check();

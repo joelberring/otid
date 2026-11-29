@@ -126,7 +126,7 @@ export const clubHelpArticles: readonly HelpArticle[] = [
         "Under ”Uppgifter” lägger du till vad som ska göras, till exempel ”Skriva ut kartor” eller ”Sätta ut kontroller”, och vem som gör det.",
         "När det är dags: ”Skapa träningen”. Den blir en riktig träning med rubriken, datumet och tiden, och den ansvarige blir administratör.",
         "Finns banläggningen redan, egen eller i en grupp: ”Koppla en träning” på veckan och välj den.",
-        "Från arkivet: ”Använd igen” och välj veckan under ”Till terminsplanen”.",
+        "Från arkivet: ”Använd i ny träning” och välj veckan under ”Till terminsplanen”.",
         "Åt andra hållet läggs en färdig träning i arkivet med ”Lägg i klubbarkivet” på träningens sida."
       ] },
       [

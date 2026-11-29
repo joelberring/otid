@@ -81,7 +81,7 @@ export function MapProjectWorkLayers({ work, catalog, state, onState }: {
         </div>
       </fieldset>
       <span className={styles.actions}>
-        <Button disabled={!name.trim() || codes.size === 0} data-testid="map-project-work-create" onClick={() => void work.createLayer("SYMBOLS", name.trim(), [...codes])
+        <Button variant="primary" disabled={!name.trim() || codes.size === 0} data-testid="map-project-work-create" onClick={() => void work.createLayer("SYMBOLS", name.trim(), [...codes])
           .then(layer => { if (layer) { setName(""); setCodes(new Set()); setFilter(""); } })}>{text.create}</Button>
       </span>
     </details>}
@@ -93,7 +93,7 @@ export function MapProjectWorkLayers({ work, catalog, state, onState }: {
         <span className={styles.layerName}><span className={styles.swatch} style={{ background: layer.color }} aria-hidden="true" />{layer.name}{" "}
           <small className={styles.muted}>{text.sketches(work.counts.get(layer.layerId) ?? 0)}</small></span>
         <span className={styles.actions}>
-          {work.canWrite && <Button variant={work.drawing === layer.layerId ? "primary" : "secondary"} aria-pressed={work.drawing === layer.layerId}
+          {work.canWrite && <Button variant={work.drawing === layer.layerId ? "selected" : undefined} aria-pressed={work.drawing === layer.layerId}
             aria-label={text.drawIn(layer.name)} data-testid="map-project-sketch-draw"
             onClick={() => work.drawing === layer.layerId ? work.stop() : work.start(layer.layerId)}>
             {work.drawing === layer.layerId ? text.drawing : text.draw}</Button>}
@@ -111,7 +111,7 @@ export function MapProjectWorkLayers({ work, catalog, state, onState }: {
         {MAP_PROJECT_SKETCH_COLORS.map(value => <option key={value} value={value}>{text.colors[value]}</option>)}
       </select></label>
       <span className={styles.actions}>
-        <Button disabled={!sketchName.trim()} data-testid="map-project-sketch-create" onClick={() => void work.createLayer("SKETCH", sketchName.trim(), [], color)
+        <Button variant="primary" disabled={!sketchName.trim()} data-testid="map-project-sketch-create" onClick={() => void work.createLayer("SKETCH", sketchName.trim(), [], color)
           .then(layer => { if (layer) { setSketchName(""); work.start(layer.layerId); } })}>{text.create}</Button>
       </span>
     </details>}

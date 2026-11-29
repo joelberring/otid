@@ -184,7 +184,7 @@ export function PublicMapBankDetail({ listing, loading, error, onClose }: Public
 
       <div className={styles.actions}>
         {canUse && (
-          <Button disabled={using} onClick={() => void handleUseInOtid()} data-testid="map-bank-use-button">
+          <Button variant="primary" disabled={using} onClick={() => void handleUseInOtid()} data-testid="map-bank-use-button">
             {using ? text.detail.useInOtidBusy : text.detail.useInOtid}
           </Button>
         )}

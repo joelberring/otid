@@ -59,7 +59,7 @@ function CopyPreview({ clubId, map, copy, onClose, onChanged, onMessage }: { clu
         {text.previewLine(change.version.fileName, text.fields[change.field], change.before, change.after)}</li>)}</ul>
     </>}
     <div className={styles.buttons}>
-      <Button onClick={() => void run()} disabled={busy || changes.length === 0}>{text.confirm}</Button>
+      <Button variant="primary" onClick={() => void run()} disabled={busy || changes.length === 0}>{text.confirm}</Button>
       <Button variant="secondary" onClick={onClose} disabled={busy}>{text.cancel}</Button>
     </div>
   </div>;
@@ -118,7 +118,7 @@ export function VersionDetails({ clubId, map, version, admin, onChanged, onMessa
       </div>
       <Field label={text.note}><input value={note} maxLength={500} onChange={event => setNote(event.target.value)} /></Field>
       <div className={styles.buttons}>
-        <Button type="submit" disabled={busy || (year !== "" && !/^(19[5-9]\d|20\d{2}|2100)$/.test(year))}>{text.save}</Button>
+        <Button variant="primary" type="submit" disabled={busy || (year !== "" && !/^(19[5-9]\d|20\d{2}|2100)$/.test(year))}>{text.save}</Button>
         <Button variant="secondary" onClick={() => setEditing(false)} disabled={busy}>{text.cancel}</Button>
       </div>
     </form>}

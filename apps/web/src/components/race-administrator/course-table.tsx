@@ -169,7 +169,7 @@ function RebalanceReview({ ws, course }: { ws: Workspace; course: CourseRow }) {
     <strong>{variantText.rebalanceTitle(raceClass.name, preview.changes.length)}</strong>
     <ul>{preview.changes.map(change => <li key={change.entryId}>{variantText.rebalanceRow(change.name, change.from, change.to)}</li>)}</ul>
     <p>{variantText.rebalanceHelp}</p>
-    <Button disabled={ws.disabled} onClick={() => void ws.confirmRebalance()}>{variantText.rebalanceConfirm}</Button>{" "}
+    <Button variant="primary" disabled={ws.disabled} onClick={() => void ws.confirmRebalance()}>{variantText.rebalanceConfirm}</Button>{" "}
     <Button variant="quiet" disabled={ws.disabled} onClick={ws.cancelRebalance}>{variantText.rebalanceCancel}</Button>
   </div></Notice>;
 }
@@ -286,7 +286,7 @@ function CourseEditor({ ws, courseName }: { ws: Workspace; courseName: string })
     {courseEditError && <Notice tone="error" role="alert">{courseEditError}</Notice>}
     <div className={styles.actions}>
       <Button variant="secondary" disabled={busy || !!courseEditAttempt} onClick={() => void previewCourseEdit()}>{text.courseEditPreview}</Button>
-      <Button type="submit" disabled={busy}>{text.courseEditSave}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.courseEditSave}</Button>
       {!courseEditAttempt && <Button variant="quiet" disabled={busy} onClick={cancelCourseEdit}>{text.courseEditCancel}</Button>}
     </div>
   </form>;
@@ -311,7 +311,7 @@ function CourseDetailsEditor({ ws, courseName }: { ws: Workspace; courseName: st
     </div>
     <p className={styles.workflowHelp}>{text.courseDetailsHelp}</p>
     <div className={styles.actions}>
-      <Button type="submit" disabled={busy}>{text.courseDetailsSave}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.courseDetailsSave}</Button>
       <Button variant="quiet" disabled={busy} onClick={cancelCourseDetails}>{text.courseEditCancel}</Button>
     </div>
   </form>;

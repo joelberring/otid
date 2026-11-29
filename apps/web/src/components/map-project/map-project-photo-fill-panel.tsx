@@ -58,7 +58,7 @@ export function MapProjectPhotoFillPanel({ photo, projectName, canEdit }: { phot
       {photo.unsure > 0 && <p className={styles.muted} data-testid="map-project-photo-fill-unsure">{text.unsure(photo.unsure, photo.large)}</p>}
       <label className={styles.check}><input type="checkbox" checked={photo.takeUnsure} onChange={event => photo.setTakeUnsure(event.target.checked)} /> {text.takeUnsure}</label>
       <span className={styles.actions}>
-        <Button disabled={photo.taken === 0} onClick={photo.commit} data-testid="map-project-photo-fill-commit">{text.commit(photo.taken)}</Button>
+        <Button variant="primary" disabled={photo.taken === 0} onClick={photo.commit} data-testid="map-project-photo-fill-commit">{text.commit(photo.taken)}</Button>
         <Button variant="quiet" onClick={photo.clear}>{text.clear}</Button>
       </span>
       {photo.unsure > 0 && box && <>

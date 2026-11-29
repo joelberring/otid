@@ -87,7 +87,7 @@ export function CourseClassForm({ ws }: { ws: Workspace }) {
       disabled={locked} onChange={event => { setCourseControls(event.target.value); clear("controls"); }} rows={2} /></Field>
     {courseClassError && <Notice tone="error" role="alert">{courseClassError}</Notice>}
     <div className={styles.actions}>
-      {!courseClassAttempt && <Button type="submit" disabled={locked}>{withClass ? text.courseClassSave : text.courseSave}</Button>}
+      {!courseClassAttempt && <Button variant="primary" type="submit" disabled={locked}>{withClass ? text.courseClassSave : text.courseSave}</Button>}
       {courseClassAttempt && !busy && <Button onClick={() => void submitCourseClass(courseClassAttempt)}>{text.retry}</Button>}
     </div>
   </form>;

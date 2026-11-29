@@ -66,7 +66,7 @@ export function SheetLayoutPanel({ saved, selectedId, readOnly, onSelect, onDraf
           {all.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
       {template && !readOnly && <Button variant="secondary" onClick={copy}>{text.copy}</Button>}
-      {template && editable && draft && <Button onClick={() => void save([{ type: "PUT_LAYOUT_TEMPLATE", template: draft }], text.saved)}>{text.save}</Button>}
+      {template && editable && draft && <Button variant="primary" onClick={() => void save([{ type: "PUT_LAYOUT_TEMPLATE", template: draft }], text.saved)}>{text.save}</Button>}
       {template && isSaved && !readOnly && !draft && <Button variant="quiet" onClick={() => void save([{ type: "DELETE_LAYOUT_TEMPLATE", id: template.id }], text.saved)
         .then(ok => { if (ok) onSelect("NONE"); })}>{text.remove}</Button>}
     </div>

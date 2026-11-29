@@ -207,7 +207,7 @@ function ClassEditor({ ws, row }: { ws: Workspace; row: ClassRow }) {
     {classEditError && <Notice tone="error" role="alert">{classEditError}</Notice>}
     <div className={styles.actions}>
       <Button variant="secondary" disabled={locked} onClick={() => void previewClassEdit()}>{text.preview}</Button>
-      <Button type="submit" disabled={busy || massBusy}>{text.save}</Button>
+      <Button variant="primary" type="submit" disabled={busy || massBusy}>{text.save}</Button>
       {!classEditAttempt && <Button variant="quiet" disabled={busy} onClick={cancelClassEdit}>{text.cancel}</Button>}
     </div>
     {massConfirm && <ConfirmDialog title={text.massStart} confirmLabel={text.save}

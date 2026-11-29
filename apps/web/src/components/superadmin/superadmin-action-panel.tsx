@@ -121,7 +121,7 @@ export function SuperadminActionPanel({ action, busy, error, onSubmit, onCancel 
     </Field>}
     {error && <Notice tone="error" role="alert">{error}</Notice>}
     <div className={styles.actions}>
-      <Button type="submit" className={destructive ? styles.danger : undefined}
+      <Button variant="primary" type="submit" className={destructive ? styles.danger : undefined}
         disabled={busy || !reason.trim() || !limitsValid || (confirm !== undefined && !confirmation.trim())}>{busy ? text.working : text.perform}</Button>
       <Button variant="secondary" disabled={busy} onClick={onCancel}>{text.cancel}</Button>
     </div>

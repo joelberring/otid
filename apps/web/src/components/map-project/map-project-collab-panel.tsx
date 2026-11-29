@@ -57,7 +57,7 @@ export function MapProjectCollabPanel({ view, collab, shownProposal, onShowPropo
     <section aria-labelledby="map-project-mode">
       <h3 id="map-project-mode">{text.mode}</h3>
       {viewer.canDecide ? <div className={styles.actions} role="group" aria-labelledby="map-project-mode">
-        {MODES.map(mode => <Button key={mode} variant={collab.mode === mode ? "primary" : "secondary"} aria-pressed={collab.mode === mode}
+        {MODES.map(mode => <Button key={mode} variant={collab.mode === mode ? "selected" : undefined} aria-pressed={collab.mode === mode}
           disabled={collab.busy} onClick={() => { if (collab.mode !== mode) void collab.setMode(mode); }}>{text.modes[mode]}</Button>)}
       </div> : <p>{text.modes[collab.mode]}</p>}
       <p className={styles.muted}>{text.modeHelp[collab.mode]}</p>
@@ -66,7 +66,7 @@ export function MapProjectCollabPanel({ view, collab, shownProposal, onShowPropo
     {viewer.canDecide && <section aria-labelledby="map-project-ai">
       <h3 id="map-project-ai">{text.aiTitle}</h3>
       <div className={styles.actions} role="group" aria-labelledby="map-project-ai">
-        {AI_MODES.map(mode => <Button key={mode} variant={collab.aiMode === mode ? "primary" : "secondary"} aria-pressed={collab.aiMode === mode}
+        {AI_MODES.map(mode => <Button key={mode} variant={collab.aiMode === mode ? "selected" : undefined} aria-pressed={collab.aiMode === mode}
           data-testid={`map-project-ai-${mode.toLowerCase()}`} disabled={collab.busy}
           onClick={() => { if (collab.aiMode !== mode) void collab.setAiMode(mode); }}>{text.aiModes[mode]}</Button>)}
       </div>
@@ -131,7 +131,7 @@ export function MapProjectCollabPanel({ view, collab, shownProposal, onShowPropo
       </ul>
       {viewer.canDecide && !newArea && <span className={styles.actions}>
         <Button variant="secondary" onClick={onNewArea}>{text.newArea}</Button>
-        <Button variant={splitting ? "primary" : "secondary"} aria-pressed={splitting} title={splitText.buttonHelp} onClick={onSplitArea}
+        <Button variant={splitting ? "selected" : undefined} aria-pressed={splitting} title={splitText.buttonHelp} onClick={onSplitArea}
           data-testid="map-project-split-area">{splitText.button}</Button>
       </span>}
       {splitting && <p className={styles.muted}>{splitText.buttonHelp}</p>}
@@ -160,7 +160,7 @@ function ProposalRow({ proposal, collab, canDecide, mine, shown, onShow }: {
       {conflicts > 0 && <small className={styles.muted}> · {text.conflicts(conflicts)}</small>}
     </span>
     <span className={styles.actions}>
-      {isOpen && <Button variant={shown ? "primary" : "quiet"} aria-pressed={shown} onClick={onShow}>{text.show}</Button>}
+      {isOpen && <Button variant={shown ? "selected" : "quiet"} aria-pressed={shown} onClick={onShow}>{text.show}</Button>}
       {isOpen && canDecide && <>
         <Button variant="secondary" disabled={collab.busy} onClick={() => void collab.decide(proposal.proposalId, "ACCEPT")}>{text.accept}</Button>
         <Button variant="secondary" disabled={collab.busy} onClick={() => void collab.decide(proposal.proposalId, "REJECT")}>{text.reject}</Button>
@@ -183,7 +183,7 @@ function DecideAll({ collab, count }: { collab: Collaboration; count: number }) 
   };
   return <div data-testid="map-project-decide-all">
     <span className={styles.actions}>
-      <Button disabled={collab.busy} onClick={() => setConfirmAction("ACCEPT")}>{text.acceptAll(count)}</Button>
+      <Button variant="primary" disabled={collab.busy} onClick={() => setConfirmAction("ACCEPT")}>{text.acceptAll(count)}</Button>
       <Button variant="secondary" disabled={collab.busy} onClick={() => setConfirmAction("REJECT")}>{text.rejectAll}</Button>
     </span>
     {status && <p className={styles.muted} role="status">{status}</p>}
@@ -211,7 +211,7 @@ function NewAreaForm({ defaultName, editors, busy, onSave, onCancel }: {
       {editors.map(member => <option key={member.accountId} value={member.accountId}>{member.name}</option>)}
     </select></label>
     <span className={styles.actions}>
-      <Button type="submit" disabled={busy}>{text.saveArea}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.saveArea}</Button>
       <Button variant="secondary" onClick={onCancel}>{mapProjectEditorText.tools.cancel}</Button>
     </span>
   </form>;

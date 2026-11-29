@@ -59,7 +59,7 @@ function EditForm({ view, onSaved, onCancel }: { view: ClubArchiveEntryView; onS
     }} />
     <Field label={text.notes}><textarea value={notes} maxLength={4000} onChange={event => setNotes(event.target.value)} /></Field>
     <div className={styles.actions}>
-      <Button type="submit" disabled={!title.trim()}>{text.save}</Button>
+      <Button variant="primary" type="submit" disabled={!title.trim()}>{text.save}</Button>
       <Button variant="secondary" onClick={onCancel}>{text.cancel}</Button>
     </div>
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}
@@ -140,7 +140,7 @@ export function ArchiveEntryPage({ clubId, entryId, initialView }: { clubId: str
         <p className={styles.muted}>{[entry.trainingDate ?? entry.year, entry.leader, clubArchiveText.status[entry.status]].filter(Boolean).join(" · ")}</p>
       </div>
       <div className={styles.actions}>
-        {mapBank && <Button onClick={() => setReuseOpen(true)} disabled={view.courseFiles.length === 0 && allVersions.length === 0}>{clubArchiveText.reuse.open}</Button>}
+        {mapBank && <Button variant="primary" onClick={() => setReuseOpen(true)} disabled={view.courseFiles.length === 0 && allVersions.length === 0}>{clubArchiveText.reuse.open}</Button>}
         {admin && !editing && <Button variant="secondary" onClick={() => setEditing(true)}>{text.edit}</Button>}
       </div>
     </header>
@@ -162,7 +162,7 @@ export function ArchiveEntryPage({ clubId, entryId, initialView }: { clubId: str
         {/* Ägaren 2026-11-03 försökte flytta en start här: arkivet visar bara; ändringar görs i en kopia (Använd igen). */}
         <div className={styles.readOnlyHint} data-testid="archive-read-only">
           <p>{text.readOnlyHint}</p>
-          {mapBank && <Button onClick={() => setReuseOpen(true)} disabled={view.courseFiles.length === 0 && allVersions.length === 0}>{clubArchiveText.reuse.open}</Button>}
+          {mapBank && <Button variant="primary" onClick={() => setReuseOpen(true)} disabled={view.courseFiles.length === 0 && allVersions.length === 0}>{clubArchiveText.reuse.open}</Button>}
         </div>
         <MomentBadges moments={entry.moments} levels={entry.levels} tags={entry.tags} />
         {entry.notes && <p>{entry.notes}</p>}

@@ -216,7 +216,7 @@ export function ClubWebImport({ club, onChanged }: { club: ClubView; onChanged: 
         quota={{ used: club.storage?.usedBytes ?? 0, limit: club.storage?.limitBytes ?? null }} />
       <div className={styles.actions}>
         {phase.kind !== "uploading" && phase.kind !== "checking" && (plan.trainings.length > 0 || plan.maps.length > 0) &&
-          <Button onClick={() => void start()}>{phase.kind === "done" ? text.startAgain : text.start}</Button>}
+          <Button variant="primary" onClick={() => void start()}>{phase.kind === "done" ? text.startAgain : text.start}</Button>}
         <Button variant="secondary" onClick={downloadReport}>{text.report}</Button>
       </div>
     </>}

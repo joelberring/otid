@@ -69,7 +69,7 @@ function UninterpretedRow({ raceId, row, timeZone, onRead }: { raceId: string; r
         <label>{text.givenDate}<DateInput value={date} disabled={busy} onChange={(event) => setDate(event.target.value)} /></label>
         <label>{text.givenTime}<input type="text" inputMode="numeric" placeholder="18:45" value={clock} disabled={busy}
           onChange={(event) => setClock(event.target.value)} /></label>
-        <button type="submit" disabled={busy}>{text.rereadGiven}</button>
+        <button className="primary" type="submit" disabled={busy}>{text.rereadGiven}</button>
       </div>
     </form>}
     {message && <p role="status">{message}</p>}

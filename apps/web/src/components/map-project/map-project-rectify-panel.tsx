@@ -78,7 +78,7 @@ export function MapProjectRectifyPanel({ rectify, areas, scale }: { rectify: Ret
       <p>{text.summary(result.changes.length, moved.length ? moved.reduce((sum, value) => sum + value, 0) / moved.length : 0, Math.max(0, ...moved))}</p>
       {planned.skipped > 0 && <p className={styles.muted}>{text.skipped(planned.skipped)}</p>}
       {planned.edits.length > 0 && <span className={styles.actions}>
-        {rectify.canApply && <Button disabled={!!rectify.busy} onClick={rectify.apply} data-testid="map-project-rectify-apply">{text.apply(result.changes.length)}</Button>}
+        {rectify.canApply && <Button variant="primary" disabled={!!rectify.busy} onClick={rectify.apply} data-testid="map-project-rectify-apply">{text.apply(result.changes.length)}</Button>}
         <Button variant={rectify.canApply ? "secondary" : "primary"} disabled={!!rectify.busy} onClick={() => void rectify.propose()} data-testid="map-project-rectify-propose">{text.propose(planned.edits.length)}</Button>
       </span>}
     </div>}

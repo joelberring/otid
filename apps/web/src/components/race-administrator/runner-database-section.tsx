@@ -122,7 +122,7 @@ export function RunnerDatabaseSection({ ws, timeZone }: { ws: Workspace; timeZon
         {database && !confirmRemove && <Button variant="quiet" disabled={busy} onClick={() => setConfirmRemove(true)}>{text.remove}</Button>}
       </div>
       {confirmRemove && <Notice tone="attention" role="alert"><p>{text.removeConfirm}</p>
-        <div className={styles.actions}><Button disabled={busy} onClick={() => void remove()}>{text.removeYes}</Button>
+        <div className={styles.actions}><Button variant="danger" disabled={busy} onClick={() => void remove()}>{text.removeYes}</Button>
           <Button variant="secondary" disabled={busy} onClick={() => setConfirmRemove(false)}>{eventorText.cancel}</Button></div></Notice>}
     </>}
     {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}

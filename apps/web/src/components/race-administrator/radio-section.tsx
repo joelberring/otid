@@ -154,7 +154,7 @@ export function RadioSection({ raceId, disabled }: { raceId: string; disabled: b
       {settings.relay && <Notice tone="info">{text.relay}</Notice>}
       {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}
       <div className={styles.actions}>
-        <Button type="submit" disabled={locked || !draft.unitId.trim()}>{text.save}</Button>
+        <Button variant="primary" type="submit" disabled={locked || !draft.unitId.trim()}>{text.save}</Button>
         {settings.link && <Button variant="secondary" disabled={locked} onClick={() => void fetchNow()}>{text.fetchNow}</Button>}
       </div>
     </form>

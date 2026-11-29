@@ -50,7 +50,7 @@
 .link { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .link:hover { color: var(--accent); }
 .foot { display: grid; gap: 4px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
-  background: var(--canvas); font-size: var(--text-xs); }
+  background: var(--subtle); font-size: var(--text-xs); }
 .foot a { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .footLinks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

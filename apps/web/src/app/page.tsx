@@ -12,7 +12,7 @@ import { currentLanguage } from "../lib/language-server";
 import { publicHomeEn, siteEn } from "../i18n/public-en";
 import { sv } from "../i18n/sv";
 import { publicRaceSv } from "../i18n/public-race-sv";
-import { Logo } from "../components/brand/logo";
+import { Wordmark } from "../components/brand/wordmark";
 import { LanguageSwitch } from "../components/language-switch";
 import { SiteFooter } from "../components/about/site-footer";
 import { ARTIST_PORTFOLIO_URL, paintingOfTheWeek } from "../lib/weekly-painting";
@@ -86,10 +86,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   return <>
     <header className={styles.siteHead} data-site-head>
       <div className={styles.siteHeadInner}>
-        <Link href="/" className={styles.brand}>
-          <Logo size={40} className={styles.brandLogo} />
-          <span className={styles.brandText}><strong>{sv.appName}</strong><span>{language === "en" ? siteEn.tagline : sv.tagline}</span></span>
-        </Link>
+        <Link href="/" className={styles.brand} aria-label={sv.appName}><Wordmark size={38} /></Link>
+        <span className={styles.brandTagline}>{language === "en" ? siteEn.tagline : sv.tagline}</span>
         <nav aria-label={text.accountNavigation}>
           <LanguageSwitch language={language} />
           <Link href="/organizer">{signedIn ? text.myRaces : text.organizerLogin}</Link>
@@ -105,7 +103,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
         <form className={start.search} role="search" action="/" method="get">
           <label>{text.searchLabel}<input type="search" name="q" defaultValue={search} placeholder={text.searchPlaceholder} maxLength={100}
             autoComplete="off" /></label>
-          <button type="submit">{text.search}</button>
+          <button className="primary" type="submit">{text.search}</button>
         </form>
         {!signedIn && <OrganizerStart language={language} film={film} />}
       </div>

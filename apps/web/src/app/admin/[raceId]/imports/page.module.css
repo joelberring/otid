@@ -32,7 +32,7 @@
 .page > :global(.nav) :global(a) { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 600; }
 .page > :global(section) { min-width: 0; }
 .page > :global(section) :is(h1, p) { margin: 0; overflow-wrap: anywhere; }
-.page > :global(section) h1 { margin: .1rem 0 .25rem; font-size: 1.45rem; line-height: 1.2; }
+.page > :global(section) h1 { margin: .1rem 0 .25rem; }
 .page > :global(section) p { color: var(--muted); }
 
 .page :global(.import-admin) { min-width: 0; gap: .55rem; }

@@ -104,7 +104,7 @@ export function MapProjectOrthoPanel({ view, layers, georeference, bounds, areas
             return next;
           })} />{text.item(item.datetime, item.collection, item.id)}</label>)}
         <span className={styles.actions}>
-          <Button disabled={!!busy || chosen.size === 0} onClick={() => void add()} data-testid="map-project-ortho-add">{text.add(chosen.size)}</Button>
+          <Button variant="primary" disabled={!!busy || chosen.size === 0} onClick={() => void add()} data-testid="map-project-ortho-add">{text.add(chosen.size)}</Button>
         </span>
       </fieldset>}
     </>}

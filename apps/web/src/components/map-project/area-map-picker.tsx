@@ -119,11 +119,11 @@ export function AreaMapPicker({ value, onChange }: { value: AreaInput | undefine
       <Button variant="secondary" type="button" onClick={() => void search()}>{text.go}</Button>
     </div>
     <div className={styles.actions} role="group" aria-label={text.modeLabel}>
-      <Button type="button" variant={mode === "osm" ? "primary" : "secondary"} aria-pressed={mode === "osm"} onClick={() => setMode("osm")}>{text.osm}</Button>
-      <Button type="button" variant={mode === "draw" ? "primary" : "secondary"} aria-pressed={mode === "draw"}
+      <Button type="button" variant={mode === "osm" ? "selected" : undefined} aria-pressed={mode === "osm"} onClick={() => setMode("osm")}>{text.osm}</Button>
+      <Button type="button" variant={mode === "draw" ? "selected" : undefined} aria-pressed={mode === "draw"}
         onClick={() => { setMode("draw"); setDrawn([]); }}>{text.draw}</Button>
       {mode === "draw" && <>
-        <Button type="button" disabled={drawn.length < 3} onClick={finishDrawing}>{text.done}</Button>
+        <Button variant="primary" type="button" disabled={drawn.length < 3} onClick={finishDrawing}>{text.done}</Button>
         <Button type="button" variant="quiet" disabled={drawn.length === 0} onClick={() => setDrawn(points => points.slice(0, -1))}>{text.undo}</Button>
       </>}
     </div>

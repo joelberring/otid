@@ -99,7 +99,7 @@ export function ClubStartCard({ club, clubName, onGo }: { club: ClubView; clubNa
     </div>
     <ol className={styles.steps}>
       {step("eventor", club.eventorClub ? text.steps.eventor.linked(club.eventorClub) : text.steps.eventor.help, club.eventorClub ? null : <>
-        <Button onClick={() => onGo("eventor")}>{text.steps.eventor.action}</Button>
+        <Button variant="primary" onClick={() => onGo("eventor")}>{text.steps.eventor.action}</Button>
         <span className={styles.small}>{text.steps.eventor.noKey}</span>
         <Button variant="secondary" onClick={() => setAsking(true)}>{text.ask.open}</Button>
       </>)}

@@ -114,7 +114,7 @@
 .subLine { display: block; color: var(--muted); font-size: var(--text-xs); }
 .rowAction { width: 1%; text-align: right !important; white-space: nowrap; }
 .rowAction button { min-height: 32px; padding: 0 10px; font-size: var(--text-xs); }
-.editorRow > td, .editorRow:hover > td { padding: 12px 10px 16px !important; background: var(--canvas) !important; }
+.editorRow > td, .editorRow:hover > td { padding: 12px 10px 16px !important; background: var(--subtle) !important; }
 .inlineLink { min-height: 0; padding: 0; margin-right: 10px; border: 0; background: transparent; color: var(--ink); font-weight: 500;
   text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .18em; }
 .inlineLink:hover:not(:disabled) { background: transparent; text-decoration-color: currentcolor; }
@@ -180,7 +180,7 @@
 
 /* Deltagarkortet */
 .selectedParticipantContext { display: grid; gap: 1px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.selectedParticipantContext h2 { font-size: var(--text-lg); }
+.selectedParticipantContext h2 { font-size: var(--text-section); }
 .selectedParticipantLabel, .selectedParticipantClass { color: var(--muted); font-size: var(--text-xs); }
 .participantSequence { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .participantSequence button { min-height: 32px; padding: 0 10px; font-size: var(--text-xs); }
@@ -387,6 +387,6 @@ summary.drawSummaryRow:hover { background: var(--subtle); }
   border-radius: var(--radius); }
 .emptyChoices li p { color: var(--muted); font-size: var(--text-sm); }
 .emptyChoices li > button { min-height: 44px; white-space: normal; text-align: left; }
-.choicePrimary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--ink); border-radius: var(--radius);
-  background: var(--ink); color: var(--surface); font-weight: 600; text-decoration: none; }
-.choicePrimary:hover { background: #000; color: var(--surface); }
+.choicePrimary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius);
+  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+.choicePrimary:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: #fff; }

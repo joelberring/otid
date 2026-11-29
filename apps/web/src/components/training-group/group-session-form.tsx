@@ -104,7 +104,7 @@ export function GroupSessionForm({ view, onCreated }: { view: GroupLeaderView; o
       {!map && <ul className={styles.issues}>{agreementIssues.map(issue => <li key={issue}>{trainingGroupText.agreement.issues[issue]}</li>)}</ul>}
       <Button variant="secondary" disabled={busy} onClick={event => void submit(event, true)}>{text.createAnyway}</Button>
     </div>}
-    <Button type="submit" disabled={busy || (repeat && count < 1)} aria-busy={busy}>{repeat ? text.createRepeat(Math.max(count, 0)) : text.create}</Button>
+    <Button variant="primary" type="submit" disabled={busy || (repeat && count < 1)} aria-busy={busy}>{repeat ? text.createRepeat(Math.max(count, 0)) : text.create}</Button>
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}
   </form>;
 }

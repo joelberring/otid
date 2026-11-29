@@ -54,7 +54,7 @@ export function NewClubForm({ open, onToggle }: { open: boolean; onToggle: () =>
     {open && <form className={`${styles.form} ${styles.createInline}`} noValidate onSubmit={event => void create(event)}>
       <Field label={text.name} error={nameError}><input value={name} required aria-required="true" maxLength={NAME_MAX} autoComplete="off" autoFocus
         placeholder={text.namePlaceholder} onChange={event => { setName(event.target.value); if (nameError) setNameError(undefined); }} /></Field>
-      <Button type="submit" disabled={busy}>{text.createButton}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.createButton}</Button>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
     </form>}
   </>;

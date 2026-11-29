@@ -140,7 +140,7 @@ export function StationsPage({ raceId }: { raceId: string }) {
     <Notice tone="info">{text.trial}</Notice>
     <Section id="enheter-anslut" title={text.connect} help={text.howTo}>
       {!transport ? <>
-        <Button disabled={connecting} onClick={() => void connect()}>{connecting ? text.connecting : text.connect}</Button>
+        <Button variant="primary" disabled={connecting} onClick={() => void connect()}>{connecting ? text.connecting : text.connect}</Button>
         {connecting && <p role="status" data-testid="station-connecting">{text.connecting}</p>}
       </> : <>
         <p role="status">{text.connected} <Button variant="quiet" onClick={() => { setConfirmWrite(false); void transport.close(); setTransport(undefined); }}>{text.disconnect}</Button></p>
@@ -182,7 +182,7 @@ export function StationsPage({ raceId }: { raceId: string }) {
           {setTime && <li>{text.write.diffClock(clockDiff)}</li>}
         </ul>
         <div className={styles.actions}>
-          <Button disabled={!!busy} onClick={() => void write()}>{text.write.confirmAction}</Button>
+          <Button variant="primary" disabled={!!busy} onClick={() => void write()}>{text.write.confirmAction}</Button>
           <Button variant="secondary" disabled={!!busy} onClick={() => setConfirmWrite(false)}>{text.write.cancel}</Button>
         </div>
       </Notice></div>}

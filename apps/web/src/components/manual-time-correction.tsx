@@ -121,7 +121,7 @@ export function ManualFinishTimeCorrection(props: Props) {
         <p>{text.finishTimeCorrectionTimeHelp}</p>
         <label className={styles.confirmPerson}><input type="checkbox" checked={c.acknowledged} disabled={c.busy}
           onChange={(event) => c.setAcknowledged(event.target.checked)} />{text.finishTimeCorrectionAcknowledge}</label>
-        <button type="submit" disabled={!finishLocal || !c.acknowledged || c.busy}>{text.finishTimeCorrectionInspect}</button>
+        <button className="primary" type="submit" disabled={!finishLocal || !c.acknowledged || c.busy}>{text.finishTimeCorrectionInspect}</button>
         <button type="button" className="secondary" disabled={c.busy} onClick={() => { c.clear(); setFinishLocal(""); c.setError(""); }}>{text.cancel}</button>
       </>}
       {attempt && <section className={styles.review} role="alert" aria-live="polite">
@@ -130,7 +130,7 @@ export function ManualFinishTimeCorrection(props: Props) {
         <p><strong>{text.finishTimeCorrectionFinish}:</strong> {formatClockTime(attempt.candidate.timing.finishTime, timeZone)} → {formatClockTime(attempt.time, timeZone)}</p>
         <p><strong>{text.finishTimeCorrectionElapsed}:</strong> {duration(attempt.candidate.timing.elapsedMs)} → {newElapsed === undefined ? "–" : duration(newElapsed)}</p>
         {!c.outcomeUncertain && <p>{text.finishTimeCorrectionNotSaved}</p>}
-        <div className={styles.actions}><button type="button" disabled={c.busy}
+        <div className={styles.actions}><button className="primary" type="button" disabled={c.busy}
           onClick={() => void c.commit(text.finishTimeCorrectionSaved, text.finishTimeCorrectionConflict, () => setFinishLocal(""))}>{text.finishTimeCorrectionConfirm}</button>
           {!c.outcomeUncertain && <button type="button" className="secondary" disabled={c.busy} onClick={() => c.setAttempt(undefined)}>{text.finishTimeCorrectionCancel}</button>}</div>
       </section>}
@@ -174,12 +174,12 @@ export function ManualPunchStartTimeCorrection(props: Props) {
         <p><strong>{text.finishTimeCorrectionElapsed}:</strong> {duration(source.elapsedMs)} · <strong>{text.punchStartTimeCorrectionFirstControl}:</strong> {firstControl ? `${firstControl.controlCode} · ${duration(firstControl.elapsedMs)}` : text.finishTimeCorrectionNoSplit}</p></div>
         <label>{text.punchStartTimeCorrectionNewStart}<input type="text" inputMode="numeric" autoComplete="off" placeholder="19:42:05" value={startLocal} disabled={c.busy} onChange={(event) => setStartLocal(event.target.value)} required /></label>
         <p>{text.punchStartTimeCorrectionTimeHelp}</p><label className={styles.confirmPerson}><input type="checkbox" checked={c.acknowledged} disabled={c.busy} onChange={(event) => c.setAcknowledged(event.target.checked)} />{text.punchStartTimeCorrectionAcknowledge}</label>
-        <button type="submit" disabled={!startLocal || !c.acknowledged || c.busy}>{text.punchStartTimeCorrectionInspect}</button>
+        <button className="primary" type="submit" disabled={!startLocal || !c.acknowledged || c.busy}>{text.punchStartTimeCorrectionInspect}</button>
         <button type="button" className="secondary" disabled={c.busy} onClick={() => { c.clear(); setStartLocal(""); c.setError(""); }}>{text.cancel}</button></>}
       {attempt && <section className={styles.review} role="alert" aria-live="polite"><h2>{text.punchStartTimeCorrectionReview}</h2><p><strong>{attempt.candidate.status.entryName}</strong> · {attempt.candidate.status.className}</p>
         <p><strong>{text.finishTimeCorrectionStart}:</strong> {formatClockTime(attempt.candidate.timing.startTime, timeZone)} → {formatClockTime(attempt.time, timeZone)}</p>
         <p><strong>{text.finishTimeCorrectionElapsed}:</strong> {duration(attempt.candidate.timing.elapsedMs)} → {newElapsed === undefined ? "–" : duration(newElapsed)}</p>{!c.outcomeUncertain && <p>{text.finishTimeCorrectionNotSaved}</p>}
-        <div className={styles.actions}><button type="button" disabled={c.busy}
+        <div className={styles.actions}><button className="primary" type="button" disabled={c.busy}
           onClick={() => void c.commit(text.punchStartTimeCorrectionSaved, text.punchStartTimeCorrectionConflict, () => setStartLocal(""))}>{text.punchStartTimeCorrectionConfirm}</button>
           {!c.outcomeUncertain && <button type="button" className="secondary" disabled={c.busy} onClick={() => c.setAttempt(undefined)}>{text.finishTimeCorrectionCancel}</button>}</div></section>}
       {c.messages}
@@ -218,7 +218,7 @@ function ManualTimeCorrectionWithdrawal({ field, labels, ...props }: Props & { f
         <button type="button" className="secondary" disabled={c.busy} onClick={() => { c.clear(); c.setError(""); }}>{text.cancel}</button></>}
       {attempt && <section className={styles.review} role="alert" aria-live="polite"><h2>{labels.review}</h2>
         <p>{labels.confirmText}</p><p><strong>{labels.corrected}:</strong> {formatClockTime(attempt.candidate.timing[field], timeZone)} → {formatClockTime(attempt.time, timeZone)}</p>
-        <div className={styles.actions}><button type="button" disabled={c.busy} onClick={() => void c.commit(labels.saved, labels.conflict, () => undefined)}>{labels.confirm}</button>
+        <div className={styles.actions}><button className="primary" type="button" disabled={c.busy} onClick={() => void c.commit(labels.saved, labels.conflict, () => undefined)}>{labels.confirm}</button>
           {!c.outcomeUncertain && <><button type="button" className="secondary" disabled={c.busy} onClick={() => c.setAttempt(undefined)}>{text.finishTimeCorrectionCancel}</button>
             <button type="button" className="secondary" disabled={c.busy} onClick={() => c.clear()}>{text.cancel}</button></>}</div></section>}
       {c.messages}

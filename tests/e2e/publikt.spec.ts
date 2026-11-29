@@ -73,8 +73,11 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   const visitor = await anonymous(browser);
   await visitor.goto("/");
   await expect(visitor.getByRole("heading", { name: "Hitta din tävling", level: 1 })).toBeVisible();
-  // Sidhuvudet: loggan, namnet och "Banläggning och tidtagning för orientering". Filmlänken bara med NEXT_PUBLIC_INTRO_FILM_URL.
-  await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveText("O-TidBanläggning och tidtagning för orientering");
+  // Sidhuvudet (steg F3): ordbilden («o-tid» bredvid loggan, länken heter O-Tid) och "Banläggning och tidtagning för orientering".
+  // Filmlänken bara med NEXT_PUBLIC_INTRO_FILM_URL.
+  await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveAccessibleName("O-Tid");
+  await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveText("o-tid");
+  await expect(visitor.locator("[data-site-head]")).toContainText("Banläggning och tidtagning för orientering");
   await expect(visitor.locator("[data-site-head] svg[aria-hidden='true']")).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Se vad O-Tid kan (film)" })).toHaveCount(0);
   await expect(visitor.getByText(todayName)).toHaveCount(0);
@@ -114,7 +117,7 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   await expect(section("Pågår nu").getByRole("link", { name: upcomingName })).toHaveCount(0);
   await expect(section("Genomförda").getByRole("listitem")).toHaveCount(2);
   await expect(visitor.locator('a[href*="/admin/"]')).toHaveCount(0);
-  await expect(visitor.getByRole("link", { name: "För arrangörer: logga in" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Logga in", exact: true })).toBeVisible();
   await expect(section("Pågår nu").getByRole("navigation", { name: todayName }).getByRole("link", { name: "Resultat" }))
     .toHaveAttribute("href", `/results/${raceId}`);
   await expect(section("Kommande").getByRole("navigation", { name: upcomingName }).getByRole("link")).toHaveCount(0);

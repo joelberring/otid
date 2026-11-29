@@ -120,7 +120,7 @@ export function StartDrawPanel({ ws, visible, number }: { ws: Workspace; visible
       {!drawPreview && unsaved > 0 && <Notice tone="attention"><p>{text.unsaved(unsaved)}</p>
         <div><Button type="submit" disabled={disabled} data-testid="start-draw-preview-top">{text.unsavedAction}</Button></div></Notice>}
       <StartDrawAdvanced ws={ws} locked={locked} />
-      {!drawPreview && <div className={styles.actions}><Button type="submit" disabled={disabled}>{text.preview}</Button></div>}
+      {!drawPreview && <div className={styles.actions}><Button variant="primary" type="submit" disabled={disabled}>{text.preview}</Button></div>}
     </form>}
     {drawPreview && <DrawPreview ws={ws} preview={drawPreview} />}
     {drawAttempt && unknown && <Notice tone="attention" role="status">{text.unknown}</Notice>}
@@ -203,7 +203,7 @@ function MassStartWaves({ ws, waves, locked }: { ws: Workspace; waves: readonly 
             {draftFormatted && draftDelta !== 0 && <span className={styles.drawWaveDelta}>
               {text.waves.delta(wave.clock, draftFormatted, draftDelta)}</span>}
             <div className={styles.actions}>
-              <Button type="submit" disabled={locked || waveBusy}>
+              <Button variant="primary" type="submit" disabled={locked || waveBusy}>
                 {draftFormatted && draftDelta !== 0 ? text.waves.applyAt(draftFormatted) : text.waves.apply}</Button>
               <Button variant="quiet" disabled={waveBusy} onClick={closeWave}>{text.waves.cancel}</Button>
             </div>
@@ -347,7 +347,7 @@ function DrawPreview({ ws, preview }: { ws: Workspace; preview: StartDrawPreview
     </div>
     {preview.existingClasses.length > 0 && <Timeline preview={preview} time={short} />}
     <div className={styles.actions}>
-      <Button disabled={busy} onClick={() => void saveDraw()}>
+      <Button variant="primary" disabled={busy} onClick={() => void saveDraw()}>
         {unknown && drawAttempt ? text.save : preview.requiresConfirmation ? text.replaceAndSave : text.save}</Button>
       {!drawAttempt && <Button variant="secondary" disabled={busy} onClick={cancelDrawPreview}>{text.cancel}</Button>}
     </div>

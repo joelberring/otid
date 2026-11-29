@@ -35,7 +35,7 @@ export function MapProjectAreaProposalBar({ proposals }: { proposals: ReturnType
       {text.override(proposals.chosen.code)}
     </label>}
     {count > 0 && <span className={styles.actions}>
-      <Button disabled={proposals.suggested === 0 || proposals.busy} onClick={proposals.acceptAll} data-testid="map-project-area-proposals-accept">
+      <Button variant="primary" disabled={proposals.suggested === 0 || proposals.busy} onClick={proposals.acceptAll} data-testid="map-project-area-proposals-accept">
         {text.acceptAll(proposals.suggested)}</Button>
       <Button variant="quiet" onClick={proposals.clear} data-testid="map-project-area-proposals-clear">{text.clear}</Button>
     </span>}

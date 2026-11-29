@@ -37,17 +37,17 @@ export function MapProjectObjectBar(props: {
       <Button onClick={props.onFinish}>{tools.finish}</Button>
       <Button variant="secondary" onClick={props.onCancel}>{tools.cancel}</Button>
     </>}
-    {selectedKind === "line" && !props.activeVertex && <Button variant={props.moveWhole ? "primary" : "secondary"} aria-pressed={props.moveWhole}
+    {selectedKind === "line" && !props.activeVertex && <Button variant={props.moveWhole ? "selected" : undefined} aria-pressed={props.moveWhole}
       title={tools.moveWholeHelp} onClick={() => props.onMoveWhole(value => !value)} data-testid="map-project-move-whole">{tools.moveWhole}</Button>}
     {selectedKind === "line" && dash?.selectedDashed && <>
-      {props.activeVertex && <Button variant={dash.activeVertexDash ? "primary" : "secondary"} aria-pressed={dash.activeVertexDash}
+      {props.activeVertex && <Button variant={dash.activeVertexDash ? "selected" : undefined} aria-pressed={dash.activeVertexDash}
         title={dash.labels.toggleVertexHelp} onClick={dash.onToggleVertex} data-testid="map-project-object-dash-vertex">{dash.labels.toggleVertex}</Button>}
-      <Button variant={dash.mode ? "primary" : "secondary"} aria-pressed={dash.mode}
+      <Button variant={dash.mode ? "selected" : undefined} aria-pressed={dash.mode}
         title={dash.labels.modeHelp} onClick={dash.onToggleMode} data-testid="map-project-object-dash-mode">{dash.labels.modeButton}</Button>
       <Button variant="secondary" disabled={dash.busy}
         title={dash.labels.autoHelp} onClick={dash.onAuto} data-testid="map-project-object-dash-auto">{dash.labels.autoButton}</Button>
     </>}
-    {selectedKind === "point" && <Button variant={props.rotating ? "primary" : "secondary"} aria-pressed={props.rotating}
+    {selectedKind === "point" && <Button variant={props.rotating ? "selected" : undefined} aria-pressed={props.rotating}
       title={tools.rotateHelp} onClick={() => props.onRotating(value => !value)}>{tools.rotate}</Button>}
   </div>;
 }

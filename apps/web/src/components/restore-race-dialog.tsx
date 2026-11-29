@@ -97,7 +97,7 @@ function RestoreRaceDialogContent({ onClose, onRestored }: { onClose: () => void
         onChange={event => choose(event.target.files?.[0])} /></Field>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>
-        <Button type="submit" disabled={busy || !file} aria-busy={busy}>{busy ? text.checking : text.check}</Button>
+        <Button variant="primary" type="submit" disabled={busy || !file} aria-busy={busy}>{busy ? text.checking : text.check}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => dialogRef.current?.close()}>{text.cancel}</Button>
       </div>
     </form>}
@@ -129,7 +129,7 @@ function RestoreRaceDialogContent({ onClose, onRestored }: { onClose: () => void
       <Notice tone="info">{text.personalData}</Notice>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>
-        <Button disabled={busy} aria-busy={busy} onClick={() => void restore()}>{busy ? text.restoring : text.submit}</Button>
+        <Button variant="primary" disabled={busy} aria-busy={busy} onClick={() => void restore()}>{busy ? text.restoring : text.submit}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => dialogRef.current?.close()}>{text.cancel}</Button>
       </div>
     </div>}
@@ -137,7 +137,7 @@ function RestoreRaceDialogContent({ onClose, onRestored }: { onClose: () => void
       <Notice tone="ok" role="status"><strong>{text.restored}</strong><span>{text.counts(result.counts)}</span></Notice>
       {result.invitations > 0 && <Notice tone="info">{text.invited(result.invitations)}</Notice>}
       <div className={styles.actions}>
-        <Button disabled={opening} aria-busy={opening} onClick={() => { setOpening(true);
+        <Button variant="primary" disabled={opening} aria-busy={opening} onClick={() => { setOpening(true);
           window.location.assign(`/admin/${encodeURIComponent(result.raceId)}/manage`); }}>{opening ? text.opening : text.openRace}</Button>
         <Button variant="secondary" disabled={opening} onClick={() => dialogRef.current?.close()}>{text.close}</Button>
       </div>

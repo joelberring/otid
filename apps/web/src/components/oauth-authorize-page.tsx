@@ -60,7 +60,7 @@ export function OauthAuthorizePage() {
     {state.kind === "invalid" && <Notice tone="error" role="alert">{text.invalid(state.description)}</Notice>}
     {state.kind === "login" && <>
       <p>{text.loginNeeded}</p>
-      <p><Button onClick={() => window.location.assign("/organizer")}>{text.login}</Button></p>
+      <p><Button variant="primary" onClick={() => window.location.assign("/organizer")}>{text.login}</Button></p>
     </>}
     {state.kind === "ready" && <section className={styles.prose} data-testid="oauth-consent">
       <p><strong>{text.asks(state.clientName)}</strong></p>
@@ -70,7 +70,7 @@ export function OauthAuthorizePage() {
       <p>{text.cannot(state.scopes.includes("banlaggning"))}</p>
       <p className={styles.muted}>{text.redirect(state.redirectHost)} {text.revokeHint}</p>
       <p className={styles.actions}>
-        <Button disabled={busy} aria-busy={busy} onClick={() => void decide(true)}>{busy ? text.sending : text.approve}</Button>{" "}
+        <Button variant="primary" disabled={busy} aria-busy={busy} onClick={() => void decide(true)}>{busy ? text.sending : text.approve}</Button>{" "}
         <Button variant="secondary" disabled={busy} onClick={() => void decide(false)}>{text.deny}</Button>
       </p>
     </section>}

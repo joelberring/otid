@@ -103,7 +103,7 @@ export function SuggestionPanel({ document, control, label, state, symbols, read
     <p className={css.reason} data-testid="description-suggestion-reason">{best.reason}</p>
     {!readOnly && <div className={css.actions}>
       {done ? <span className={css.done} data-testid="description-suggestion-done">{text.accepted}</span> : <>
-        <Button onClick={() => accept(best)} onMouseEnter={() => hover(best)} data-testid="description-suggestion-accept">{text.accept}</Button>
+        <Button variant="primary" onClick={() => accept(best)} onMouseEnter={() => hover(best)} data-testid="description-suggestion-accept">{text.accept}</Button>
         {onNext && <Button onClick={() => { accept(best); onNext(); }} onMouseEnter={() => hover(best)} title={text.acceptNextHelp}
           data-testid="description-suggestion-accept-next">{text.acceptNext}</Button>}
       </>}

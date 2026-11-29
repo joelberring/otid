@@ -36,8 +36,8 @@
 .panel { display: grid; gap: 12px; max-width: 40rem; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--surface); }
 .panel h3 { font-size: var(--text-md); }
-.danger { border-color: var(--mp); background: var(--mp); color: var(--surface); }
-.danger:hover:not(:disabled) { background: #8f1e15; border-color: #8f1e15; }
+.danger { border-color: var(--mp); background: var(--surface); color: var(--mp); }
+.danger:hover:not(:disabled) { background: var(--mp-tint); border-color: var(--mp-hover); color: var(--mp-hover); }
 @media (max-width: 600px) {
   .page { padding: 16px 16px 40px; }
   .search { flex-wrap: wrap; }

@@ -74,7 +74,7 @@ export function MapGeoreference({ map, image, busy, onSave, onInvalid }: {
           <Field label={text.coordinate}><input value={point.coordinate} placeholder={text.coordinatePlaceholder} disabled={busy} autoComplete="off"
             aria-label={`${text.point(index)} ${text.coordinate}`} onChange={event => change(index, { coordinate: event.target.value })} /></Field>
         </fieldset>)}
-        <div><Button disabled={busy} onClick={save}>{text.save}</Button></div>
+        <div><Button variant="primary" disabled={busy} onClick={save}>{text.save}</Button></div>
       </div>
       <div className={styles.mapFrame}>
         {imageFailed ? <p className={styles.muted} role="alert">{text.imageFailed}</p> : <>

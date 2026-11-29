@@ -64,7 +64,7 @@ export function FromClubPicker({ context, role, roleLabel, disabled, onInvited }
       </label></li>)}
     </ul>}
     <div className={styles.actions}>
-      <Button disabled={busy || disabled || selected.length === 0} onClick={() => void invite()}>
+      <Button variant="primary" disabled={busy || disabled || selected.length === 0} onClick={() => void invite()}>
         {text.invite(selected.length)}{roleLabel ? ` · ${roleLabel}` : ""}</Button>
     </div>
     {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}

@@ -75,7 +75,7 @@ export function RaceCorrectionReview({ flow, title, extra, savedText }: { flow: 
     {summary.notRecalculatedCount > 0 && <p className={styles.warning}>{text.notRecalculated(summary.notRecalculatedCount)}</p>}
     {!attempt.uncertain && <p>{text.notSaved}</p>}
     <div className={styles.actions}>
-      <button type="button" disabled={busy} onClick={() => void flow.confirm(savedText)}>{attempt.uncertain ? text.retry : text.confirm}</button>
+      <button className="primary" type="button" disabled={busy} onClick={() => void flow.confirm(savedText)}>{attempt.uncertain ? text.retry : text.confirm}</button>
       {!attempt.uncertain && <button type="button" className="secondary" disabled={busy} onClick={flow.cancel}>{text.cancel}</button>}
     </div>
   </section>;
@@ -130,7 +130,7 @@ function TimeAdjustmentForm({ raceId, onSaved }: { raceId: string; onSaved: () =
       </div>
       <label>{text.reason}<input type="text" maxLength={500} value={reason} placeholder={text.reasonPlaceholder} disabled={locked}
         onChange={event => setReason(event.target.value)} required /></label>
-      {!flow.attempt && <button type="submit" disabled={!valid || flow.busy}>{text.show}</button>}
+      {!flow.attempt && <button className="primary" type="submit" disabled={!valid || flow.busy}>{text.show}</button>}
       <RaceCorrectionReview flow={flow} title={`${text.timeTitle}: ${text.adjustmentLabel(station, station === "CONTROL" ? controlCode : null,
         offsetSeconds * 1000)}`} />
       <RaceCorrectionMessages flow={flow} />
@@ -157,7 +157,7 @@ function OutOfOrderForm({ raceId, onSaved }: { raceId: string; onSaved: () => Pr
         onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 4))} required /></label>
       <label>{text.reason}<input type="text" maxLength={500} value={reason} placeholder={text.outReasonPlaceholder} disabled={locked}
         onChange={event => setReason(event.target.value)} required /></label>
-      {!flow.attempt && <button type="submit" disabled={!valid || flow.busy}>{text.show}</button>}
+      {!flow.attempt && <button className="primary" type="submit" disabled={!valid || flow.busy}>{text.show}</button>}
       <RaceCorrectionReview flow={flow} title={`${text.outTitle}: ${text.outLabel(controlCode)}`} />
       <RaceCorrectionMessages flow={flow} />
     </form>
@@ -240,7 +240,7 @@ export function ShiftStartTimes({ raceId, classes, timeZone, onChanged }: { race
         </div>
         <label>{text.reason}<input type="text" maxLength={500} value={reason} placeholder={text.shiftReasonPlaceholder} disabled={locked}
           onChange={event => setReason(event.target.value)} required /></label>
-        {!flow.attempt && <button type="submit" disabled={!valid || flow.busy}>{text.show}</button>}
+        {!flow.attempt && <button className="primary" type="submit" disabled={!valid || flow.busy}>{text.show}</button>}
       </>}
       <RaceCorrectionReview flow={flow} title={text.shiftReview(className, text.signedMinutes(offsetSeconds * 1000))}
         savedText={text.shiftSaved} extra={times && <div className={styles.summaryBox}>

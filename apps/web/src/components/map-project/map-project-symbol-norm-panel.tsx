@@ -69,7 +69,7 @@ export function MapProjectSymbolNormPanel({ session, canDecide, saved, onSave, o
           {canFix && issue.fixable && <Button variant="quiet" onClick={() => void save({ ...saved, replace: [...saved.replace, issue.code] }, text.fixed)}>{text.fix}</Button>}
         </li>)}
       </ul>
-      {canFix && fixable.length > 0 && <Button onClick={() => void save({ ...saved, replace: [...saved.replace, ...fixable.map(issue => issue.code)] }, text.fixed)}
+      {canFix && fixable.length > 0 && <Button variant="primary" onClick={() => void save({ ...saved, replace: [...saved.replace, ...fixable.map(issue => issue.code)] }, text.fixed)}
         data-testid="map-project-symbol-norm-fix-all">{text.fixAll(fixable.length)}</Button>}
       {result.missing.length > 0 && <>
         <p className={styles.muted}>{text.missing(result.missing.length)} {result.missing.map(row => `${row.code} ${row.name}`).join(", ")}.</p>

@@ -58,7 +58,7 @@ export function GroupSettingsForm({ view, onSaved }: { view: GroupLeaderView; on
       <option value="">{text.templateNone}</option>
       {view.sessions.map(session => <option key={session.raceId} value={session.raceId}>{session.raceDate} · {session.eventName}</option>)}
     </select></Field>
-    <Button type="submit" disabled={busy || !settings.name.trim()}>{text.saveSettings}</Button>
+    <Button variant="primary" type="submit" disabled={busy || !settings.name.trim()}>{text.saveSettings}</Button>
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}
   </form>;
 }

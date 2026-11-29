@@ -67,7 +67,7 @@ export function SelfRegistrationCleanup({ ws }: { ws: Workspace }) {
         {preview.entries.map(row => <li key={row.entryId}><strong>{row.name}</strong> · {row.className}
           {row.organisationName ? ` · ${row.organisationName}` : ""}{row.cardNumber ? ` · ${row.cardNumber}` : ""}</li>)}</ul>}
       <div className={styles.actions}>
-        {preview.entries.length > 0 && <Button disabled={busy} onClick={() => void strike()}>
+        {preview.entries.length > 0 && <Button variant="danger" disabled={busy} onClick={() => void strike()}>
           {attempt ? text.retry : text.confirm(preview.entries.length)}</Button>}
         {!attempt && <Button variant="secondary" disabled={busy} onClick={() => { setPreview(undefined); setMessage(undefined); }}>
           {text.cancel}</Button>}

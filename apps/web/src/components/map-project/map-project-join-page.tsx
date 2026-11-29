@@ -108,7 +108,7 @@ export function MapProjectJoinPage() {
         {outcome?.kind === "refused" && <Notice tone="error" role="alert">{text.refused}</Notice>}
         {outcome?.kind === "joined" && <Notice tone="ok" role="status">{text.joined(view.projectName)}</Notice>}
         <div className={styles.actions}>
-          {signedIn && verified && outcome?.kind !== "joined" && <Button disabled={outcome?.kind === "joining"} onClick={() => void join()}>
+          {signedIn && verified && outcome?.kind !== "joined" && <Button variant="primary" disabled={outcome?.kind === "joining"} onClick={() => void join()}>
             {outcome?.kind === "joining" ? text.joining : text.join}</Button>}
           {outcome?.kind === "joined" && <Link href={`/organizer/map-projects/${encodeURIComponent(outcome.projectId)}`}>{text.open}</Link>}
         </div>

@@ -124,7 +124,7 @@ function CopyRaceDialogContent({ source, onClose, onCopied }: {
       </dl>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>
-        <Button type="submit" disabled={busy} aria-busy={busy}>{busy ? text.copying : text.submit}</Button>
+        <Button variant="primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? text.copying : text.submit}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => dialogRef.current?.close()}>{text.cancel}</Button>
       </div>
     </form>}
@@ -135,7 +135,7 @@ function CopyRaceDialogContent({ source, onClose, onCopied }: {
       {result.copied.radioControls > 0 && <Notice tone="info">{text.radioNote}</Notice>}
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>
-        <Button disabled={opening} aria-busy={opening} onClick={() => openCopy(result.raceId)}>{opening ? text.opening : text.open}</Button>
+        <Button variant="primary" disabled={opening} aria-busy={opening} onClick={() => openCopy(result.raceId)}>{opening ? text.opening : text.open}</Button>
         <Button variant="secondary" disabled={opening} onClick={() => dialogRef.current?.close()}>{text.close}</Button>
       </div>
     </div>}

@@ -158,7 +158,7 @@ function VariantsBody({ table, course, routeLength, hasMap, readOnly, onEdits, f
           }).join(", ")}</p>
         </>}
         <div className={base.row}>
-          {plan.excluded.length > 0 && <Button onClick={() => { save(new Set([...excluded, ...plan.excluded.map(row => row.code)])); setPlan(undefined); }}>
+          {plan.excluded.length > 0 && <Button variant="primary" onClick={() => { save(new Set([...excluded, ...plan.excluded.map(row => row.code)])); setPlan(undefined); }}>
             {text.prune.apply(plan.excluded.length)}</Button>}
           <Button variant="quiet" onClick={() => setPlan(undefined)}>{text.prune.cancel}</Button>
         </div>

@@ -54,7 +54,7 @@ function RacePublicationSection({ ws, id }: { ws: Workspace; id: string }) {
     <div className={styles.actions}>
       {published
         ? <Button variant="secondary" disabled={busy || workflowLocked} onClick={() => void change(false)}>{text.unpublish}</Button>
-        : <Button disabled={busy || workflowLocked} onClick={() => void change(true)}>{text.publish}</Button>}
+        : <Button variant="primary" disabled={busy || workflowLocked} onClick={() => void change(true)}>{text.publish}</Button>}
     </div>
     {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}
     <div className={styles.publicationAddress}>

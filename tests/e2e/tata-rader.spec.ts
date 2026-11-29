@@ -143,7 +143,7 @@ test("täta rader: Mina kartprojekt och klubbarkivet, datorn och telefonen", asy
   await expect(items.last()).toContainText("Okänt datum");
   await expect(items.last().getByTestId("date-tile")).toContainText("–");
   // Bara det som saknas syns till höger: «Karta saknas» med en symbol.
-  await expect(items.filter({ hasText: "Vårsprint utan karta" }).getByTestId("archive-entry-status")).toHaveText("! Karta saknas");
+  await expect(items.filter({ hasText: "Vårsprint utan karta" }).getByTestId("archive-entry-status")).toHaveText("▲ Karta saknas");
   await expect(items.filter({ hasText: "Höstnatt" }).getByTestId("archive-entry-status")).toHaveCount(0);
   await expect(list.getByText("Karta och banor")).toHaveCount(0);
   // Utan filter står varken antalet eller Rensa (sökrutan säger antalet).

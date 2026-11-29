@@ -124,7 +124,7 @@ export function NewsEditor({ base, scope }: { base: string; scope: "superadmin" 
       <label className={styles.check}><input type="checkbox" checked={draft.hidden} onChange={event => setDraft({ ...draft, hidden: event.target.checked })} />
         {text.hidden}</label>
       <div className={styles.actions}>
-        <Button type="submit" disabled={busy || draft.title.trim() === ""}>{draft.newsId ? text.save : text.publish}</Button>
+        <Button variant="primary" type="submit" disabled={busy || draft.title.trim() === ""}>{draft.newsId ? text.save : text.publish}</Button>
         {draft.newsId && <Button variant="secondary" disabled={busy} onClick={() => { setDraft(EMPTY); if (file.current) file.current.value = ""; }}>{text.cancel}</Button>}
       </div>
     </form>}

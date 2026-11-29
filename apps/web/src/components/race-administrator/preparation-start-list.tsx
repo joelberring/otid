@@ -58,7 +58,7 @@ function StartPublication({ ws, visible, number }: { ws: Workspace; visible: boo
           : <p>{!latest ? publicationText.statusNone : published ? publicationText.statusPublished(time) : publicationText.statusWithdrawn(time)}</p>}
         <div className={styles.actions}>
           {!live && (!published || changed) && (publishable
-            ? <Button disabled={disabled} onClick={() => preparePublication("PUBLISH")}>{publicationText.publish}</Button>
+            ? <Button variant="primary" disabled={disabled} onClick={() => preparePublication("PUBLISH")}>{publicationText.publish}</Button>
             : <p className={styles.muted}>{publicationPreview.content ? publicationText.empty : publicationText.invalidContent}</p>)}
           {!live && published && <Button variant="quiet" disabled={disabled} onClick={() => preparePublication("WITHDRAW")}>{publicationText.withdraw}</Button>}
         </div>

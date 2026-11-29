@@ -34,7 +34,7 @@ export function QrSheet({ hubPath, eventName, details, qrImage, address, code }:
           {value === "A4" ? text.a4 : text.a5}
         </label>)}
       </fieldset>
-      <Button onClick={() => window.print()}>{text.print}</Button>
+      <Button variant="primary" onClick={() => window.print()}>{text.print}</Button>
     </div>
     <article className={styles.sheet} data-size={size} aria-label={text.title}>
       <h1>{eventName}</h1>

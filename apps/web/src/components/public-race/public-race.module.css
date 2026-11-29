@@ -21,11 +21,10 @@
 .siteHead { background: var(--surface); border-bottom: 1px solid var(--line); }
 .siteHeadInner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
   max-width: 1280px; margin: 0 auto; padding: 10px 32px; }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brandLogo { flex: none; color: var(--logo); }
-.brandText { display: grid; gap: 0; min-width: 0; }
-.brandText strong { font-size: var(--text-lg); font-weight: 700; letter-spacing: .01em; }
-.brandText span { color: var(--muted); font-size: var(--text-xs); }
+/* Steg F3: ordbilden och underraden (bara på datorn) till vänster, språket och kontot till höger. */
+.brand { display: flex; align-items: center; min-width: 0; min-height: var(--tap); text-decoration: none; }
+.brandTagline { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: var(--text-sm); }
+@media (max-width: 640px) { .brandTagline { display: none; } }
 .siteHeadInner nav a { display: inline-flex; align-items: center; justify-content: center; min-height: max(40px, var(--tap)); min-width: var(--tap); font-size: var(--text-sm); }
 .siteHeadInner nav { display: flex; gap: 16px; align-items: center; }
 

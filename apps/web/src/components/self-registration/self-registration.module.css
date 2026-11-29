@@ -1,6 +1,6 @@
 /* "Registrera din pinne" (PLAN.md steg 41): ett tydligt kort på fest-sidan och tävlingssidan, ett fält per rad på mobil. */
 .box { display: grid; gap: 12px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.box h2 { margin: 0; font-size: var(--text-lg); }
+.box h2 { margin: 0; font-size: var(--text-section); }
 .form { display: grid; gap: 12px; }
 .form input, .form select { width: 100%; min-height: 44px; box-sizing: border-box; }
 .intro, .privacy { margin: 0; }

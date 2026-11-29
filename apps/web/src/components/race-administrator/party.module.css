@@ -1,6 +1,6 @@
 /* Fest-arbetsytan (PLAN.md steg 40). */
-.open { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid var(--ink); border-radius: var(--radius);
-  background: var(--ink); color: var(--surface); font-weight: 600; text-decoration: none; }
+.open { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid var(--accent); border-radius: var(--radius);
+  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
 .form { display: grid; gap: 10px; margin-top: 12px; }
 .form h3 { margin: 0; font-size: var(--text-md); }
 .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 12rem)); gap: 8px 12px; }

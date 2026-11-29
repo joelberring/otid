@@ -85,7 +85,7 @@ export function SymbolColorsDialog({ symbols, control, onClose }: { symbols: rea
           onClick={() => apply(draft.filter(change => !codes.has(change.symbol)))} data-testid="map-project-symbol-colors-reset">{text.reset}</Button>}
         <span className={colorStyles.spacer} />
         <Button variant="secondary" onClick={() => dialog.current?.close()}>{dirty ? text.cancel : text.close}</Button>
-        {editable && <Button disabled={busy || !dirty} data-testid="map-project-symbol-colors-save" onClick={() => {
+        {editable && <Button variant="primary" disabled={busy || !dirty} data-testid="map-project-symbol-colors-save" onClick={() => {
           setBusy(true);
           void control.onSave(draft).then(ok => { setBusy(false); setMessage(ok ? text.saved(draft.length) : text.failed); });
         }}>{text.save}</Button>}

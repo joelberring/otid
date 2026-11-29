@@ -32,7 +32,7 @@ export function BingoSignup({ mode, title, groups, georeferenced, board, onStart
     {groups.length === 0 && <Notice tone="error" role="alert">{text.noGroups}</Notice>}
     {guide && trimmed && course ? <>
       <BingoGuide mode={mode} extra={mode === "SHIPS" && chosen ? <BingoFleet shared={chosen.sharedShips.map(length => ({ length, sunk: false }))}
-        own={chosen.ships.map(length => ({ length, sunk: false }))} /> : undefined} action={<Button className={styles.start} onClick={() => onStart(trimmed.slice(0, 60), course)} data-testid="bingo-understood">
+        own={chosen.ships.map(length => ({ length, sunk: false }))} /> : undefined} action={<Button variant="primary" className={styles.start} onClick={() => onStart(trimmed.slice(0, 60), course)} data-testid="bingo-understood">
         {text.understood}</Button>} />
       <Button variant="quiet" onClick={() => setGuide(false)}>{text.back}</Button>
     </> : <form className={styles.signup} onSubmit={event => {
@@ -53,7 +53,7 @@ export function BingoSignup({ mode, title, groups, georeferenced, board, onStart
           <span><strong>{group.name}</strong> <span className={styles.muted}>{text.groupLine(group.cells.length, group.cellMeters)}</span></span>
         </label>)}
       </fieldset>
-      <Button type="submit" className={styles.start} disabled={!trimmed || !course || !ready} data-testid="bingo-start">{text.start}</Button>
+      <Button variant="primary" type="submit" className={styles.start} disabled={!trimmed || !course || !ready} data-testid="bingo-start">{text.start}</Button>
     </form>}
     <BingoBoard board={board} />
   </main>;

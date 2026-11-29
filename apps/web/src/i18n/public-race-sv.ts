@@ -16,7 +16,7 @@ export const publicRaceSv = {
     paintingCaption: "Veckans målning",
     noMatch: (query: string) => `Ingen publicerad tävling matchar ”${query}”.`,
     myRaces: "Mitt O-Tid",
-    organizerLogin: "För arrangörer: logga in",
+    organizerLogin: "Logga in",
     accountNavigation: "Konto",
     introFilm: "Se vad O-Tid kan (film)",
     mapFilm: "Så fungerar kartritningen (film)",

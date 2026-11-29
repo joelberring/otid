@@ -15,7 +15,8 @@ import type { partyPublicSv } from "./party-public-sv";
  * Idéerna 2026-11-08: engelska, de publika sidorna först (startsidan, sidhuvudet, sidfoten, Om O-Tid och tävlingslistan).
  * Samma form som de svenska texterna.
  */
-export const siteEn: { readonly tagline: string } = { tagline: "Course setting and timing for orienteering" };
+export const siteEn: { readonly tagline: string; readonly login: string; readonly account: string; readonly accountNavigation: string } = {
+  tagline: "Course setting and timing for orienteering", login: "Sign in", account: "My O-Tid", accountNavigation: "Account" };
 /** Länken som byter språk: på svenska sidor "English", på engelska "Svenska". */
 export const languageSwitch: Readonly<Record<"sv" | "en", { readonly label: string; readonly title: string }>> = {
   sv: { label: "English", title: "Switch to English" },
@@ -38,7 +39,7 @@ export const publicHomeEn: Texts<typeof publicRaceSv.home> = {
   paintingCaption: "Painting of the week",
   noMatch: query => `No published event matches “${query}”.`,
   myRaces: "My O-Tid",
-  organizerLogin: "Organisers: sign in",
+  organizerLogin: "Sign in",
   accountNavigation: "Account",
   introFilm: "See what O-Tid can do (film)",
   mapFilm: "How map making works (film)",

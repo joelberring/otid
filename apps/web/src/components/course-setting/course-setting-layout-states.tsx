@@ -36,7 +36,7 @@ export function LayoutStates({ document, readOnly, save, layoutName, courseName 
     <p className={styles.muted}>{text.states.help}</p>
     {!readOnly && <div className={styles.row}>
       <label className={styles.field}>{text.states.name}<input value={name} onChange={event => setName(event.target.value)} data-testid="layout-state-name" /></label>
-      <Button disabled={name.trim() === ""} data-testid="layout-state-save" onClick={() => void save([{ type: "SAVE_LAYOUT_STATE",
+      <Button variant="primary" disabled={name.trim() === ""} data-testid="layout-state-save" onClick={() => void save([{ type: "SAVE_LAYOUT_STATE",
         id: `s-${crypto.randomUUID().slice(0, 8)}`, name: name.trim(), savedAt: new Date().toISOString() }]).then(ok => { if (ok) setName(""); })}>{text.states.save}</Button>
     </div>}
     {states.length === 0 ? <p className={styles.muted}>{text.states.none}</p> : <ul className={styles.list}>{states.map(state => {

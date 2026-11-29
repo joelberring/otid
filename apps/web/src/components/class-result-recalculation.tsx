@@ -34,7 +34,7 @@ export function ClassResultRecalculation({ classes, disabled, candidates, attemp
     {attempt ? <div className={styles.review} role="alert">
       <h3>{text.classRecalculationReview}</h3>
       <p>{attempt.className} · {text.classRecalculationSelected(attempt.entryIds.length)}</p>
-      <button disabled={disabled} onClick={() => unknown ? onRetry() : onSubmit(attempt)}>{unknown ? text.classRecalculationRetry : text.classRecalculationConfirm}</button>
+      <button className="primary" disabled={disabled} onClick={() => unknown ? onRetry() : onSubmit(attempt)}>{unknown ? text.classRecalculationRetry : text.classRecalculationConfirm}</button>
       {!unknown && <button className="secondary" disabled={disabled} onClick={onCancel}>{text.cancel}</button>}
     </div> : <>
       <label>{text.classRecalculationClass}<select value={classId} disabled={disabled} onChange={(event) => { setClassId(event.target.value); setSelected([]); }}>

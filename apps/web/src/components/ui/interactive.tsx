@@ -17,7 +17,7 @@ export async function copyText(value: string): Promise<boolean> {
 }
 
 /** En knapp som kopierar `value`; `onResult` får veta om det gick, så att vyn kan visa sitt besked där det hör hemma. */
-export function CopyButton({ value, onResult, variant = "primary", disabled, children }: { value: string; onResult: (copied: boolean) => void;
+export function CopyButton({ value, onResult, variant, disabled, children }: { value: string; onResult: (copied: boolean) => void;
   variant?: "primary" | "secondary" | "quiet" | undefined; disabled?: boolean | undefined; children: ReactNode }) {
   return <Button variant={variant} disabled={disabled} onClick={() => void copyText(value).then(onResult)}>{children}</Button>;
 }

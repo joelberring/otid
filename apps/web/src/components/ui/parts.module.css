@@ -1,0 +1,76 @@
+/* Steg F3 (docs/form.md, «Byggdelar»): mått och färger för delarna i parts.tsx. Allt mäter sin egen bredd (container queries). */
+
+/* Definitionsrutan: bläckram 1,5 px, 1 px mellan rutorna. Rutornas linjer till höger och under skjuts in under ramen
+   (negativ marginal, `overflow: hidden`), så att sista spalten och raden inte får dubbel kant. */
+.factsWrap { container-type: inline-size; min-width: 0; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1.5px solid var(--ink);
+  font-family: var(--font-dense); }
+.facts[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fact { min-width: 0; margin: 0 -1px -1px 0; padding: 5px 10px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.fact dt { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.fact dd { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@container (max-width: 520px) { .facts[data-columns="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Avsnittsrubrik: bläcklinje 1,5 px under, länken eller åtgärden till höger. */
+.sectionHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; min-width: 0;
+  padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
+.sectionHeading > :is(h2, h3) { min-width: 0; }
+.sectionLink { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+
+/* Flikar i en sida: 17 px Semi Condensed, aktiv med 3 px lila linje under. `flex: none` så att flikarna inte krymper till 44 px
+   på pekskärm (globals.css sätter `min-width`). */
+.tabsWrap { min-width: 0; }
+.tabs { display: flex; gap: 24px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; scroll-padding-inline: 48px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs > .tab { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
+  color: var(--muted); font-family: var(--font-dense); font-size: 17px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.tabs > .tab:hover:not(:disabled) { border-color: transparent; background: none; color: var(--ink); }
+.tabs > .tab[aria-selected="true"], .tabs > .tab[aria-selected="true"]:hover:not(:disabled) { border-bottom-color: var(--accent); color: var(--ink);
+  font-weight: 700; }
+.tabs > .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Avsnittsmenyn: lodrät med 3 px linje i vänsterkanten (lila för det aktiva); i telefonen rader med «›». */
+.sectionMenu ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.sectionMenu :is(a, button) { display: flex; align-items: center; width: 100%; min-height: max(34px, var(--tap)); padding: 0 0 0 12px; border: 0;
+  border-left: 3px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: var(--text-sm); font-weight: 500;
+  text-align: left; text-decoration: none; }
+.sectionMenu :is(a, button):hover:not(:disabled) { border-color: var(--line); background: none; color: var(--ink); }
+.sectionMenu :is(a, button)[aria-current], .sectionMenu :is(a, button)[aria-current]:hover:not(:disabled) { border-left-color: var(--accent);
+  color: var(--ink); font-weight: 700; }
+@media (max-width: 640px) {
+  .sectionMenu :is(a, button) { justify-content: space-between; min-height: 48px; padding: 0 4px; border-left: 0; border-bottom: 1px solid var(--line);
+    color: var(--ink); font-size: var(--text-md); }
+  .sectionMenu :is(a, button):hover:not(:disabled) { border-color: var(--line); }
+  .sectionMenu :is(a, button)[aria-current], .sectionMenu :is(a, button)[aria-current]:hover:not(:disabled) { border-bottom-color: var(--line);
+    font-weight: 600; }
+  .sectionMenu :is(a, button)::after { content: "›"; color: var(--muted); font-size: 1.3em; }
+}
+
+/* Märken: gult för nu, blått för live. Alltid med ordet; aldrig text- eller knappfärg. */
+.badge { display: inline-block; padding: 3px 10px; border-radius: 4px; font-family: var(--font-dense); font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; white-space: nowrap; }
+.now { background: var(--now); color: var(--ink); }
+.live { background: var(--live); color: var(--live-ink); }
+
+/* Status: tecken och ord i statusfärgen; det neutrala läget dämpat utan tecken. */
+.status { display: inline-block; font-weight: 600; white-space: nowrap; }
+.status[data-tone="ok"] { color: var(--ok); }
+.status[data-tone="error"] { color: var(--mp); }
+.status[data-tone="attention"] { color: var(--attention); }
+.status[data-tone="neutral"] { color: var(--muted); font-weight: 400; }
+
+/* Banans ring: klar fylld lila, nu kraftig lila ring, kvar tunn grå ring. */
+.ring { display: inline-block; flex: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; }
+.ring[data-state="done"] { background: var(--accent); }
+.ring[data-state="now"] { width: 22px; height: 22px; border: 4px solid var(--accent); background: var(--surface); }
+.ring[data-state="todo"] { border: 2px solid var(--line-strong); background: var(--surface); }
+
+/* Märke för ett eget ord: rundat, Semi Condensed; valt med lila kant och text. */
+.chip { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font-family: var(--font-dense); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.chip:hover:not(:disabled) { border-color: var(--ink); background: var(--surface); }
+.chip[aria-pressed="true"], .chip[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+
+/* Sökfältet: som ett fält, utan synlig etikett. */
+.search { display: block; min-width: 0; }
+.search input { width: 100%; }

@@ -108,7 +108,7 @@ function ParticipantVariant({ ws }: { ws: Workspace }) {
         {variantText.variantResultChange(change.displayName, adminText.courseEditStatus[change.before], adminText.courseEditStatus[change.after])}
       </li>)}</ul>
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={() => void confirmEntryVariant()}>
+        <button className="primary" type="button" disabled={busy} onClick={() => void confirmEntryVariant()}>
           {variantText.variantConfirm} {entryVariantPreview.variantCode}</button>
         <button type="button" className="secondary" disabled={busy} onClick={cancelEntryVariant}>{variantText.variantCancel}</button>
       </div>
@@ -158,7 +158,7 @@ function StatusChange({ ws, result }: { ws: Workspace; result: AdministratorEffe
           onChange={event => setReason(event.target.value)} /></label>}
       {unknown && <p>{text.unknown}</p>}
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={() => {
+        <button className="primary" type="button" disabled={busy} onClick={() => {
           void confirmStatusChange(attempt, reason).then(() => { if (!ws.pending.current) setReason(""); }); }}>
           {unknown ? text.retry : text.confirm}</button>
         {!unknown && <button type="button" className="secondary" disabled={busy} onClick={() => cancelStatusChange(attempt)}>{text.cancel}</button>}

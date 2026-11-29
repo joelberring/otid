@@ -46,7 +46,7 @@ export function PaperCopy({ document, course, courses, items, onSave }: {
         data-testid="paper-copy-course" data-course={row.id} />{row.name}</label>)}
       <Button variant="quiet" onClick={() => setTargets(new Set(others.map(row => row.id)))}>{text.copy.all}</Button>
     </div>
-    <Button disabled={targets.size === 0} data-testid="paper-copy-save" onClick={() => {
+    <Button variant="primary" disabled={targets.size === 0} data-testid="paper-copy-save" onClick={() => {
       const chosen = others.filter(row => targets.has(row.id)).map(row => row.id);
       void onSave(copyPaperItemsEdits(document, items, chosen), text.copy.done(items.length, chosen.length)).then(ok => { if (ok) setTargets(new Set()); });
     }}>{text.copy.save(targets.size)}</Button>

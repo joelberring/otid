@@ -1,0 +1,148 @@
+"use client";
+
+import Link from "next/link";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import { ScrollRow } from "./scroll-row";
+import styles from "./parts.module.css";
+
+/**
+ * Steg F3 (docs/form.md, «Byggdelar»): de gemensamma delarna som sidorna i F4–F8 bygger med. Definitionsrutan, avsnittsrubriken,
+ * flikar och avsnittsmeny, märken och status, stegens ring och märken för egna ord. Inga färger eller mått på sidorna själva.
+ */
+
+const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
+
+export type Fact = { label: ReactNode; value: ReactNode; key?: string | undefined };
+
+/** Fakta utan värde visas inte (tomma rutor döljs, docs/form.md «Text»). */
+export function shownFacts(items: readonly Fact[]): Fact[] {
+  return items.filter(item => item.value !== null && item.value !== undefined && item.value !== false && item.value !== "");
+}
+
+/**
+ * Definitionsrutan: fakta i rutnät med bläckram 1,5 px och 1 px mellan rutorna, etiketten i versaler över värdet. Två eller fyra
+ * spalter; fyra blir två när behållaren är smal (container query). En per sida, aldrig i en lista.
+ */
+export function Facts({ items, columns = 2, label, className, testId }: { items: readonly Fact[]; columns?: 2 | 4;
+  label?: string | undefined; className?: string | undefined; testId?: string | undefined }) {
+  const shown = shownFacts(items);
+  if (shown.length === 0) return null;
+  return <div className={join(styles.factsWrap, className)}>
+    <dl className={styles.facts} data-columns={columns} aria-label={label} data-testid={testId}>
+      {shown.map((item, index) => <div key={item.key ?? index} className={styles.fact}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+    </dl>
+  </div>;
+}
+
+/**
+ * Avsnittsrubrik: rubriken (22 px, telefonen 18 px) med bläcklinje 1,5 px under och valfri länk eller åtgärd till höger, t.ex.
+ * «Alla träningar och tävlingar →».
+ */
+export function SectionHeading({ title, id, level = 2, link, action, className }: { title: ReactNode; id?: string | undefined;
+  level?: 2 | 3; link?: { href: string; label: ReactNode } | undefined; action?: ReactNode; className?: string | undefined }) {
+  const Heading = level === 2 ? "h2" : "h3";
+  return <div className={join(styles.sectionHeading, className)}>
+    <Heading id={id}>{title}</Heading>
+    {link && <Link className={styles.sectionLink} href={link.href}>{link.label}<span aria-hidden="true"> →</span></Link>}
+    {action}
+  </div>;
+}
+
+export type TabItem<T extends string> = { id: T; label: ReactNode };
+
+/** Piltangenterna, Home och End i en flikrad: vilken flik som väljs (samma ordning som raden; runt i kanterna). */
+export function nextTab<T extends string>(ids: readonly T[], current: T, key: string): T | undefined {
+  const index = ids.indexOf(current);
+  if (index < 0 || ids.length === 0) return undefined;
+  if (key === "ArrowRight") return ids[(index + 1) % ids.length];
+  if (key === "ArrowLeft") return ids[(index - 1 + ids.length) % ids.length];
+  if (key === "Home") return ids[0];
+  if (key === "End") return ids[ids.length - 1];
+  return undefined;
+}
+
+/**
+ * Flikar i en sida (klubbsidan m.fl.): Semi Condensed 17 px, den aktiva med 3 px lila linje under. Raden rullar i sidled med
+ * `ScrollRow` när flikarna inte ryms. Panelen ritar sidan själv med `role="tabpanel"` och `id={panelId(id)}`.
+ */
+export function Tabs<T extends string>({ tabs, active, onChange, label, idPrefix = "", className }: { tabs: readonly TabItem<T>[]; active: T;
+  onChange: (id: T) => void; label: string; idPrefix?: string | undefined; className?: string | undefined }) {
+  const ids = tabs.map(tab => tab.id);
+  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = nextTab(ids, active, event.key);
+    if (!next) return;
+    event.preventDefault();
+    onChange(next);
+    event.currentTarget.querySelector<HTMLButtonElement>(`#${CSS.escape(tabId(next, idPrefix))}`)?.focus();
+  };
+  return <div className={join(styles.tabsWrap, className)}>
+    <ScrollRow rowClassName={styles.tabs} role="tablist" aria-label={label} active={active} onKeyDown={keyDown}>
+      {tabs.map(tab => <button key={tab.id} type="button" role="tab" className={styles.tab} id={tabId(tab.id, idPrefix)}
+        aria-selected={tab.id === active} aria-controls={panelId(tab.id, idPrefix)} tabIndex={tab.id === active ? 0 : -1}
+        onClick={() => onChange(tab.id)}>{tab.label}</button>)}
+    </ScrollRow>
+  </div>;
+}
+
+/** Flikens och panelens id (`tab-<id>` och `panel-<id>`, med valfritt prefix). */
+export const tabId = (id: string, prefix = "") => `${prefix}tab-${id}`;
+export const panelId = (id: string, prefix = "") => `${prefix}panel-${id}`;
+
+export type SectionMenuItem = { id: string; label: ReactNode; href?: string | undefined };
+
+/**
+ * Avsnittsmeny för långa sidor (Mitt konto, kartprojektet): på datorn en lodrät lista till vänster i innehållet med 3 px linje i
+ * vänsterkanten, lila för avsnittet man står i; i telefonen en lista med rader och «›» att gå in i.
+ */
+export function SectionMenu({ items, active, onChoose, label, className }: { items: readonly SectionMenuItem[]; active?: string | undefined;
+  onChoose?: ((id: string) => void) | undefined; label: string; className?: string | undefined }) {
+  return <nav className={join(styles.sectionMenu, className)} aria-label={label}>
+    <ul>{items.map(item => {
+      const current = item.id === active ? "location" as const : undefined;
+      return <li key={item.id}>{item.href
+        ? <Link href={item.href} aria-current={current} onClick={() => onChoose?.(item.id)}>{item.label}</Link>
+        : <button type="button" aria-current={current} onClick={() => onChoose?.(item.id)}>{item.label}</button>}</li>;
+    })}</ul>
+  </nav>;
+}
+
+/** «I dag 18.00» och «Pågår»: ett gult märke med ordet (aldrig bara färgen). */
+export function NowBadge({ children, className }: { children: ReactNode; className?: string | undefined }) {
+  return <span className={join(styles.badge, styles.now, className)}>{children}</span>;
+}
+
+/** «● Live» och «uppdaterad 19.42»: ett blått märke med pricken och ordet. */
+export function LiveBadge({ children, className }: { children: ReactNode; className?: string | undefined }) {
+  return <span className={join(styles.badge, styles.live, className)}><span aria-hidden="true">● </span>{children}</span>;
+}
+
+export type StatusTone = "ok" | "error" | "attention" | "neutral";
+const STATUS_MARK: Record<StatusTone, string> = { ok: "✓", error: "✕", attention: "▲", neutral: "" };
+
+/** Status med tecken och ord: ✓ Godkänd, ✕ Felstämplad, ▲ Karta saknas; ett neutralt läge («Ej start») dämpat utan tecken. */
+export function Status({ tone, children, className, testId }: { tone: StatusTone; children: ReactNode; className?: string | undefined;
+  testId?: string | undefined }) {
+  return <span className={join(styles.status, className)} data-tone={tone} data-testid={testId}>
+    {STATUS_MARK[tone] && <span aria-hidden="true">{STATUS_MARK[tone]} </span>}{children}
+  </span>;
+}
+
+export type StepState = "done" | "now" | "todo";
+
+/** Banans ring för ett steg: klar är fylld lila, nu en kraftig lila ring, kvar en tunn grå ring. Dekor; steget står i text. */
+export function StepRing({ state, className }: { state: StepState; className?: string | undefined }) {
+  return <span className={join(styles.ring, className)} data-state={state} aria-hidden="true" />;
+}
+
+/** Ett märke för ett eget ord (filter i listor). Valt: lila kant och text. */
+export function Chip({ pressed, className, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { pressed: boolean }) {
+  return <button type={type} className={join(styles.chip, className)} aria-pressed={pressed} {...props} />;
+}
+
+/** Sökfältet överst i en lista: etiketten finns för skärmläsare, platshållaren säger vad man söker bland. */
+export function SearchField({ label, className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+  return <label className={join(styles.search, className)}>
+    <span className="visually-hidden">{label}</span>
+    <input type="search" autoComplete="off" {...props} />
+  </label>;
+}

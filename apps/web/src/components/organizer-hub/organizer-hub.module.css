@@ -17,7 +17,7 @@
 .quick { display: grid; gap: 12px; margin: 0 0 20px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--surface); min-width: 0; scroll-margin-top: .75rem; }
 .quickHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.quickHead h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.quickHead h2 { margin: 0; font-size: var(--text-section); font-weight: 700; }
 .quickHead button { min-height: 44px; }
 .quickPart { display: grid; gap: .6rem; max-width: 36rem; min-width: 0; }
 .quickPart h3 { margin: 0; font-size: var(--text-md); }
@@ -58,11 +58,11 @@
 
 /* Inloggning / Skapa konto: tydlig flikväxlare överst i panelen. */
 .authTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 0 14px; padding: 3px;
-  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--canvas); }
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--subtle); }
 .authTabs button { min-height: 44px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 2px); background: transparent;
   color: var(--ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .authTabs button:hover:not([aria-selected="true"]) { background: var(--subtle); }
-.authTabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+.authTabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 -3px 0 var(--accent); }
 
 /* Ihopfällt Skapa-formulär i mobilbredd när kontot redan har tävlingar. */
 .createCollapsed { display: grid; gap: 8px; justify-items: start; margin-top: 8px; }

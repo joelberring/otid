@@ -68,7 +68,7 @@ export function AccountStorageSection({ url, id, canPrune, title }: { url: strin
             <td className={styles.nowrap}>{project.lastOpenedAt ? new Date(project.lastOpenedAt).toLocaleDateString(locale) : text.neverOpened}</td>
             {canPrune && <td>{project.prunableRuns > 0 && (confirming === project.projectId
               ? <div className={styles.prose}><p>{text.pruneConfirm}</p><div className={styles.rowActions}>
-                  <Button className={styles.danger} disabled={busy} onClick={() => void prune(project.projectId)}>{busy ? text.working : text.pruneYes}</Button>
+                  <Button variant="danger" className={styles.danger} disabled={busy} onClick={() => void prune(project.projectId)}>{busy ? text.working : text.pruneYes}</Button>
                   <Button variant="secondary" disabled={busy} onClick={() => setConfirming(undefined)}>{text.cancel}</Button></div></div>
               : <Button variant="secondary" disabled={busy} aria-label={`${text.prune(project.prunableRuns)} – ${project.name}`}
                   onClick={() => { setConfirming(project.projectId); setMessage(undefined); }}>{text.prune(project.prunableRuns)}</Button>)}</td>}

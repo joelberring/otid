@@ -93,7 +93,7 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
     <div className={styles.listHead}>
       <div><h2>{title}</h2>{!empty && <p className={styles.workflowHelp}>{text.workflowParticipantsHelp}</p>}</div>
       {!empty && <div className={styles.actions}>
-        <Button disabled={disabled || !data} onClick={newParticipant}>{text.newParticipant}</Button>
+        <Button variant="primary" disabled={disabled || !data} onClick={newParticipant}>{text.newParticipant}</Button>
         {rentalEntries.length > 0 && <Button variant="secondary" disabled={disabled}
           onClick={() => printPrivate("RENTAL")}>{text.rentalPrint}</Button>}
         {/* ADR-0191 beslut 3: importen av anmälda har sin plats här (Inställningar hänvisar hit). */}
@@ -106,7 +106,7 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
     {/* PLAN.md steg 27: beskedet efter "Ta bort deltagare" eller "Stryk" står över listan när kortet är stängt. */}
     {ws.removalMessage?.kind === "ENTRY" && !ws.selected && <RemovalReview ws={ws} kind="ENTRY" id={ws.removalMessage.id} />}
     {empty && <EmptyState title={navigationText.entriesEmpty} action={<>
-      <Button disabled={disabled} onClick={newParticipant}>{text.newParticipant}</Button>
+      <Button variant="primary" disabled={disabled} onClick={newParticipant}>{text.newParticipant}</Button>
       {profile.features.import && <Link href={`/admin/${raceId}/imports`}>{navigationText.entriesImport}</Link>}
     </>}>{navigationText.entriesEmptyHelp}</EmptyState>}
     {!empty && <div className={styles.rosterFilters}>

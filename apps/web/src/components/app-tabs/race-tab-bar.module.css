@@ -1,7 +1,8 @@
 /*
  * Tävlingsraden (ägaren 2026-11-18, ADR-0227 tillägg): raden nertill, den smala raden, överraden, växeln och listan under Mer
  * och Byt funktion. Bara i telefonbredd (640 px, samma som flikraden); på datorn och i utskrift syns inget av det. Listan är en
- * modal som bara öppnas från raden. Aktiv flik: accentfärg och fetare text (inte bara färg).
+ * modal som bara öppnas från raden. Steg F3: grå ram som flikraden; aktiv flik med 3 px lila linje ovanför, lila text och fetare
+ * vikt (inte bara färg).
  */
 .bar, .narrow, .top { display: none; }
 
@@ -27,18 +28,20 @@
 
 @media screen and (max-width: 640px) {
   .bar { position: fixed; inset: auto 0 0; z-index: 40; display: flex; padding: 0 4px max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--line); background: var(--surface); }
+    border-top: 1px solid var(--line); background: var(--subtle); }
   .tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 44px;
-    min-height: 56px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 500;
+    min-height: 56px; margin-top: -1px; padding: 1px 2px 4px; border: 0; border-top: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 500;
     line-height: 1.1; text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tab:hover { color: var(--ink); }
   .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .tab[aria-current="page"], .tab[data-active] { color: var(--accent); font-weight: 700; }
+  .tab:hover:not(:disabled) { border-color: transparent; background: none; }
+  .tab[aria-current="page"], .tab[data-active], .tab[data-active]:hover:not(:disabled) { border-top-color: var(--accent); color: var(--accent);
+    font-weight: 700; }
   .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .narrow { position: fixed; inset: auto 0 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 6px 12px max(6px, env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line);
-    background: var(--surface); }
+    background: var(--subtle); }
   .narrowName { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--accent); font-weight: 700; }
   .narrowName span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .switchFunction { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius);

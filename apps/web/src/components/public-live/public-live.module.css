@@ -11,7 +11,7 @@
 .columns { display: grid; gap: 26px; min-width: 0; }
 .side { display: grid; gap: 26px; align-content: start; min-width: 0; }
 .block, .following { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.block > h2, .following > h2, .empty > h2 { font-size: var(--text-lg); }
+.block > h2, .following > h2, .empty > h2 { font-size: var(--text-section); }
 .help { padding: 6px 0; color: var(--muted); }
 
 /* En rad: klockslag, löpare med klubb och klass, tid eller status med placering, stjärna. */

@@ -24,7 +24,7 @@ export function SuggestionDraft({ count, onSend, onDiscard }: { count: number; o
     <label className={styles.stack}>{text.suggestions.comment}
       <textarea value={comment} rows={2} maxLength={2000} onChange={event => setComment(event.target.value)} /></label>
     <div className={styles.row}>
-      <Button disabled={busy || count === 0} onClick={() => {
+      <Button variant="primary" disabled={busy || count === 0} onClick={() => {
         setBusy(true); setMessage(undefined);
         void onSend(comment.trim()).then(ok => {
           setMessage(ok ? { tone: "ok", text: text.suggestions.sent } : { tone: "error", text: text.suggestions.failed });
@@ -66,7 +66,7 @@ function Review({ suggestion, document, skip, onSkip, canDecide, onDecide, rejec
     </fieldset>
     {canDecide && suggestion.status === "OPEN" && <>
       <div className={styles.row}>
-        <Button disabled={busy || selectedCount === 0} onClick={() => { setBusy(true); void onDecide("APPROVE", comment).finally(() => setBusy(false)); }}>
+        <Button variant="primary" disabled={busy || selectedCount === 0} onClick={() => { setBusy(true); void onDecide("APPROVE", comment).finally(() => setBusy(false)); }}>
           {skip.size === 0 ? text.suggestions.approveAll : text.suggestions.approveSelected(selectedCount)}</Button>
       </div>
       <label className={styles.stack}>{text.suggestions.declineComment}

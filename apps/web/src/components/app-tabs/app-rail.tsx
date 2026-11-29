@@ -5,7 +5,7 @@ import { appTabsEn } from "../../i18n/app-tabs-en";
 import { appTabsSv } from "../../i18n/app-tabs-sv";
 import { APP_TAB_LINKS } from "../../lib/app-tabs";
 import { AccountMenu } from "../account-menu";
-import { Logo } from "../brand/logo";
+import { Wordmark } from "../brand/wordmark";
 import { LanguageSwitch } from "../language-switch";
 import { useLanguage, useTexts } from "../language-provider";
 import { AppIcon } from "./app-icons";
@@ -25,13 +25,13 @@ export function AppRail({ account }: { account: ShellAccount }) {
   const { pathname, active, follow } = useActiveAppTab();
   return <div className={styles.rail} data-testid="app-rail">
     <Link className={styles.brand} href="/" title={text.start} aria-label={text.start}>
-      <Logo size={30} className={styles.logo} /><span className={styles.brandName} aria-hidden="true">O-Tid</span>
+      <Wordmark size={38} className={styles.wordmark} /><Wordmark size={34} compact className={styles.ring} />
     </Link>
     <nav aria-label={text.label}>
       <ul className={styles.links}>{APP_TAB_LINKS.map(link => <li key={link.tab}>
         <Link className={styles.link} href={link.href} title={text.tabs[link.tab]} aria-current={link.tab === active ? "page" : undefined}
           data-tab={link.tab} onClick={follow(link)}>
-          <span className={styles.ring}><AppIcon name={APP_TAB_ICONS[link.tab]} size={22} /></span>
+          <span className={styles.icon}><AppIcon name={APP_TAB_ICONS[link.tab]} size={22} /></span>
           <span className={styles.label}>{text.tabs[link.tab]}</span>
         </Link>
       </li>)}</ul>

@@ -207,7 +207,7 @@ export function ClubSpacePanel({ clubId, clubName, focus, onInvite, onChanged }:
         : <ul className={styles.list} data-testid="club-pending">{view.pending.map(row => <li key={row.membershipId}>
           {person(row)}
           <div className={styles.actions}>
-            <Button disabled={busy} aria-label={`${text.confirm}: ${row.displayName}`} onClick={() => void decide(row, "CONFIRM")}>{text.confirm}</Button>
+            <Button variant="primary" disabled={busy} aria-label={`${text.confirm}: ${row.displayName}`} onClick={() => void decide(row, "CONFIRM")}>{text.confirm}</Button>
             <Button variant="secondary" disabled={busy} aria-label={`${text.decline}: ${row.displayName}`} onClick={() => void decide(row, "DECLINE")}>
               {text.decline}</Button>
           </div>

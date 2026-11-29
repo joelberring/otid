@@ -29,7 +29,7 @@ export function RemovalReview({ ws, kind, id }: { ws: Workspace; kind: RemovalAt
     <p><strong>{consequence}</strong></p>
     {message && <Notice tone={message.tone}>{message.text}</Notice>}
     <div className={styles.actions}>
-      <Button disabled={busy} onClick={() => void confirmRemoval()}>{removalUnknown ? text.retry : confirm}</Button>
+      <Button variant="danger" disabled={busy} onClick={() => void confirmRemoval()}>{removalUnknown ? text.retry : confirm}</Button>
       {!removalUnknown && <Button variant="secondary" disabled={busy} onClick={cancelRemoval}>{text.cancel}</Button>}
     </div>
   </section>;

@@ -78,7 +78,7 @@ export function ClubImportPanel({ club, onChanged }: { club: ClubView; onChanged
       <p className={styles.small}>{text.tokenPrompt}</p>
       <p className={styles.small}>{text.leaders} <code>{text.leadersFlag}</code></p>
       <p>{text.step4}</p>
-      <div className={styles.actions}><Button disabled={busy} onClick={() => void create()}>{text.createToken}</Button></div>
+      <div className={styles.actions}><Button variant="primary" disabled={busy} onClick={() => void create()}>{text.createToken}</Button></div>
       {token && <div>
         <p><strong>{text.tokenShown}</strong></p>
         <code className={styles.token} data-testid="import-token">{token}</code>

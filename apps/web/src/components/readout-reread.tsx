@@ -96,7 +96,7 @@ export function ReadoutRereadReview({ flow, title, single = false }: { flow: Flo
     </>}
     {!attempt.uncertain && preview.items.length > 0 && <p>{text.notSaved}</p>}
     <div className={styles.actions}>
-      {preview.items.length > 0 && <button type="button" disabled={busy || attempt.chosen.size === 0} onClick={() => void flow.confirm()}>
+      {preview.items.length > 0 && <button className="primary" type="button" disabled={busy || attempt.chosen.size === 0} onClick={() => void flow.confirm()}>
         {attempt.uncertain ? text.retry : text.confirm}</button>}
       {!attempt.uncertain && <button type="button" className="secondary" disabled={busy} onClick={flow.cancel}>{text.cancel}</button>}
     </div>

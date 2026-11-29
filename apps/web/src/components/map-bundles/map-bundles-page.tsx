@@ -121,7 +121,7 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
       <div className={`${styles.tools} ${styles.noPrint}`}>
         <label>{text.orderLabel}<select value={chosenOrder} onChange={event => setOrder(event.target.value as Order)}>
           {(["TIME", "CLASS"] as const).map(id => <option key={id} value={id}>{text.order[id]}</option>)}</select></label>
-        <button type="button" onClick={() => void print("BUNDLE", "BUNDLE")}>{text.printList}</button>
+        <button className="primary" type="button" onClick={() => void print("BUNDLE", "BUNDLE")}>{text.printList}</button>
         <button type="button" className="secondary" onClick={() => download(`${text.csvFile}-${data.raceDate}.csv`,
           bundleCsv(orderedRows(data, chosenOrder), clock, text), "text/csv;charset=utf-8")}>{text.csv}</button>
       </div>
@@ -148,7 +148,7 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
       </div>
       <div className={styles.tools}>
         <button type="button" className="secondary" onClick={() => setPrinting("TEST")}>{text.testPage}</button>
-        <button type="button" disabled={pages.length === 0} onClick={() => void print("BACKS", "BACKS")}>{text.printBacks}</button>
+        <button className="primary" type="button" disabled={pages.length === 0} onClick={() => void print("BACKS", "BACKS")}>{text.printBacks}</button>
         <span className={styles.muted} data-testid="map-back-count">{text.pages(pages.filter(page => page.kind !== "DIVIDER").length)}</span>
       </div>
       <div className={styles.preview} aria-hidden="true">

@@ -43,7 +43,7 @@ export function NoteForm({ onSave, onCancel }: { onSave: (value: string, photo: 
     </div>
     {problem && <p role="alert" className={styles.problem}>{problem}</p>}
     <div className={styles.actions}>
-      <Button type="submit" disabled={busy} data-testid="map-project-note-save">{text.save}</Button>
+      <Button variant="primary" type="submit" disabled={busy} data-testid="map-project-note-save">{text.save}</Button>
       <Button variant="secondary" onClick={onCancel}>{text.cancel}</Button>
     </div>
   </form>;

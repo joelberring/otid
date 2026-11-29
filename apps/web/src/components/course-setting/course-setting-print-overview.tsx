@@ -48,7 +48,7 @@ export function PrintOverview({ cards, thumb, selected, onOpen, templates, readO
             {templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <Button variant="secondary" disabled={!template || markedCourses.length === 0} data-testid="print-overview-apply"
           onClick={() => template && onApplyTemplate(template, markedCourses)}>{text.applyMarked(markedCourses.length)}</Button>
-        <Button disabled={!template} data-testid="print-overview-apply-all" onClick={() => template && onApplyTemplate(template, "ALL")}>{text.applyAll}</Button>
+        <Button variant="primary" disabled={!template} data-testid="print-overview-apply-all" onClick={() => template && onApplyTemplate(template, "ALL")}>{text.applyAll}</Button>
       </>}
     </div>
     <ul className={styles.grid}>

@@ -71,7 +71,7 @@ export function TodayRaceCard({ events, busy, enteringRaceId, onOpen }: {
           </div>
           <div className={styles.todayActions}>
             {event.role !== "COURSE_SETTER" ? <>
-              <button type="button" disabled={disabled} aria-busy={enteringRaceId === race.raceId}
+              <button className="primary" type="button" disabled={disabled} aria-busy={enteringRaceId === race.raceId}
                 onClick={() => onOpen(race.raceId, "manage")}>
                 {enteringRaceId === race.raceId ? copy.opening : copy.openRace}
               </button>

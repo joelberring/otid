@@ -9,14 +9,13 @@ import type { ClubArchiveList, ClubView } from "@o-tid/contracts";
 import { clubArchiveSv } from "../../i18n/club-archive-sv";
 import type { HelpView } from "../../i18n/help-sv";
 import { clubBase, clubRequest } from "../../lib/club-request";
-import { Notice } from "../ui";
+import { Notice, Tabs, panelId, tabId } from "../ui";
 import { ArchiveList } from "./archive-list";
 import { ClubImportPanel } from "./club-import-panel";
 import { ClubMapsPanel } from "./club-maps-panel";
 import { ClubDevicesPanel } from "./club-devices-panel";
 import { PlanningPanel } from "../club-planning/planning-panel";
 import { ClubMembersPanel } from "./club-members-panel";
-import { ScrollRow } from "../ui/scroll-row";
 import { useArchiveChecks } from "./use-archive-checks";
 import { ClubSpacePanel, type ClubSpaceFocus } from "../club-affiliation/club-space-panel";
 import { ClubStartCard, type ClubStartTarget } from "./club-start-card";
@@ -112,12 +111,10 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
     {club.storage && <ClubStorageNotice storage={club.storage} />}
     {/* Översynen 2026-11-17: flikarna rullar i telefonen och visar med toning och pil att raden fortsätter (som arbetsytans steg). */}
     <div ref={tabs} className={styles.tabsWrap}>
-      <ScrollRow rowClassName={styles.tabs} role="tablist" aria-label={text.title} active={tab}>
-        {TABS.filter(name => (admin || name !== "club") && (leader || name !== "planning")).map(name => <button key={name} type="button" role="tab" id={`tab-${name}`} aria-selected={tab === name} aria-controls={`panel-${name}`}
-          onClick={() => { setFocus(undefined); choose(name); }}>{text.tabs[name]}</button>)}
-      </ScrollRow>
+      <Tabs label={text.title} active={tab} tabs={TABS.filter(name => (admin || name !== "club") && (leader || name !== "planning"))
+        .map(name => ({ id: name, label: text.tabs[name] }))} onChange={name => { setFocus(undefined); choose(name); }} />
     </div>
-    <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+    <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
       {tab === "trainings" && (list.viewer.access.archive ? <ArchiveList clubId={clubId} list={list} admin={admin} />
         : <Notice role="status">{clubAffiliationText.space.archiveClosed}</Notice>)}
       {/* ADR-0230: klubbens nyheter; medlemmar läser, ledare och uppåt skriver. */}

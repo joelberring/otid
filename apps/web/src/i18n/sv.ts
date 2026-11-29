@@ -1,6 +1,10 @@
 export const sv = {
   appName: "O-Tid",
   tagline: "Banläggning och tidtagning för orientering",
+  /** Steg F3: det publika sidhuvudets länk till höger. */
+  siteLogin: "Logga in",
+  siteAccount: "Mitt O-Tid",
+  siteAccountNavigation: "Konto",
   publicRaceNavigation: "Publik navigering",
   publicRaceStartListLink: "Till startlistan",
   publicRaceResultsLink: "Till resultatlistan",

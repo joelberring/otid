@@ -81,7 +81,7 @@ export function BlProposalPanel({ profile, builtIn, colors, usage, readOnly, fra
   const table = profile.reference;
   if (!table) return null;
   const safeLeft = state?.rows.filter(row => row.status === "PENDING" && row.proposal.confidence === "SAFE").length ?? 0;
-  const acceptSafe = !readOnly && <Button onClick={() => act({ kind: "ACCEPT_SAFE" })} disabled={busy || safeLeft === 0} data-testid="bl-accept-safe">
+  const acceptSafe = !readOnly && <Button variant="primary" onClick={() => act({ kind: "ACCEPT_SAFE" })} disabled={busy || safeLeft === 0} data-testid="bl-accept-safe">
     {safeLeft === 0 ? text.acceptSafeNone : `${text.acceptSafe} (${safeLeft})`}</Button>;
   const item = (row: ProposalRow) => <ProposalItem key={row.proposal.color.ocadId} row={row} state={state!} colors={colors} render={render} readOnly={readOnly}
     busy={busy} act={act} flash={flash?.ocadId === row.proposal.color.ocadId ? flash : undefined}

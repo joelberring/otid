@@ -103,7 +103,7 @@ export function PlanArchivePicker({ clubId, termId, week, initialDate, minDate, 
                 ? `${text.courses(entry.courseNames.length)}: ${entry.courseNames.slice(0, 6).join(", ")}` : ""].filter(Boolean).join(" · ")}</p>
               <MomentBadges moments={entry.moments} levels={entry.levels} />
             </div>
-            <Button variant={entry.entryId === chosenId ? "primary" : "secondary"} aria-pressed={entry.entryId === chosenId}
+            <Button variant={entry.entryId === chosenId ? "selected" : undefined} aria-pressed={entry.entryId === chosenId}
               aria-label={text.choose(entry.title)} onClick={() => setChosenId(entry.entryId)}>
               {entry.entryId === chosenId ? text.chosen : text.pick}</Button>
           </li>)}
@@ -123,7 +123,7 @@ export function PlanArchivePicker({ clubId, termId, week, initialDate, minDate, 
       </div>}
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>
-        <Button disabled={!chosen || busy || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onClick={() => void add()}>{busy ? text.adding : text.add}</Button>
+        <Button variant="primary" disabled={!chosen || busy || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onClick={() => void add()}>{busy ? text.adding : text.add}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => dialog.current?.close()}>{text.cancel}</Button>
       </div>
     </div>

@@ -74,7 +74,7 @@ export function CourseDataOffer({ raceId, file }: { raceId: string; file: { read
       {confirming ? <div role="group" aria-label={text.replace}>
         <p>{text.confirm}</p>
         <div className={styles.actions}>
-          <Button onClick={() => void apply(true)}>{text.confirmYes}</Button>
+          <Button variant="primary" onClick={() => void apply(true)}>{text.confirmYes}</Button>
           <Button variant="secondary" onClick={() => setConfirming(false)}>{text.cancel}</Button>
         </div>
       </div> : <div className={styles.actions}>

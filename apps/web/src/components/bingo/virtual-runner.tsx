@@ -77,7 +77,7 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
       {!georeference && <Notice tone="error" role="alert">{text.noGeoreference}</Notice>}
       {courses.length === 0 && <Notice tone="error" role="alert">{text.noGroups}</Notice>}
       {guide && ready ? <>
-        <BingoGuide mode="CONTROLS" action={<Button className={styles.start} onClick={go} data-testid="bingo-understood">{text.understood}</Button>} />
+        <BingoGuide mode="CONTROLS" action={<Button variant="primary" className={styles.start} onClick={go} data-testid="bingo-understood">{text.understood}</Button>} />
         <Button variant="quiet" onClick={() => setGuide(false)}>{text.back}</Button>
       </> : <form className={styles.signup} onSubmit={event => { event.preventDefault(); if (ready) setGuide(true); }}>
         <label className={styles.field}>{text.name}
@@ -98,7 +98,7 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
         {duel.trim() && <label className={styles.field}>{vk.team}
           <input type="text" value={team} maxLength={60} onChange={event => setTeam(event.target.value)} data-testid="virtual-team" />
           <span className={styles.muted}>{vk.teamHelp}</span></label>}
-        <Button type="submit" className={styles.start} disabled={!ready} data-testid="bingo-start">{text.start}</Button>
+        <Button variant="primary" type="submit" className={styles.start} disabled={!ready} data-testid="bingo-start">{text.start}</Button>
       </form>}
       <BingoBoard board={board} />
     </main>;

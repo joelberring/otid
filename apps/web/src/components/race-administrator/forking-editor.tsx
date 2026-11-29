@@ -198,7 +198,7 @@ export function ForkingEditor({ ws, course }: { ws: Workspace; course: CourseRow
     {courseEditError && <Notice tone="error" role="alert">{courseEditError}</Notice>}
     <div className={styles.actions}>
       <Button variant="secondary" disabled={locked || onlyMode} onClick={() => void previewCourseEdit()}>{text.courseEditPreview}</Button>
-      <Button type="submit" disabled={busy}>{text.courseEditSave}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.courseEditSave}</Button>
       {!courseEditAttempt && <Button variant="quiet" disabled={busy} onClick={cancelCourseEdit}>{text.courseEditCancel}</Button>}
     </div>
   </form>;

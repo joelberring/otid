@@ -135,7 +135,7 @@ export function DuringRaceFollowUp({ ws }: { ws: Workspace }) {
           value={reviewAttempt?.request.reason ?? reviewReason} onChange={event => setReviewReason(event.target.value)} /></label>
         <label><input type="checkbox" disabled={busy || !!reviewAttempt} checked={!!reviewAttempt || reviewConfirmed}
           onChange={event => setReviewConfirmed(event.target.checked)} />{reviewText.confirm}</label>
-        <button type="button" disabled={busy || (!reviewAttempt && (!reviewConfirmed || !reviewReason.trim()))}
+        <button className="primary" type="button" disabled={busy || (!reviewAttempt && (!reviewConfirmed || !reviewReason.trim()))}
           onClick={() => void submitConflictReview()}>{reviewAttempt ? reviewText.retry : reviewText.submit}</button>
       </>}
       {!reviewAttempt && <button type="button" className="secondary" disabled={busy} onClick={() => setReviewCandidate(undefined)}>{text.cancel}</button>}
@@ -145,7 +145,7 @@ export function DuringRaceFollowUp({ ws }: { ws: Workspace }) {
       <p>{text.startCorrectionConsequence}</p>
       <p>{forestText.reports[startCorrection.request.targetStartState]}</p>
       {unknown && <p>{text.unreachable}</p>}
-      <button type="button" disabled={busy} onClick={() => void submitStartCorrection(startCorrection)}>{unknown ? text.retry : text.startCorrectionConfirm}</button>
+      <button className="primary" type="button" disabled={busy} onClick={() => void submitStartCorrection(startCorrection)}>{unknown ? text.retry : text.startCorrectionConfirm}</button>
       {!unknown && <button type="button" className="secondary" disabled={busy} onClick={() => { pending.current = undefined; sent.current = false; setStartCorrection(undefined); }}>{text.cancel}</button>}
     </section>}
     {returnAttempt && <section ref={returnAttemptRef} className={styles.review} role="alert" aria-label={returnAttempt.withdraw ? text.returnWithdrawalReview : text.returnReview}>
@@ -153,7 +153,7 @@ export function DuringRaceFollowUp({ ws }: { ws: Workspace }) {
       <p>{returnAttempt.withdraw ? text.returnWithdrawalConsequence : text.returnConsequence}</p>
       <p>{forestText.reports[returnAttempt.request.expectedStartState]}</p>
       {unknown && <p>{text.unreachable}</p>}
-      <button type="button" disabled={busy} onClick={() => void submitReturn(returnAttempt)}>{unknown ? text.retry : returnAttempt.withdraw ? text.returnWithdrawalConfirm : text.returnConfirm}</button>
+      <button className="primary" type="button" disabled={busy} onClick={() => void submitReturn(returnAttempt)}>{unknown ? text.retry : returnAttempt.withdraw ? text.returnWithdrawalConfirm : text.returnConfirm}</button>
       {!unknown && <button type="button" className="secondary" disabled={busy} onClick={() => { pending.current = undefined; sent.current = false; setReturnAttempt(undefined); }}>{text.cancel}</button>}
     </section>}
     {/* ADR-0191 beslut 1: en löpares rättelser görs i deltagarkortet; här finns bara vägen dit. */}

@@ -94,7 +94,7 @@ export function ClubStep({ skip = false, onShown }: {
         <input value={other} maxLength={CLUB_FREE_TEXT_MAX} autoComplete="off" disabled={busy} onChange={event => setOther(event.target.value)} />
       </Field>
       <div className={styles.actions}>
-        <Button type="submit" disabled={busy || (chosen.length === 0 && !other.trim())}>{text.step.save}</Button>
+        <Button variant="primary" type="submit" disabled={busy || (chosen.length === 0 && !other.trim())}>{text.step.save}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => void answer(true)}>{text.step.skip}</Button>
       </div>
       <p className={styles.muted}>{text.step.later}</p>

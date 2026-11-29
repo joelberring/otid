@@ -24,7 +24,7 @@ export function VerifyEmailOffer({ email }: { email: string }) {
   }
   return <div data-testid="verify-email-offer">
     <p>{text.confirmHow}</p>
-    {state !== "sent" && state !== "mail-off" && <Button onClick={() => void send()} disabled={state === "sending"}>
+    {state !== "sent" && state !== "mail-off" && <Button variant="primary" onClick={() => void send()} disabled={state === "sending"}>
       {state === "sending" ? text.sending : text.send}</Button>}
     {state === "sent" && <Notice tone="ok" role="status">{text.sent(email)}</Notice>}
     {state === "mail-off" && <Notice tone="info" role="status">{text.mailOff}</Notice>}

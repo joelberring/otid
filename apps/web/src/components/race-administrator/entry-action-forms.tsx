@@ -32,7 +32,7 @@ export function EntryActionForms({ ws }: { ws: Workspace }) {
       <p>{text.startRule}: {transferAttempt.request.expectedTargetStartRule === "FIXED" ? text.fixed : text.punch}</p>
       <p>{text.newTime}: <strong>{transferAttempt.request.fixedStartTime ? formatClockTime(transferAttempt.request.fixedStartTime, data?.timeZone ?? "UTC") : text.noFixedTime}</strong></p>
       {unknown && <p>{text.unreachable}</p>}
-      <button disabled={busy} onClick={() => void submitTransfer(transferAttempt)}>{unknown ? text.retry : text.confirm}</button>
+      <button className="primary" disabled={busy} onClick={() => void submitTransfer(transferAttempt)}>{unknown ? text.retry : text.confirm}</button>
       {!unknown && <button className="secondary" disabled={busy} onClick={() => { pending.current = undefined; sent.current = false; setTransferAttempt(undefined); }}>{text.cancel}</button>}
     </div> : selected ? <form className={styles.workspace} noValidate onSubmit={prepareTransfer}>
       <p>{text.previousTime}: {selected.fixedStartTime && data ? formatClockTime(selected.fixedStartTime, data.timeZone) : text.noFixedTime}</p>
@@ -108,7 +108,7 @@ export function EntryActionForms({ ws }: { ws: Workspace }) {
         </>}
         {cardSwap && cardSwap.entryId === selected.id && <div className={styles.review} role="alert" data-testid="card-swap">
           <p>{text.cardInUse(cardSwap.cardNumber, cardSwap.holder.displayName, cardSwap.holder.className, cardSwap.canSwap)}</p>
-          {cardSwap.canSwap && <button type="button" disabled={disabled} onClick={prepareCardSwap}>
+          {cardSwap.canSwap && <button className="primary" type="button" disabled={disabled} onClick={prepareCardSwap}>
             {text.cardSwapButton(cardSwap.holder.displayName)}</button>}
           <button type="button" className="secondary" disabled={disabled} onClick={() => { setCardSwap(undefined); setMessage(""); }}>
             {text.cardSwapCancel}</button>
@@ -132,7 +132,7 @@ export function EntryActionForms({ ws }: { ws: Workspace }) {
         <p>{text.previousTime}: {timeAttempt.request.expectedFixedStartTime === null ? text.noFixedTime : formatClockTime(timeAttempt.request.expectedFixedStartTime, timeAttempt.timeZone)}</p>
         <p>{text.newTime}: <strong>{formatClockTime(timeAttempt.request.fixedStartTime, timeAttempt.timeZone)}</strong></p>
         <p>{text.resultImpact}</p>{unknown && <p>{text.unreachable}</p>}
-        <button disabled={busy} onClick={() => void submitTime(timeAttempt)}>{unknown ? text.retry : text.timeConfirm}</button>
+        <button className="primary" disabled={busy} onClick={() => void submitTime(timeAttempt)}>{unknown ? text.retry : text.timeConfirm}</button>
         {!unknown && <button className="secondary" disabled={busy} onClick={() => {
           pending.current = undefined; sent.current = false; setTimeAttempt(undefined);
         }}>{text.cancel}</button>}
@@ -246,7 +246,7 @@ export function RegistrationForm({ ws }: { ws: Workspace }) {
         <label className={styles.confirmPerson}><input type="checkbox" checked={confirmDistinctPerson} disabled={busy}
           onChange={event => setConfirmDistinctPerson(event.target.checked)} />{text.registrationDistinctPerson}</label>
         <div className={styles.actions}>
-          <Button disabled={busy || !confirmDistinctPerson} onClick={() => void submitRegistration(registrationAttempt)}>{text.registrationConfirm}</Button>
+          <Button variant="primary" disabled={busy || !confirmDistinctPerson} onClick={() => void submitRegistration(registrationAttempt)}>{text.registrationConfirm}</Button>
           <Button variant="secondary" disabled={busy} onClick={() => { pending.current = undefined; sent.current = false;
             setRegistrationAttempt(undefined); }}>{text.cancel}</Button>
         </div>
@@ -254,7 +254,7 @@ export function RegistrationForm({ ws }: { ws: Workspace }) {
       {registrationAttempt && unknown && <Notice tone="attention" role="alert"><p>{text.unreachable}</p>
         <div><Button disabled={busy} onClick={() => void submitRegistration(registrationAttempt)}>{text.retry}</Button></div></Notice>}
       {!registrationAttempt && <div className={styles.actions}>
-        <Button type="submit" disabled={busy}>{text.registrationInspect}</Button>
+        <Button variant="primary" type="submit" disabled={busy}>{text.registrationInspect}</Button>
         <span className={styles.muted}>{text.registrationHelp}</span>
       </div>}
       {registrationSaved && <Notice tone="ok" role="status">{registrationSaved}</Notice>}

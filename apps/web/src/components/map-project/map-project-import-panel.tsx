@@ -92,7 +92,7 @@ export function MapProjectImportPanel({ importer, symbols, areas }: { importer: 
       <MapProjectPrimaryCheck importer={importer} />
       {result && result.objects.length > 0 && <p className={styles.muted}>{importer.canAccept ? text.acceptHelp : text.shownHelp}</p>}
       <span className={styles.actions}>
-        {importer.canAccept && <Button disabled={!result || result.objects.length === 0 || !!importer.progress} onClick={importer.accept}
+        {importer.canAccept && <Button variant="primary" disabled={!result || result.objects.length === 0 || !!importer.progress} onClick={importer.accept}
           data-testid="map-project-import-accept">{text.accept(result?.objects.length ?? 0)}</Button>}
         <Button type="submit" variant={importer.canAccept ? "secondary" : "primary"} disabled={!result || result.objects.length === 0 || !!importer.progress} data-testid="map-project-import-propose">
           {importer.progress ? text.sending(importer.progress.done, importer.progress.total) : text.propose(result?.objects.length ?? 0)}</Button>

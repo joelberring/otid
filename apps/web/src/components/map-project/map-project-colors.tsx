@@ -89,7 +89,7 @@ export function ColorsDialog({ colors, saved, canChange, onShow, onSave, onClose
           data-testid="map-project-colors-reset">{text.resetAll}</Button>}
         <span className={styles.spacer} />
         <Button variant="secondary" onClick={() => dialog.current?.close()}>{dirty ? text.cancel : text.close}</Button>
-        {editable && <Button disabled={busy || !dirty} data-testid="map-project-colors-save" onClick={() => {
+        {editable && <Button variant="primary" disabled={busy || !dirty} data-testid="map-project-colors-save" onClick={() => {
           setBusy(true);
           void onSave(draft).then(ok => { setBusy(false); setMessage(ok ? text.saved(draft.length) : text.failed); });
         }}>{text.save}</Button>}

@@ -58,7 +58,7 @@ export function OfflinePanel({ info, mapSha256, mapBytes, busy, message, waiting
     {info && <p data-testid="course-setting-offline-saved">{text.panel.saved(info.bytes, info.savedAt)}</p>}
     {stale && <p role="alert">{text.panel.stale}</p>}
     <div className={styles.row}>
-      {(!info || stale) && <Button disabled={busy || !mapSha256} onClick={onSave}>{busy ? text.panel.saving : text.panel.save(mapBytes)}</Button>}
+      {(!info || stale) && <Button variant="primary" disabled={busy || !mapSha256} onClick={onSave}>{busy ? text.panel.saving : text.panel.save(mapBytes)}</Button>}
       {info && !stale && <Button variant="secondary" disabled={busy} onClick={onSave}>{busy ? text.panel.saving : text.panel.update}</Button>}
       {info && <Button variant="quiet" disabled={busy} onClick={onRemove}>{text.panel.remove}</Button>}
     </div>

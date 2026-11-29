@@ -115,7 +115,7 @@ test("fel lösenord vid registreringen: återställning i en annan webbläsare, 
   await expect(third.getByText("E-postadressen är redan bekräftad.")).toBeVisible();
   await expect(third.getByLabel("Lösenord", { exact: true })).toHaveCount(0);
   await screenshots(third, "redan-bekraftad");
-  await third.getByRole("link", { name: "Logga in" }).click();
+  await third.getByLabel("Bekräfta e-postadressen").getByRole("link", { name: "Logga in" }).click();
   await logIn(third, email, INTENDED);
   await expect(third.getByRole("heading", { name: "Dina tävlingar" })).toBeVisible();
   for (const page of [laptop, phone, third]) await page.context().close();

@@ -1,0 +1,4 @@
+/* Ordbilden: ringen i loggans lila, ordet i bläck, Poppins Bold (bara här). Ordet är 0,63 av ringens höjd (skissen: 38 och 24 px). */
+.wordmark { display: inline-flex; align-items: center; gap: calc(var(--wordmark-size) * .26); color: var(--ink); line-height: 1; }
+.logo { flex: none; color: var(--logo); }
+.word { font-family: var(--font-word); font-size: calc(var(--wordmark-size) * .63); font-weight: 700; letter-spacing: 0; white-space: nowrap; }

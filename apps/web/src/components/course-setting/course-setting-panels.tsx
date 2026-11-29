@@ -93,7 +93,7 @@ export function CourseList({ document, summaries, view, readOnly = false, onView
     }}>
       <label>{text.courses.renameLabel(selected.name)}<input type="text" value={name} onChange={event => setName(event.target.value)} maxLength={120} /></label>
       <label>{text.courses.classes}<input type="text" value={classes} onChange={event => setClasses(event.target.value)} maxLength={200} /></label>
-      <Button type="submit">{text.courses.save}</Button>
+      <Button variant="primary" type="submit">{text.courses.save}</Button>
       <Button variant="quiet" onClick={() => setRenaming(undefined)}>{text.courses.cancel}</Button>
     </form>}
     {!readOnly && <form className={styles.row} onSubmit={event => {

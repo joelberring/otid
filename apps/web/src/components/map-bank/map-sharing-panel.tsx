@@ -427,7 +427,7 @@ export function MapSharingPanel(props: MapSharingPanelProps) {
 
             <div className={styles.actions}>
               {published && (
-                <Button type="submit" disabled={savingCatalog || !title.trim()}>
+                <Button variant="primary" type="submit" disabled={savingCatalog || !title.trim()}>
                   {text.saveCatalog}
                 </Button>
               )}

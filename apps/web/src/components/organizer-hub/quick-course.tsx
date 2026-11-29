@@ -90,7 +90,7 @@ export function QuickCourse({ events, busy, onOpen, onCreate, onClose }: {
           onChange={() => { setChosen(NONE); setChoiceError(undefined); }} />{noneText}</label>
         {choiceError && <p role="alert" className={styles.error} data-testid="quick-course-organiser-error">{choiceError}</p>}
       </fieldset>}
-      <Button type="submit" className={styles.start} disabled={busy || mine === undefined} aria-busy={busy}
+      <Button variant="primary" type="submit" className={styles.start} disabled={busy || mine === undefined} aria-busy={busy}
         data-testid="quick-course-start">{text.start}</Button>
     </form>
   </section>;

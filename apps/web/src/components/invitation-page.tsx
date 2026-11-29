@@ -110,7 +110,7 @@ export function InvitationPage() {
         <p>{text.address(view.email)}</p>
         <p>{text.howItWorks} {text.validUntil(until)}</p>
         {signedInAsInvited && sessionVerified && <div className={styles.actions}>
-          <Button onClick={() => window.location.assign(view.next)}>{text.open}</Button></div>}
+          <Button variant="primary" onClick={() => window.location.assign(view.next)}>{text.open}</Button></div>}
         {/* Användartestet 2026-11-12: med obekräftad adress gäller inbjudan inte än; erbjud bekräftelsemejlet i stället för
             en knapp till en sida som nekar. Länken bekräftar inte adressen själv (ADR-0206 beslut 4, tillägget 2026-11-12). */}
         {unverifiedEmail && <Notice tone="attention" role="status">
@@ -118,7 +118,7 @@ export function InvitationPage() {
         {unverifiedEmail && <VerifyEmailOffer email={unverifiedEmail} />}
         {signedInAsOther && <Notice tone="info" role="status">{text.otherAccount(sessionEmail)}</Notice>}
         {!sessionEmail && <div className={styles.actions}>
-          <Button onClick={() => go(view, "register")}>{text.register}</Button>
+          <Button variant="primary" onClick={() => go(view, "register")}>{text.register}</Button>
           <Button variant="secondary" onClick={() => go(view, "login")}>{text.login}</Button>
         </div>}
       </div>

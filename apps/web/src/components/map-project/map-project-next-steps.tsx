@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LinkButton } from "../ui";
 import type { ReactNode } from "react";
 import type { MapProjectView } from "@o-tid/contracts";
 import { mapProjectEn } from "../../i18n/map-project-en";
@@ -30,10 +30,10 @@ export function MapProjectNextSteps({ view }: { view: MapProjectView }) {
   };
   const canDownloadSource = view.viewer.canDownloadSource;
   const action: Record<MapProjectStep, ReactNode> = {
-    base: canDownloadSource ? <Link className={styles.primaryLink} href={mapHref} data-testid="map-project-open-map">{text.openMap}</Link> : null,
-    draw: canDownloadSource ? <Link className={styles.primaryLink} href={mapHref} data-testid="map-project-open-map">{text.openMap}</Link> : null,
+    base: canDownloadSource ? <LinkButton variant="primary" href={mapHref} data-testid="map-project-open-map">{text.openMap}</LinkButton> : null,
+    draw: canDownloadSource ? <LinkButton variant="primary" href={mapHref} data-testid="map-project-open-map">{text.openMap}</LinkButton> : null,
     export: <a className={styles.primaryLink} href="#exportera">{text.export.action}</a>,
-    courses: <Link className={styles.primaryLink} href="/organizer">{text.courses.action}</Link>
+    courses: <LinkButton variant="primary" href="/organizer">{text.courses.action}</LinkButton>
   };
   return <section aria-labelledby="map-project-next" data-testid="map-project-next">
     <h2 id="map-project-next">{text.title}</h2>

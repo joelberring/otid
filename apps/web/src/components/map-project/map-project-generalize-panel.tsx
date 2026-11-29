@@ -58,7 +58,7 @@ export function MapProjectGeneralizePanel({ generalize, areas, scale }: { genera
       {result.smoothed !== undefined && <p>{text.smoothed(result.smoothed)}</p>}
       {planned.skipped > 0 && <p className={styles.muted}>{text.skipped(planned.skipped)}</p>}
       {planned.edits.length > 0 && <span className={styles.actions}>
-        <Button disabled={!!generalize.busy} onClick={() => void generalize.propose()} data-testid="map-project-generalize-propose">
+        <Button variant="primary" disabled={!!generalize.busy} onClick={() => void generalize.propose()} data-testid="map-project-generalize-propose">
           {text.propose(planned.edits.length)}</Button>
       </span>}
     </div>}

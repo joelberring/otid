@@ -33,7 +33,7 @@ export function PlanPrint({ clubId, termId }: { clubId: string; termId: string |
   if (!plan) return <p role="status">{text.loading}</p>;
   return <section className={styles.printPage} data-testid="plan-print">
     <div className={`${styles.actions} ${styles.noPrint}`}>
-      <Button onClick={() => window.print()}>{text.term.printNow}</Button>
+      <Button variant="primary" onClick={() => window.print()}>{text.term.printNow}</Button>
       <Link className={styles.link} href={`/organizer/clubs/${encodeURIComponent(clubId)}`}>{text.term.printBack}</Link>
     </div>
     {!term ? <p>{text.term.none}</p> : <>

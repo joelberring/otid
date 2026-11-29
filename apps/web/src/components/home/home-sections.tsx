@@ -67,7 +67,7 @@ export function JoinCode({ language, problem }: { language: Language; problem?: 
       <label>{text.joinLabel}<input name="kod" type="text" required maxLength={300} placeholder={text.joinPlaceholder} autoComplete="off"
         autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="text" enterKeyHint="go"
         aria-describedby={problem ? "kod-hjalp kod-besked" : "kod-hjalp"} aria-invalid={problem === "missing" || undefined} /></label>
-      <button type="submit">{text.join}</button>
+      <button className="primary" type="submit">{text.join}</button>
     </form>
     {problem && <p id="kod-besked" role="alert" className={styles.joinProblem}>{problem === "busy" ? text.joinBusy : text.joinMissing}</p>}
   </section>;

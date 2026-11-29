@@ -64,7 +64,7 @@ export function ResultsOfficialSection({ ws }: { ws: Workspace }) {
       {resultsOfficialMessage && <Notice tone={resultsOfficialMessage.tone} role={resultsOfficialMessage.tone === "ok" ? "status" : "alert"}>
         {resultsOfficialMessage.text}</Notice>}
       <div className={styles.actions}>
-        {!official?.current && <Button disabled={disabled || !resultsOfficial} onClick={() => void markResults("OFFICIAL")}>
+        {!official?.current && <Button variant="primary" disabled={disabled || !resultsOfficial} onClick={() => void markResults("OFFICIAL")}>
           {retry && resultsOfficialRequest?.action === "OFFICIAL" ? text.retry : official ? text.markAgain : text.mark}</Button>}
         {official && <Button variant={official.current ? "primary" : "secondary"} disabled={disabled}
           onClick={() => void downloadOfficialResults(official.finalizationId)}>{text.download}</Button>}

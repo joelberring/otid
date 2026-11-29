@@ -101,13 +101,13 @@ export function EmailVerification() {
       {sameBrowser ? <form className={styles.form} onSubmit={event => void verify(event)}>
         <p>{text.sameBrowserIntro}</p>
         <div className={styles.actions}>
-          <Button type="submit" disabled={busy}>{text.submit}</Button>
+          <Button variant="primary" type="submit" disabled={busy}>{text.submit}</Button>
           <Button variant="secondary" disabled={busy} onClick={() => { setSameBrowser(false); setMessage(undefined); }}>{text.otherPassword}</Button>
         </div>
       </form> : <form className={styles.form} onSubmit={event => void verify(event)}>
         <p>{text.intro}</p>
         <NewPasswordFields password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} disabled={busy} />
-        <Button type="submit" disabled={busy || !passwordsReady(password, repeat)}>{text.submit}</Button>
+        <Button variant="primary" type="submit" disabled={busy || !passwordsReady(password, repeat)}>{text.submit}</Button>
       </form>}
       {message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}
     </Section>}

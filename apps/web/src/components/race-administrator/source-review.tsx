@@ -83,7 +83,7 @@ export function SourceReviewPanel({ review, busy, sourceName }: { review: Source
       </>}
     </div>}
     <div className={styles.actions}>
-      {actionable && <Button disabled={busy || !consequence || selected === 0} onClick={() => void apply()}>
+      {actionable && <Button variant="primary" disabled={busy || !consequence || selected === 0} onClick={() => void apply()}>
         {consequence?.requiresConfirmation ? text.applyAndRecalculate(selected) : text.apply(selected)}</Button>}
       {!attempt && <Button variant="quiet" disabled={busy} onClick={close}>{text.cancel}</Button>}
     </div>

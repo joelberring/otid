@@ -147,7 +147,7 @@ function UploadProject() {
           setFile(chosen);
           if (chosen && !typedName.trim()) setName(chosen.name.replace(/\.[A-Za-z0-9]{2,5}$/, "").slice(0, 120));
         }} /></Field>
-      <div className={styles.actions}><Button type="submit" disabled={busy} aria-busy={busy}>{busy ? upload.working : upload.button}</Button></div>
+      <div className={styles.actions}><Button variant="primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? upload.working : upload.button}</Button></div>
       {message && <Notice tone="error" role="alert">{message}</Notice>}
     </form>
   </section>;

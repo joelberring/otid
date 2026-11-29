@@ -103,7 +103,7 @@ test("Mitt O-Tid: fyra val, Lägg banor direkt, klubbfrågan på en rad, knappar
 
 /**
  * Förslag B (ägaren 2026-11-18) och steg F1 (ADR-0170 tillägg 2026-11-28): det inloggade skalet. Datorn: vänstermenyn med
- * samma fem som flikraden, sidans flik markerad (aria-current och en ring runt ikonen), Hjälp och kontot nederst; i
+ * samma fem som flikraden, sidans flik markerad (aria-current och en lila linje, steg F3), Hjälp och kontot nederst; i
  * mellanbredd en ikonremsa utan sidledsrullning. Telefonen: flikraden nertill och ett sidhuvud med loggan på huvudsidorna och
  * «‹» till sidans förälder annars. Inget skal i arrangemanget, kartredigeraren, banläggningen eller på inloggningssidan.
  */
@@ -175,11 +175,12 @@ test("Skalet: vänstermenyn på datorn, ikonremsan, telefonens sidhuvud och flik
     expect((await page.locator("main").first().boundingBox())!.x).toBeGreaterThanOrEqual(menu.x + menu.width);
     await noSidewaysScroll(page);
   }
-  // Ringen runt den aktiva ikonen (accentfärgen) och fetare text.
+  // Steg F3: den aktiva sidan har en lila linje i vänsterkanten (ingen ring), vit rad och fetare text.
   await page.goto("/organizer");
   const active = rail.locator('[aria-current="page"]');
-  expect(await active.evaluate(element => getComputedStyle(element.firstElementChild!).borderTopColor)).toBe("rgb(142, 42, 128)");
-  expect(await rail.getByRole("link", { name: "Kartor" }).evaluate(element => getComputedStyle(element.firstElementChild!).borderTopColor))
+  expect(await active.evaluate(element => getComputedStyle(element).borderLeftColor)).toBe("rgb(142, 42, 128)");
+  expect(await active.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
+  expect(await rail.getByRole("link", { name: "Kartor" }).evaluate(element => getComputedStyle(element).borderLeftColor))
     .toBe("rgba(0, 0, 0, 0)");
   expect(await rail.getByRole("link", { name: "Hem" }).evaluate(element => getComputedStyle(element).fontWeight)).toBe("700");
   // Menyn står kvar när sidan rullar.
@@ -209,7 +210,7 @@ test("Skalet: vänstermenyn på datorn, ikonremsan, telefonens sidhuvud och flik
   await page.goto(projectPath);
   await noSidewaysScroll(page);
 
-  // Telefonen: flikraden med ringen och sidhuvudet; loggan på Mitt O-Tid.
+  // Telefonen: flikraden med linjen och sidhuvudet; loggan på Mitt O-Tid.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/organizer");
   await expect(rail).toBeHidden();

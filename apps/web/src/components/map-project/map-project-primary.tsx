@@ -61,7 +61,7 @@ export function MapProjectPrimaryQuestion({ importer }: { importer: Import }) {
       <strong className={barStyles.title}>{text.question(text.list(question.kinds.map(kind => text.kinds[kind])), question.changes.length)}</strong>
       <small className={barStyles.muted}>{text.questionHelp}{question.kept > 0 ? text.kept(question.kept) : ""}</small>
       <span className={barStyles.actions}>
-        <Button onClick={importer.primary.confirm} data-testid="map-project-primary-yes">{text.yes}</Button>
+        <Button variant="primary" onClick={importer.primary.confirm} data-testid="map-project-primary-yes">{text.yes}</Button>
         <Button variant="quiet" onClick={importer.primary.dismiss} data-testid="map-project-primary-no">{text.no}</Button>
       </span>
     </>}

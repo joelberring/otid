@@ -69,7 +69,8 @@ test("kartprojekt: starta från klubbarkivet, bjud in en kartritare, synka en ä
   await invite.getByLabel("E-postadress").fill(mapperEmail);
   await invite.getByLabel("Roll").selectOption("EDIT");
   await invite.getByRole("button", { name: "Bjud in" }).click();
-  await expect(owner.getByRole("status")).toContainText("Inbjudan sparad.");
+  // Sidan har fler statusrader (sparat, kartan); beskedet om inbjudan är den som säger det.
+  await expect(owner.getByRole("status").filter({ hasText: "Inbjudan sparad." })).toBeVisible();
   await expect(owner.getByTestId("map-project-members")).toContainText(mapperEmail);
   const mapper = await registerAccount(browser, mapperEmail, "Mia Kartritare");
   await mapper.goto(`/organizer/map-projects/${projectId}`);

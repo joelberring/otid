@@ -107,7 +107,7 @@ export function GroupPeople({ view, onChanged }: { view: GroupLeaderView; onChan
           <option value="MEMBER">{trainingGroupText.myGroups.role.MEMBER}</option>
         </select></Field>
       </div>
-      <Button type="submit" disabled={busy || !email.includes("@")}>{text.add}</Button>
+      <Button variant="primary" type="submit" disabled={busy || !email.includes("@")}>{text.add}</Button>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       {notice && <Notice tone="ok" role="status">{notice}</Notice>}
     </form>

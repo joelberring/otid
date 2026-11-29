@@ -18,7 +18,7 @@ import { activeFilters, ARCHIVE_STATUSES, archiveFacets, archiveGroups, EMPTY_FI
 import { monthHeading } from "../../lib/human-date";
 import { useLanguage, useTexts } from "../language-provider";
 import { Chips } from "../training-moments/moment-picker";
-import { Button, DateTile, EmptyState, ListHeading, ListRow, RowBadge, RowList, Thumb } from "../ui";
+import { Button, Chip, DateTile, Status, EmptyState, ListHeading, ListRow, RowBadge, RowList, Thumb } from "../ui";
 import { ScrollRow } from "../ui/scroll-row";
 import styles from "./club-archive.module.css";
 
@@ -86,9 +86,8 @@ export function ArchiveList({ clubId, list, admin }: { clubId: string; list: Clu
       alt={entry.thumbnail.courseName ? `${checkText.trainingImage(entry.title)} (${entry.thumbnail.courseName})` : checkText.trainingImage(entry.title)}
       testId="entry-thumbnail" /> : null;
     // Statusen bara när något saknas: «Karta saknas» i åtgärdsfärgen med en symbol, «Bara karta» dämpat. Det vanliga fallet visar ingenting.
-    const status = entry.status === "MAP_MISSING" ? <span className={styles.rowMissing} data-testid="archive-entry-status">
-      <span aria-hidden="true">!</span> {text.status.MAP_MISSING}</span>
-      : entry.status === "MAP_ONLY" ? <span className={styles.rowStatus} data-testid="archive-entry-status">{text.status.MAP_ONLY}</span> : null;
+    const status = entry.status === "MAP_MISSING" ? <Status tone="attention" testId="archive-entry-status">{text.status.MAP_MISSING}</Status>
+      : entry.status === "MAP_ONLY" ? <Status tone="neutral" testId="archive-entry-status">{text.status.MAP_ONLY}</Status> : null;
     const tags = entry.tags.length > 0;
     return <ListRow key={entry.entryId} href={`/organizer/clubs/${clubId}/arkiv/${entry.entryId}`} testId="archive-entry"
       date={<DateTile date={entry.trainingDate} month={!month} />} thumb={thumbs ? image : undefined} title={entry.title}
@@ -127,8 +126,8 @@ export function ArchiveList({ clubId, list, admin }: { clubId: string; list: Clu
     </div>
     {facets.tags.length > 0 && <ScrollRow rowClassName={styles.tagRow} role="group" aria-label={f.tag} className={styles.tagRowWrap}
       data-testid="archive-tags">
-      {facets.tags.map(tag => <button key={tag} type="button" className={styles.tagChip} aria-pressed={filter.tags.includes(tag)}
-        onClick={() => update({ tags: filter.tags.includes(tag) ? filter.tags.filter(chosen => chosen !== tag) : [...filter.tags, tag] })}>{tag}</button>)}
+      {facets.tags.map(tag => <Chip key={tag} pressed={filter.tags.includes(tag)}
+        onClick={() => update({ tags: filter.tags.includes(tag) ? filter.tags.filter(chosen => chosen !== tag) : [...filter.tags, tag] })}>{tag}</Chip>)}
     </ScrollRow>}
     <div className={styles.count} hidden={!filtering}>
       <span role="status" aria-live="polite">{filtering ? f.count(shown.length, list.entries.length) : ""}</span>

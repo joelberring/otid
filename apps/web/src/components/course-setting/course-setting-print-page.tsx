@@ -394,7 +394,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
           onChange={useFile => saveShown([{ type: "SET_EVENT", changes: { printFileTitle: useFile } }])} />
         <div className={styles.outputs}>
           <div className={styles.stack} data-testid="print-output-printer">
-            <Button onClick={() => { lockPrinted(); window.print(); }} disabled={sheets.length === 0}>{outputText.printer}</Button>
+            <Button variant="primary" onClick={() => { lockPrinted(); window.print(); }} disabled={sheets.length === 0}>{outputText.printer}</Button>
             <p className={styles.muted} data-testid="print-draft">{outputText.printerHelp}</p>
           </div>
           <PdfPanel raceId={raceId} profile={profile} colors={colors} usage={usage} disabled={sheets.length === 0 || blocked || errors.length > 0}

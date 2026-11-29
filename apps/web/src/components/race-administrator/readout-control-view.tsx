@@ -255,7 +255,7 @@ function UnknownCards({ ws }: { ws: Workspace }) {
         ? `${unknownReadoutAttempt.request.familyName}, ${unknownReadoutAttempt.request.givenName}` : text.unknownReadoutExisting}</p>}
       <p>{text.unknownReadoutConsequence}</p>
       <div className={workspaceStyles.actions}>
-        <Button disabled={busy || (review?.replacesResult === true && !replaceConsent)}
+        <Button variant="primary" disabled={busy || (review?.replacesResult === true && !replaceConsent)}
           onClick={() => void submitUnknownReadoutResolution(unknownReadoutAttempt, review?.replacesResult === true && replaceConsent)}>
           {review?.replacesResult ? text.unknownReadoutConfirmReplace : review?.changesCard ? text.unknownReadoutConfirmCard
             : text.unknownReadoutConfirm}</Button>

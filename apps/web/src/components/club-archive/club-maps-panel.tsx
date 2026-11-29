@@ -72,7 +72,7 @@ function UploadForm({ clubId, mapId, onDone, onMessage }: { clubId: string; mapI
       <Field label={text.versionDate}><DateInput value={date} onChange={event => setDate(event.target.value)} /></Field>
       <Field label={text.note}><input value={note} maxLength={500} onChange={event => setNote(event.target.value)} /></Field>
     </div>
-    <Button type="submit" disabled={busy || !file}>{busy ? text.uploading : text.uploadButton}</Button>
+    <Button variant="primary" type="submit" disabled={busy || !file}>{busy ? text.uploading : text.uploadButton}</Button>
   </form>;
 }
 
@@ -182,7 +182,7 @@ function MapCard({ clubId, map, maps, admin, mapBank, groups, selected, onSelect
             onChange={event => setDescription(event.target.value)} /></Field>
           <Field label={clubMapDuplicatesText.mapInfo.maker} help={clubMapDuplicatesText.mapInfo.makerHelp}><input value={maker} maxLength={200}
             onChange={event => setMaker(event.target.value)} /></Field>
-          <Button type="submit" disabled={busy !== "" || !name.trim()}>{clubArchiveText.entry.save}</Button>
+          <Button variant="primary" type="submit" disabled={busy !== "" || !name.trim()}>{clubArchiveText.entry.save}</Button>
         </form>
         <MapMakerToVersions clubId={clubId} map={map} onChanged={onChanged} onMessage={onMessage} />
       </details>
@@ -251,7 +251,7 @@ export function ClubMapsPanel({ clubId, maps, admin, mapBank, onChanged, checks:
       </div> : <>
         <p className={duplicates.summary}>{clubMapDuplicatesText.duplicates.selection.count(chosen.length)}</p>
         <div className={duplicates.buttons}>
-          <Button disabled={chosen.length < 2} onClick={() => setMerging(true)}>{clubMapDuplicatesText.duplicates.selection.merge}</Button>
+          <Button variant="primary" disabled={chosen.length < 2} onClick={() => setMerging(true)}>{clubMapDuplicatesText.duplicates.selection.merge}</Button>
           <Button variant="secondary" onClick={() => { setSelected(new Set()); setMerging(false); }}>{clubMapDuplicatesText.duplicates.selection.clear}</Button>
         </div>
       </>}

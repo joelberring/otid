@@ -82,9 +82,9 @@ export function ForkLettersPanel({ raceId, document, course, readOnly, onEdits }
         <Affected text={text} facts={facts} excludedMoved={step.kind === "renumber" ? excludedMoved : []} />
       </>}
       <div className={base.row}>
-        {step.kind === "renumber" && changed.length > 0 && <Button disabled={locked && facts?.state === "loading"} data-testid="course-setting-fork-letters-apply"
+        {step.kind === "renumber" && changed.length > 0 && <Button variant="primary" disabled={locked && facts?.state === "loading"} data-testid="course-setting-fork-letters-apply"
           onClick={() => { onEdits([{ type: "RENUMBER_FORK_LETTERS", course: course.id }]); close(); }}>{locked ? text.confirm : text.apply}</Button>}
-        {step.kind === "unlock" && <Button disabled={facts?.state === "loading"} data-testid="course-setting-fork-letters-unlock-confirm"
+        {step.kind === "unlock" && <Button variant="primary" disabled={facts?.state === "loading"} data-testid="course-setting-fork-letters-unlock-confirm"
           onClick={() => { onEdits([{ type: "SET_FORK_LETTER_LOCK", course: course.id, locked: false, at: now() }]); close(); }}>{text.confirm}</Button>}
         <Button variant="quiet" onClick={close}>{text.cancel}</Button>
       </div>

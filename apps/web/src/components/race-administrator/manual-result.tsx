@@ -166,7 +166,7 @@ export function ManualResult({ ws, result }: { ws: Workspace; result: Administra
         {text.preview(formatDuration(planned.elapsedMs), form.status === "OK" ? text.statusOk : text.statusMp)}</strong></p>}
       {error && <p role="alert" className={styles.warning}>{error}</p>}
       <div className={styles.actions}>
-        <Button disabled={disabled || busy} onClick={() => {
+        <Button variant="primary" disabled={disabled || busy} onClick={() => {
           if (sending) { void send(sending.decision, text.saved); return; }
           if (!planned || typeof planned === "string") { setError(typeof planned === "string" ? planned : text.needFinish); return; }
           void send(planned.decision, text.saved);
@@ -190,7 +190,7 @@ export function ManualResult({ ws, result }: { ws: Workspace; result: Administra
       {controls.length > 0 && <p role="status"><strong>{text.approveResult(remaining)}</strong></p>}
       {error && <p role="alert" className={styles.warning}>{error}</p>}
       <div className={styles.actions}>
-        <Button disabled={disabled || busy} onClick={() => {
+        <Button variant="primary" disabled={disabled || busy} onClick={() => {
           if (sending) { void send(sending.decision, text.approvalSaved); return; }
           if (controls.length === 0) { setError(text.approveNone); return; }
           if (!form.reason.trim()) { setError(text.reasonRequired); return; }

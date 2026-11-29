@@ -101,7 +101,7 @@ export function MergeChooser({ clubId, maps, keepDefault, extents, reasons, labe
       {reasons.map(reason => <li key={reason.kind}>{reasonText(reason, text)}</li>)}</ul>}
     <p className={styles.help}>{text.mergeHelp}</p>
     <div className={styles.buttons}>
-      <Button onClick={() => void merge()} disabled={busy || chosen.length < 2 || !included.has(keep)}>{text.merge}</Button>
+      <Button variant="primary" onClick={() => void merge()} disabled={busy || chosen.length < 2 || !included.has(keep)}>{text.merge}</Button>
       {onDismissed && <Button variant="secondary" onClick={() => void dismiss()} disabled={busy}>{text.notSame}</Button>}
     </div>
   </fieldset>;

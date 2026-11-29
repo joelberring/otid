@@ -8,7 +8,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 200px) minmax(0, 320px);
   grid-template-areas: "lead media media" "races races side"; }
 .lead { grid-area: lead; display: grid; gap: 18px; align-content: center; align-self: center; min-width: 0; }
-.lead h1 { font-size: 40px; line-height: 1.05; letter-spacing: -0.01em; }
+.lead h1 { line-height: 1.05; }
 .intro { margin: 0; max-width: 32rem; color: var(--muted); font-size: var(--text-md); line-height: 1.45; }
 .search { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; max-width: 34rem; }
 .search label { display: grid; gap: 4px; flex: 1 1 240px; min-width: 0; font-size: var(--text-sm); font-weight: 600; }
@@ -39,7 +39,7 @@
 .slideCount { display: none; color: var(--muted); font-size: var(--text-sm); }
 
 .races { grid-area: races; display: grid; gap: 28px; min-width: 0; }
-.races > section > h2 { padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); font-size: var(--text-lg); }
+.races > section > h2 { padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
 .none { color: var(--muted); }
 
 .side { grid-area: side; display: grid; gap: 24px; min-width: 0; }
@@ -68,7 +68,6 @@
 @media (max-width: 640px) {
   .page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "races" "media" "side"; gap: 24px; padding: 16px 0.75rem 32px; }
   .lead { gap: 14px; }
-  .lead h1 { font-size: var(--text-xl); }
   /* Kant i kant (main har 0.75rem sidmarginal). */
   .painting { justify-items: stretch; margin-inline: -0.75rem; }
   .painting img { width: 100%; max-height: none; border-radius: 0; }

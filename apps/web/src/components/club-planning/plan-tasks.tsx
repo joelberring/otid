@@ -97,7 +97,7 @@ export function PlanTasks({ plan, session, busy, change, toggle }: {
         {who === "EMAIL" && <Field label={text.task.email} help={text.task.emailHelp} error={tried ? errors.email : undefined}>
           <input type="email" value={email} maxLength={254} autoComplete="off" onChange={event => setEmail(event.target.value)} /></Field>}
         <div className={styles.actions}>
-          <Button type="submit" disabled={busy}>{editing ? text.task.save : text.task.add}</Button>
+          <Button variant="primary" type="submit" disabled={busy}>{editing ? text.task.save : text.task.add}</Button>
           <Button variant="quiet" onClick={close}>{text.session.cancel}</Button>
         </div>
       </form>}

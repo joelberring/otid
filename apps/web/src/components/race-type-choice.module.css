@@ -5,7 +5,7 @@
   padding: 9px 12px 9px 10px; border: 1px solid var(--line); border-top-width: 0; background: var(--surface); cursor: pointer; }
 .option:first-of-type { border-top-width: 1px; border-radius: var(--radius) var(--radius) 0 0; }
 .option:last-of-type { border-radius: 0 0 var(--radius) var(--radius); }
-.option:hover { background: var(--canvas); }
+.option:hover { background: var(--subtle); }
 .option input { grid-row: 1 / span 2; align-self: start; margin-top: 3px; accent-color: var(--accent); }
 .option:has(input:checked) { box-shadow: inset 3px 0 0 var(--accent); }
 .name { font-size: var(--text-sm); font-weight: 600; }

@@ -31,7 +31,7 @@ export function RogainingPanel({ ws }: { ws: Workspace }) {
     {rogainingSaved && <Notice tone="ok" role="status">{rogainingSaved}</Notice>}
     {!setup && !courseListError && <p role="status" className={styles.workflowHelp}>{text.loading}</p>}
     {setup && setup.controls.length === 0 && !courseFormOpen && <EmptyState title={text.noControls}
-      action={<Button onClick={() => setCourseFormOpen(true)}>{text.addControls}</Button>}>{text.noControlsHelp}</EmptyState>}
+      action={<Button variant="primary" onClick={() => setCourseFormOpen(true)}>{text.addControls}</Button>}>{text.noControlsHelp}</EmptyState>}
     {setup && setup.controls.length > 0 && <form className={local.form} aria-label={text.title}
       onSubmit={event => { event.preventDefault(); void saveRogaining(); }}>
       <div className={local.part}>
@@ -86,7 +86,7 @@ export function RogainingPanel({ ws }: { ws: Workspace }) {
       </section>}
       {rogainingError && <Notice tone="error" role="alert">{rogainingError}</Notice>}
       <div className={styles.actions}>
-        <Button type="submit" disabled={busy || (!edited && !rogainingAttempt)}>
+        <Button variant="primary" type="submit" disabled={busy || (!edited && !rogainingAttempt)}>
           {rogainingPreview?.requiresConfirmation ? text.saveConfirmed : text.save}</Button>
         <Button variant="secondary" disabled={locked || !edited} onClick={() => void previewRogaining()}>{text.preview}</Button>
         {edited && !rogainingAttempt && <Button variant="quiet" disabled={busy} onClick={resetRogaining}>{text.reset}</Button>}

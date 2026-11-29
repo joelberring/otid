@@ -86,7 +86,7 @@ export function MapLinkPanel({ raceId, nearCount }: { raceId: string; nearCount:
       <p className={styles.muted}>{text.showRaceNameHelp}</p>
       <p className={styles.muted}>{notesText.export.textReminder}</p>
       <div className={styles.row}>
-        <Button type="submit" disabled={busy || (limit && !lastDay)}>{text.create}</Button>
+        <Button variant="primary" type="submit" disabled={busy || (limit && !lastDay)}>{text.create}</Button>
         <Button variant="quiet" onClick={() => setForm(false)}>{text.cancel}</Button>
       </div>
     </form>}

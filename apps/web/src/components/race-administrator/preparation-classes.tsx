@@ -93,7 +93,7 @@ function ManualClassForm({ ws }: { ws: Workspace }) {
     </div>
     {manualClassError && <Notice tone="error" role="alert">{manualClassError}</Notice>}
     <div className={styles.actions}>
-      {!manualClassAttempt && <Button type="submit">{text.manualClassSave}</Button>}
+      {!manualClassAttempt && <Button variant="primary" type="submit">{text.manualClassSave}</Button>}
       {manualClassAttempt && !busy && <Button onClick={() => void submitManualClass(manualClassAttempt)}>{text.retry}</Button>}
     </div>
   </form>;

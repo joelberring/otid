@@ -572,7 +572,7 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false }: 
             <label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> {copy.remember}</label>
             <p className={styles.muted}>{copy.rememberHint}</p>
           </div>
-          <button type="submit" disabled={busy || !email || !password} aria-busy={busy}>{copy.login}</button>
+          <button className="primary" type="submit" disabled={busy || !email || !password} aria-busy={busy}>{copy.login}</button>
           {message && <p className={styles.loginMessage} role={loginProblems(copy).has(message) ? "alert" : "status"} aria-live="polite">{message}</p>}
         </form>
         {googleEnabled && <GoogleLogin remember={remember} copy={copy} />}
@@ -596,7 +596,7 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false }: 
           <p id="register-eventor-email" className={styles.muted}>{copy.registerEventorEmail}</p>
           <NewPasswordFields password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} />
           <p className={styles.muted}>{copy.registerPrivacy} <Link href="/integritet">{copy.privacyLink}</Link></p>
-          <button type="submit" disabled={busy || !email || !displayName.trim() || !passwordsReady(password, repeat)} aria-busy={busy}>{copy.register}</button>
+          <button className="primary" type="submit" disabled={busy || !email || !displayName.trim() || !passwordsReady(password, repeat)} aria-busy={busy}>{copy.register}</button>
           {message && <p className={styles.loginMessage} role={message === copy.registering ? "status" : "alert"} aria-live="polite">{message}</p>}
         </form>
         {googleEnabled && <GoogleLogin remember={false} copy={copy} />}
@@ -679,7 +679,7 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false }: 
                 defaultValue="Europe/Stockholm" maxLength={100} disabled={busy} /></Field>
             </details>
             <ClubMapChoiceField value={clubMap} disabled={busy} onChange={setClubMap} />
-            <button type="submit" disabled={busy} aria-busy={busy} data-testid="create-race-submit">{createSubmitLabel(createType, copy.createSubmit)}</button>
+            <button className="primary" type="submit" disabled={busy} aria-busy={busy} data-testid="create-race-submit">{createSubmitLabel(createType, copy.createSubmit)}</button>
           </form></>}
         {attempt && <div className={styles.uncertain} role="alert">
           <h3>{attemptMatchesSession ? copy.createUnconfirmed : copy.savedAttemptOtherAccountTitle}</h3>

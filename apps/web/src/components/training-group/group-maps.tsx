@@ -87,7 +87,7 @@ export function GroupMaps({ view, onChanged }: { view: GroupLeaderView; onChange
           <Field label={text.mapName}><input value={draftName} maxLength={120} disabled={busy} onChange={event => setDraftName(event.target.value)} /></Field>
           <MapAgreementFields value={draft} onChange={setDraft} disabled={busy} />
           <div className={styles.rowActions}>
-            <Button type="submit" disabled={busy || !draftName.trim()}>{text.saveAgreement}</Button>
+            <Button variant="primary" type="submit" disabled={busy || !draftName.trim()}>{text.saveAgreement}</Button>
             <Button variant="quiet" disabled={busy} onClick={() => setEditing(undefined)}>{text.cancel}</Button>
           </div>
         </form>}
@@ -104,7 +104,7 @@ export function GroupMaps({ view, onChanged }: { view: GroupLeaderView; onChange
         <label className={styles.check}><input type="checkbox" checked={includeCourseSetting} disabled={busy}
           onChange={event => setIncludeCourseSetting(event.target.checked)} />{text.withCourseSetting}</label>
         <MapAgreementFields value={agreement} onChange={value => { setAgreement(value); setRequestId(crypto.randomUUID()); }} disabled={busy} />
-        <Button type="submit" disabled={busy || !name.trim() || !raceId}>{text.saveMapButton}</Button>
+        <Button variant="primary" type="submit" disabled={busy || !name.trim() || !raceId}>{text.saveMapButton}</Button>
       </form>
     </details>}
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}

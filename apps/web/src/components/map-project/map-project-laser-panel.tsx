@@ -252,7 +252,7 @@ export function MapProjectLaserPanel({ view, laser, importer, georeference, boun
         </>}
         <MapProjectRawLaserChoice available={list?.rawLaserAvailable === true} checked={rawLaser} onChange={setRawLaser} />
         <span className={styles.actions}>
-          <Button disabled={busy || (!rerun && (selected === 0 || selected > GEO_JOB_MAX_TILES))} onClick={() => void start()} data-testid="map-project-laser-start">
+          <Button variant="primary" disabled={busy || (!rerun && (selected === 0 || selected > GEO_JOB_MAX_TILES))} onClick={() => void start()} data-testid="map-project-laser-start">
             {rerun ? text.rerunStart : text.start(selected, engine)}</Button>
           {!rerun && selected > GEO_JOB_MAX_TILES && <span role="alert" className={styles.problem}>{text.tooManyTiles(selected, GEO_JOB_MAX_TILES)}</span>}
         </span>
@@ -280,7 +280,7 @@ export function MapProjectLaserPanel({ view, laser, importer, georeference, boun
           {job.moistureLayerId && <span className={styles.muted}> · {text.moistureAdded}</span>}
           {job.skippedSteps.length > 0 && <span className={styles.muted} data-testid="map-project-laser-skipped"> · {text.skippedSteps(job.skippedSteps.map(step => text.stepNames[step] ?? step).join(", "))}</span>}
           {job.status === "DONE" && importer.canImport && <span className={styles.actions}>
-            {stagesFor(job) && <Button disabled={busy} data-testid="map-project-laser-stages"
+            {stagesFor(job) && <Button variant="primary" disabled={busy} data-testid="map-project-laser-stages"
               onClick={() => void laser.loadStages(job, stagesFor(job)!, "panel")}>{text.loadStages(stagesFor(job)!.length)}</Button>}
             {stagesFor(job) && <Button variant="secondary" disabled={busy} data-testid="map-project-laser-merge"
               onClick={() => void laser.mergeStages(job, "panel")}>{text.mergeStages}</Button>}

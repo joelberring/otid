@@ -1,14 +1,26 @@
 /* Gemensamma komponenter (ADR-0170 beslut 2). Platta ytor, 1 px linjer, radie bara på knappar och fält. */
 
-/* Knappar: en primär per vy, sekundär med kant, tyst som text, eller destruktiv (danger). */
+/*
+ * Knappar (docs/form.md, steg F3): linjeknapp som förval (globals.css `button`), en lila huvudknapp per vy (`primary`), tyst som
+ * understruken text (`quiet`), «Ta bort» med röd kant och text (`danger`) och valt läge i en grupp (`selected`, lila kant och text –
+ * aldrig en lila yta). `.linkButton` ger en länk samma form.
+ */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.linkButton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control); padding: 0 14px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 600;
+  white-space: nowrap; text-decoration: none; }
+.linkButton:hover { border-color: var(--ink); color: var(--ink); }
 .secondary { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
 .secondary:hover:not(:disabled) { border-color: var(--ink); background: var(--surface); }
+.primary, .linkButton.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+.primary:hover:not(:disabled), .linkButton.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: #fff; }
+.selected, .selected:hover:not(:disabled) { border-color: var(--accent); background: var(--surface); color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent); }
 .quiet { min-height: var(--control); padding: 0 6px; border-color: transparent; background: transparent; color: var(--ink);
   font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .18em; }
-.quiet:hover:not(:disabled) { background: transparent; text-decoration-color: currentcolor; }
-.danger { border-color: var(--mp); background: var(--mp); color: var(--surface); }
-.danger:hover:not(:disabled) { border-color: var(--mp-hover); background: var(--mp-hover); }
+.quiet:hover:not(:disabled) { border-color: transparent; background: transparent; text-decoration-color: currentcolor; }
+.danger { border-color: var(--mp); background: var(--surface); color: var(--mp); }
+.danger:hover:not(:disabled) { border-color: var(--mp-hover); background: var(--mp-tint); color: var(--mp-hover); }
 
 /* Bekräftelse- och frågedialoger (ConfirmDialog / PromptDialog): platt yta, 1 px kant, inre behållare för säker bakgrundsstängning. */
 .dialog { width: min(440px, calc(100vw - 32px)); max-width: 100%; padding: 0; border: 1px solid var(--line-strong);
@@ -19,8 +31,9 @@
 .dialogMessage { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
 .dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 
-/* Fält */
-.field { display: grid; gap: 4px; min-width: 0; font-size: var(--text-xs); font-weight: 500; }
+/* Fält (docs/form.md): etikett över fältet, 15 px 600; fältet vitt med kant `--line-strong`, 40 px (44 px på pekskärm). */
+.field { display: grid; gap: 4px; min-width: 0; font-size: var(--text-sm); font-weight: 400; }
+.field > span:first-child { font-weight: 600; }
 .fieldWithHelp { display: grid; gap: 4px; min-width: 0; }
 .fieldHelp { color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
 .fieldError { color: var(--mp); font-size: var(--text-xs); font-weight: 600; }
@@ -31,11 +44,16 @@
 /* En länk bland åtgärderna är en knapp i texten: 44 px hög på pekskärm. */
 .toolbarEnd > a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
-/* Avsnitt: rubrik, kort hjälptext, åtgärder till höger. Avskiljs med luft och en linje. */
-.section { display: grid; gap: 12px; min-width: 0; padding-block: 20px; border-top: 1px solid var(--line); }
-.section:first-child { padding-top: 0; border-top: 0; }
+/*
+ * Avsnitt: rubrik (22 px, Semi Condensed 700) med bläcklinje 1,5 px under, kort hjälptext och åtgärder till höger
+ * (docs/form.md, steg F3). Ett underavsnitt (h3) har ingen linje. Avsnitten skiljs åt med luft.
+ */
+.section { display: grid; gap: 12px; min-width: 0; padding-block: 16px 20px; }
+.section:first-child { padding-top: 0; }
 .sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .sectionHead > div { display: grid; gap: 2px; min-width: 0; max-width: 70ch; }
+.sectionHead:has(h2) { padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
+.sectionHead:has(h2) > div { max-width: none; }
 .sectionHelp { color: var(--muted); font-size: var(--text-sm); }
 .sectionTitle { display: flex; align-items: center; gap: 10px; }
 .stepNumber { display: inline-grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px; border: 1.5px solid var(--ink);
@@ -63,13 +81,15 @@
 .table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .table :is(th, td) { height: var(--row); padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle;
   overflow-wrap: anywhere; }
-.table thead th { position: sticky; top: var(--sticky-top, 0px); z-index: 1; background: var(--canvas); color: var(--muted);
-  font-family: var(--font-dense); font-size: var(--text-xs); font-weight: 600; border-bottom-color: var(--line-strong); }
+/* Rubrikraden (docs/form.md): versaler 13 px, spärrad, bläcklinje 1,5 px under; vit så att den täcker raderna när den följer med. */
+.table thead th { position: sticky; top: var(--sticky-top, 0px); z-index: 1; background: var(--surface); color: var(--muted);
+  font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  border-bottom: 1.5px solid var(--ink); }
 .table tbody th { color: var(--ink); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 600; }
 .table tbody tr:hover > * { background: var(--subtle); }
 .table tbody tr[data-selected="true"] > * { background: var(--subtle); }
 .table tbody tr[data-selected="true"] > :first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.num { text-align: right !important; font-family: var(--font-dense); }
+.num { text-align: right !important; font-family: var(--font-dense); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
   .tableWrap { overflow-x: auto; }
   .table thead th { position: static; white-space: nowrap; }

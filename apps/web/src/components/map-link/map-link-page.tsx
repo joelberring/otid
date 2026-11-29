@@ -226,7 +226,7 @@ export function MapLinkPage({ token, initial }: { token: string; initial: MapLin
                 <label>{text.verdictNote}<input type="text" maxLength={2000} value={comments[error.id] ?? ""}
                   onChange={event => setComments(current => ({ ...current, [error.id]: event.target.value }))} /></label>
                 <div className={styles.row}>
-                  <Button disabled={busy} onClick={() => verdict(error, "FIXED")}>{text.fixed}</Button>
+                  <Button variant="primary" disabled={busy} onClick={() => verdict(error, "FIXED")}>{text.fixed}</Button>
                   <Button variant="secondary" disabled={busy} onClick={() => verdict(error, "NOT_FIXED")}>{text.notFixed}</Button>
                 </div>
               </div>

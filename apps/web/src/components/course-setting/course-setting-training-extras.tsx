@@ -33,7 +33,7 @@ export function AttackBlock({ document, view, readOnly, tool, onTool, onEdits }:
     <h3 id="training-attack">{text.attack.heading}</h3>
     <p className={styles.muted}>{text.attack.help}</p>
     {!readOnly && <div className={styles.row}>
-      <Button variant={adding ? "primary" : "secondary"} aria-pressed={adding} onClick={() => onTool(adding ? undefined : { kind: "ATTACK" })}
+      <Button variant={adding ? "selected" : undefined} aria-pressed={adding} onClick={() => onTool(adding ? undefined : { kind: "ATTACK" })}
         data-testid="training-attack-add">{adding ? text.areas.finish : text.attack.add}</Button>
       {adding && <span className={styles.muted} role="status">{text.attack.adding}</span>}
     </div>}
@@ -97,7 +97,7 @@ export function StarBlock({ document, view, readOnly, onEdits, say }: {
           onChange={event => setSpokes(current => event.target.checked ? [...current, control.id] : current.filter(id => id !== control.id))} />{control.code}</label>)}</div>
     </fieldset>
     {!readOnly && <div className={styles.row}>
-      <Button onClick={() => create(false)} data-testid="training-star-create">{text.star.create}</Button>
+      <Button variant="primary" onClick={() => create(false)} data-testid="training-star-create">{text.star.create}</Button>
       <Button variant="secondary" onClick={() => create(true)}>{text.star.createEach}</Button>
     </div>}
     {training.star && <>
@@ -149,7 +149,7 @@ export function PairsBlock({ document, view, readOnly, onEdits }: { document: Co
       <label className={styles.stack}>{text.pairs.mode}
         <select value={mode} onChange={event => setMode(event.target.value as "ADJACENT" | "HALVES")}>
           <option value="ADJACENT">{text.pairs.adjacent}</option><option value="HALVES">{text.pairs.halves}</option></select></label>
-      <Button onClick={() => put({ ...training, pairs: { pairs: makePairs(document, view, mode), legs: pairs?.legs ?? false, print: pairs?.print ?? "COMMON" } })}
+      <Button variant="primary" onClick={() => put({ ...training, pairs: { pairs: makePairs(document, view, mode), legs: pairs?.legs ?? false, print: pairs?.print ?? "COMMON" } })}
         data-testid="training-pairs-make">{text.pairs.make}</Button>
     </div>}
     {pairs && <>

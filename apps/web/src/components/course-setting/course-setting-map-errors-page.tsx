@@ -249,7 +249,7 @@ export function MapErrorsPage({ raceId }: { raceId: string }) {
         {!hasMap && <Notice tone="attention">{text.noMap}</Notice>}
         {mapState === "failed" && <Notice tone="attention">{text.mapFailed}</Notice>}
         <div className={styles.row}>
-          <Button onClick={() => window.print()} disabled={included.length === 0}>{text.print}</Button>
+          <Button variant="primary" onClick={() => window.print()} disabled={included.length === 0}>{text.print}</Button>
           <Button variant="secondary" onClick={download} disabled={included.length === 0} data-testid="map-errors-geojson">{text.geojson}</Button>
         </div>
         <p className={styles.muted}>{crsText}</p>

@@ -47,7 +47,7 @@ export function HubStartCard({ hasClub, onCourse }: { hasClub: boolean; onCourse
     </div>
     <ol className={styles.steps}>
       {step("account", null)}
-      {step("course", <Button onClick={onCourse}>{hub.course.title}</Button>)}
+      {step("course", <Button variant="primary" onClick={onCourse}>{hub.course.title}</Button>)}
       {step("guide", <span className={hubStyles.helpLink}><HelpLink article="kom-igang-traning" label={hub.gettingStarted} /></span>)}
       {step("club", hasClub ? null : <Link className={styles.buttonLink} href="/konto#konto-klubbar">{text.club.action}</Link>)}
     </ol>

@@ -175,7 +175,7 @@ export function MapProjectGuide({ view, laser, importer, areas, onSplit, onAreas
           </select></label>
         <p className={styles.muted}>{text.run.contoursHelp}</p>
         <span className={styles.actions}>
-          <Button disabled={laser.busy} onClick={() => void run()} data-testid="map-project-guide-run">{state.detail === "ready" ? text.run.button : text.run.again}</Button>
+          <Button variant="primary" disabled={laser.busy} onClick={() => void run()} data-testid="map-project-guide-run">{state.detail === "ready" ? text.run.button : text.run.again}</Button>
         </span>
       </>}
     </>,
@@ -206,7 +206,7 @@ export function MapProjectGuide({ view, laser, importer, areas, onSplit, onAreas
             {text.review.stages(stages.length)}</Button>
           <Button variant="secondary" disabled={laser.busy} onClick={() => void laser.loadBaseMap(job, "guide")} data-testid="map-project-guide-load">
             {text.review.oneStage}</Button>
-        </> : <Button disabled={laser.busy} onClick={() => void laser.loadBaseMap(job, "guide")} data-testid="map-project-guide-load">{text.review.button}</Button>}
+        </> : <Button variant="primary" disabled={laser.busy} onClick={() => void laser.loadBaseMap(job, "guide")} data-testid="map-project-guide-load">{text.review.button}</Button>}
         {laser.ready && <Button variant="quiet" disabled={laser.busy} onClick={restart} data-testid="map-project-guide-rerun">{text.review.restart}</Button>}
       </span>
     </>
@@ -222,7 +222,7 @@ export function MapProjectGuide({ view, laser, importer, areas, onSplit, onAreas
       <p data-testid="map-project-guide-finished">{text.finished(area?.name)} <span className={styles.muted}>{text.finishedNext}</span></p>
       <p data-testid="map-project-guide-draw"><strong>{text.draw}</strong></p>
       <span className={styles.actions}>
-        {onDraw && <Button onClick={onDraw} data-testid="map-project-guide-draw-button">{text.drawButton}</Button>}
+        {onDraw && <Button variant="primary" onClick={onDraw} data-testid="map-project-guide-draw-button">{text.drawButton}</Button>}
         <Button variant="secondary" onClick={restart} data-testid="map-project-guide-restart">{text.restart}</Button></span>
     </> : !open && <p className={styles.muted}>{text.stepLabel(GUIDE_STEPS.indexOf(state.step) + 1, text.stepNames[state.step], text.marks.current)}</p>}
     {open && <>

@@ -186,7 +186,7 @@ export function ReuseDialog({ view, initialFileId, plan, onClose }: { view: Club
       {stage && <p role="status">{stage === "done" ? text.done : text.working[stage]}</p>}
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
       <div className={styles.actions}>
-        <Button disabled={!ready} onClick={() => void start()}>{text.start}</Button>
+        <Button variant="primary" disabled={!ready} onClick={() => void start()}>{text.start}</Button>
         <Button variant="secondary" disabled={Boolean(stage) && stage !== "done"} onClick={() => dialog.current?.close()}>{clubArchiveText.entry.cancel}</Button>
       </div>
     </div>

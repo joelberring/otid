@@ -63,7 +63,7 @@ export function MapProjectKeysDialog({ keys, onKeys, onClose }: { keys: KeyMap; 
       <div className={styles.actions}>
         <Button variant="secondary" onClick={() => { onKeys(DEFAULT_KEYS); setListening(undefined); setMessage(text.wasReset); }}
           data-testid="map-project-keys-reset">{text.reset}</Button>
-        <Button onClick={() => dialog.current?.close()}>{text.done}</Button>
+        <Button variant="primary" onClick={() => dialog.current?.close()}>{text.done}</Button>
       </div>
     </div>
   </Dialog>;

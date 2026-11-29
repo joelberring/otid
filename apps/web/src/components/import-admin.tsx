@@ -216,7 +216,7 @@ export function ImportAdmin({ raceId }: { raceId: string }) {
         <label>{text.fileLabel}
           <input ref={fileInput} type="file" accept=".xml,application/xml" disabled={busy || attempt !== undefined} />
         </label>
-        <button type="submit" disabled={busy || attempt !== undefined} aria-busy={busy}>{text.button}</button>
+        <button className="primary" type="submit" disabled={busy || attempt !== undefined} aria-busy={busy}>{text.button}</button>
       </form>
     </section>}
 
@@ -242,7 +242,7 @@ export function ImportAdmin({ raceId }: { raceId: string }) {
         </tr>)}</tbody>
       </table></div>
       {!changes.blocking && <div className="pairing-actions">
-        <button type="button" disabled={busy} onClick={() => void submitAttempt(attempt, true)}>{text.changesApply}</button>
+        <button className="primary" type="button" disabled={busy} onClick={() => void submitAttempt(attempt, true)}>{text.changesApply}</button>
       </div>}
     </section>}
 

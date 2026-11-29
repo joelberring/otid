@@ -203,7 +203,7 @@ export function PeopleSection({ raceId, disabled, onPendingChange }: { raceId: s
           <option value="COURSE_MAP">{text.roles.COURSE_MAP}</option>
         </select>
       </Field>
-      <Button type="submit" disabled={locked || !email.trim()}>{text.add}</Button>
+      <Button variant="primary" type="submit" disabled={locked || !email.trim()}>{text.add}</Button>
     </form>}
     {/* ADR-0209: "Från klubben" med rollen som är vald ovan. */}
     {data && <FromClubPicker context={{ kind: "RACE", id: raceId }} role={role} roleLabel={text.roles[role]} disabled={locked} onInvited={load} />}

@@ -1,7 +1,7 @@
 /* Idéerna 2026-11-08: startsidans egna delar. Samma återhållsamma formspråk som resten (ADR-0170 beslut 2). */
 /* Skissen F3 2026-11-21: som tävlingsavsnitten, en rubrik med linje under i stället för en ruta. */
 .personal { display: grid; gap: 10px; }
-.personal h2 { padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); font-size: var(--text-lg); }
+.personal h2 { padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
 .personalGroups { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .personalGroup { display: grid; gap: 2px; align-content: start; }
 .personalGroup h3 { font-size: var(--text-sm); color: var(--muted); font-weight: 600; }

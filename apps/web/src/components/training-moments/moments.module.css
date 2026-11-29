@@ -5,7 +5,7 @@
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .7rem; border: 1px solid var(--line-strong);
   border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.chip[aria-pressed="true"], .chip[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--accent); background: var(--surface); color: var(--accent); }
 .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .badges { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }
 .badge { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .45rem; border: 1px solid var(--line-strong); border-radius: 999px;

@@ -57,7 +57,7 @@ export function MapProjectReconPanel({ view, recon, hasGeoreference }: { view: M
         <label className={styles.srOnly} htmlFor="recon-name">{text.recordName}</label>
         <input id="recon-name" value={name} onChange={event => setName(event.target.value)} maxLength={80}
           placeholder={text.recordDefault(clock(locale))} className={styles.grow} />
-        <Button onClick={() => void recon.startRecording(name.trim() || text.recordDefault(clock(locale)))} data-testid="recon-record">
+        <Button variant="primary" onClick={() => void recon.startRecording(name.trim() || text.recordDefault(clock(locale)))} data-testid="recon-record">
           {text.record}</Button>
       </div>}
       <p className={styles.muted}>{text.recordingHelp}</p>
@@ -105,7 +105,7 @@ function TrackList({ recon }: { recon: Recon }) {
       {renaming?.id === track.trackId ? <form className={styles.actions} onSubmit={event => { event.preventDefault();
         void recon.renameTrack(track.trackId, renaming.name.trim() || track.name).then(() => setRenaming(undefined)); }}>
         <input value={renaming.name} maxLength={80} onChange={event => setRenaming({ id: track.trackId, name: event.target.value })} aria-label={text.rename} />
-        <Button type="submit">{text.save}</Button>
+        <Button variant="primary" type="submit">{text.save}</Button>
       </form> : <span>{text.track(track.name, track.own ? null : track.account.name, day(track.startedAt ?? track.createdAt, locale), track.lengthM)}</span>}
       {track.own && renaming?.id !== track.trackId && <span className={styles.actions}>
         <Button variant="quiet" onClick={() => setRenaming({ id: track.trackId, name: track.name })}>{text.rename}</Button>
@@ -132,7 +132,7 @@ function SettingsForm({ settings, onSave }: { settings: ReconSettings; onSave: (
       <label>{text.coverM}<input type="number" min={2} max={200} value={draft.coverM}
         onChange={event => setDraft({ ...draft, coverM: number(event.target.value, draft.coverM) })} /></label>
       <span className={styles.actions}>
-        <Button type="submit">{text.save}</Button>
+        <Button variant="primary" type="submit">{text.save}</Button>
         <Button variant="quiet" onClick={() => { setDraft(DEFAULT_RECON); void onSave(null); }}>{text.reset}</Button>
       </span>
     </form>

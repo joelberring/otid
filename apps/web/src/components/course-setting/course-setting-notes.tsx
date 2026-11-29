@@ -101,7 +101,7 @@ export function NoteForm({ target, document, kind: initialKind = "COURSE_SETTING
     <p className={styles.muted}>{text.notes.photoHelp}</p>
     {message && <p role="alert" className={styles.muted}>{message}</p>}
     <div className={styles.row}>
-      <Button type="submit" disabled={busy || !value.trim()}>{busy ? text.notes.saving : text.notes.save}</Button>
+      <Button variant="primary" type="submit" disabled={busy || !value.trim()}>{busy ? text.notes.saving : text.notes.save}</Button>
       <Button variant="quiet" onClick={onCancel}>{text.notes.cancel}</Button>
     </div>
   </form>;

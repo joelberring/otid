@@ -116,7 +116,7 @@ export function MapProjectFolderIntake({ projectId, georeference, bounds, layers
         </li>)}
       </ul>
       <span className={styles.actions}>
-        <Button disabled={keep.length === 0 || !!progress || !!summary} onClick={() => void start()} data-testid="map-project-intake-start">
+        <Button variant="primary" disabled={keep.length === 0 || !!progress || !!summary} onClick={() => void start()} data-testid="map-project-intake-start">
           {text.start(keep.length)}</Button>
       </span>
     </>}

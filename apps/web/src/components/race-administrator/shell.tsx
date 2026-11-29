@@ -75,7 +75,7 @@ export function TopBar({ ws, exercise }: { ws: Workspace; exercise?: MobileExerc
     return <button key={row.id} type="button" className={`${styles.menuStep} ${styles.menuMobile}`} data-testid={`menu-step-${row.id}`}
       aria-current={row.id === section.id ? "step" : undefined} onClick={() => { close(); navigateStep(row.id); }}>
       <span>{typeText.sections[row.label]}</span>
-      <small>{status.tone === "ATTENTION" && <span className={styles.mark} aria-hidden="true">!</span>}{status.text}</small>
+      <small>{status.tone === "ATTENTION" && <span className={styles.mark} aria-hidden="true">▲</span>}{status.text}</small>
     </button>;
   };
   const shortcuts = (menu: boolean) => <>
@@ -107,7 +107,7 @@ export function TopBar({ ws, exercise }: { ws: Workspace; exercise?: MobileExerc
     {current && data?.raceType !== "PARTY" && <p className={styles.live} aria-label={typeText.liveState}>
       <span><strong>{current.readOut}</strong> {typeText.live.readOut}</span>
       <span><strong>{current.inForest}</strong> {typeText.live.inForest}</span>
-      {!!current.unknownCards && <span className={styles.liveAttention}><span aria-hidden="true">!</span>
+      {!!current.unknownCards && <span className={styles.liveAttention}><span aria-hidden="true">▲</span>
         <strong>{current.unknownCards}</strong> {typeText.live.unknown(current.unknownCards)}</span>}
     </p>}
     <nav className={styles.actions} aria-label={typeText.shortcuts}>{shortcuts(false)}</nav>
@@ -153,7 +153,7 @@ export function Sidebar({ ws, exercise }: { ws: Workspace; exercise?: MobileExer
         <span className={settings ? styles.square : styles.control} aria-hidden="true" />
         <span className={styles.name} aria-hidden="true">{typeText.sections[section.label]}</span>
         <span className={styles.status} id={statusId}>
-          {status.tone === "ATTENTION" && <span className={styles.mark} aria-hidden="true">!</span>}{status.text}
+          {status.tone === "ATTENTION" && <span className={styles.mark} aria-hidden="true">▲</span>}{status.text}
         </span>
       </button>
     </li>;

@@ -174,7 +174,7 @@ export function MapRightsEditor({
             </div>
 
             <div className={styles.buttons}>
-              <Button type="submit" disabled={busy}>{text.save}</Button>
+              <Button variant="primary" type="submit" disabled={busy}>{text.save}</Button>
               <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>{text.cancel}</Button>
             </div>
           </form>

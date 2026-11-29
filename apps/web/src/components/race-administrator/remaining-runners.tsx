@@ -80,7 +80,7 @@ export function RemainingRunnersSection({ ws }: { ws: Workspace }) {
         <p>{text.remainingMissingHelp}</p>
       </>}
       <div className={styles.actions}>
-        {remaining.didNotStart.length > 0 && <Button disabled={busy} onClick={() => void markRemaining()}>
+        {remaining.didNotStart.length > 0 && <Button variant="primary" disabled={busy} onClick={() => void markRemaining()}>
           {remainingRequest ? text.retry : text.remainingConfirm(remaining.didNotStart.length)}</Button>}
         {!remainingRequest && <Button variant="secondary" disabled={busy} onClick={cancelRemaining}>{text.remainingCancel}</Button>}
       </div>

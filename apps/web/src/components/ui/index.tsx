@@ -1,5 +1,6 @@
-import { cloneElement, isValidElement, useId, type AriaRole, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes,
-  type ReactNode, type SelectHTMLAttributes, type TableHTMLAttributes } from "react";
+import Link from "next/link";
+import { cloneElement, isValidElement, useId, type AriaRole, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes,
+  type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TableHTMLAttributes } from "react";
 import { useLanguage } from "../language-provider";
 import styles from "./ui.module.css";
 
@@ -10,11 +11,25 @@ import styles from "./ui.module.css";
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
-/** Primär (en per vy), sekundär (kant), tyst (text) eller destruktiv (danger). */
-export function Button({ variant = "primary", className, type = "button", ...props }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "quiet" | "danger" }) {
-  return <button type={type} className={join(styles.button, variant === "secondary" && `secondary ${styles.secondary}`,
-    variant === "quiet" && styles.quiet, variant === "danger" && styles.danger, className)} {...props} />;
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "selected";
+
+const variantClass = (variant: ButtonVariant | undefined) => join(variant === "primary" && styles.primary,
+  variant === "secondary" && `secondary ${styles.secondary}`, variant === "quiet" && styles.quiet, variant === "danger" && styles.danger,
+  variant === "selected" && styles.selected);
+
+/**
+ * Knappar (docs/form.md, steg F3). Utan `variant` en linjeknapp (vit med kant). `primary` är vyns lila huvudknapp (en per vy),
+ * `quiet` en tyst textknapp, `danger` «Ta bort» med röd kant och text, och `selected` det valda läget i en grupp av lägen
+ * (lila kant och text, aldrig en lila yta). `secondary` är samma som förvalet och finns kvar för de knappar som anger den.
+ */
+export function Button({ variant, className, type = "button", ...props }:
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant | undefined }) {
+  return <button type={type} className={join(styles.button, variantClass(variant), className)} {...props} />;
+}
+
+/** En länk med knappens form (steg F3): linjeknapp som förval, `primary` för vyns huvudhandling. */
+export function LinkButton({ variant, className, ...props }: ComponentProps<typeof Link> & { variant?: "primary" | undefined }) {
+  return <Link className={join(styles.linkButton, variant === "primary" && styles.primary, className)} {...props} />;
 }
 
 /**
@@ -141,3 +156,6 @@ export function Hint({ children, id, className }: { children: ReactNode; id?: st
 
 export { ConfirmDialog, CopyButton, copyText, Dialog, Explain, PromptDialog } from "./interactive";
 export { DateTile, ListHeading, ListRow, RowBadge, RowList, Thumb } from "./list-row";
+export { Chip, Facts, LiveBadge, NowBadge, SearchField, SectionHeading, SectionMenu, Status, StepRing, Tabs, nextTab, panelId, shownFacts,
+  tabId } from "./parts";
+export type { Fact, SectionMenuItem, StatusTone, StepState, TabItem } from "./parts";

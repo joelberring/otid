@@ -216,7 +216,7 @@ export function SelfRegistrationForm({ raceId, collapsible = false, publicNames 
         <p className={styles.privacy} data-testid="self-registration-privacy">
           {needsClass ? text.privacy.race(startList, names) : publicNames ? text.privacy.partyNames : text.privacy.party} <Link href="/integritet">{text.privacyLink}</Link></p>
         {message ? <Notice tone="error" role="alert">{message}</Notice> : null}
-        <div><Button type="submit" disabled={saving}>{saving ? text.saving : text.submit}</Button></div>
+        <div><Button variant="primary" type="submit" disabled={saving}>{saving ? text.saving : text.submit}</Button></div>
       </form>}
     </section>;
   }

@@ -140,7 +140,7 @@ function TextSymbolDialog({ symbol, ui, colors, catalog, fileIds, chooseSymbol, 
         }}>{text.duplicate}</Button>}
         <span className={colorStyles.spacer} />
         <Button variant="secondary" onClick={() => dialog.current?.close()}>{dirty ? text.cancel : text.close}</Button>
-        {control.canChange && <Button disabled={busy || !dirty || !style.fontFamily.trim() || !(style.size >= 0.1)} data-testid="map-project-text-symbol-save"
+        {control.canChange && <Button variant="primary" disabled={busy || !dirty || !style.fontFamily.trim() || !(style.size >= 0.1)} data-testid="map-project-text-symbol-save"
           onClick={() => run(withStyleChange(control.saved, styleChange(symbol.id, style, control.saved)), () => { setMessage(text.saved); onClose(); })}>{text.save}</Button>}
       </div>
     </div>

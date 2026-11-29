@@ -102,7 +102,7 @@ export function PasswordReset() {
         <p>{text.newIntro}</p>
         <NewPasswordFields label={text.password} password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat}
           disabled={busy} />
-        <Button type="submit" disabled={busy || !passwordsReady(password, repeat)}>{text.save}</Button>
+        <Button variant="primary" type="submit" disabled={busy || !passwordsReady(password, repeat)}>{text.save}</Button>
       </form>}
       {notice}
       {done && message?.tone === "error" && <div className={styles.actions}>
@@ -118,7 +118,7 @@ export function PasswordReset() {
           <input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} value={email} required
             disabled={busy} onChange={event => setEmail(event.target.value)} />
         </Field>
-        <Button type="submit" disabled={busy || !email.trim()}>{text.send}</Button>
+        <Button variant="primary" type="submit" disabled={busy || !email.trim()}>{text.send}</Button>
       </form>}
       {notice}
     </Section>}

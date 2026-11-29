@@ -6,7 +6,8 @@ import { SiteFooter } from "../components/about/site-footer";
 import { LanguageSwitch } from "../components/language-switch";
 import { siteEn } from "../i18n/public-en";
 import { currentLanguage } from "../lib/language-server";
-import { Logo } from "../components/brand/logo";
+import { Wordmark } from "../components/brand/wordmark";
+import { accountSessionToken } from "../lib/public-race-gate";
 import { introFilmUrl, mapFilmUrl } from "../lib/intro-film";
 import "../components/ui/tokens.css";
 import "./globals.css";
@@ -23,14 +24,20 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
  */
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
-  const language = await currentLanguage();
+  const [language, token] = await Promise.all([currentLanguage(), accountSessionToken()]);
+  const english = language === "en";
   // Hjälppanelen (en klientkomponent) visar länkarna till filmerna när adresserna finns; de läses här vid förfrågan.
   return <html lang={language}><body data-intro-film={introFilmUrl(process.env, language)} data-map-film={mapFilmUrl(process.env, language)}>
     <a className="skip-link" href="#main">{language === "en" ? "Skip to main content" : "Hoppa till huvudinnehåll"}</a>
+    {/* Steg F3: det publika sidhuvudet – ordbilden, underraden på datorn, språket och «Mitt O-Tid» eller «Logga in» till höger. */}
     <header className="site-header">
-      <Link href="/"><Logo size={28} className="site-header-logo" />{sv.appName}</Link>
-      <span className="site-header-tagline"><span aria-hidden="true">·</span> {language === "en" ? siteEn.tagline : sv.tagline}</span>
-      <LanguageSwitch language={language} className="site-header-language" />
+      <Link href="/" aria-label={sv.appName}><Wordmark size={32} /></Link>
+      <span className="site-header-tagline">{english ? siteEn.tagline : sv.tagline}</span>
+      <nav className="site-header-nav" aria-label={english ? siteEn.accountNavigation : sv.siteAccountNavigation}>
+        <LanguageSwitch language={language} className="site-header-language" />
+        <Link className="site-header-account" href="/organizer">{token ? (english ? siteEn.account : sv.siteAccount)
+          : english ? siteEn.login : sv.siteLogin}</Link>
+      </nav>
     </header>
     <span id="main" tabIndex={-1} className="skip-target" />
     {children}

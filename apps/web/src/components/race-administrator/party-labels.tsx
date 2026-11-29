@@ -36,7 +36,7 @@ export function PartyLabels({ raceId }: { raceId: string }) {
         <select value={size} onChange={event => setSize(event.target.value as Size)}>
           {(Object.keys(SIZES) as Size[]).map(key => <option key={key} value={key}>{text.labelSizes[key]}</option>)}
         </select></label>
-      <button type="button" onClick={() => window.print()}>{text.print}</button>
+      <button className="primary" type="button" onClick={() => window.print()}>{text.print}</button>
       {failed ? <p role="alert">{text.loadError}</p> : !state ? <p role="status">{text.loading}</p> : items.length === 0 ? <p>{text.labelsEmpty}</p> : null}
     </div>
     <div className={styles.sheet} data-size={size} style={{ gridTemplateColumns: `repeat(auto-fill, ${width}mm)`, gridAutoRows: `${height}mm` }}

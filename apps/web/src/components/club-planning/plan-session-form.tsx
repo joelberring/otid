@@ -85,7 +85,7 @@ export function PlanSessionForm({ plan, termId, initialDate, session, busy, onSa
       <span>{text.session.weekly}</span></label>}
     {!session && weekly && weekday && <p className={styles.small}>{text.session.weeklyHelp(weekday)}</p>}
     <div className={styles.actions}>
-      <Button type="submit" disabled={busy}>{text.session.save}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.session.save}</Button>
       <Button variant="quiet" onClick={onCancel}>{text.session.cancel}</Button>
     </div>
   </form>;

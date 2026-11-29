@@ -113,7 +113,7 @@ export function TransferPanel({ raceId, ready, flush, version }: { raceId: strin
     <h2 id="course-setting-transfer">{text.transfer.heading}</h2>
     <p className={styles.muted}>{text.transfer.help}</p>
     {!state.preview && <div className={styles.row}>
-      <Button onClick={() => void start()} disabled={!ready || loading || state.busy}>{text.transfer.button}</Button></div>}
+      <Button variant="primary" onClick={() => void start()} disabled={!ready || loading || state.busy}>{text.transfer.button}</Button></div>}
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}
     {state.message && <Notice tone={state.message.tone} role={state.message.tone === "ok" ? "status" : "alert"}>{state.message.text}
       {applied && <> <Link href={workspacePath(raceId, "COURSES")}>{text.back}</Link></>}</Notice>}

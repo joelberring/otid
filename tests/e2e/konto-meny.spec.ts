@@ -36,7 +36,7 @@ async function openMenu(page: Page) {
 const colors = (locator: ReturnType<Page["getByRole"]>) =>
   locator.evaluate(element => { const style = getComputedStyle(element); return { background: style.backgroundColor, color: style.color }; });
 /** Ljus yta (--subtle) och mörk text (--ink): inte den globala svarta `button:hover`. */
-const LIGHT = { background: "rgb(238, 240, 238)", color: "rgb(26, 29, 27)" };
+const LIGHT = { background: "rgb(243, 244, 242)", color: "rgb(26, 29, 27)" };
 
 async function logOutWithMenu(page: Page) {
   await openMenu(page);

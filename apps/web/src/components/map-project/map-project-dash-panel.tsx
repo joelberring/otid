@@ -58,14 +58,14 @@ export function MapProjectDashPanel({ dash }: { dash: ReturnType<typeof useMapPr
     {counts && <div role="status" data-testid="map-project-dash-result">
       <p>{counts.added === 0 ? text.noneFound : text.previewSummary(counts.objects, counts.added, counts.bends, counts.slopeTags, counts.junctions)}</p>
       {counts.added > 0 && <span className={styles.actions}>
-        <Button disabled={dash.busy} onClick={dash.apply} data-testid="map-project-dash-apply">{text.apply}</Button>
+        <Button variant="primary" disabled={dash.busy} onClick={dash.apply} data-testid="map-project-dash-apply">{text.apply}</Button>
       </span>}
     </div>}
     {dash.status.kind === "applied" && <div role="status" data-testid="map-project-dash-applied">
       <p>{text.appliedSummary(dash.status.counts.added, dash.status.counts.bends, dash.status.counts.slopeTags, dash.status.counts.junctions)}</p>
       {dash.isSelectedDashed
         ? <span className={styles.actions}>
-            <Button variant={dash.mode ? "primary" : "secondary"} aria-pressed={dash.mode} onClick={dash.toggleMode}
+            <Button variant={dash.mode ? "selected" : undefined} aria-pressed={dash.mode} onClick={dash.toggleMode}
               data-testid="map-project-dash-adjust">{text.adjustManual}</Button>
           </span>
         : <p className={styles.muted}>{text.adjustManualHint}</p>}

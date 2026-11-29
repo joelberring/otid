@@ -74,7 +74,7 @@ export function MapProjectCandidateBar({ importer, symbols, onShowLayers }: { im
       {text.barFocus}
     </label>
     <span className={styles.actions}>
-      {importer.canAccept && <Button disabled={count === 0 || !!importer.progress || importer.computing} onClick={importer.accept} data-testid="map-project-candidate-accept">
+      {importer.canAccept && <Button variant="primary" disabled={count === 0 || !!importer.progress || importer.computing} onClick={importer.accept} data-testid="map-project-candidate-accept">
         {text.accept(count)}</Button>}
       <Button variant={importer.canAccept ? "secondary" : "primary"} disabled={count === 0 || !!importer.progress || importer.computing} onClick={() => void importer.propose()}
         data-testid="map-project-candidate-propose">{importer.progress ? text.sending(importer.progress.done, importer.progress.total) : text.propose(count)}</Button>

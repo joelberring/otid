@@ -46,7 +46,7 @@ export function NewGroupForm({ open, onToggle }: { open: boolean; onToggle: () =
         onChange={event => { setName(event.target.value); setRequestId(crypto.randomUUID()); }} /></Field>
       <Field label={text.code} help={text.codeHelp(shownCode)}><input value={shownCode} maxLength={40} autoCapitalize="none" spellCheck={false}
         disabled={busy} onChange={event => { setCode(event.target.value); setCodeTouched(true); setRequestId(crypto.randomUUID()); }} /></Field>
-      <Button type="submit" disabled={busy || !name.trim()} aria-busy={busy}>{text.create}</Button>
+      <Button variant="primary" type="submit" disabled={busy || !name.trim()} aria-busy={busy}>{text.create}</Button>
       {problem && <Notice tone="error" role="alert">{problem}</Notice>}
     </form>}
   </>;

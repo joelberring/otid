@@ -177,7 +177,7 @@ export function RelayClassForm({ ws, visible }: { ws: Workspace; visible: boolea
       <LegRows ws={ws} locked={locked} idPrefix={id} />
       <MoreSettings ws={ws} locked={locked} idPrefix={id} />
       {relayClassError && <Notice tone="error" role="alert">{relayClassError}</Notice>}
-      <div className={styles.actions}><Button type="submit" disabled={workflowLocked}>{text.saveClass}</Button></div>
+      <div className={styles.actions}><Button variant="primary" type="submit" disabled={workflowLocked}>{text.saveClass}</Button></div>
     </form>
   </details>}<RelayClassEdit ws={ws} /></>;
 }
@@ -216,12 +216,12 @@ function RelayClassEdit({ ws }: { ws: Workspace }) {
           {relayEditPreview.removedLegs.length > 0 && <p>{text.editConfirmRemoved(relayEditPreview.removedLegs)}</p>}
           <p>{text.editConfirmRecalculated(relayEditPreview.recalculatedCount)}</p>
           <div className={styles.actions}>
-            <Button type="button" disabled={busy} onClick={() => void saveRelayClassEdit(true)}>{text.editConfirm}</Button>
+            <Button variant="primary" type="button" disabled={busy} onClick={() => void saveRelayClassEdit(true)}>{text.editConfirm}</Button>
             <Button type="button" variant="secondary" disabled={busy} onClick={cancelRelayClassEdit}>{text.cancel}</Button>
           </div>
         </Notice>}
         {!relayEditPreview && <div className={styles.actions}>
-          <Button type="submit" disabled={locked}>{text.saveEdit}</Button>
+          <Button variant="primary" type="submit" disabled={locked}>{text.saveEdit}</Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={cancelRelayClassEdit}>{text.cancel}</Button>
         </div>}
       </form>}

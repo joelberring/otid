@@ -187,7 +187,7 @@ export function AccountPage({ googleEnabled = false }: { googleEnabled?: boolean
         </Notice>}
         {googleOnly ? <div className={styles.form} data-testid="account-delete-google">
           <p>{text.deleteWithGoogle}</p>
-          <Button type="button" className={styles.danger} disabled={busy || soleOwnerOf.length > 0} aria-busy={busy}
+          <Button variant="danger" type="button" className={styles.danger} disabled={busy || soleOwnerOf.length > 0} aria-busy={busy}
             onClick={deleteWithGoogle}>{text.deleteWithGoogleButton}</Button>
           {notice(deleteMessage ?? googleMessage)}
         </div> : <form className={styles.form} onSubmit={deleteAccount}>
@@ -195,7 +195,7 @@ export function AccountPage({ googleEnabled = false }: { googleEnabled?: boolean
             <input type="password" autoComplete="current-password" value={deletePassword} required disabled={busy}
               onChange={event => setDeletePassword(event.target.value)} />
           </Field>
-          <Button type="submit" className={styles.danger} disabled={busy || !deletePassword || soleOwnerOf.length > 0}>{text.deleteButton}</Button>
+          <Button variant="danger" type="submit" className={styles.danger} disabled={busy || !deletePassword || soleOwnerOf.length > 0}>{text.deleteButton}</Button>
           {notice(deleteMessage ?? googleMessage)}
         </form>}
       </Section>

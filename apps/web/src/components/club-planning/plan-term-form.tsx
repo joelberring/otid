@@ -46,7 +46,7 @@ export function PlanTermForm({ term, busy, onSave, onCancel, onRemove }: {
         <DateInput value={endsOn} onChange={event => setEndsOn(event.target.value.trim())} /></Field>
     </div>
     <div className={styles.actions}>
-      <Button type="submit" disabled={busy}>{text.term.save}</Button>
+      <Button variant="primary" type="submit" disabled={busy}>{text.term.save}</Button>
       <Button variant="quiet" onClick={onCancel}>{text.session.cancel}</Button>
       {onRemove && <Button variant="quiet" disabled={busy} onClick={() => void onRemove()}>{text.term.remove}</Button>}
     </div>

@@ -96,7 +96,7 @@ export function ClubArchiveSection({ raceId, disabled }: { raceId: string; disab
             <label><input type="checkbox" checked={secrecy} disabled={locked} onChange={event => setSecrecy(event.target.checked)} /> {text.secrecyConfirm}</label>
           </div>}
           <div className={styles.actions}>
-            <Button disabled={locked || !hasContents || (!view.finished && !secrecy)}
+            <Button variant="primary" disabled={locked || !hasContents || (!view.finished && !secrecy)}
               onClick={() => void send("POST", { formatVersion: 1, confirmSecrecy: !view.finished && secrecy })}>{busy ? text.lifting : text.lift}</Button>
           </div>
         </>}

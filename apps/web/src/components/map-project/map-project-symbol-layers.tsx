@@ -182,7 +182,7 @@ export function MapProjectSymbolLayers({ catalog, standard, standardSymbols, sta
         {standardSymbols.has(normalCode(source.code)) && standardSymbols.has(normalCode(target.code)) && normalCode(source.code) !== normalCode(target.code)
           && <p className={styles.problem}>{text.bothStandard(standardSymbols.get(normalCode(source.code))!, standardSymbols.get(normalCode(target.code))!)}</p>}
         <span className={styles.actions}>
-          <Button disabled={!!merging} onClick={() => { onMerge(source, target, { layer: layer || undefined, skipCovered }); setFrom(""); setTo(""); setLayer(""); }}
+          <Button variant="primary" disabled={!!merging} onClick={() => { onMerge(source, target, { layer: layer || undefined, skipCovered }); setFrom(""); setTo(""); setLayer(""); }}
             data-testid="map-project-merge-run">{skipCovered || layer ? text.transfer(sourceCount) : text.merge(sourceCount)}</Button>
         </span>
       </div>}

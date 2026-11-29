@@ -46,7 +46,7 @@ function DateMoveReview({ ws }: { ws: Workspace }) {
     </ul>
     <p className={styles.workflowHelp}>{move.journal}</p>
     <div className={styles.actions}>
-      <Button disabled={ws.saving} onClick={() => void ws.saveSettings(true)}>{move.confirm}</Button>
+      <Button variant="primary" disabled={ws.saving} onClick={() => void ws.saveSettings(true)}>{move.confirm}</Button>
       <Button variant="secondary" disabled={ws.saving} onClick={ws.cancelDateMove}>{move.cancel}</Button>
     </div>
   </section>;
@@ -118,7 +118,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
         {ws.dateMovePreview && <DateMoveReview ws={ws} />}
         {settingsMessage && <Notice tone={settingsMessage.tone} role={settingsMessage.tone === "ok" ? "status" : "alert"}>
           {settingsMessage.text}</Notice>}
-        {!ws.dateMovePreview && <div><Button type="submit" disabled={locked}>{text.save}</Button></div>}
+        {!ws.dateMovePreview && <div><Button variant="primary" type="submit" disabled={locked}>{text.save}</Button></div>}
       </form>
     </Section>
     {/* Steg 41: för en fest finns valet i fest-arbetsytan; stafett har inget. */}

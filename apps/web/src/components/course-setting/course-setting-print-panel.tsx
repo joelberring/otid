@@ -33,7 +33,7 @@ export function PrintPanel({ document, view, readOnly, onEdits, onPreview, onLay
   return <section className={styles.panel} aria-labelledby="course-setting-print" data-testid="course-setting-print">
     <h2 id="course-setting-print">{text.print.heading}: {course?.name ?? text.print.allControls}</h2>
     <p className={styles.muted}>{text.print.help}</p>
-    <div className={styles.row}><Button onClick={onPreview}>{text.print.preview}</Button>
+    <div className={styles.row}><Button variant="primary" onClick={onPreview}>{text.print.preview}</Button>
       <Button variant="secondary" onClick={onLayout} data-testid="course-setting-print-layout">{text.print.layout}</Button></div>
     {parts > 1 && <fieldset className={styles.stack} data-testid="course-setting-parts">
       <legend>{text.print.parts}</legend>

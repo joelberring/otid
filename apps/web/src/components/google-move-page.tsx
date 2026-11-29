@@ -84,7 +84,7 @@ export function GoogleMovePage() {
             <p className={styles.muted}>{text.passwordHelp}</p></>
           : <p className={styles.muted}>{details.recentLogin ? text.recentLogin : text.loginAgain}</p>}
         <div className={styles.actions}>
-          <Button type="submit" disabled={busy || (details.needsPassword ? !password : !details.recentLogin)} aria-busy={busy}>{text.confirm}</Button>
+          <Button variant="primary" type="submit" disabled={busy || (details.needsPassword ? !password : !details.recentLogin)} aria-busy={busy}>{text.confirm}</Button>
           <Button type="button" variant="quiet" disabled={busy} onClick={() => void cancel()}>{text.cancel}</Button>
         </div>
       </form>

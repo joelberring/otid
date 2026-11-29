@@ -34,7 +34,7 @@
 .tasks li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; }
 .tasks li span { overflow-wrap: anywhere; }
 .mine { display: grid; gap: 6px; margin: 16px 0; }
-.mine h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.mine h2 { margin: 0; font-size: var(--text-section); font-weight: 700; }
 .mineList { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .mineList > li { display: grid; gap: .15rem; padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .mineList p { margin: 0; overflow-wrap: anywhere; }

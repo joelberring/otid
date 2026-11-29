@@ -4,7 +4,7 @@
 .card[data-fresh="true"] { background: var(--attention-tint, var(--surface)); border-left-color: var(--attention); }
 .head { display: flex; align-items: start; justify-content: space-between; gap: 8px 12px; }
 .head > div { display: grid; gap: 4px; min-width: 0; }
-.head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--text-lg); overflow-wrap: anywhere; }
+.head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--text-section); overflow-wrap: anywhere; }
 .progress { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
 .nextLine { font-weight: 600; }
 .small { color: var(--muted); font-size: var(--text-sm); }

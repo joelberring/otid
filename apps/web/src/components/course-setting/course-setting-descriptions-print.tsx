@@ -139,7 +139,7 @@ export function DescriptionPrintPage({ raceId }: { raceId: string }) {
       </div>
       {missing.length > 0 && <Notice tone="error" role="alert">{text.page.missing(missing)}</Notice>}
       <div className={styles.row}>
-        <Button onClick={() => window.print()} disabled={itemCount === 0}>{text.page.printButton}</Button>
+        <Button variant="primary" onClick={() => window.print()} disabled={itemCount === 0}>{text.page.printButton}</Button>
         <span role="status">{itemCount === 0 ? text.page.none : text.page.pages(pages.length, itemCount)}</span>
       </div>
       {scaled && <Notice tone="attention">{text.page.scaled}</Notice>}

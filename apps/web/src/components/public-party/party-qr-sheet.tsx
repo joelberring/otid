@@ -25,7 +25,7 @@ export function PartyQrSheet({ partyPath, title, eventName, theme, url, address,
     <div className={styles.tools}>
       <Link href={partyPath}>{text.qr.back}</Link>
       <p>{text.qr.printHelp}</p>
-      <Button onClick={() => window.print()}>{text.qr.print}</Button>
+      <Button variant="primary" onClick={() => window.print()}>{text.qr.print}</Button>
     </div>
     <article className={styles.sheet} aria-label={text.qr.title} data-testid="party-qr" data-url={url}>
       <header className={styles.band}>

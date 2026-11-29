@@ -60,7 +60,7 @@ export function PlanLinkRace({ path, sessionDate, busy, change, onClose }: {
       </select></label>
     {hidden > 0 && <Button variant="quiet" onClick={() => setMore(true)}>{text.more(hidden)}</Button>}
     {more && !candidates.some(candidate => candidate.near) && <span className={styles.small}>{text.noneNear}</span>}
-    <Button disabled={busy || !raceId} onClick={() => void change(`${path}/race`, "PUT", { formatVersion: 1, raceId }, () => text.linked)
+    <Button variant="primary" disabled={busy || !raceId} onClick={() => void change(`${path}/race`, "PUT", { formatVersion: 1, raceId }, () => text.linked)
       .then(done => { if (done) onClose(); })}>{text.link}</Button>
     <Button variant="quiet" onClick={onClose}>{text.cancel}</Button>
   </div>;

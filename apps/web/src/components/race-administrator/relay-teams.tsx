@@ -128,7 +128,7 @@ function TeamCard({ ws, team }: { ws: Workspace; team: Team }) {
         {text.editConfirmChange(change.teamNumber, change.leg, change.displayName, text.statusWord[change.before], text.statusWord[change.after])}
       </li>)}</ul>
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={() => void saveVariantChange(true)}>{text.variantConfirm}</button>
+        <button className="primary" type="button" disabled={busy} onClick={() => void saveVariantChange(true)}>{text.variantConfirm}</button>
         <button type="button" className="secondary" disabled={busy} onClick={cancelVariantChange}>{text.cancel}</button>
       </div>
     </Notice>}
@@ -146,7 +146,7 @@ function TeamCard({ ws, team }: { ws: Workspace; team: Team }) {
           onChange={event => setRunnerChange({ ...runnerChange, card: event.target.value })} /></label>
       </div>
       <div className={styles.actions}>
-        <button type="submit" disabled={busy}>{text.saveRunner}</button>
+        <button className="primary" type="submit" disabled={busy}>{text.saveRunner}</button>
         <button type="button" className="secondary" disabled={busy} onClick={cancelRunnerChange}>{text.cancel}</button>
       </div>
     </form>}
@@ -179,7 +179,7 @@ function TeamEditForm({ ws }: { ws: Workspace }) {
         onChange={event => setTeamEdit({ ...teamEdit, club: event.target.value })} /></label>
     </div>
     <div className={styles.actions}>
-      <button type="submit" disabled={busy}>{text.saveTeamEdit}</button>
+      <button className="primary" type="submit" disabled={busy}>{text.saveTeamEdit}</button>
       <button type="button" className="secondary" disabled={busy} onClick={() => setTeamEdit(undefined)}>{text.cancel}</button>
     </div>
   </form>;
@@ -233,7 +233,7 @@ function NewTeam({ ws, relay }: { ws: Workspace; relay: RelayOverview }) {
         </div>;
       })}</div>}
       {teamError && <Notice tone="error" role="alert">{teamError}</Notice>}
-      <div className={styles.actions}><button type="submit" disabled={workflowLocked}>{text.saveTeam}</button></div>
+      <div className={styles.actions}><button className="primary" type="submit" disabled={workflowLocked}>{text.saveTeam}</button></div>
     </form>
   </details>;
 }

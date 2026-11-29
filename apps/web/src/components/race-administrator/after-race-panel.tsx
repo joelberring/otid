@@ -131,7 +131,7 @@ export function AfterRacePanel({ ws }: { ws: Workspace }) {
         <p>{text.finalizationConsequence}</p>
         {unknown && <p>{text.unreachable}</p>}
         <div className={styles.actions}>
-          <Button disabled={busy} onClick={() => void submitFinalization(finalizationAttempt)}>{unknown ? text.retry : text.finalizationConfirm}</Button>
+          <Button variant="primary" disabled={busy} onClick={() => void submitFinalization(finalizationAttempt)}>{unknown ? text.retry : text.finalizationConfirm}</Button>
           {!unknown && <Button variant="secondary" disabled={busy} onClick={() => {
             pending.current = undefined; sent.current = false; setFinalizationAttempt(undefined);
           }}>{text.cancel}</Button>}

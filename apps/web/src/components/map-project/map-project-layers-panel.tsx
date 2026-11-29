@@ -79,7 +79,7 @@ export function MapProjectLayersPanel({ layers, mapEpsg, control, scale, area }:
         <label>{text.crs}<input inputMode="numeric" value={crs} onChange={event => setCrs(event.target.value.replace(/\D/g, ""))} /></label>
         <p className={styles.muted}>{text.crsHelp}</p>
         <span className={styles.actions}>
-          <Button type="submit" disabled={files.length === 0 || !!layers.busy} data-testid="map-project-layer-upload">
+          <Button variant="primary" type="submit" disabled={files.length === 0 || !!layers.busy} data-testid="map-project-layer-upload">
             {layers.busy === "preparing" ? text.preparing : layers.busy === "uploading" ? text.uploading : text.upload}</Button>
         </span>
       </form>
@@ -172,7 +172,7 @@ function ControlPoints({ control, name, scale }: { control: Control; name: strin
     {control.points.length >= 3 && <label className={styles.check}><input type="checkbox" checked={control.similarity}
       onChange={event => control.setSimilarity(event.target.checked)} />{t.similarity}</label>}
     <span className={styles.actions}>
-      <Button disabled={!fit || control.saving} onClick={() => void control.save()} data-testid="map-project-control-save">
+      <Button variant="primary" disabled={!fit || control.saving} onClick={() => void control.save()} data-testid="map-project-control-save">
         {control.saving ? t.saving : t.save}</Button>
       <Button variant="secondary" disabled={!control.pending && control.points.length === 0} onClick={control.undo}>{t.undo}</Button>
       <Button variant="secondary" onClick={control.cancel}>{t.cancel}</Button>

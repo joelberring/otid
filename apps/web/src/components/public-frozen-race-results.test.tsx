@@ -3,6 +3,9 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 import { PublicFrozenRaceResults } from "./public-frozen-race-results";
 
+// Definitionsrutan (`Facts`) ritas med den klassiska JSX-omvandlingen i vitest.
+(globalThis as { React?: typeof React }).React = React;
+
 describe("PublicFrozenRaceResults", () => {
   it("visar bara den lilla frysta publika projektionen", () => {
     const html = renderToStaticMarkup(<PublicFrozenRaceResults raceId="r1" result={{

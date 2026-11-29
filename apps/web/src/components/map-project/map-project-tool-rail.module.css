@@ -5,25 +5,25 @@
 .rail { grid-column: 1; grid-row: 1 / span 3; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 6px 3px;
   overflow-y: auto; border-right: 1px solid var(--line); background: var(--surface); scrollbar-width: none; }
 .part { display: grid; grid-template-columns: repeat(2, 36px); align-content: start; justify-content: center; gap: 2px; }
-.part[data-bottom] { padding-top: 6px; border-top: 1px solid var(--line, #ccc); }
-.group { grid-column: 1 / -1; margin-top: 5px; padding: 3px 2px 0; border-top: 1px solid var(--line, #ccc); color: var(--muted, #666);
-  font: 600 .62rem/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+.part[data-bottom] { padding-top: 6px; border-top: 1px solid var(--line); }
+.group { grid-column: 1 / -1; margin-top: 5px; padding: 3px 2px 0; border-top: 1px solid var(--line); color: var(--muted);
+  font: 600 .62rem/1.2 var(--font-dense); text-transform: uppercase; letter-spacing: .03em; }
 .tool { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent;
-  border-radius: 6px; background: none; color: var(--ink, #222); cursor: pointer; }
-.tool:hover:not(:disabled), .tool:focus-visible { background: var(--surface-2, #f3f3f3); border-color: var(--line, #ccc); }
+  border-radius: 6px; background: none; color: var(--ink); cursor: pointer; }
+.tool:hover:not(:disabled), .tool:focus-visible { background: var(--subtle); border-color: var(--line); }
 /* Också vid hovring och fokus: annars vinner regeln ovan och det valda verktyget blir ljust med vit ikon. */
-.tool[aria-pressed="true"], .tool[aria-pressed="true"]:hover:not(:disabled), .tool[aria-pressed="true"]:focus-visible { background: var(--ink, #111); border-color: var(--ink, #111); color: #fff; }
-.tool[aria-disabled="true"] { color: var(--muted, #999); opacity: .45; cursor: default; }
+.tool[aria-pressed="true"], .tool[aria-pressed="true"]:hover:not(:disabled), .tool[aria-pressed="true"]:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.tool[aria-disabled="true"] { color: var(--muted); opacity: .45; cursor: default; }
 .tool[aria-disabled="true"]:hover { background: none; border-color: transparent; }
 .tip { position: fixed; z-index: 30; transform: translateY(-50%); display: grid; grid-template-columns: auto auto; gap: 2px 8px; align-items: baseline; justify-content: start;
-  max-width: 260px; padding: 6px 9px; border-radius: 6px; background: var(--ink, #111); color: #fff; font-size: .8rem; line-height: 1.3; pointer-events: none;
+  max-width: 260px; padding: 6px 9px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: .8rem; line-height: 1.3; pointer-events: none;
   box-shadow: 0 2px 8px rgb(0 0 0 / 25%); }
-.tip kbd { justify-self: start; padding: 0 5px; border: 1px solid rgb(255 255 255 / 45%); border-radius: 4px; background: none; color: #fff; font: 700 .72rem/1.5 system-ui, sans-serif; }
+.tip kbd { justify-self: start; padding: 0 5px; border: 1px solid rgb(255 255 255 / 45%); border-radius: 4px; background: none; color: var(--surface); font: 700 .72rem/1.5 var(--font-dense); }
 .tip span, .tip em { grid-column: 1 / -1; color: rgb(255 255 255 / 85%); }
 .tip em { font-style: normal; color: #ffd27a; }
 .tool[data-phone] { display: none; }
-.key { position: absolute; right: 1px; bottom: 0; font: 700 .58rem/1 system-ui, sans-serif; color: var(--muted, #666); background: none; border: 0; padding: 0; }
-.tool[aria-pressed="true"] .key { color: #fff; }
+.key { position: absolute; right: 1px; bottom: 0; font: 700 .58rem/1 var(--font-dense); color: var(--muted); background: none; border: 0; padding: 0; }
+.tool[aria-pressed="true"] .key { color: var(--surface); }
 
 @media (max-width: 760px) {
   /* Ägaren 2026-11-10: tätare och mindre i telefonen, så att raden ryms utan att rulla. Ångra och Gör om ligger kvar vid högra
@@ -34,14 +34,14 @@
   .group { display: none; }
   .tool { width: 36px; height: 38px; }
   .tool[data-gap] { margin-top: 0; margin-left: 7px; }
-  .tool[data-gap]::before { content: ""; position: absolute; left: -4px; right: auto; width: auto; top: 7px; bottom: 7px; border-top: 0; border-left: 1px solid var(--line, #ccc); }
+  .tool[data-gap]::before { content: ""; position: absolute; left: -4px; right: auto; width: auto; top: 7px; bottom: 7px; border-top: 0; border-left: 1px solid var(--line); }
   .tool[data-phone] { display: grid; }
   .tool[data-desktop] { display: none; }
-  .tool[data-pin] { position: sticky; z-index: 1; background: var(--surface, #fff); margin-left: 0; }
+  .tool[data-pin] { position: sticky; z-index: 1; background: var(--surface); margin-left: 0; }
   .tool[data-pin]::before { display: none; }
   .tool[data-pin="first"] { right: 36px; margin-left: auto; box-shadow: -6px 0 6px -4px rgb(0 0 0 / 25%); }
   .tool[data-pin="second"] { right: 0; }
-  .tool[data-pin][aria-pressed="true"] { background: var(--ink, #111); }
+  .tool[data-pin][aria-pressed="true"] { background: var(--ink); }
   .key { display: none; }
   .tip { display: none; }
 }

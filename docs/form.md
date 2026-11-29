@@ -94,7 +94,11 @@ variabler i `tokens.css`: `--text-page`, `--text-section`, `--text-label`, `--te
 Resultat, Sträcktider, Live och Startlista) och `Facts` med tre spalter för en rad med tre fakta. I banläggningen och kartredigeraren markeras valt verktyg som förut eller med `selected`, aldrig med en
 lila yta. Steg F7: `Section` med `lead` (och `eyebrow`, t.ex. «Steg 1 av 7») är sidans huvud i arbetsytans
 steg – rubriken i sidans storlek och åtgärderna till höger, i telefonen etiketten till höger om rubriken och huvudknappen först över
-hela bredden – och `Facts` med en spalt för rutor under varandra (Publiceras adress och kod).
+hela bredden – och `Facts` med en spalt för rutor under varandra (Publiceras adress och kod). Steg F8: `WorkHead` (arbetslägets rad
+överst på den grå ramen: «‹ tävlingen», funktionens namn och läget till höger; speakern och Läs ut enheter) och `SectionPage` med
+`hrefFor` (avsnittets adress när sidan har fler val i adressen, arbetsytans `?del=installningar&avsnitt=…`) och `back` (telefonens väg
+tillbaka till raderna där sidan saknar eget «‹»). Långa sidor med avsnittsmeny: Mitt konto, kartprojektet, arrangemangets
+Inställningar, träningsgruppen och superadmin. `--font-mono` bara för koder som skrivs av tecken för tecken; `--ok-tint` svag grön ton.
 
 ## Skal
 
@@ -111,11 +115,18 @@ En sida hör till ett av tre skal och har aldrig mer än en vänsterspalt.
    och kontot; den står kvar ned till 641 px. I telefonen sidhuvudet 48 px (`RaceTopBar`: «‹», namnet, Hjälp, kontot) och
    tävlingsraden. Avläsningen och speakern har raden överst på den grå ramen med «‹ tävlingen», funktionens namn och till höger
    Resultat/Hjälp respektive «uppdaterad».
+   Steg F8: arrangemangets egna sidor (import, kartor till starten, festetiketter, ledarens bingo) står utan det publika sidhuvudet med
+   sin väg tillbaka överst; banläggningens sidor (layout, utskrift, kontrollbeskrivningar, kartfel), kartredigeraren och Läs ut enheter
+   likaså (`data-work-mode`, `data-work-page`). I banläggningen och kartredigeraren är panelernas flikar flikar enligt «Flikar» (lila
+   linje), den valda panelen i banläggningens lodräta rad markeras som menyn (lila linje i kanten) – valt verktyg som förut.
 3. **Publikt** (startsidan, tävlingssidan, resultat, live, kartbanken, inloggning). Sidhuvud med ordbilden; innehåll
    högst 1120 px, centrerat. Ser likadant ut för inloggade och andra. Ingen flikrad, ingen meny.
    I koden (steg F6): sidhuvudet i rotlayouten över hela bredden (44 px kant, telefonen 48 px högt med sök, språk och konto),
    `main.public-page` (högst 1120 px innehåll), sidfoten med samma kant. Tävlingens listsidor har brödsmulan, namnet och
    `LinkTabs` (`RacePageHead`); i telefonen ersätter raden «‹ Tävlingen» sidhuvudet (`main[data-race-subpage]`).
+   Steg F8: kartbanken är rutor med förhandsbild (4:3, «Ingen förhandsbild» utan), sök, «Typ» och «Fler filter» (kommun, län,
+   tillgång) och vyn Rutor | Karta; valen står i adressen (`?q=…&typ=skog|sprint|annan&kommun=…&lan=…&tillgang=…&vy=karta`). En
+   adress som inte finns ger «Sidan finns inte» i det publika skalet (`app/not-found.tsx`).
 
 ## Täthet och bredder
 

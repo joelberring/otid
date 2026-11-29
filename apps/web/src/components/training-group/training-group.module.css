@@ -29,11 +29,12 @@
   margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .leaderHeader h1 { margin: 0; overflow-wrap: anywhere; }
 .kicker { margin: 0 0 2px; color: var(--muted); font-size: var(--text-xs); }
-.leaderGrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px 40px; align-items: start; }
-.leaderGrid > section { min-width: 0; }
-.leaderGrid h2 { margin: 0 0 .35rem; font-size: var(--text-section); font-weight: 700; }
-.leaderGrid h3 { margin: 1rem 0 .3rem; font-size: var(--text-md); font-weight: 600; }
-.wide { grid-column: 1 / -1; }
+/* Steg F8: avsnitten med bläcklinje under rubriken (docs/form.md «Avsnitt»), ett i taget. */
+.groupSection { min-width: 0; max-width: 46rem; }
+.groupSection > h2 { margin: 0 0 .5rem; padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); font-family: var(--font-dense);
+  font-size: var(--text-section); font-weight: 700; }
+.groupSection h3 { margin: 1rem 0 .3rem; font-size: var(--text-md); font-weight: 600; }
+.tableScroll { overflow-x: auto; }
 .badge { display: inline-block; margin-left: .4rem; padding: 0 .4rem; border: 1px solid var(--line-strong); border-radius: 999px;
   color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
 
@@ -41,8 +42,8 @@
   background: var(--surface); }
 .agreement p { margin: 0; overflow-wrap: anywhere; }
 .agreementText { white-space: pre-wrap; }
-.warning { border-color: var(--warn, #b45309); }
-.warning strong { color: var(--warn, #b45309); }
+.warning { border-color: var(--attention); }
+.warning strong { color: var(--attention); }
 .issues { margin: .2rem 0 0; padding-left: 1.2rem; }
 
 .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -58,7 +59,6 @@
 .publicFoot code { overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
-  .leaderGrid { grid-template-columns: minmax(0, 1fr); }
 }
 /* ADR-0206: Skicka igen / Kopiera länken bredvid Ta bort vid en väntande inbjudan. */
 .memberActions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .35rem .5rem; }

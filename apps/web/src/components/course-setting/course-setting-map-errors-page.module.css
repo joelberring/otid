@@ -10,13 +10,13 @@
 .check { display: flex; gap: 8px; align-items: baseline; }
 .warning { margin: 0; color: rgb(150, 70, 0); font-weight: 600; }
 .reminder { padding: 6px 8px; border-left: 4px solid rgb(200, 120, 0); background: rgba(255, 190, 60, .12); font-weight: 600; }
-.muted { color: var(--muted, #555); font-size: var(--text-sm, .9rem); }
+.muted { color: var(--muted); font-size: var(--text-sm); }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread { display: grid; gap: 4px; }
 .thread ul { margin: 0; padding-left: 1.2em; }
 .thread label { display: grid; gap: 2px; flex: 1 1 12em; }
 
-.sheet { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line); background: #fff; color: #000; }
+.sheet { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line); background: var(--surface); color: #000; }
 .sheet h1 { margin: 0; font-size: 1.4rem; }
 .item { display: grid; gap: 6px; break-inside: avoid; }
 .item h2 { margin: 0; font-size: 1.1rem; }

@@ -1,7 +1,6 @@
 "use client";
 
 import { workspacePath } from "../lib/race-sections";
-import Link from "next/link";
 import { stationsEn } from "../i18n/workspace-small-en";
 import { useTexts } from "./language-provider";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +11,8 @@ import { stationsSv } from "../i18n/stations-sv";
 import { fetchReadoutPackage } from "../readout/api";
 import { readStation, StationReadError, writeStation, type StationReadProblem, type TrafficEntry } from "../lib/station-read-runner";
 import { useClubDeviceRegister } from "./use-club-device-register";
-import { Button, Notice, Section } from "./ui";
+import { Button, Facts, Notice, Section, WorkHead } from "./ui";
+import { useRaceNav } from "./app-tabs/race-nav";
 import styles from "./account-pages.module.css";
 
 type SerialNavigator = Navigator & { serial?: { requestPort(): Promise<WebSerialPortLike> } };
@@ -40,6 +40,7 @@ function download(name: string, type: string, content: string) {
  */
 export function StationsPage({ raceId }: { raceId: string }) {
   const text = useTexts(stationsSv, stationsEn);
+  const nav = useRaceNav();
   const [transport, setTransport] = useState<WebSerialTransport>();
   const [connecting, setConnecting] = useState(false);
   const [remote, setRemote] = useState(true);
@@ -132,11 +133,11 @@ export function StationsPage({ raceId }: { raceId: string }) {
   const clockDiff = report?.clock && result ? clockOffset(report.clock, result.readAt) : undefined;
   const modeLabel = (value: number) => text.modes[modeName(value) ?? ""] ?? String(value);
 
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}>
-      <div><h1>{text.title}</h1></div>
-      <nav className={styles.headerNav} aria-label={text.title}><Link href={workspacePath(raceId, "READOUT")}>{text.back}</Link></nav>
-    </header>
+  // Steg F8 (docs/form.md skal 2): ett arbetsläge som fyller fönstret – raden överst med «‹ tävlingen» och funktionens namn.
+  const eventName = nav?.context.eventName ?? text.back;
+  return <main className="work-page" data-work-page>
+    <WorkHead backHref={workspacePath(raceId, "READOUT")} backName={eventName} backLabel={text.back} title={text.title} titleIsHeading />
+    <div className={`${styles.page} ${styles.narrow}`}>
     <Notice tone="info">{text.trial}</Notice>
     <Section id="enheter-anslut" title={text.connect} help={text.howTo}>
       {!transport ? <>
@@ -196,17 +197,16 @@ export function StationsPage({ raceId }: { raceId: string }) {
       </div>}
     </Section>}
     {report && <Section id="enheter-resultat" title={`${report.system.model ?? "Enhet"} ${report.system.serialNumber}`}>
-      <dl className={styles.facts} data-testid="station-facts">
-        <dt>{text.facts.serial}</dt><dd>{report.system.serialNumber}</dd>
-        <dt>{text.facts.model}</dt><dd>{report.system.model ?? `0x${report.system.modelId.toString(16)}`}</dd>
-        <dt>{text.facts.firmware}</dt><dd>{report.system.firmware}</dd>
-        <dt>{text.facts.code}</dt><dd>{report.system.code}</dd>
-        <dt>{text.facts.mode}</dt><dd>{(report.system.modeName && text.modes[report.system.modeName]) ?? report.system.mode}</dd>
-        <dt>{text.facts.battery}</dt><dd>{report.system.batteryDate ?? "–"}</dd>
-        <dt>{text.facts.capacity}</dt><dd>{report.system.batteryCapacityRaw} ({report.system.batteryStateHex})</dd>
-        <dt>{text.facts.memory}</dt><dd>{text.facts.memoryValue(report.system.memoryKb, report.punches.length, report.system.memoryOverflow)}</dd>
-        {clockDiff !== undefined && <><dt>{text.facts.clock}</dt><dd>{text.facts.clockDiff(clockDiff)}</dd></>}
-      </dl>
+      <Facts testId="station-facts" items={[
+        { label: text.facts.serial, value: report.system.serialNumber },
+        { label: text.facts.model, value: report.system.model ?? `0x${report.system.modelId.toString(16)}` },
+        { label: text.facts.firmware, value: report.system.firmware },
+        { label: text.facts.code, value: report.system.code },
+        { label: text.facts.mode, value: (report.system.modeName && text.modes[report.system.modeName]) ?? report.system.mode },
+        { label: text.facts.battery, value: report.system.batteryDate ?? "–" },
+        { label: text.facts.capacity, value: `${report.system.batteryCapacityRaw} (${report.system.batteryStateHex})` },
+        { label: text.facts.memory, value: text.facts.memoryValue(report.system.memoryKb, report.punches.length, report.system.memoryOverflow) },
+        { label: text.facts.clock, value: clockDiff !== undefined ? text.facts.clockDiff(clockDiff) : undefined }]} />
       {pkg && <p>{text.controlInRace(report.system.code, codesInRace.has(report.system.code))}</p>}
       {pkg === null && <p className={styles.muted}>{text.noPackage}</p>}
       <h3>{text.punches}</h3>
@@ -219,5 +219,6 @@ export function StationsPage({ raceId }: { raceId: string }) {
           </tr>)}</tbody></table>
       </>}
     </Section>}
+    </div>
   </main>;
 }

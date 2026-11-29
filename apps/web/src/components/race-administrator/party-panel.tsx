@@ -272,7 +272,7 @@ function StartForm({ state, busy, onSave }: { state: PartyStateResponse; busy: b
       {text.publicNames}</label>
     <p className={styles.workflowHelp}>{text.publicNamesHelp}</p>
     {error && <p role="alert" className={local.error}>{error}</p>}
-    <div className={local.startActions}><Button variant="primary" type="submit" disabled={busy}>{text.saveSettings}</Button>
+    <div className={local.startActions}><Button type="submit" disabled={busy}>{text.saveSettings}</Button>
       {!initial.saved && <Notice tone="attention" role="status">{text.noStart}</Notice>}</div>
   </form>;
 }
@@ -299,7 +299,7 @@ function AddItemForm({ busy, onAdd }: { busy: boolean; onAdd: (code: number, nam
       <label>{text.group}<input type="text" maxLength={40} value={group} placeholder="Drink" onChange={event => setGroup(event.target.value)} /></label>
     </div>
     {error && <p role="alert" className={local.error}>{error}</p>}
-    <div><Button variant="primary" type="submit" disabled={busy}>{text.addItem}</Button></div>
+    <div><Button type="submit" disabled={busy}>{text.addItem}</Button></div>
   </form>;
 }
 
@@ -342,7 +342,7 @@ function GuestName({ guest, busy, onSave }: { guest: PartyStateResponse["guests"
     <input className={local.input} aria-label={text.clubLabel(guest.cardNumber)} placeholder={text.club} value={club} onChange={event => setClub(event.target.value)} />
     <input className={local.input} aria-label={text.displayNameLabel(guest.cardNumber)} maxLength={PARTY_DISPLAY_NAME_MAX}
       placeholder={name.trim() ? partyDefaultDisplayName(name) : text.displayName} value={displayName} onChange={event => setDisplayName(event.target.value)} />
-    <Button variant="primary" type="submit" disabled={busy || !name.trim()}>{text.saveName}</Button>
+    <Button type="submit" disabled={busy || !name.trim()}>{text.saveName}</Button>
     <Button variant="secondary" onClick={() => setOpen(false)}>{text.cancel}</Button>
   </form>;
 }

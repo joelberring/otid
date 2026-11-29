@@ -402,5 +402,5 @@ summary.drawSummaryRow:hover { background: var(--subtle); }
 .emptyChoices li p { color: var(--muted); font-size: var(--text-sm); }
 .emptyChoices li > button { min-height: 44px; white-space: normal; text-align: left; }
 .choicePrimary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius);
-  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
-.choicePrimary:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: #fff; }
+  background: var(--accent); color: var(--surface); font-weight: 600; text-decoration: none; }
+.choicePrimary:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: var(--surface); }

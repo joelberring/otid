@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FAKE_ROC_PORT } from "./fake-roc";
-import { addCourseAndClass, addEntry, createRace, ongoingRaceTimeZone, openStep, publishRace, registerAccount, sendReadout, unique,
-  warmRoute } from "./helpers";
+import { addCourseAndClass, addEntry, createRace, ongoingRaceTimeZone, publishRace, registerAccount, sendReadout, unique,
+  warmRoute, openSettings } from "./helpers";
 
 /**
  * PLAN.md steg 30: Live för publiken. En anonym besökare har Live öppen före första målgången (lugnt tomläge). Admin läser
@@ -76,7 +76,7 @@ test("Live: avläsning syns hos en anonym besökare, följd klubb hamnar överst
   await visitor.goto(livePath);
 
   // Radiokontroll 50 ("Radio 1") via falsk OResults; Bo passerar den.
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Radiokontroller");
   const radio = owner.getByRole("region", { name: "Radiokontroller" });
   // Arbetsytan kan läsa in delen på nytt strax efter att den visats; fyll i tills formuläret håller värdena.
   await expect(async () => {

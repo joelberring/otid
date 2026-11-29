@@ -6,7 +6,7 @@ import { countyByCode, municipalityByCode, searchMunicipalities, SWEDEN_COUNTIES
 import { mapBankEn } from "../../i18n/map-bank-en";
 import { mapBankSv } from "../../i18n/map-bank-sv";
 import { useTexts } from "../language-provider";
-import { Button, Notice } from "../ui";
+import { Button, Notice, SearchField } from "../ui";
 import { OsmCatalogMap, type OsmBounds, type OsmMapFeature, type OsmMapFeatureTone } from "../ui/osm-map";
 import { PublicMapBankDetail } from "./public-map-bank-detail";
 import styles from "./public-map-bank.module.css";
@@ -31,6 +31,38 @@ function toneForAccessMode(mode: PublicMapAccessMode): OsmMapFeatureTone {
   if (mode === "USE_IN_OTID_LOCKED") return "otid";
   return "info";
 }
+
+type MapBankView = "grid" | "map";
+
+/** Steg F8 (docs/form.md «Filter står i adressen»): valen i kartbankens adress, t.ex. `/kartbank?typ=sprint&q=nacka`. */
+const TYPE_PARAM: Readonly<Record<PublicMapNorm, string>> = { ISOM: "skog", ISSprOM: "sprint", OTHER: "annan" };
+const ACCESS_MODES: readonly PublicMapAccessMode[] = ["OPEN_DOWNLOAD", "USE_IN_OTID_LOCKED", "INFO_ONLY"];
+
+export function mapBankFiltersFromSearch(search: string): { query: string; norm: "" | PublicMapNorm; municipality: string; county: string;
+  accessMode: "" | PublicMapAccessMode; view: MapBankView } {
+  const params = new URLSearchParams(search);
+  const type = params.get("typ");
+  const norm = (Object.keys(TYPE_PARAM) as PublicMapNorm[]).find(key => TYPE_PARAM[key] === type) ?? "";
+  const access = params.get("tillgang") ?? "";
+  return { query: params.get("q") ?? "", norm, municipality: municipalityByCode(params.get("kommun") ?? "")?.code ?? "",
+    county: countyByCode(params.get("lan") ?? "")?.code ?? "", accessMode: ACCESS_MODES.find(mode => mode === access) ?? "",
+    view: params.get("vy") === "karta" ? "map" : "grid" };
+}
+
+export function mapBankSearch(filters: ReturnType<typeof mapBankFiltersFromSearch>): string {
+  const params = new URLSearchParams();
+  if (filters.query.trim()) params.set("q", filters.query.trim());
+  if (filters.norm) params.set("typ", TYPE_PARAM[filters.norm]);
+  if (filters.municipality) params.set("kommun", filters.municipality);
+  if (filters.county) params.set("lan", filters.county);
+  if (filters.accessMode) params.set("tillgang", filters.accessMode);
+  if (filters.view === "map") params.set("vy", "karta");
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+const previewUrl = (item: PublicMapListingSummary) =>
+  `/api/public/map-bank/${encodeURIComponent(item.id)}/preview${item.previewSha ? `?v=${encodeURIComponent(item.previewSha)}` : ""}`;
 
 function formatScale(scale: number): string {
   return `1:${scale.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0")}`;
@@ -69,7 +101,7 @@ export function PublicMapBank({
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string>();
 
-  const [mobileView, setMobileView] = useState<"map" | "list">("map");
+  const [view, setView] = useState<MapBankView>("grid");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const skipFirstFetchRef = useRef(initialItems !== undefined);
@@ -173,6 +205,26 @@ export function PublicMapBank({
     [items]
   );
 
+  // Valen läses ur adressen när sidan öppnas och skrivs tillbaka när de ändras (bakåt och länkar behåller dem).
+  const [urlRead, setUrlRead] = useState(false);
+  useEffect(() => {
+    const from = mapBankFiltersFromSearch(window.location.search);
+    setQuery(from.query); setNorm(from.norm); setCounty(from.county); setAccessMode(from.accessMode); setView(from.view);
+    if (from.municipality) { setMunicipality(from.municipality); setMunicipalityInput(municipalityByCode(from.municipality)?.name ?? ""); }
+    if (from.municipality || from.county || from.accessMode) setFiltersOpen(true);
+    setUrlRead(true);
+  }, []);
+  useEffect(() => {
+    if (!urlRead) return;
+    const search = mapBankSearch({ query, norm, municipality, county, accessMode, view });
+    if (search !== window.location.search) window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}`);
+  }, [urlRead, query, norm, municipality, county, accessMode, view]);
+
+  const cardMeta = (item: PublicMapListingSummary) => [
+    [text.typeNames[item.norm], item.scale ? formatScale(item.scale) : ""].filter(Boolean).join(" "),
+    item.mapYear ? String(item.mapYear) : "", item.municipalityCodes.map(code => municipalityByCode(code)?.name ?? code).join(", "),
+    item.clubName ?? "", text.accessModes[item.accessMode]].filter(Boolean).join(" · ");
+
   const municipalityOptions = useMemo(() => {
     const trimmed = municipalityInput.trim();
     const base = trimmed ? searchMunicipalities(trimmed, 40) : [...SWEDEN_MUNICIPALITIES];
@@ -224,12 +276,19 @@ export function PublicMapBank({
 
   function handleSelectListing(id: string) {
     setSelectedId(id);
-    setMobileView("list");
     const found = items.find(item => item.id === id);
     if (found && found.minLon !== null && found.minLat !== null && found.maxLon !== null && found.maxLat !== null) {
       setFocusBounds({ minLon: found.minLon, minLat: found.minLat, maxLon: found.maxLon, maxLat: found.maxLat });
     }
   }
+
+  const typeFilterCount = (municipality ? 1 : 0) + (county ? 1 : 0) + (accessMode ? 1 : 0);
+  const cardList = !loading && items.length === 0 ? (
+    <div className={styles.emptyState} data-testid="map-bank-empty">
+      <h2>{text.emptyTitle}</h2>
+      <p className={styles.intro}>{view === "map" ? text.emptyHelp : text.emptyHelpGrid}</p>
+    </div>
+  ) : null;
 
   return (
     <main className={`public-page ${styles.page}`} data-testid="public-map-bank">
@@ -238,48 +297,31 @@ export function PublicMapBank({
         <p className={styles.intro}>{text.intro}</p>
       </header>
 
+      {/* Steg F8 (skissen D07): sök först, «Typ» bredvid, övriga val bakom «Fler filter»; valen står i adressen. */}
       <section className={styles.filterBar} aria-label={text.filtersTitle}>
-        <div className={styles.mobileToolbar}>
+        <div className={styles.toolbar}>
+          <SearchField className={styles.search} label={text.searchLabel} placeholder={text.searchPlaceholder} value={query}
+            onChange={event => setQuery(event.target.value)} />
+          <label className={styles.typeSelect}>
+            <span className="visually-hidden">{text.normLabel}</span>
+            <select value={norm} onChange={event => setNorm(event.target.value as "" | PublicMapNorm)} data-testid="map-bank-type">
+              <option value="">{text.typeAll}</option>
+              <option value="ISOM">{text.typeNames.ISOM}</option>
+              <option value="ISSprOM">{text.typeNames.ISSprOM}</option>
+              <option value="OTHER">{text.typeNames.OTHER}</option>
+            </select>
+          </label>
+          <Button aria-expanded={filtersOpen} aria-controls="map-bank-more-filters" onClick={() => setFiltersOpen(open => !open)}>
+            {text.moreFilters(typeFilterCount)}</Button>
           <div className={styles.switcher} role="group" aria-label={text.viewModeLabel}>
-            <button
-              type="button"
-              className={styles.switchButton}
-              aria-pressed={mobileView === "map"}
-              onClick={() => setMobileView("map")}
-            >
-              {text.viewMap}
-            </button>
-            <button
-              type="button"
-              className={styles.switchButton}
-              aria-pressed={mobileView === "list"}
-              onClick={() => setMobileView("list")}
-            >
-              {text.viewList} ({total})
-            </button>
+            <Button variant={view === "grid" ? "selected" : undefined} aria-pressed={view === "grid"} onClick={() => setView("grid")}>
+              {text.viewGrid}</Button>
+            <Button variant={view === "map" ? "selected" : undefined} aria-pressed={view === "map"} onClick={() => setView("map")}>
+              {text.viewMap}</Button>
           </div>
-          <button
-            type="button"
-            className={styles.filterToggle}
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen(open => !open)}
-          >
-            {text.filtersToggle(activeFilterCount)}
-          </button>
         </div>
 
-        <div className={filtersOpen ? styles.filtersGrid : `${styles.filtersGrid} ${styles.filtersCollapsed}`}>
-          <div className={styles.filterField}>
-            <label htmlFor="map-bank-search">{text.searchLabel}</label>
-            <input
-              id="map-bank-search"
-              type="search"
-              value={query}
-              placeholder={text.searchPlaceholder}
-              onChange={event => setQuery(event.target.value)}
-            />
-          </div>
-
+        {filtersOpen && <div className={styles.filtersGrid} id="map-bank-more-filters">
           <div className={`${styles.filterField} ${styles.municipalityCombo}`}>
             <label htmlFor="map-bank-municipality">{text.municipalityLabel}</label>
             <input
@@ -309,7 +351,6 @@ export function PublicMapBank({
                   type="button"
                   role="option"
                   aria-selected={municipality === ""}
-                  data-selected={municipality === "" ? "true" : undefined}
                   className={styles.municipalityOption}
                   onMouseDown={event => event.preventDefault()}
                   onClick={() => selectMunicipality("")}
@@ -324,7 +365,6 @@ export function PublicMapBank({
                       type="button"
                       role="option"
                       aria-selected={municipality === item.code}
-                      data-selected={municipality === item.code ? "true" : undefined}
                       className={styles.municipalityOption}
                       onMouseDown={event => event.preventDefault()}
                       onClick={() => selectMunicipality(item.code)}
@@ -356,16 +396,6 @@ export function PublicMapBank({
           </div>
 
           <div className={styles.filterField}>
-            <label htmlFor="map-bank-norm">{text.normLabel}</label>
-            <select id="map-bank-norm" value={norm} onChange={event => setNorm(event.target.value as "" | PublicMapNorm)}>
-              <option value="">{text.normAll}</option>
-              <option value="ISOM">{text.norms.ISOM}</option>
-              <option value="ISSprOM">{text.norms.ISSprOM}</option>
-              <option value="OTHER">{text.norms.OTHER}</option>
-            </select>
-          </div>
-
-          <div className={styles.filterField}>
             <label htmlFor="map-bank-access">{text.accessLabel}</label>
             <select id="map-bank-access" value={accessMode} onChange={event => setAccessMode(event.target.value as "" | PublicMapAccessMode)}>
               <option value="">{text.accessAll}</option>
@@ -376,114 +406,102 @@ export function PublicMapBank({
           </div>
 
           {activeFilterCount > 0 && (
-            <Button variant="secondary" className={styles.clearButton} onClick={clearFilters}>
+            <Button variant="quiet" className={styles.clearButton} onClick={clearFilters}>
               {text.clearFilters}
             </Button>
           )}
-        </div>
+        </div>}
 
-        {bbox && (
+        {bbox && view === "map" && (
           <div className={styles.activeBboxBar} role="status">
             <span>{text.bboxActive}</span>
-            <Button variant="secondary" onClick={() => setBbox(null)}>{text.clearBbox}</Button>
+            <Button variant="quiet" onClick={() => setBbox(null)}>{text.clearBbox}</Button>
           </div>
         )}
       </section>
 
       {error && <Notice tone="error" role="alert">{error}</Notice>}
 
-      <div className={styles.split}>
-        <section className={mobileView === "map" ? styles.mapPane : `${styles.mapPane} ${styles.paneHidden}`}>
-          <OsmCatalogMap
-            features={mapFeatures}
-            {...(selectedId ? { selectedId } : {})}
-            {...(hoveredId ? { hoveredId } : {})}
-            focusBounds={focusBounds}
-            {...(styles.mapCanvas ? { className: styles.mapCanvas } : {})}
-            onSelect={handleSelectListing}
-            onHover={setHoveredId}
-            onBoundsChange={nextBounds => setBbox(nextBounds)}
-          />
-          <div className={styles.legend} aria-label={text.legendLabel}>
-            <span className={styles.legendItem}>
-              <span className={styles.legendSwatch} data-tone="open" aria-hidden="true" />
-              {text.accessModes.OPEN_DOWNLOAD}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendSwatch} data-tone="otid" aria-hidden="true" />
-              {text.accessModes.USE_IN_OTID_LOCKED}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendSwatch} data-tone="info" aria-hidden="true" />
-              {text.accessModes.INFO_ONLY}
-            </span>
-          </div>
-        </section>
+      {selectedId && (
+        <PublicMapBankDetail
+          listing={detail}
+          loading={detailLoading}
+          {...(detailError ? { error: detailError } : {})}
+          onClose={() => setSelectedId(undefined)}
+        />
+      )}
 
-        <section
-          className={mobileView === "list" ? styles.listPane : `${styles.listPane} ${styles.paneHidden}`}
-          aria-label={text.listHeading}
-        >
-          {selectedId && (
-            <PublicMapBankDetail
-              listing={detail}
-              loading={detailLoading}
-              {...(detailError ? { error: detailError } : {})}
-              onClose={() => setSelectedId(undefined)}
+      <p className={styles.listMeta} role="status" aria-live="polite">{loading ? text.loading : text.resultCount(items.length, total)}</p>
+
+      {view === "grid" ? cardList ?? (
+        <ul className={styles.grid} data-testid="map-bank-list" aria-label={text.listHeading}>
+          {items.map(item => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className={styles.card}
+                aria-pressed={selectedId === item.id}
+                onClick={() => handleSelectListing(item.id)}
+              >
+                {item.showPreview && item.hasPreview
+                  ? <img className={styles.cardPicture} alt="" loading="lazy" decoding="async" src={previewUrl(item)} />
+                  : <span className={styles.cardNoPicture}>{text.noPreview}</span>}
+                <span className={styles.cardTitle}>{item.title}</span>
+                <span className={styles.cardMeta}>{cardMeta(item)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className={styles.split}>
+          <section className={styles.mapPane}>
+            <OsmCatalogMap
+              features={mapFeatures}
+              {...(selectedId ? { selectedId } : {})}
+              {...(hoveredId ? { hoveredId } : {})}
+              focusBounds={focusBounds}
+              {...(styles.mapCanvas ? { className: styles.mapCanvas } : {})}
+              onSelect={handleSelectListing}
+              onHover={setHoveredId}
+              onBoundsChange={nextBounds => setBbox(nextBounds)}
             />
-          )}
-
-          <div className={styles.listMeta} role="status" aria-live="polite">
-            <span>{loading ? text.loading : text.resultCount(items.length, total)}</span>
-          </div>
-
-          {!loading && items.length === 0 ? (
-            <div className={styles.emptyState} data-testid="map-bank-empty">
-              <h2>{text.emptyTitle}</h2>
-              <p className={styles.intro}>{text.emptyHelp}</p>
+            <div className={styles.legend} aria-label={text.legendLabel}>
+              <span className={styles.legendItem}>
+                <span className={styles.legendSwatch} data-tone="open" aria-hidden="true" />
+                {text.accessModes.OPEN_DOWNLOAD}
+              </span>
+              <span className={styles.legendItem}>
+                <span className={styles.legendSwatch} data-tone="otid" aria-hidden="true" />
+                {text.accessModes.USE_IN_OTID_LOCKED}
+              </span>
+              <span className={styles.legendItem}>
+                <span className={styles.legendSwatch} data-tone="info" aria-hidden="true" />
+                {text.accessModes.INFO_ONLY}
+              </span>
             </div>
-          ) : (
-            <ul className={styles.list} data-testid="map-bank-list">
-              {items.map(item => {
-                const munis = item.municipalityCodes
-                  .map(code => municipalityByCode(code)?.name ?? code)
-                  .join(", ");
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={styles.cardButton}
-                      data-selected={selectedId === item.id ? "true" : undefined}
-                      data-hovered={hoveredId === item.id ? "true" : undefined}
-                      aria-pressed={selectedId === item.id}
-                      onClick={() => handleSelectListing(item.id)}
-                      onMouseEnter={() => setHoveredId(item.id)}
-                      onMouseLeave={() => setHoveredId(undefined)}
-                    >
-                      {/* Steg F6 (skissen D07): kartans förhandsbild som liten ruta när ägaren visar den. */}
-                      {item.showPreview && item.hasPreview && <img className={styles.cardThumb} alt="" loading="lazy" decoding="async"
-                        src={`/api/public/map-bank/${encodeURIComponent(item.id)}/preview${item.previewSha ? `?v=${encodeURIComponent(item.previewSha)}` : ""}`} />}
-                      <div className={styles.cardHead}>
-                        <span className={styles.cardTitle}>{item.title}</span>
-                        <span className={styles.badge} data-mode={item.accessMode}>
-                          {text.accessModes[item.accessMode]}
-                        </span>
-                      </div>
-                      <div className={styles.cardMeta}>
-                        {item.clubName && <span>{item.clubName}</span>}
-                        {munis && <span>{munis}</span>}
-                        {item.scale && <span>{formatScale(item.scale)}</span>}
-                        <span>{text.norms[item.norm]}</span>
-                        {item.mapYear && <span>{item.mapYear}</span>}
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
+          </section>
+          <section className={styles.listPane} aria-label={text.listHeading}>
+            {cardList ?? <ul className={styles.rows} data-testid="map-bank-list">
+              {items.map(item => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={styles.row}
+                    aria-pressed={selectedId === item.id}
+                    data-hovered={hoveredId === item.id ? "true" : undefined}
+                    onClick={() => handleSelectListing(item.id)}
+                    onMouseEnter={() => setHoveredId(item.id)}
+                    onMouseLeave={() => setHoveredId(undefined)}
+                  >
+                    <span className={styles.cardTitle}>{item.title}</span>
+                    <span className={styles.cardMeta}>{cardMeta(item)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>}
+          </section>
+        </div>
+      )}
     </main>
   );
 }

@@ -138,7 +138,7 @@ export function PdfPanel({ raceId, selection, profile, colors, usage, disabled, 
       {text.officeLighten}
     </label>
     <div className={styles.row}>
-      <Button variant="primary" onClick={() => void create(mapSpots ? "PRESS" : "PROCESS")} disabled={disabled || busy || !allowed} data-testid="print-pdf-press">{text.press}</Button>
+      <Button onClick={() => void create(mapSpots ? "PRESS" : "PROCESS")} disabled={disabled || busy || !allowed} data-testid="print-pdf-press">{text.press}</Button>
       <Button variant="secondary" onClick={() => void create("OFFICE")} disabled={disabled || busy} data-testid="print-pdf-office">{text.office}</Button>
       {busy && <span role="status">{text.creating}</span>}
     </div>

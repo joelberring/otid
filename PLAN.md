@@ -1589,7 +1589,7 @@ arkivet) blir förrådet för allt kartinnehåll och serverns disk ett mellanlag
 - [ ] M8 (senare, efter mätning) Direktuppladdning från webbläsaren till förrådet och raster som COG som läses direkt ur
   förrådet med intervallanrop. Underlag: projektets dokument `claude/plan-tungt-direkt-till-arkivet-2026-11-22.md`.
 
-## [ ] Steg F – Form och layout: Kartbladet (ägaren 2026-11-28)
+## [x] Steg F – Form och layout: Kartbladet (ägaren 2026-11-28)
 
 Översyn och skisser: projektets dokument `claude/oversyn-layout-och-form-2026-11-28.md` och
 `claude/oversyn-layout-del2-risker-2026-11-28.md` (designduken «O-Tid – form och layout, skisser 2026-11-28»). Tillägg i
@@ -1620,7 +1620,7 @@ ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den för
   resultat, sträcktider, startlista, live, kartbanken, inloggning och textsidorna.
 - [x] F7 Arrangemanget och tävlingsdagen enligt skisserna: arbetsytans steg med ringarnas tre lägen, stegens sidor,
   tävlingsdagens kontrollvy, avläsningen (också det fristående skalet), speaker, sekretariat och start, i dator och telefon.
-- [ ] F8 Arbetslägena och slutgenomgång: banläggningen och kartredigeraren får knapparnas, fältens och typens form;
+- [x] F8 Arbetslägena och slutgenomgång: banläggningen och kartredigeraren får knapparnas, fältens och typens form;
   genomgång av alla sidor mot `docs/form.md` i de bredder som står nedan; hela testsviten.
 
 Prov i varje delsteg: 390 × 844 och 360 × 640 px, 700, 900, 1100 och 1280 px, 130 % textstorlek och engelska.

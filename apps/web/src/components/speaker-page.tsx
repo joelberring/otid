@@ -4,7 +4,7 @@ import { workspacePath } from "../lib/race-sections";
 import { rememberCurrentPageForLogin } from "../lib/after-login";
 import Link from "next/link";
 import { radioControlNameEn, radioEn, speakerEn } from "../i18n/workspace-more-en";
-import { LiveBadge } from "./ui";
+import { LiveBadge, WorkHead } from "./ui";
 import { useLanguage, useTexts } from "./language-provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { administratorForestWatchResponseSchema, publicRadioResponseSchema, publicResultListResponseV7Schema, relayOverviewSchema,
@@ -130,15 +130,13 @@ export function SpeakerPage({ raceId }: { raceId: string }) {
   const onTheWay = onTheWayKeys(radio);
   return <div className={styles.board}>
     {/* Steg F7 (C06): raden överst över hela bredden – «‹ tävlingen» till arbetsytan, funktionens namn och när tavlan uppdaterades. */}
-    <header className={styles.head}>
-      <Link className={styles.back} href={workspacePath(encodeURIComponent(raceId), "READOUT")} aria-label={text.backTo(data.board.eventName)}>
-        <span aria-hidden="true">‹</span><span className={styles.backName}>{data.board.eventName}</span></Link>
-      <p className={styles.fn} aria-hidden="true">{text.title}</p>
+    <WorkHead backHref={workspacePath(encodeURIComponent(raceId), "READOUT")} backName={data.board.eventName} backLabel={text.backTo(data.board.eventName)}
+      title={text.title}>
       <p className={styles.state} role="status" data-problem={!online || problem ? "true" : undefined}>
         {!online ? text.offline : problem === "stale" ? text.stale
           : <LiveBadge>{text.updatedAt(formatClockTime(data.at, timeZone).slice(0, 5).replace(":", "."))}</LiveBadge>}
       </p>
-    </header>
+    </WorkHead>
     <div className={styles.grid}>
       <section className={`${styles.block} ${styles.latest}`} aria-labelledby="speaker-latest">
         <h2 id="speaker-latest">{text.latestTitle}</h2>

@@ -4,27 +4,27 @@
 .ring { position: absolute; inset: 0; pointer-events: none; }
 .ring circle { fill: none; stroke: rgb(245 245 245 / .9); }
 .slot { position: absolute; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; background: none; pointer-events: auto;
-  display: grid; place-items: center; padding: 0; font: inherit; color: var(--ink, #222); cursor: pointer; }
-.slot:hover, .slot:focus-visible { background: #fff; border-color: var(--ink, #111); }
-.slot[aria-checked="true"] { background: var(--ink, #111); color: #fff; }
+  display: grid; place-items: center; padding: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.slot:hover, .slot:focus-visible { background: var(--surface); border-color: var(--ink); }
+.slot[aria-checked="true"] { background: var(--ink); color: var(--surface); }
 .slot:disabled { opacity: .4; cursor: default; }
 .slot:disabled:hover { background: none; border-color: transparent; }
 /* K8b V1: en tom plats (verktyget får inte användas) syns som en svag ring, så att platserna inte flyttar. */
 .empty { border: 1px dashed rgb(0 0 0 / 15%); pointer-events: none; }
-.actions { position: absolute; top: 8px; display: grid; gap: 2px; min-width: 160px; padding: 4px; background: #fff; border: 1px solid var(--line, #ccc);
+.actions { position: absolute; top: 8px; display: grid; gap: 2px; min-width: 160px; padding: 4px; background: var(--surface); border: 1px solid var(--line);
   border-radius: 8px; box-shadow: 0 2px 8px rgb(0 0 0 / .18); pointer-events: auto; }
 /* De senaste symbolerna överst i listan (1–6), sedan Gör igen och åtgärderna. */
-.symbols { display: flex; flex-wrap: wrap; gap: 2px; max-width: 220px; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--line, #ccc); }
+.symbols { display: flex; flex-wrap: wrap; gap: 2px; max-width: 220px; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
 .actions .symbols button { position: relative; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; }
-.actions .symbols button[aria-checked="true"] { border: 2px solid var(--ink, #111); }
-.symbols kbd { position: absolute; right: 1px; bottom: 0; font: 700 .56rem/1 system-ui, sans-serif; color: var(--muted, #666); background: none; border: 0; padding: 0; }
+.actions .symbols button[aria-checked="true"] { border: 2px solid var(--ink); }
+.symbols kbd { position: absolute; right: 1px; bottom: 0; font: 700 .56rem/1 var(--font-dense); color: var(--muted); background: none; border: 0; padding: 0; }
 .list { display: grid; gap: 2px; }
 .list button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.list kbd { font: 700 .66rem/1 system-ui, sans-serif; color: var(--muted, #666); background: none; border: 0; padding: 0; }
+.list kbd { font: 700 .66rem/1 var(--font-dense); color: var(--muted); background: none; border: 0; padding: 0; }
 .actions button { text-align: left; min-height: 32px; padding: 2px 10px; border: 1px solid transparent; border-radius: 6px; background: none; font: inherit;
   color: inherit; cursor: pointer; }
-.actions button:hover:not(:disabled), .actions button:focus-visible { background: var(--surface-2, #f3f3f3); border-color: var(--line, #ccc); }
-.actions button:disabled { color: var(--muted, #888); cursor: default; }
+.actions button:hover:not(:disabled), .actions button:focus-visible { background: var(--subtle); border-color: var(--line); }
+.actions button:disabled { color: var(--muted); cursor: default; }
 @media (pointer: coarse) {
   .slot { width: 36px; height: 36px; margin: -2px; }
 }

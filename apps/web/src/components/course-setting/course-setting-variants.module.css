@@ -9,7 +9,7 @@
 .table tr[data-excluded="true"] td:nth-child(2) strong { text-decoration: line-through; }
 .table tr[data-preview="goes"] td { background: var(--attention-tint); }
 .table input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
-.mark { font-size: var(--text-xs, 0.75rem); color: var(--attention); margin-left: 4px; }
+.mark { font-size: var(--text-xs); color: var(--attention); margin-left: 4px; }
 .summary { margin: 0; font-weight: 600; }
 .warning { margin: 0; padding: 6px 8px; border-left: 3px solid var(--attention); background: var(--attention-tint); font-size: var(--text-sm); }
 .prune { display: grid; gap: 6px; padding: 8px 0 0; border-top: 1px solid var(--line); }

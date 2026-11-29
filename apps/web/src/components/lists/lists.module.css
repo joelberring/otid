@@ -39,7 +39,14 @@
 
 /* Block: en klass, en startfålla eller en klubb */
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
-.block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; padding-top: 24px; }
+.block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; padding-top: 24px; container-type: inline-size; }
+/* Steg F8 (docs/form.md «130 %»): i en mycket smal kolumn (stor text i telefonen) krymper siffrorna så att namnet behåller plats. */
+@container (max-width: 330px) {
+  .table .place { width: 2rem; padding-inline: 2px; }
+  .table .time { width: 3.9rem; }
+  .table .statusCol { width: 2.2rem; }
+  .table .narrow { width: 3.6rem; }
+}
 .blockHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 /* Klassens namn stort (skissen D05: 28 px), banan och antalet dämpat bredvid. */
 .blockHead h3 { font-family: var(--font-dense); font-size: 28px; font-weight: 700; line-height: 1.1; }

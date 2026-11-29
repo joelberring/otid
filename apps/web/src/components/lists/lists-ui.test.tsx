@@ -34,10 +34,10 @@ describe("startlistorna", () => {
     expect(html).toContain('href="/api/races/x/start-list/iof"');
   });
 
-  it("utskriftens rubrik har loppets namn bara när det finns", () => {
-    expect(renderToStaticMarkup(<StartLists model={startModel(false)} />)).toContain("<p>Klubbkväll · Torsdag · 2026-10-08</p>");
+  it("utskriftens rubrik har loppets namn bara när det finns, och datumet som man säger det (steg F8)", () => {
+    expect(renderToStaticMarkup(<StartLists model={startModel(false)} />)).toMatch(/<p>Klubbkväll · Torsdag · tors 8 okt( 2026)?<\/p>/);
     const html = renderToStaticMarkup(<StartLists model={{ ...startModel(false), raceName: "" }} />);
-    expect(html).toContain("<p>Klubbkväll · 2026-10-08</p>");
+    expect(html).toMatch(/<p>Klubbkväll · tors 8 okt( 2026)?<\/p>/);
     expect(html).not.toContain("·  ·");
   });
 });

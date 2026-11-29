@@ -4,6 +4,9 @@ import { plural } from "./plural";
 export const superadminSv = {
   kicker: "O-Tid · Drift",
   title: "Superadmin",
+  /** Steg F8: avsnittsmenyn. */
+  sectionsLabel: "Superadmins avsnitt",
+  news: "Nyheter",
   intro: "Alla konton och tävlingar. Varje åtgärd kräver ett skäl och loggas med vem och när.",
   loading: "Hämtar …",
   forbidden: "Den här sidan är bara för superadmin.",

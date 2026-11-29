@@ -32,6 +32,7 @@ const groupLeaderEn: Texts<typeof trainingGroupSv.leader> = {
   qr: "QR code to print",
   refresh: "Reload",
   saved: "Saved.",
+  sectionsLabel: "Group sections",
   sections: { new: "New training", sessions: "Sessions", series: "Repeats", people: "Leaders and members", maps: "Map library",
     settings: "Settings", season: "The season" },
   newHint: "Classes, courses, map and the timing settings come from the source. Participants and results do not.",

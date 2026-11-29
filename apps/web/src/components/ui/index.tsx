@@ -164,6 +164,6 @@ export function Hint({ children, id, className }: { children: ReactNode; id?: st
 
 export { ConfirmDialog, CopyButton, copyText, Dialog, Explain, PromptDialog } from "./interactive";
 export { DateTile, ListHeading, ListRow, RowBadge, RowList, Thumb } from "./list-row";
-export { ActionRow, Chip, Facts, LinkTabs, LiveBadge, NowBadge, SearchField, SectionHeading, SectionMenu, SectionPage, Status, StepRing, Tabs, nextTab, panelId, shownFacts,
+export { ActionRow, Chip, Facts, LinkTabs, LiveBadge, NowBadge, SearchField, SectionHeading, SectionMenu, SectionPage, Status, StepRing, Tabs, WorkHead, nextTab, panelId, shownFacts,
   tabId } from "./parts";
 export type { Fact, LinkTabItem, SectionMenuItem, SectionPageItem, StatusTone, StepState, TabItem } from "./parts";

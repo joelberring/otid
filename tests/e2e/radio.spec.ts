@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { FAKE_ROC_PORT } from "./fake-roc";
 import { addCourseAndClass, addEntry, createRace, ongoingRaceTimeZone, openStep, publishRace, readExercise, registerAccount, unique,
-  warmRoute } from "./helpers";
+  warmRoute, openSettings } from "./helpers";
 
 /**
  * PLAN.md steg 20 (ADR-0172 beslut 5): radiokontroller via ROC/OResults. Admin kopplar tävlingen till en enhet och
@@ -86,7 +86,7 @@ test("radiokontroller: mellantid och speaker före avläsning, avläsningen avg�
   }
 
   // Inställningar → Radiokontroller: OResults, enhetens id och kontroll 50 som "Radio 1".
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Radiokontroller");
   const radio = owner.getByRole("region", { name: "Radiokontroller" });
   await radio.getByLabel("Källa").selectOption("ORESULTS");
   await radio.getByLabel("ROC-id").fill(unitId);

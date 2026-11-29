@@ -442,6 +442,17 @@ export async function openStep(page: Page, name: SectionName): Promise<void> {
   await expect(sectionButton(page, name)).toHaveAttribute("aria-current", "step");
 }
 
+/**
+ * Steg F8: Inställningar har en avsnittsmeny (`?avsnitt=…`); öppnar steget och avsnittet med det namnet (t.ex. "Eventor",
+ * "Radiokontroller", "Säkerhetskopia", "Andra steg").
+ */
+export async function openSettings(page: Page, section: string): Promise<void> {
+  await openStep(page, "Inställningar");
+  const link = page.getByRole("navigation", { name: "Inställningarnas avsnitt" }).getByRole("link", { name: section });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "location");
+}
+
 /** Öppnar den första av delarna som tävlingstypen har (t.ex. "Banor" eller "Banor & klasser"). */
 async function openFirst(page: Page, names: SectionName[]): Promise<void> {
   // Telefonbredd: tävlingsraden har en nyckel per del oavsett vad typen kallar den (Banor eller Banor & klasser).

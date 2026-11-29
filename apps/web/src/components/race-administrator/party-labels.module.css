@@ -5,7 +5,7 @@
 .controls h1 { margin: 0; }
 .controls label { display: grid; gap: 4px; font-weight: 600; }
 .controls select, .controls button { min-height: 44px; padding: 6px 14px; font: inherit; }
-.sheet { display: grid; gap: 0; width: 190mm; background: #fff; color: #1a1a1a; }
+.sheet { display: grid; gap: 0; width: 190mm; background: var(--surface); color: var(--ink); }
 .label { position: relative; display: grid; align-content: center; justify-items: center; gap: 1mm; box-sizing: border-box; padding: 2mm;
   padding-top: 3.5mm; border: .2mm solid #9a9a9a; text-align: center; overflow: hidden; break-inside: avoid; }
 .code { position: absolute; top: 1.5mm; right: 2mm; font-size: 2.6mm; color: #444; }

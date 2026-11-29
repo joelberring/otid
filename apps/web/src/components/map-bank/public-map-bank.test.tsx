@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { PublicMapListingDetail, PublicMapListingSummary } from "@o-tid/contracts";
 import { LanguageProvider } from "../language-provider";
-import { PublicMapBank } from "./public-map-bank";
+import { mapBankFiltersFromSearch, mapBankSearch, PublicMapBank } from "./public-map-bank";
 import { PublicMapBankDetail } from "./public-map-bank-detail";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -69,7 +69,7 @@ function makeDetail(summary: PublicMapListingSummary): PublicMapListingDetail {
 }
 
 describe("PublicMapBank", () => {
-  it("renderar delad vy med OsmCatalogMap, filter, kommunnamn, skala och tillgänglighetsbrickor på svenska", () => {
+  it("renderar rutorna med förhandsbild, sök, Typ, kommunnamn, skala och tillgänglighet på svenska (steg F8, skissen D07)", () => {
     const html = renderToStaticMarkup(
       <PublicMapBank
         initialItems={[BASE_SUMMARY, LOCKED_SUMMARY, INFO_SUMMARY]}
@@ -78,8 +78,11 @@ describe("PublicMapBank", () => {
       />
     );
     expect(html).toContain('data-testid="public-map-bank"');
-    expect(html).toContain('data-testid="osm-catalog-map"');
+    expect(html).not.toContain('data-testid="osm-catalog-map"');
     expect(html).toContain("Publik kartbank");
+    expect(html).toContain("Typ: alla");
+    expect(html).toContain("Fler filter");
+    expect(html).toContain("Skogskarta 1:10 000");
     expect(html).toContain("Nackareservatet");
     expect(html).toContain("Hellasgården");
     expect(html).toContain("Skrylle");
@@ -89,7 +92,7 @@ describe("PublicMapBank", () => {
     expect(html).toContain("Öppen nedladdning");
     expect(html).toContain("Använd i O-Tid");
     expect(html).toContain("Endast kontaktinfo");
-    expect(html).toContain("Lista (3)");
+    expect(html).toContain("3 kartor");
   });
 
   it("byter till engelska under LanguageProvider", () => {
@@ -100,7 +103,7 @@ describe("PublicMapBank", () => {
     );
     expect(html).toContain("Public map bank");
     expect(html).toContain("Open download");
-    expect(html).toContain("Forest (ISOM)");
+    expect(html).toContain("Forest map");
   });
 });
 
@@ -134,5 +137,14 @@ describe("PublicMapBankDetail", () => {
     expect(html).toContain("kartor@exempel.se");
     expect(html).not.toContain('data-testid="map-bank-use-button"');
     expect(html).not.toContain('data-testid="map-bank-download-link"');
+  });
+});
+
+describe("kartbankens adress", () => {
+  it("läser och skriver valen (typ, sök, kommun, län, tillgång, vy)", () => {
+    const filters = mapBankFiltersFromSearch("?typ=sprint&q=nacka&kommun=0182&lan=zz&tillgang=INFO_ONLY&vy=karta");
+    expect(filters).toEqual({ query: "nacka", norm: "ISSprOM", municipality: "0182", county: "", accessMode: "INFO_ONLY", view: "map" });
+    expect(mapBankSearch(filters)).toBe("?q=nacka&typ=sprint&kommun=0182&tillgang=INFO_ONLY&vy=karta");
+    expect(mapBankSearch(mapBankFiltersFromSearch(""))).toBe("");
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { createRace, openStep, registerAccount, sectionButton, unique, warmRoute } from "./helpers";
+import { createRace, openStep, registerAccount, sectionButton, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * Översynen av användbarheten 2026-11-17: en ny användare i en träning, på dator och i telefonen (390 px). Personer är en egen
@@ -52,7 +52,7 @@ test("översynen: Personer, Övning i mobilen, ledarens och deltagarens besked o
   await expect(sectionButton(owner, "Personer")).toHaveAccessibleDescription("Funktionärer och behörigheter");
   await openStep(owner, "Personer");
   await expect(owner.getByRole("region", { name: "Personer med behörighet" }).getByRole("form", { name: "Lägg till person" })).toBeVisible();
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Andra steg");
   await expect(owner.getByRole("region", { name: "Personer med behörighet" })).toHaveCount(0);
   await owner.getByRole("button", { name: "Gå till Personer" }).click();
   await expect(sectionButton(owner, "Personer")).toHaveAttribute("aria-current", "step");

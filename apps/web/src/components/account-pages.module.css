@@ -13,8 +13,8 @@
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .list { display: grid; gap: 4px; margin: 0; padding-left: 1.2rem; }
 /* En länk på egen rad (i en lista eller ett eget stycke): 44 px hög på pekskärm. */
-.list > li > a, .linkLine > a { min-height: var(--tap); }
-@media (pointer: coarse) { .list > li > a, .linkLine > a { display: inline-flex; align-items: center; } }
+.list > li > a { min-height: var(--tap); }
+@media (pointer: coarse) { .list > li > a { display: inline-flex; align-items: center; } }
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -32,7 +32,7 @@
   font-weight: 600; white-space: nowrap; }
 .badge[data-tone="attention"] { border-color: var(--attention); color: var(--attention); }
 .link { display: block; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-xs); overflow-wrap: anywhere; user-select: all; }
+  font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; user-select: all; }
 .panel { display: grid; gap: 12px; max-width: 40rem; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--surface); }
 .panel h3 { font-size: var(--text-md); }

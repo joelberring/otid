@@ -51,7 +51,7 @@ export function PartyThemeForm({ state, busy, onChange, onLogo }: { state: Party
       <Button variant="secondary" onClick={() => { setTitle(CENTRUM_PRESET.title); setPrimary(CENTRUM_PRESET.primary); setAccent(CENTRUM_PRESET.accent); }}>
         {text.themeCentrum}</Button>
       <Button variant="secondary" onClick={() => { setTitle(""); setPrimary(""); setAccent(""); }}>{text.themeNeutral}</Button>
-      <Button variant="primary" type="submit" disabled={busy}>{text.saveTheme}</Button>
+      <Button type="submit" disabled={busy}>{text.saveTheme}</Button>
     </div>
     {error && <p role="alert" className={local.error}>{error}</p>}
     <label className={local.logo}>{text.logo}

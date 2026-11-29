@@ -1,5 +1,6 @@
 "use client";
 
+import { useHumanDate } from "../use-human-date";
 import { workspacePath } from "../../lib/race-sections";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mapBundlesEn } from "../../i18n/workspace-small-en";
@@ -40,6 +41,7 @@ function readSettings(): BackSettings {
 }
 
 export function MapBundlesPage({ raceId }: { raceId: string }) {
+  const day = useHumanDate();
   const text = useTexts(mapBundlesSv, mapBundlesEn);
   const [data, setData] = useState<MapBundleResponse>();
   const [failed, setFailed] = useState(false);
@@ -93,7 +95,7 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
   if (failed) return <main className={styles.page}><p role="alert">{text.loadError}</p>
     <div><button type="button" onClick={() => void load()}>{text.retry}</button></div></main>;
   if (!data) return <main className={styles.page}><p role="status">{text.loading}</p></main>;
-  const race = joinRaceParts([raceTitle(data.eventName, data.raceName), data.raceDate]);
+  const race = joinRaceParts([raceTitle(data.eventName, data.raceName), day(data.raceDate)]);
   return <main className={styles.page} data-printing={printing}>
     <header className={`${styles.head} ${styles.noPrint}`}>
       <Link className={styles.back} href={workspacePath(raceId, "START")}>{text.back}</Link>

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { addCourseAndClass, addEntry, createRace, openStep, publishRace, publishRaceViaApi, readExercise, registerAccount,
-  reviewScreenshots, sendReadout, today, unique, warmRoute } from "./helpers";
+import { addCourseAndClass, addEntry, createRace, publishRace, publishRaceViaApi, readExercise, registerAccount,
+  reviewScreenshots, sendReadout, today, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * ADR-0187: arrangörens säkerhetskopia och återställning. En tävling med avläsningar laddas ner från Inställningar
@@ -49,7 +49,7 @@ test("ladda ner säkerhetskopia och återställ den som en ny tävling med samma
   for (const path of ["backup-status", "export"]) await warmRoute(owner, `/api/admin/races/${other}/administrator/${path}`);
   for (const path of ["/api/organizer/restore/preview", "/api/organizer/restore"]) await warmRoute(owner, path, "POST");
   await owner.reload();
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Säkerhetskopia");
   const section = owner.getByRole("region", { name: "Säkerhetskopia" });
   await expect(section).toContainText("Ta en kopia efter lottningen,");
   await expect(section).toContainText("Filen innehåller personuppgifter.");

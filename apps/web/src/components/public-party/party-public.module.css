@@ -17,7 +17,7 @@
   background: var(--party-primary); color: var(--party-on-primary); }
 .banner h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
 .banner p { margin: 4px 0 0; font-size: var(--text-md); letter-spacing: .02em; }
-.logo { width: clamp(56px, 10vw, 96px); height: clamp(56px, 10vw, 96px); object-fit: contain; border-radius: 50%; background: #fff; }
+.logo { width: clamp(56px, 10vw, 96px); height: clamp(56px, 10vw, 96px); object-fit: contain; border-radius: 50%; background: var(--surface); }
 .status { color: var(--muted); font-size: var(--text-sm); }
 .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .numbers div { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-top: 6px solid var(--party-accent);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FAKE_EVENTOR_API_KEY } from "./fake-eventor";
-import { addCourseAndClass, addEntry, createRace, openEntryForm, openStep, registerAccount, reviewScreenshots, today, unique, warmRoute } from "./helpers";
+import { addCourseAndClass, addEntry, createRace, openEntryForm, openStep, registerAccount, reviewScreenshots, today, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * PLAN.md steg 29: löpardatabas från Eventor. Klubbens löpare hämtas från den falska Eventor (påhittade löpare i Eventors
@@ -38,7 +38,7 @@ test("löpardatabas: hämta från Eventor, förslag i Ny deltagare och okänd br
   await addEntry(owner, { className: "H21", givenName: "Bo", familyName: "Berg", club: "OK Skogsfalken", card: "8250001" });
 
   // Inställningar → Eventor: nyckeln och löpardatabasen.
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Eventor");
   const eventor = owner.getByRole("region", { name: "Eventor" });
   await eventor.getByLabel("Klubbens API-nyckel").fill(FAKE_EVENTOR_API_KEY);
   await eventor.getByRole("button", { name: "Spara nyckel" }).click();
@@ -129,7 +129,7 @@ test("löpardatabas: hämta från Eventor, förslag i Ny deltagare och okänd br
   await expect(owner.getByRole("row", { name: /Anna Ek/ })).toContainText("Godkänd");
 
   // Radera löpardatabasen (bekräftas).
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Eventor");
   await runners.getByRole("button", { name: "Radera löpardatabasen" }).click();
   await runners.getByRole("button", { name: "Ja, radera" }).click();
   await expect(runners.getByRole("status")).toContainText("Löpardatabasen är raderad.");

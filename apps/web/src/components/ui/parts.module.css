@@ -88,7 +88,7 @@
 .actionRowText { flex: 1 1 18rem; min-width: 0; }
 .actionRowText h3 { margin: 0; font-size: var(--text-md); font-weight: 600; }
 .actionRowText p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
-.actionRowAction { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+.actionRowAction { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
 .actionRowAction > :is(a, button) { flex: none; }
 
 /* Sida med avsnittsmeny: menyn till vänster på datorn; i telefonen raderna eller det valda avsnittet. */
@@ -96,11 +96,30 @@
 .sectionPageBody { min-width: 0; }
 .sectionPageLabel { display: grid; gap: 1px; min-width: 0; }
 .sectionPageLabel > small { display: none; }
+.sectionPageBack { display: none; }
 @media (max-width: 640px) {
   .sectionPage { grid-template-columns: minmax(0, 1fr); }
   .sectionPage[data-chosen="false"] > .sectionPageBody { display: none; }
   .sectionPage[data-chosen="true"] > .sectionPageMenu { display: none; }
+  .sectionPageBack { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
+    font-weight: 600; text-decoration: none; }
   .sectionPageLabel > span { font-weight: 600; }
   .sectionPageLabel > small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; text-overflow: ellipsis;
     white-space: nowrap; }
+}
+
+/* Steg F8: arbetslägets rad överst (speakern, Läs ut enheter) – grå ram, «‹ tävlingen», funktionens namn, läget till höger. */
+.workHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 52px; padding: 0 28px;
+  border-bottom: 1px solid var(--line); background: var(--subtle); }
+.workBack { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; color: var(--muted);
+  font-family: var(--font-dense); font-size: var(--text-md); font-weight: 600; text-decoration: none; }
+.workBack:hover { color: var(--ink); }
+.workBack > span:first-child { font-size: 1.4em; line-height: 1; }
+.workBackName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workHead .workTitle { margin: 0; padding: 0; border: 0; font-family: var(--font-dense); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.workState { margin-left: auto; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .workHead { min-height: 48px; padding: 0 12px; }
+  .workBackName { display: none; }
+  .workHead .workTitle { font-family: var(--font-ui); font-size: var(--text-md); }
 }

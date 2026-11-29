@@ -3,19 +3,17 @@
 .page h1 { margin: 0; }
 .page h2 { margin: 6px 0 0; font-size: 1.15rem; }
 .kicker { margin: 0; color: var(--muted); font-weight: 600; }
-.muted { color: var(--muted); font-size: var(--text-sm, 0.9rem); font-weight: 400; }
+.muted { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
 .signup { display: grid; gap: 14px; }
 .field { display: grid; gap: 4px; font-weight: 600; }
 .field input { min-height: 48px; font-size: 1.15rem; padding: 4px 10px; box-sizing: border-box; width: 100%; }
 .groups { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .groups legend { font-weight: 600; margin-bottom: 6px; }
 .groups[disabled] { opacity: 0.55; }
-.groupChoice { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line-strong, #b9bfbb);
+.groupChoice { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line-strong);
   border-radius: 8px; }
 .groupChoice input { width: 22px; height: 22px; flex: none; }
 .groupChoice:has(input:checked) { border-color: var(--accent); border-width: 2px; }
-.rules ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; }
-.rules h2 { font-size: 1rem; }
 .start { min-height: 56px; font-size: 1.25rem; }
 
 /* Fickläget: nästan svart, stora siffror, inga vanliga knappar. */
@@ -41,7 +39,7 @@
 .card, .cardDark { display: grid; gap: 3px; }
 .card > span, .cardDark > span { display: grid; place-items: center; min-height: 34px; font-size: 0.8rem; font-weight: 600; border-radius: 4px;
   font-variant-numeric: tabular-nums; }
-.card > span { border: 1px solid var(--line-strong, #b9bfbb); }
+.card > span { border: 1px solid var(--line-strong); }
 .card > span[data-taken] { background: #d9f2dc; border-color: #2a7d2e; color: #134a17; }
 .cardDark > span { border: 1px solid #333; color: #8a8a8a; }
 .cardDark > span[data-taken] { background: #1f5f27; border-color: #4fbf5c; color: #fff; }
@@ -52,19 +50,19 @@
 .board h3 { margin: 4px 0; font-size: 1rem; }
 .boardGroup { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-.table th, .table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line, #dce0dd); }
+.table th, .table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
 .table tr[data-mine] td { font-weight: 700; }
 .boardDark .table th, .boardDark .table td { border-bottom-color: #2a2a2a; }
 .boardDark .muted { color: #8a8a8a; }
 
 .result { display: grid; gap: 4px; font-size: 1.2rem; }
 .result strong { font-size: 1.6rem; }
-.map { width: 100%; height: auto; max-height: 80vh; border: 1px solid var(--line, #dce0dd); background: #fff; }
+.map { width: 100%; height: auto; max-height: 80vh; border: 1px solid var(--line); background: #fff; }
 
 /* Ledarens vy. */
 .leader { display: grid; gap: 14px; max-width: 1200px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
 /* Översynen 2026-11-17: vägen tillbaka till tävlingen överst och knappen till banläggningen när ingen övning är påslagen. */
-.leaderBack a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: var(--text-sm, 0.9rem);
+.leaderBack a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: var(--text-sm);
   font-weight: 600; text-decoration: none; }
 .leaderBack a:hover { color: var(--ink); text-decoration: underline; }
 .buttonLink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong);
@@ -77,7 +75,7 @@
 .linkButton { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; }
 .shipCell { display: grid; place-items: center; min-height: 44px; padding: 0; font: inherit; font-size: 0.85rem; font-weight: 700; border-radius: 4px;
   border: 1px solid #444; background: #111; color: #cfcfcf; font-variant-numeric: tabular-nums; }
-.card .shipCell { background: #fff; color: inherit; border-color: var(--line-strong, #b9bfbb); }
+.card .shipCell { background: #fff; color: inherit; border-color: var(--line-strong); }
 .shipCell[aria-pressed="true"] { outline: 3px solid #ffd27a; outline-offset: -3px; }
 /* Ägaren 2026-11-17: starkare färger för träff, sänkt och vatten (de var bleka i skogen). */
 .shipCell[data-state="HIT"] { background: #1fbf3a; color: #fff; border-color: #8dffa0; }
@@ -92,7 +90,7 @@
   font-weight: 800; }
 .dots > i { display: block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .cardDark .dots { color: #ffd27a; }
-.guide, .guideDark { display: grid; gap: 12px; padding: 14px; border-radius: 10px; border: 2px solid var(--accent, #8e2a80); background: var(--surface, #fff); }
+.guide, .guideDark { display: grid; gap: 12px; padding: 14px; border-radius: 10px; border: 2px solid var(--accent); background: var(--surface); }
 .guideDark { border-color: #555; background: #111; color: #f0f0f0; }
 .guide h2, .guideDark h2 { margin: 0; font-size: 1.3rem; }
 .guide ol, .guideDark ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 1.15rem; line-height: 1.35; }
@@ -111,6 +109,6 @@
 .fleetShip > span { width: 14px; height: 14px; border: 2px solid currentColor; box-sizing: border-box; }
 .fleetShip[data-sunk] > span { background: currentColor; }
 .controls, .controlsDark { display: block; width: 100%; height: auto; max-height: 60vh; overflow: hidden; }
-.controls { border: 1px solid var(--line, #dce0dd); background: #fff; }
+.controls { border: 1px solid var(--line); background: #fff; }
 .controlsDark { background: #000; }
 .notice { margin: 0; text-align: center; color: #ffd27a; font-weight: 700; }

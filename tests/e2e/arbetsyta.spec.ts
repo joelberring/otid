@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { chooseOrganiser, openCreateRace, openStep, registerAccount, sectionButton, today, unique, warmRoute } from "./helpers";
+import { chooseOrganiser, openCreateRace, openStep, registerAccount, sectionButton, today, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * Steg 24 (PLAN.md): enklare arbetsyta. "Skapa tävling" leder direkt in, tomlägen har en primär knapp,
@@ -197,6 +197,7 @@ test("ny tävling: direkt in, tomlägen med åtgärd, svenska fältfel och tre d
   await openStep(owner, "Inställningar");
   await expect(owner.getByRole("button", { name: "Publicera tävlingen" })).toHaveCount(0);
   await screenshots(owner, "installningar");
+  await openSettings(owner, "Andra steg");
   await owner.getByRole("button", { name: "Gå till Publicera" }).click();
   await expect(sectionButton(owner, "Publicera")).toHaveAttribute("aria-current", "step");
   await expect(owner.getByRole("button", { name: "Publicera tävlingen" })).toBeVisible();

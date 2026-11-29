@@ -11,7 +11,8 @@ import { accountPageEn, type AccountPage } from "../../i18n/account-en";
 import { raceTypeSv } from "../../i18n/race-type-sv";
 import { raceTypeEn } from "../../i18n/workspace-en";
 import { accountRequest } from "../../lib/account-client";
-import { Button, EmptyState, Field, Notice, numeric, Section, Table } from "../ui";
+import { Button, EmptyState, Field, Notice, numeric, Section, SectionPage, Table, type SectionPageItem } from "../ui";
+import { useRouter, useSearchParams } from "next/navigation";
 import { actionRequest, ResetLink, SuperadminActionPanel, type LimitValues, type PendingAction } from "./superadmin-action-panel";
 import { AccountStorageSection } from "../account-storage";
 import { SuperadminInstallation } from "./superadmin-installation";
@@ -43,6 +44,8 @@ export function SuperadminPage() {
   const text = useTexts(superadminSv, superadminEn);
   const account = useTexts<AccountPage>(accountSv, accountPageEn);
   const raceTypeText = useTexts(raceTypeSv, raceTypeEn);
+  const chosen = useSearchParams()?.get("avsnitt") ?? undefined;
+  const router = useRouter();
   const [overview, setOverview] = useState<SuperadminOverview>();
   const [problem, setProblem] = useState<string>();
   const [query, setQuery] = useState({ accounts: "", races: "" });
@@ -117,6 +120,9 @@ export function SuperadminPage() {
     defaultMapQuotaMb: overview?.limits.defaultMapQuotaMb ?? null, defaultGeoTilesPerMonth: overview?.limits.defaultGeoTilesPerMonth ?? 0,
     defaultRegenerableQuotaMb: overview?.limits.defaultRegenerableQuotaMb ?? 10_240 });
 
+  const sections: SectionPageItem[] = [{ id: "tavlingar", label: text.races }, { id: "konton", label: text.accounts },
+    { id: "granser", label: text.limits }, { id: "nyheter", label: text.news }, { id: "logg", label: text.log }];
+  const active = sections.some(item => item.id === chosen) ? chosen! : "tavlingar";
   return <main className={styles.page}>
     <header className={styles.header}>
       <div><p className={styles.kicker}>{text.kicker}</p><h1>{text.title}</h1></div>
@@ -127,7 +133,9 @@ export function SuperadminPage() {
     {overview && <>
       <p className={styles.lead}>{text.intro}</p>
 
-      <Section id="superadmin-tavlingar" title={text.races} help={text.racesHelp(overview.races.length, overview.raceTotal)}>
+      {/* Steg F8 (docs/form.md «Avsnittsmeny»): ett avsnitt i taget, valt i adressen (`?avsnitt=…`). */}
+      <SectionPage items={sections} active={active} chosen={chosen !== undefined} label={text.sectionsLabel} testId="superadmin-sections">
+      {active === "tavlingar" && <Section id="superadmin-tavlingar" title={text.races} help={text.racesHelp(overview.races.length, overview.raceTotal)}>
         <SearchForm label={text.searchRaces} value={query.races} onSearch={value => search("races", value)} />
         {panel(["HIDE_RACE", "UNHIDE_RACE", "DELETE_EVENT"])}
         {done?.section === "races" && <Notice tone="ok" role="status">{done.text}</Notice>}
@@ -149,9 +157,9 @@ export function SuperadminPage() {
             </div></td>
           </tr>)}</tbody>
         </Table>}
-      </Section>
+      </Section>}
 
-      <Section id="superadmin-konton" title={text.accounts} help={text.accountsHelp(overview.accounts.length, overview.accountTotal)}>
+      {active === "konton" && <Section id="superadmin-konton" title={text.accounts} help={text.accountsHelp(overview.accounts.length, overview.accountTotal)}>
         <SearchForm label={text.searchAccounts} value={query.accounts} onSearch={value => search("accounts", value)} />
         {panel(["BLOCK_ACCOUNT", "UNBLOCK_ACCOUNT", "DELETE_ACCOUNT", "CREATE_RESET_LINK", "VERIFY_EMAIL"])}
         {done?.section === "accounts" && <Notice tone="ok" role="status">{done.text}</Notice>}
@@ -176,16 +184,16 @@ export function SuperadminPage() {
                 onClick={() => start({ kind: "VERIFY_EMAIL", accountId: account.accountId, label: account.email })}>{text.action.VERIFY_EMAIL}</Button>}
               <Button variant="secondary" disabled={busy} aria-label={`${text.action.SET_ACCOUNT_LIMITS} ${account.email}`}
                 onClick={() => { start(limitsAction(account)); setStorageFor({ accountId: account.accountId, email: account.email });
-                  document.getElementById("superadmin-granser")?.scrollIntoView(); }}>{text.action.SET_ACCOUNT_LIMITS}</Button>
+                  router.push("?avsnitt=granser"); }}>{text.action.SET_ACCOUNT_LIMITS}</Button>
               <Button variant="secondary" disabled={busy} aria-label={`${text.action.DELETE_ACCOUNT} ${account.email}`}
                 onClick={() => start({ kind: "DELETE_ACCOUNT", accountId: account.accountId, label: account.email, confirm: account.email,
                   ownedEvents: account.eventCount })}>{text.action.DELETE_ACCOUNT}</Button>
             </div></td>
           </tr>)}</tbody>
         </Table>}
-      </Section>
+      </Section>}
 
-      <Section id="superadmin-granser" title={text.limits} help={text.limitsHelp(mb(overview.limits.totalUsedBytes),
+      {active === "granser" && <><Section id="superadmin-granser" title={text.limits} help={text.limitsHelp(mb(overview.limits.totalUsedBytes),
         overview.limits.totalLimitBytes === null ? null : mb(overview.limits.totalLimitBytes), overview.limits.defaultMapQuotaMb, overview.limits.defaultGeoTilesPerMonth,
         overview.limits.defaultRegenerableQuotaMb)}>
         <SuperadminInstallation limits={overview.limits} busy={busy} onChange={start} />
@@ -219,12 +227,12 @@ export function SuperadminPage() {
         </Table>}
       </Section>
       {storageFor && <AccountStorageSection id="superadmin-lagring" url={`/api/superadmin/accounts/${storageFor.accountId}/storage`}
-        canPrune={false} title={text.storageOf(storageFor.email)} />}
+        canPrune={false} title={text.storageOf(storageFor.email)} />}</>}
 
       {/* ADR-0230: allmänna nyheter till startsidan och moderering av klubbarnas. */}
-      <NewsEditor base="/api/superadmin/news" scope="superadmin" />
+      {active === "nyheter" && <NewsEditor base="/api/superadmin/news" scope="superadmin" />}
 
-      <Section id="superadmin-logg" title={text.log} help={text.logHelp}>
+      {active === "logg" && <Section id="superadmin-logg" title={text.log} help={text.logHelp}>
         {overview.log.length === 0 ? <EmptyState title={text.logEmpty} /> : <Table aria-label={text.log}>
           <thead><tr><th>{text.logColumns.when}</th><th>{text.logColumns.who}</th><th>{text.logColumns.what}</th>
             <th>{text.logColumns.target}</th><th>{text.logColumns.reason}</th></tr></thead>
@@ -233,7 +241,8 @@ export function SuperadminPage() {
             <td>{entry.targetLabel}</td><td>{entry.reason}</td>
           </tr>)}</tbody>
         </Table>}
-      </Section>
+      </Section>}
+      </SectionPage>
     </>}
   </main>;
 }

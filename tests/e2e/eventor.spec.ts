@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { FAKE_EVENTOR_API_KEY, FAKE_EVENTOR_PORT, fakeEventorEventDate } from "./fake-eventor";
-import { createRace, openStep, readExercise, registerAccount, unique, warmRoute } from "./helpers";
+import { createRace, openStep, readExercise, registerAccount, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * Steg 14 (ADR-0170 beslut 4): Eventor och banfiler, med uppdateringar. Klubbens nyckel sparas,
@@ -35,7 +35,7 @@ test("Eventor: koppla, importera, uppdatera med skillnader och läs in ny banfil
   await request.post(`http://127.0.0.1:${FAKE_EVENTOR_PORT}/__fixture/entries/entries-1`);
 
   // Inställningar → Eventor: nyckeln sparas och visas bara som "Nyckel sparad".
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Eventor");
   const eventor = owner.getByRole("region", { name: "Eventor" });
   await eventor.getByLabel("Klubbens API-nyckel").fill(FAKE_EVENTOR_API_KEY);
   await eventor.getByRole("button", { name: "Spara nyckel" }).click();
@@ -82,7 +82,7 @@ test("Eventor: koppla, importera, uppdatera med skillnader och läs in ny banfil
   // Anmälningarna ändras i Eventor: ny bricka, klassbyte, en struken och en ny löpare.
   await request.post(`http://127.0.0.1:${FAKE_EVENTOR_PORT}/__fixture/entries/entries-2`);
   await owner.goto(`/admin/${raceId}/manage`);
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Eventor");
   await eventor.getByRole("button", { name: "Uppdatera från Eventor" }).click();
   const update = eventor.getByRole("region", { name: "Skillnader mot Eventor" });
   await expect(update).toContainText("1 nya · 2 ändrade · 1 strukna · 3 oförändrade");

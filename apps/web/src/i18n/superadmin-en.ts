@@ -6,6 +6,8 @@ import type { superadminSv } from "./superadmin-sv";
 export const superadminEn: Texts<typeof superadminSv> = {
   kicker: "O-Tid · Operations",
   title: "Superadmin",
+  sectionsLabel: "Superadmin sections",
+  news: "News",
   intro: "All accounts and events. Every action needs a reason and is logged with who and when.",
   loading: "Loading …",
   forbidden: "This page is only for superadmins.",

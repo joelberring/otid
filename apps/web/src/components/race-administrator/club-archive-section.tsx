@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { SECTION_SLUGS } from "../../lib/race-sections";
 import { useCallback, useEffect, useState } from "react";
 import { clubRaceEn } from "../../i18n/workspace-last-en";
 import { useLocale, useTexts } from "../language-provider";
@@ -113,9 +115,12 @@ export function ClubArchiveSection({ raceId, disabled }: { raceId: string; disab
 export function ClubArchiveReminder({ raceId, onOpen }: { raceId: string; onOpen: () => void }) {
   const text = useTexts(clubAffiliationSv.race, clubRaceEn);
   const { view } = useRaceClubArchive(raceId);
+  const router = useRouter();
   if (!view || !view.finished || view.space !== "ADMIN" || view.lifted) return null;
   if (view.auto?.enabled && !view.auto.archivedAt && !view.auto.problem) return null;
   if (!view.contents.mapFile && !view.contents.courseSetting && !view.contents.courseFile) return null;
   return <div data-testid="club-archive-reminder"><Notice role="status">{text.reminder}{" "}
-    <Button variant="quiet" onClick={onOpen}>{text.reminderOpen}</Button></Notice></div>;
+    {/* Steg F8: Inställningar har avsnitt; påminnelsen öppnar avsnittet Klubben och klubbarkivet. */}
+    <Button variant="quiet" onClick={() => { onOpen(); router.replace(`?del=${SECTION_SLUGS.SETTINGS}&avsnitt=klubb`, { scroll: false }); }}>
+      {text.reminderOpen}</Button></Notice></div>;
 }

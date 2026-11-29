@@ -674,7 +674,7 @@ export function MapProjectEditor({ view, offlineSince }: { view: MapProjectView;
     canUndo: textUi.canUndo, canRedo: textUi.canRedo, pick: railPick, undo: textUi.undo, redo: textUi.redo,
     togglePanel: () => setPanelOpen(open => !open), toggleBare: () => setBare(value => !value), openWheel, openKeys: () => setKeysOpen(true) });
 
-  return <main className={styles.page}>
+  return <main className={styles.page} data-work-page>
     <MapProjectHeader view={view} sync={editor.sync} pending={pending} flush={editor.syncNow} collabMode={collab.mode}
       onOpenReview={() => { setTab("review"); setPanelOpen(true); }} bare={bare} onToggleBare={() => setBare(value => !value)}
       keys={keys} contextRow={contextRowOn} onContextRow={setContextRowOn} />

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addCourseAndClass, addEntry, createRace, openStep, publishRaceViaApi, registerAccount, unique, warmRoute } from "./helpers";
+import { addCourseAndClass, addEntry, createRace, openStep, publishRaceViaApi, registerAccount, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * Steg 46: självregistrering i en tävling. En påhittad besökare registrerar sig själv (det publika API:et, som formuläret
@@ -19,7 +19,7 @@ test("självregistrerad i tävling märks publikt och kan strykas under Anmälda
   await addCourseAndClass(owner, "Bana 1", "Öppen", "31 32");
   await addEntry(owner, { className: "Öppen", givenName: "Anna", familyName: "Anmäld", club: "Påhittade OK", card: "8301001" });
 
-  await openStep(owner, "Inställningar");
+  await openSettings(owner, "Självregistrering");
   await owner.getByLabel("Tillåt självregistrering på tävlingsdagen").click();
   await expect(owner.getByText("Självregistreringen är på.")).toBeVisible();
   await publishRaceViaApi(owner, raceId);

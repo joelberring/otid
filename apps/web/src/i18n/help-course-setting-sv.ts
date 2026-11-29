@@ -52,7 +52,7 @@ export const courseSettingHelpArticles: readonly HelpArticle[] = [
     title: "Banläggningen: öppna den och läs in kartan",
     views: ["CS_START", "COURSE_SETTING", "COURSES"],
     body: [
-      "Banläggningen öppnas med ”Banläggning” i arbetsytans sidopanel, under ”Meny” på telefonen eller med knappen ”Banläggning” på ”Mitt O-Tid”.",
+      "Banläggningen öppnas med ”Banläggning” i arbetsytans sidopanel, under ”Mer” på telefonen eller med knappen ”Banläggning” på ”Mitt O-Tid”.",
       "Den som bara ska lägga banor läggs till under ”Personer” i arbetsytan med en av rollerna:",
       [
         "”Banläggning: ändra”: ändrar banorna direkt.",

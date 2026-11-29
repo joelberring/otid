@@ -22,14 +22,14 @@ export function useBrowserLanguage(): Language {
 export function ErrorPage({ error, reset, language }: { error: Error & { digest?: string }; reset: () => void; language: Language }) {
   const text = pickTexts(language, errorPageSv, errorPageEn);
   useEffect(() => { console.error("Vyn föll ihop", error); }, [error]);
-  return <main role="alert" style={{ maxWidth: 560, margin: "0 auto", padding: "48px 16px", fontFamily: "system-ui, sans-serif", lineHeight: 1.5 }}>
-    <h1 style={{ fontSize: "1.5rem", margin: "0 0 12px" }}>{text.title}</h1>
+  return <main role="alert" style={{ maxWidth: 560, margin: "0 auto", padding: "48px 16px", fontFamily: "var(--font-ui, system-ui, sans-serif)", color: "var(--ink, #1a1d1b)", lineHeight: 1.5 }}>
+    <h1 style={{ fontFamily: "var(--font-dense, system-ui, sans-serif)", fontSize: "1.75rem", margin: "0 0 12px" }}>{text.title}</h1>
     <p>{text.body}</p>
-    {error.digest ? <p style={{ fontSize: "0.875rem", color: "#555" }}>{text.code(error.digest)}</p> : null}
+    {error.digest ? <p style={{ fontSize: "0.875rem", color: "var(--muted, #5e6662)" }}>{text.code(error.digest)}</p> : null}
     <p style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-      <button type="button" onClick={reset} style={{ minHeight: 44, padding: "0 18px", fontSize: "1rem", cursor: "pointer" }}>{text.retry}</button>
+      <button type="button" onClick={reset} style={{ minHeight: 44, padding: "0 18px", border: "1px solid var(--line-strong, #b9bfbb)", borderRadius: 6, background: "var(--surface, #fff)", color: "var(--ink, #1a1d1b)", font: "inherit", fontWeight: 600, cursor: "pointer" }}>{text.retry}</button>
       {/* En vanlig länk (inte next/link): när vyn är trasig laddas startsidan om från grunden. */}
-      <a href="/" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>{text.home}</a>
+      <a href="/" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", color: "var(--ink, #1a1d1b)" }}>{text.home}</a>
     </p>
   </main>;
 }

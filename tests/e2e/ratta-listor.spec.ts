@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addCourseAndClass, addEntry, createRace, newContext, openStep, publishRace, registerAccount, reviewScreenshots, sendReadout,
-  today, unique, warmRoute } from "./helpers";
+  today, unique, warmRoute, openSettings } from "./helpers";
 
 /**
  * ADR-0191: rättelserna för en löpare finns i deltagarkortets "Rätta" och Avläsning länkar dit (beslut 1); start- och
@@ -26,8 +26,8 @@ test("Rätta i deltagarkortet, klubbfilter och sammanställning per klubb, impor
   // Beslut 3: importen finns under Anmälda; Inställningar hänvisar dit.
   await expect(owner.getByRole("link", { name: "Importera anmälda (IOF XML)" })).toHaveAttribute("href", `/admin/${raceId}/imports`);
   await reviewScreenshots(owner, "adr0191-import-anmalda");
-  await openStep(owner, "Inställningar");
-  const imports = owner.getByRole("region", { name: "Import" });
+  await openSettings(owner, "Andra steg");
+  const imports = owner.getByTestId("settings-import");
   await expect(imports.getByRole("link")).toHaveCount(0);
   await imports.getByRole("button", { name: "Gå till Anmälda" }).click();
   await expect(owner.getByRole("navigation", { name: "Tävlingens delar" }).getByRole("button", { name: "Anmälda", exact: true }))

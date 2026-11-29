@@ -13,8 +13,8 @@
 .field input, .field select { min-height: 32px; max-width: 100%; }
 .list { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; }
 .panel { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); align-content: start; }
-.panel h2 { margin: 0; font-size: var(--text-lg, 1.15rem); }
-.panel h3 { margin: 0; font-size: var(--text-md, 1rem); }
+.panel h2 { margin: 0; font-size: var(--text-lg); }
+.panel h3 { margin: 0; font-size: var(--text-md); }
 .panelWide { composes: panel; }
 .headRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .columns { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
@@ -30,19 +30,18 @@
 .cell[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .addCell { color: var(--muted); border: 1px dashed var(--line); place-items: center; }
 .cellClasses { font-weight: 600; }
-.badge { justify-self: start; font-size: var(--text-xs, .75rem); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); }
-.badge[data-status="OUTSIDE"] { border-color: #b00020; color: #b00020; }
-.badge[data-status="FITS"] { border-color: var(--green, #1b7a3a); color: var(--green-dark, #1b7a3a); }
+.badge { justify-self: start; font-size: var(--text-xs); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); }
+.badge[data-status="OUTSIDE"] { border-color: var(--mp); color: var(--mp); }
+.badge[data-status="FITS"] { border-color: var(--ok); color: var(--ok); }
 .badge[data-status="ADJUSTED"] { border-style: dashed; }
 .matrixList { display: none; margin: 0; padding: 0; list-style: none; gap: 10px; }
 .matrixList > li { display: grid; gap: 4px; }
-.matrixList h3 { margin: 0; font-size: var(--text-md, 1rem); }
+.matrixList h3 { margin: 0; font-size: var(--text-md); }
 .matrixList ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .listLayout { display: block; font-size: var(--text-sm); color: var(--muted); }
 
-.sheetSlot { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .sheetWrap { position: relative; justify-self: start; align-self: start; width: fit-content; max-width: 100%; line-height: 0; }
-.sheetWrap > svg:first-child { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.sheetWrap > svg:first-child { display: block; max-width: 100%; height: auto; background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 .numberLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .numberLayer rect { pointer-events: all; }
 @media (max-width: 640px) {

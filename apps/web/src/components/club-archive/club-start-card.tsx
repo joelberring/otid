@@ -99,13 +99,13 @@ export function ClubStartCard({ club, clubName, onGo }: { club: ClubView; clubNa
     </div>
     <ol className={styles.steps}>
       {step("eventor", club.eventorClub ? text.steps.eventor.linked(club.eventorClub) : text.steps.eventor.help, club.eventorClub ? null : <>
-        <Button variant="primary" onClick={() => onGo("eventor")}>{text.steps.eventor.action}</Button>
+        <Button onClick={() => onGo("eventor")}>{text.steps.eventor.action}</Button>
         <span className={styles.small}>{text.steps.eventor.noKey}</span>
         <Button variant="secondary" onClick={() => setAsking(true)}>{text.ask.open}</Button>
       </>)}
       {step("people", text.steps.people.help, <Button variant="secondary" onClick={() => onGo("members")}>{text.steps.people.action}</Button>)}
       {step("maps", text.steps.maps.help, <>
-        <Button variant={status.done.eventor && !status.done.maps ? "primary" : "secondary"} onClick={() => onGo("maps")}>{text.steps.maps.upload}</Button>
+        <Button onClick={() => onGo("maps")}>{text.steps.maps.upload}</Button>
         <Button variant="secondary" onClick={() => onGo("import")}>{text.steps.maps.import}</Button>
       </>)}
       {step("access", text.steps.access.help, <Button variant="quiet" onClick={() => onGo("access")}>{text.steps.access.action}</Button>)}

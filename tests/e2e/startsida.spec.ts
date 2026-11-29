@@ -181,7 +181,7 @@ test("nyheter: superadmin skriver för alla, klubbens ledare för klubbens medle
   const boss = await registerAccount(browser, bossEmail, "Bo Boss");
   grantSuperadmin(bossEmail);
   for (const path of ["/superadmin", "/api/superadmin/news"]) await warmRoute(boss, path);
-  await boss.goto("/superadmin");
+  await boss.goto("/superadmin?avsnitt=nyheter");
   const general = `Egen meny för tävlingsdagen ${suffix}`;
   const form = boss.getByTestId("news-form");
   await form.getByLabel("Rubrik").fill(general);
@@ -268,7 +268,7 @@ test("nyheter: superadmin skriver för alla, klubbens ledare för klubbens medle
     data: { formatVersion: 1, requestId: randomUUID(), title: "Inte min", body: "", link: "" } })).status()).toBe(403);
 
   // Moderering: superadmin döljer klubbens nyhet; medlemmen ser den inte längre.
-  await boss.goto("/superadmin");
+  await boss.goto("/superadmin?avsnitt=nyheter");
   await boss.getByRole("button", { name: `Dölj ${clubNews}` }).click();
   await expect(boss.getByRole("button", { name: `Visa ${clubNews}` })).toBeVisible();
   await member.goto("/");

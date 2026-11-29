@@ -49,7 +49,7 @@ export const courseSettingHelpArticlesEn: readonly HelpArticle[] = [
     title: "Course setting: open it and load the map",
     views: ["CS_START", "COURSE_SETTING", "COURSES"],
     body: [
-      "Course setting opens with ”Course setting” in the workspace's side panel, under ”Menu” on a phone or with the button ”Course setting” on ”My O-Tid”.",
+      "Course setting opens with ”Course setting” in the workspace's side panel, under ”More” on a phone or with the button ”Course setting” on ”My O-Tid”.",
       "Someone who only sets courses is added under ”People” in the workspace with one of the roles:",
       [
         "”Course setting: edit”: changes the courses directly.",

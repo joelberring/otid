@@ -32,6 +32,7 @@ export const trainingGroupSv = {
     qr: "QR-kod att skriva ut",
     refresh: "Läs om",
     saved: "Sparat.",
+    sectionsLabel: "Gruppens avsnitt",
     sections: { new: "Ny träning", sessions: "Tillfällen", series: "Upprepningar", people: "Ledare och medlemmar", maps: "Kartbibliotek",
       settings: "Inställningar", season: "Säsongen" },
     newHint: "Klasser, banor, karta och tidtagningens inställningar följer med från källan. Deltagare och resultat gör det inte.",

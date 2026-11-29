@@ -4,15 +4,8 @@
  * funktionens namn och «uppdaterad» på blått. Avsnitt med bläcklinje, tabellhuvud i versaler, tider i Semi Condensed.
  */
 .board { min-height: 100dvh; padding: 0 28px 32px; background: var(--canvas); font-size: 19px; }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 52px; margin: 0 -28px; padding: 0 28px;
-  border-bottom: 1px solid var(--line); background: var(--subtle); }
-.back { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
-  font-size: var(--text-md); font-weight: 600; text-decoration: none; }
-.back:hover { color: var(--ink); }
-.back > span:first-child { font-size: 1.4em; line-height: 1; }
-.backName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fn { margin: 0; font-family: var(--font-dense); font-size: 22px; font-weight: 700; }
-.state { margin-left: auto; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.board > [data-work-head] { margin: 0 -28px; }
+.state { margin: 0; }
 .state[data-problem] { color: var(--attention); font-weight: 600; }
 .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 0 36px; padding-top: 6px; }
 .block { display: grid; gap: 0; min-width: 0; padding-top: 22px; }
@@ -63,9 +56,7 @@
 }
 @media (max-width: 700px) {
   .board { padding: 0 16px 24px; font-size: 17px; }
-  .head { min-height: 48px; margin: 0 -16px; padding: 0 12px; }
-  .backName { display: none; }
-  .fn { font-family: var(--font-ui); font-size: var(--text-md); }
+  .board > [data-work-head] { margin: 0 -16px; }
   .table thead { display: none; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .clock { display: none; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useHumanDate } from "../use-human-date";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { OrganisationSearchResponse, OrganisationSummary, OrganizerMyEventsResponse } from "@o-tid/contracts";
 import { clubLeadersEn } from "../../i18n/club-leaders-en";
@@ -22,6 +23,7 @@ const NONE = "none";
 export function QuickCourse({ events, busy, onOpen, onCreate, onClose }: {
   events: OrganizerMyEventsResponse["events"]; busy: boolean; onOpen: (raceId: string) => void;
   onCreate: (eventName: string, organisationId: string | null) => void; onClose: () => void }) {
+  const day = useHumanDate();
   const text = useTexts(organizerSv, organizerEn).quick;
   const noneText = useTexts(clubLeadersSv.organiser, clubLeadersEn.organiser).none;
   const [name, setName] = useState(() => quickCourseName(new Date(), text.defaultName));
@@ -67,7 +69,7 @@ export function QuickCourse({ events, busy, onOpen, onCreate, onClose }: {
       <ul className={styles.existing} data-testid="quick-course-existing">
         {candidates.map(race => <li key={race.raceId}>
           <Button variant="secondary" className={styles.existingButton} disabled={busy} onClick={() => onOpen(race.raceId)}>
-            <strong>{race.raceName ? `${race.eventName} · ${race.raceName}` : race.eventName}</strong><span>{race.raceDate}</span>
+            <strong>{race.raceName ? `${race.eventName} · ${race.raceName}` : race.eventName}</strong><span>{day(race.raceDate)}</span>
           </Button>
         </li>)}
       </ul>

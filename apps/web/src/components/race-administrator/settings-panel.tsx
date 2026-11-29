@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { raceCopyEn } from "../../i18n/workspace-tools-en";
 import { raceTypeEn } from "../../i18n/workspace-en";
@@ -7,11 +8,11 @@ import { useTexts } from "../language-provider";
 import styles from "../race-administrator-workspace.module.css";
 import { raceTypeSv } from "../../i18n/race-type-sv";
 import { RACE_INFO_MAX, settingsFormFrom } from "./settings-actions";
-import { sectionForPanel } from "../../lib/race-sections";
+import { SECTION_SLUGS, sectionForPanel } from "../../lib/race-sections";
 import { raceCopySv } from "../../i18n/race-copy-sv";
 import { RaceTypeChoice } from "../race-type-choice";
 import { CopyRaceDialog, type CopySource } from "../copy-race-dialog";
-import { Button, DateInput, Field, Notice, Section } from "../ui";
+import { ActionRow, Button, DateInput, Field, Notice, Section, SectionPage, type SectionPageItem } from "../ui";
 import { formatClockTime, zonedDate } from "../../lib/clock-time";
 import { EventorSection } from "./eventor-section";
 import { RaceDeleteSection } from "./race-delete-section";
@@ -65,6 +66,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const { changeSettings, data, navigateStep, profile, raceId, saveSettings, saving, settingsAttempt, settingsErrors, settingsForm,
     settingsMessage, shows, workflowLocked } = ws;
   const [copySource, setCopySource] = useState<CopySource>();
+  const chosen = useSearchParams()?.get("avsnitt") ?? undefined;
   if (!shows("SETTINGS") || !data) return null;
   const form = settingsForm ?? settingsFormFrom(data);
   const infoText = ws.raceInfoText;
@@ -78,74 +80,92 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const people = sectionForPanel(profile, "PEOPLE");
   const entries = sectionForPanel(profile, "ENTRIES");
   const drawStart = profile.features.draw ? sectionForPanel(profile, "START") : undefined;
+  const showSelfRegistration = data.raceType !== "PARTY" && data.raceType !== "RELAY";
+  const showSteps = !!publish || !!people || (profile.features.import && !!entries);
+  const sections: SectionPageItem[] = [
+    { id: "tavlingen", label: text.menu.tavlingen },
+    ...showSelfRegistration ? [{ id: "sjalvregistrering", label: text.menu.sjalvregistrering }] : [],
+    { id: "klubb", label: text.menu.klubb },
+    ...profile.features.eventor || profile.features.eventorRunners ? [{ id: "eventor", label: text.menu.eventor }] : [],
+    ...profile.features.radio ? [{ id: "radio", label: text.menu.radio }] : [],
+    ...showSteps ? [{ id: "steg", label: text.menu.steg }] : [],
+    { id: "kopiera", label: text.menu.kopiera },
+    { id: "sakerhetskopia", label: text.menu.sakerhetskopia },
+    { id: "ta-bort", label: text.menu["ta-bort"] }];
+  // Steg F8 (docs/form.md «Avsnittsmeny»): ett avsnitt i taget, valt i adressen (`?del=installningar&avsnitt=…`).
+  const active = sections.some(item => item.id === chosen) ? chosen! : "tavlingen";
+  const settingsHref = `?del=${SECTION_SLUGS.SETTINGS}`;
   return <div className={styles.workflowGroup}>
     <Section id={id} title={text.title} help={text.help} lead>
-      <form className={styles.settingsForm} noValidate onSubmit={event => { event.preventDefault(); if (!ws.dateMovePreview) void saveSettings(); }}>
-        <div className={styles.settingsFields}>
-          <Field label={text.eventName} error={settingsErrors.eventName}><input value={form.eventName} minLength={2} maxLength={160} required disabled={locked || !!settingsAttempt}
-            onChange={event => changeSettings({ eventName: event.target.value })} /></Field>
-          <Field label={text.raceName} error={settingsErrors.raceName} help={text.raceNameHelp}><input value={form.raceName} maxLength={160} disabled={locked || !!settingsAttempt}
-            onChange={event => changeSettings({ raceName: event.target.value })} /></Field>
-          <Field label={text.raceDate} error={settingsErrors.raceDate} help={dateLocked ? text.raceDateLocked : withStartTimes ? text.dateMove.help : undefined}><DateInput value={form.raceDate}
-            disabled={locked || dateLocked || !!settingsAttempt} onChange={event => changeSettings({ raceDate: event.target.value })} /></Field>
-        </div>
-        <RaceTypeChoice name={`${id}-type`} value={form.raceType} disabled={locked || !!settingsAttempt}
-          onChange={raceType => changeSettings({ raceType })} />
-        {/* Steg 33: information till löparna och bricka i den publika startlistan. */}
-        <fieldset className={styles.settingsInfo}>
-          <legend>{infoText.title}</legend>
-          <Field label={infoText.info} error={settingsErrors.info} help={infoText.infoHelp(form.info.length, RACE_INFO_MAX)}>
-            <textarea value={form.info} rows={4} maxLength={RACE_INFO_MAX} disabled={locked || !!settingsAttempt}
-              onChange={event => changeSettings({ info: event.target.value })} /></Field>
-          {/* ADR-0188 beslut 2: med lottning sätts första start i Start → Lottning; här visas den med en länk dit. */}
-          {drawStart ? <div className={styles.fieldWithHelpBlock}>
-            <span className={styles.fieldLabel}>{infoText.firstStart}</span>
-            <p><strong>{data.firstStartTime ?? infoText.firstStartUnset}</strong></p>
-            <p className={styles.workflowHelp}>{infoText.firstStartFromDraw}</p>
-            <div><Button variant="secondary" onClick={() => navigateStep(drawStart.id)}>{infoText.firstStartOpenDraw}</Button></div>
+      <SectionPage items={sections} active={active} chosen={chosen !== undefined} label={text.menuLabel} testId="settings-sections"
+        hrefFor={item => `${settingsHref}&avsnitt=${encodeURIComponent(item)}`} back={{ href: settingsHref, label: text.title }}>
+        {active === "tavlingen" && <Section id={`${id}-race`} title={text.menu.tavlingen}>
+        <form className={styles.settingsForm} noValidate onSubmit={event => { event.preventDefault(); if (!ws.dateMovePreview) void saveSettings(); }}>
+          <div className={styles.settingsFields}>
+            <Field label={text.eventName} error={settingsErrors.eventName}><input value={form.eventName} minLength={2} maxLength={160} required disabled={locked || !!settingsAttempt}
+              onChange={event => changeSettings({ eventName: event.target.value })} /></Field>
+            <Field label={text.raceName} error={settingsErrors.raceName} help={text.raceNameHelp}><input value={form.raceName} maxLength={160} disabled={locked || !!settingsAttempt}
+              onChange={event => changeSettings({ raceName: event.target.value })} /></Field>
+            <Field label={text.raceDate} error={settingsErrors.raceDate} help={dateLocked ? text.raceDateLocked : withStartTimes ? text.dateMove.help : undefined}><DateInput value={form.raceDate}
+              disabled={locked || dateLocked || !!settingsAttempt} onChange={event => changeSettings({ raceDate: event.target.value })} /></Field>
           </div>
-          : <Field label={infoText.firstStart} error={settingsErrors.firstStartTime} help={infoText.firstStartHelp}>
-            <input className={styles.settingsTime} value={form.firstStartTime} type="text" inputMode="numeric" autoComplete="off"
-              spellCheck={false} placeholder="TT:MM" maxLength={5} disabled={locked || !!settingsAttempt}
-              onChange={event => changeSettings({ firstStartTime: event.target.value })} /></Field>}
-          <div className={styles.fieldWithHelpBlock}>
-            <label className={styles.check}><input type="checkbox" checked={form.publicStartListCardNumbers}
-              disabled={locked || !!settingsAttempt} aria-describedby={`${id}-cards-help`}
-              onChange={event => changeSettings({ publicStartListCardNumbers: event.target.checked })} />{infoText.cardNumbers}</label>
-            <p className={styles.workflowHelp} id={`${id}-cards-help`}>{infoText.cardNumbersHelp}</p>
-          </div>
-        </fieldset>
-        {ws.dateMovePreview && <DateMoveReview ws={ws} />}
-        {settingsMessage && <Notice tone={settingsMessage.tone} role={settingsMessage.tone === "ok" ? "status" : "alert"}>
-          {settingsMessage.text}</Notice>}
-        {!ws.dateMovePreview && <div><Button variant="primary" type="submit" disabled={locked}>{text.save}</Button></div>}
-      </form>
+          <RaceTypeChoice name={`${id}-type`} value={form.raceType} disabled={locked || !!settingsAttempt}
+            onChange={raceType => changeSettings({ raceType })} />
+          {/* Steg 33: information till löparna och bricka i den publika startlistan. */}
+          <fieldset className={styles.settingsInfo}>
+            <legend>{infoText.title}</legend>
+            <Field label={infoText.info} error={settingsErrors.info} help={infoText.infoHelp(form.info.length, RACE_INFO_MAX)}>
+              <textarea value={form.info} rows={4} maxLength={RACE_INFO_MAX} disabled={locked || !!settingsAttempt}
+                onChange={event => changeSettings({ info: event.target.value })} /></Field>
+            {/* ADR-0188 beslut 2: med lottning sätts första start i Start → Lottning; här visas den med en länk dit. */}
+            {drawStart ? <div className={styles.fieldWithHelpBlock}>
+              <span className={styles.fieldLabel}>{infoText.firstStart}</span>
+              <p><strong>{data.firstStartTime ?? infoText.firstStartUnset}</strong></p>
+              <p className={styles.workflowHelp}>{infoText.firstStartFromDraw}</p>
+              <div><Button variant="secondary" onClick={() => navigateStep(drawStart.id)}>{infoText.firstStartOpenDraw}</Button></div>
+            </div>
+            : <Field label={infoText.firstStart} error={settingsErrors.firstStartTime} help={infoText.firstStartHelp}>
+              <input className={styles.settingsTime} value={form.firstStartTime} type="text" inputMode="numeric" autoComplete="off"
+                spellCheck={false} placeholder="TT:MM" maxLength={5} disabled={locked || !!settingsAttempt}
+                onChange={event => changeSettings({ firstStartTime: event.target.value })} /></Field>}
+            <div className={styles.fieldWithHelpBlock}>
+              <label className={styles.check}><input type="checkbox" checked={form.publicStartListCardNumbers}
+                disabled={locked || !!settingsAttempt} aria-describedby={`${id}-cards-help`}
+                onChange={event => changeSettings({ publicStartListCardNumbers: event.target.checked })} />{infoText.cardNumbers}</label>
+              <p className={styles.workflowHelp} id={`${id}-cards-help`}>{infoText.cardNumbersHelp}</p>
+            </div>
+          </fieldset>
+          {ws.dateMovePreview && <DateMoveReview ws={ws} />}
+          {settingsMessage && <Notice tone={settingsMessage.tone} role={settingsMessage.tone === "ok" ? "status" : "alert"}>
+            {settingsMessage.text}</Notice>}
+          {!ws.dateMovePreview && <div><Button variant="primary" type="submit" disabled={locked}>{text.save}</Button></div>}
+        </form>
+        </Section>}
+        {/* Steg 41: för en fest finns valet i fest-arbetsytan; stafett har inget. */}
+        {active === "sjalvregistrering" && <Section id={`${id}-self-registration`} title={ws.selfRegistrationText.settingTitle}>
+          <SelfRegistrationSetting ws={ws} />
+        </Section>}
+        {active === "klubb" && <ClubArchiveSection raceId={raceId} disabled={locked} />}
+        {active === "eventor" && <EventorSection ws={ws} runnersOnly={!profile.features.eventor} />}
+        {active === "radio" && <RadioSection raceId={raceId} disabled={locked} />}
+        {/* Publiceringen (steg Publicera), Personer (översynen 2026-11-17) och importen (ADR-0191 beslut 3, under Anmälda) finns i sina
+            steg; här bara vägarna dit. */}
+        {active === "steg" && <Section id={`${id}-steps`} title={text.menu.steg}>
+          {publish && <ActionRow testId="settings-publish" title={raceTypeText.sections.PUBLISH} help={text.publishLink}
+            action={<Button onClick={() => navigateStep(publish.id)}>{text.publishOpen}</Button>} />}
+          {people && <ActionRow testId="settings-people" title={raceTypeText.sections.PEOPLE} help={text.peopleLink}
+            action={<Button onClick={() => navigateStep(people.id)}>{text.peopleOpen}</Button>} />}
+          {profile.features.import && entries && <ActionRow testId="settings-import" title={text.import} help={text.importHelp}
+            action={<Button onClick={() => navigateStep(entries.id)}>{text.importOpen}</Button>} />}
+        </Section>}
+        {active === "kopiera" && <Section id={`${id}-copy`} title={raceCopyText.settingsTitle} help={raceCopyText.settingsHelp}>
+          <div><Button disabled={locked} onClick={() => setCopySource({ raceId, eventName: data.eventName,
+            raceName: data.raceName, raceDate: data.raceDate })}>{raceCopyText.settingsAction}</Button></div>
+          <CopyRaceDialog source={copySource} onClose={() => setCopySource(undefined)} />
+        </Section>}
+        {active === "sakerhetskopia" && <RaceExportSection ws={ws} />}
+        {active === "ta-bort" && <RaceDeleteSection raceId={raceId} eventName={data.eventName} disabled={locked} />}
+      </SectionPage>
     </Section>
-    {/* Steg 41: för en fest finns valet i fest-arbetsytan; stafett har inget. */}
-    {data.raceType !== "PARTY" && data.raceType !== "RELAY" && <Section id={`${id}-self-registration`} title={ws.selfRegistrationText.settingTitle}>
-      <SelfRegistrationSetting ws={ws} />
-    </Section>}
-    {/* Publiceringen finns på ett ställe, steget Publicera (PLAN.md steg 24). */}
-    {publish && <Section id={`${id}-publish`} title={raceTypeText.sections.PUBLISH} help={text.publishLink}>
-      <div><Button variant="secondary" onClick={() => navigateStep(publish.id)}>{text.publishOpen}</Button></div>
-    </Section>}
-    {/* Översynen 2026-11-17: Personer med behörighet är en egen del; här bara vägen dit. */}
-    {people && <Section id={`${id}-people`} title={raceTypeText.sections.PEOPLE} help={text.peopleLink}>
-      <div><Button variant="secondary" onClick={() => navigateStep(people.id)}>{text.peopleOpen}</Button></div>
-    </Section>}
-    <ClubArchiveSection raceId={raceId} disabled={locked} />
-    {(profile.features.eventor || profile.features.eventorRunners) && <EventorSection ws={ws} runnersOnly={!profile.features.eventor} />}
-    {profile.features.radio && <RadioSection raceId={raceId} disabled={locked} />}
-    {/* ADR-0191 beslut 3: importen av anmälda finns under Anmälda; här bara vägen dit. */}
-    {profile.features.import && entries && <Section id={`${id}-import`} title={text.import} help={text.importHelp}>
-      <div><Button variant="secondary" onClick={() => navigateStep(entries.id)}>{text.importOpen}</Button></div>
-    </Section>}
-    <Section id={`${id}-copy`} title={raceCopyText.settingsTitle} help={raceCopyText.settingsHelp}>
-      <div><Button variant="secondary" disabled={locked} onClick={() => setCopySource({ raceId, eventName: data.eventName,
-        raceName: data.raceName, raceDate: data.raceDate })}>{raceCopyText.settingsAction}</Button></div>
-      <CopyRaceDialog source={copySource} onClose={() => setCopySource(undefined)} />
-    </Section>
-    <RaceExportSection ws={ws} />
-    <RaceDeleteSection raceId={raceId} eventName={data.eventName} disabled={locked} />
   </div>;
 }

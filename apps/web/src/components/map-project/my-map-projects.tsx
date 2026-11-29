@@ -80,7 +80,7 @@ export function MyMapProjects() {
   return <main className={hub.page}>
     <header className={`${hub.head} ${hub.phoneHidden}`}>
       <div><h1 className={hub.title}>{text.title}</h1>{list && <p className={hub.lead}>{text.lead(open)}</p>}</div>
-      <LinkButton variant="primary" href="/organizer/map-projects/ny" data-testid="map-projects-new">{text.newProject}</LinkButton>
+      <LinkButton variant="primary" className={hub.wideFlex} href="/organizer/map-projects/ny" data-testid="map-projects-new">{text.newProject}</LinkButton>
     </header>
     {problem && <Notice tone="error" role="alert">{problem}</Notice>}
     {list && <div className={hub.filters}>

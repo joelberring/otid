@@ -50,7 +50,7 @@
 a.way:hover { border-color: var(--ink); }
 .way strong { font-family: var(--font-dense); font-size: 22px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
 .way span { color: var(--muted); font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
-.way[data-current] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.way[data-current] { border-color: var(--accent); background: var(--accent); color: var(--surface); }
 a.way[data-current]:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
 .way[data-current] span { color: #f3dff0; }
 .way[data-pending] strong { color: var(--muted); }
@@ -70,7 +70,7 @@ a.way[data-current]:hover { border-color: var(--accent-hover); background: var(-
 .bingoStart { display: grid; gap: 12px; }
 .bingoStart h2 { margin: 6px 0 0; }
 .bingoCta { display: grid; gap: 4px; justify-items: center; min-height: 76px; padding: 14px 18px; border-radius: 6px; background: var(--accent);
-  color: #fff; text-align: center; text-decoration: none; }
+  color: var(--surface); text-align: center; text-decoration: none; }
 .bingoCta strong { font-family: var(--font-dense); font-size: 24px; font-weight: 700; line-height: 1.2; }
 .bingoCta span { color: #f3dff0; font-size: var(--text-sm); }
 .bingoCta:hover { background: var(--accent-hover); }
@@ -118,7 +118,7 @@ a.way[data-current]:hover { border-color: var(--accent-hover); background: var(-
 .qrTools legend { margin-bottom: 4px; font-size: var(--text-xs); font-weight: 500; }
 .qrTools fieldset label { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--text-sm); font-weight: 400; }
 .sheet { display: grid; justify-items: center; align-content: start; gap: 6mm; width: 100%; max-width: 190mm; padding: 14mm 10mm;
-  border: 1px solid var(--line); background: #fff; color: #000; text-align: center; }
+  border: 1px solid var(--line); background: var(--surface); color: #000; text-align: center; }
 .sheet h1 { font-size: 30pt; line-height: 1.1; overflow-wrap: anywhere; }
 .sheet .sheetMeta { font-size: 14pt; color: #333; }
 .sheet .sheetLine { font-size: 20pt; font-weight: 600; }
@@ -153,7 +153,7 @@ a.way[data-current]:hover { border-color: var(--accent-hover); background: var(-
 /* Ägaren 2026-11-15: snabblänken till adminläget för den som är administratör (hämtas i webbläsaren). */
 /* Översynen 2026-11-17: samma bredd och kant som sidans innehåll (main), så att länken inte klipps mot högerkanten. */
 .adminShortcut { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 18px; box-sizing: border-box; max-width: 1120px;
-  margin: 0 auto; padding: 0 16px; font-size: var(--text-sm, 0.9rem); }
+  margin: 0 auto; padding: 0 16px; font-size: var(--text-sm); }
 @media (max-width: 640px) { .adminShortcut { padding: 0 0.75rem; } }
 .adminShortcut a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
 @media print { .adminShortcut { display: none !important; } }

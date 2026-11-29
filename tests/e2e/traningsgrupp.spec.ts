@@ -11,7 +11,11 @@ import {
  */
 const fixtures = new URL("../../fixtures/", import.meta.url);
 
+/** Steg F8: gruppens sida har en avsnittsmeny (`?avsnitt=…`); öppnar avsnittet och ger dess region. */
 async function leaderSection(page: Page, name: string) {
+  const link = page.getByRole("navigation", { name: "Gruppens avsnitt" }).getByRole("link", { name, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "location");
   return page.getByRole("region", { name });
 }
 

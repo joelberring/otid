@@ -25,8 +25,8 @@ button { min-height: var(--control); padding: 0 14px; border: 1px solid var(--li
 button:where(:hover:not(:disabled)) { border-color: var(--ink); }
 button.secondary { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
 button.secondary:hover:not(:disabled) { border-color: var(--ink); background: var(--surface); }
-button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-button.primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); color: #fff; }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+button.primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); color: var(--surface); }
 button.danger { border-color: var(--mp); background: var(--surface); color: var(--mp); }
 button.danger:hover:not(:disabled) { border-color: var(--mp-hover); background: var(--mp-tint); color: var(--mp-hover); }
 button:disabled { opacity: .5; cursor: default; }
@@ -96,6 +96,10 @@ main.race-admin-manage-page, main.speaker-page { max-width: none; padding: 0; }
 html:has(main.course-setting-shell), body:has(> main.course-setting-shell) { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body:has(> main.course-setting-shell) > header, body:has(> main.course-setting-shell) > .site-footer { display: none; }
 body:has(> main.speaker-page) > header { display: none; }
+/* Steg F8: arbetslägen som fyller fönstret med raden överst (`WorkHead`, Läs ut enheter) – inget publikt sidhuvud eller sidfot. */
+body:has(main[data-work-page]) > :is(.site-header, .site-footer) { display: none; }
+main.work-page { max-width: none; padding: 0; }
+body:has(> [data-work-mode]) > :is(.site-header, .site-footer) { display: none; }
 /* Startsidan har en egen sidfot med veckans målning för den inloggade (`SiteFooter` med `home`); layoutens sidfot döljs där. */
 body:has(> [data-home-footer]) > .site-footer:not([data-home-footer]) { display: none; }
 body:has(.race-admin-manage-page [data-authenticated="true"]) > header { display: none; }
@@ -111,22 +115,24 @@ body:has(.race-admin-manage-page [data-authenticated="true"]) > header { display
 .participant-claim-admin :is(button, input) { min-height: 44px; }
 .participant-claim-admin .participant-claim-attestation { display: flex; align-items: flex-start; gap: .55rem; }
 .participant-claim-admin .participant-claim-attestation input { flex: 0 0 auto; width: 1.25rem; min-height: 1.25rem; margin-top: .2rem; }
-.participant-claim-admin output { display: block; overflow-wrap: anywhere; user-select: all; padding: .75rem; border: 2px solid var(--ink); border-radius: 8px; background: white; font: 800 1.2rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+.participant-claim-admin output { display: block; overflow-wrap: anywhere; user-select: all; padding: .75rem; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); font: 800 1.2rem/1.45 var(--font-mono); letter-spacing: .08em; }
 .participant-claim-history { display: grid; gap: .55rem; }
 .participant-claim-history h4 { margin: 0; }
-.participant-claim-history article { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.participant-claim-history article { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .participant-claim-history article div { display: grid; gap: .2rem; min-width: 0; }
 .participant-claim-history article span { overflow-wrap: anywhere; color: var(--muted); }
 .participant-me { display: grid; gap: .8rem; width: min(100%, 48rem); margin-inline: auto; }
-.participant-me article { display: grid; gap: .55rem; padding: .8rem; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.participant-me article { display: grid; gap: .55rem; padding: .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .participant-me article :is(h2, p) { margin: 0; }
 .participant-me label { display: grid; gap: .35rem; font-weight: 700; }
 .participant-me input, .participant-me button { min-height: 48px; width: 100%; box-sizing: border-box; }
-.participant-me input { padding: .6rem; font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
+.participant-me input { padding: .6rem; font: 700 1rem var(--font-mono); letter-spacing: .06em; }
 .stack { display: grid; gap: 12px; }
 .status { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; background: var(--surface); }
 .status strong { display: block; font-size: var(--text-md); }
 .muted { color: var(--muted); }
+/* Steg F8: koder (adresser, nycklar) i samma typsnitt för koder överallt. */
+code, kbd, samp { font-family: var(--font-mono); }
 .warning { border-left: 3px solid var(--attention); padding: 8px 12px; background: var(--attention-tint); }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
@@ -193,7 +199,7 @@ td { font-variant-numeric: tabular-nums; }
 .nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
 .pairing-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .pairing-grant-list { display: grid; gap: 0.75rem; }
-.pairing-grant { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 2px solid var(--line); border-radius: 10px; padding: 0.85rem; background: white; }
+.pairing-grant { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 2px solid var(--line); border-radius: 10px; padding: 0.85rem; background: var(--surface); }
 .pairing-grant > div { display: grid; gap: 0.25rem; min-width: 0; }
 .pairing-grant-id { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .pairing-active { color: var(--ink); }
@@ -293,9 +299,12 @@ td { font-variant-numeric: tabular-nums; }
     padding-bottom: calc(60px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
   body:has(> [data-race-tabs]) {
     padding-bottom: calc(56px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
-  /* Tävlingsraden (ADR-0227 tillägg 2026-11-18): arrangemangets egna sidor har överraden «‹ Mitt O-Tid» i stället för sidhuvudet. */
-  body:has(> [data-race-top]) > .site-header { display: none; }
 }
+/*
+ * Tävlingsraden (ADR-0227 tillägg 2026-11-18): arrangemangets egna sidor har i telefonen överraden «‹ Mitt O-Tid» i stället för
+ * sidhuvudet. Steg F8 (docs/form.md skal 2): också på datorn står de utan det publika sidhuvudet, med sin väg tillbaka överst.
+ */
+body:has(> [data-race-top]) > .site-header { display: none; }
 /* Steg F6 (D05b, D09): tävlingens listsidor har raden «‹ Tävlingen» i stället för sidhuvudet i telefonbredd. */
 @media (max-width: 640px) {
   body:has(> main[data-race-subpage]) > .site-header { display: none; }
@@ -311,3 +320,8 @@ body:has(> [data-app-shell]) > :is(.site-header, .site-footer) { display: none; 
  */
 body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 body:not(:has(> [data-app-shell])) { padding-top: env(safe-area-inset-top, 0px); }
+/* Steg F8: sidan som inte finns (app/not-found.tsx). */
+.not-found-page { display: grid; gap: 8px; align-content: start; min-height: 50vh; }
+.not-found-page h1 { margin: 0; }
+.not-found-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 0; }
+.not-found-links a { display: inline-flex; align-items: center; min-height: 44px; }

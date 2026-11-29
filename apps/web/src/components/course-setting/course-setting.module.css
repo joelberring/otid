@@ -1,12 +1,12 @@
 /* Steg 62: banläggningen. Sidorna före editorn (kartfil, första .ppen) är vanliga sidor. */
 .page { display: grid; gap: 12px; padding: 12px 16px 24px; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.head h1 { margin: 0; font-size: var(--text-xl, 1.5rem); }
+.head h1 { margin: 0; font-size: var(--text-xl); }
 .head p { margin: 0; color: var(--muted); }
 .back { color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
 @media (pointer: coarse) { .back { display: inline-flex; align-items: center; justify-content: center; gap: .25em; min-width: 44px; min-height: 44px; } }
 .status { margin: 0; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--text-sm); white-space: nowrap; }
-.status[data-status="too-large"], .status[data-status="stopped"] { border-color: var(--mp, #b00020); color: var(--mp, #b00020); font-weight: 700; }
+.status[data-status="too-large"], .status[data-status="stopped"] { border-color: var(--mp); color: var(--mp); font-weight: 700; }
 .status[data-status="failed"] { border-color: var(--attention); }
 .status[data-status="pending"], .status[data-status="saving"] { border-style: dashed; }
 
@@ -40,7 +40,7 @@
 .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
 .mapArea { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .mapFrame { position: absolute; inset: 0; }
-.map { position: absolute; inset: 0; overflow: hidden; background: #fff; touch-action: none; user-select: none; }
+.map { position: absolute; inset: 0; overflow: hidden; background: var(--surface); touch-action: none; user-select: none; }
 .map:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .zoom { position: absolute; top: var(--map-zoom-top, auto); right: var(--map-zoom-right, 10px); bottom: var(--map-zoom-bottom, 10px); display: grid; gap: 4px; }
@@ -61,7 +61,7 @@
 .toolLabel { width: 0; min-width: 100%; text-align: center; line-height: 1.15; hyphens: manual; }
 .key { position: absolute; top: 2px; right: 3px; font: inherit; font-size: 0.6rem; line-height: 1; opacity: .65; }
 .toolHint { position: absolute; left: 92px; bottom: 10px; z-index: 3; margin: 0; max-width: min(460px, calc(100% - 170px)); padding: 4px 10px;
-  border: 1px solid var(--line); border-radius: 6px; background: rgb(255 255 255 / 92%); color: var(--muted); font-size: var(--text-xs, .8rem);
+  border: 1px solid var(--line); border-radius: 6px; background: rgb(255 255 255 / 92%); color: var(--muted); font-size: var(--text-xs);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 /* Skärmlagret (krysset i vald kontrolls mitt) följer aldrig med vid utskrift. */
 @media print { .screenOnly { display: none; } }
@@ -96,7 +96,8 @@
 .tabs { display: flex; flex-direction: column; gap: 2px; }
 .collapse, .tab { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 4px 2px; border: none;
   border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 0.65rem; cursor: pointer; }
-.tab[aria-selected="true"] { background: var(--ink); color: var(--surface); font-weight: 700; }
+/* Steg F8 (docs/form.md «Menyn»): vald panel med lila linje i vänsterkanten, lila text och fetare vikt – ingen fylld yta. */
+.tab[aria-selected="true"] { background: var(--subtle); box-shadow: inset 3px 0 0 var(--accent); color: var(--accent); font-weight: 700; }
 .tab:hover:not([aria-selected="true"]), .collapse:hover { background: var(--subtle, rgba(0, 0, 0, .06)); }
 .tabIcon { font-size: 1.1rem; }
 /* ADR-0188: hela namnet under ikonen (inte avkortat). */
@@ -109,8 +110,8 @@
 .tabMenu > button { min-height: 40px; padding: 6px 10px; border: none; border-radius: 6px; background: none; color: inherit; font: inherit;
   text-align: left; cursor: pointer; }
 .tabMenu > button:hover { background: var(--subtle, rgba(0, 0, 0, .06)); }
-.badge { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--attention, #c60);
-  color: #fff; font-size: 0.65rem; font-weight: 700; line-height: 18px; }
+.badge { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--attention);
+  color: var(--surface); font-size: 0.65rem; font-weight: 700; line-height: 18px; }
 .tabpanel { display: grid; align-content: start; gap: 10px; min-height: 0; padding: 10px; overflow-y: auto; overscroll-behavior: contain; }
 .tabpanel .panel { border: none; padding: 0; background: none; }
 
@@ -119,11 +120,11 @@
 .dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .dialogHead { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px;
   border-bottom: 1px solid var(--line); background: var(--surface); }
-.dialogHead h2 { margin: 0; font-size: var(--text-md, 1rem); }
+.dialogHead h2 { margin: 0; font-size: var(--text-md); }
 .dialogBody { display: grid; gap: 12px; padding: 12px 14px; }
 
 .panel { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
-.panel h2 { margin: 0; font-size: var(--text-md, 1rem); }
+.panel h2 { margin: 0; font-size: var(--text-md); }
 .muted { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .row label { display: grid; gap: 2px; font-size: var(--text-sm); font-weight: 600; }
@@ -210,10 +211,10 @@ fieldset.row legend { width: 100%; padding: 0; font-weight: 600; }
 .reviewBox { display: grid; gap: 6px; }
 .quote { margin: 0; padding: 4px 8px; border-left: 3px solid var(--line-strong); white-space: pre-wrap; }
 .editList { display: grid; gap: 4px; margin: 0; padding: 6px 8px; border: 1px solid var(--line); }
-.editList label[data-rejected] { color: var(--mp, #b00020); }
+.editList label[data-rejected] { color: var(--mp); }
 
 /* Steg 63: kontrollbeskrivningen och väljaren. */
-.description { border: 1px solid var(--line); background: #fff; }
+.description { border: 1px solid var(--line); background: var(--surface); }
 .description svg rect[role="button"]:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .picker { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); background: var(--surface); }
 .pickerHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--text-sm); }
@@ -224,7 +225,7 @@ fieldset.row legend { width: 100%; padding: 0; font-weight: 600; }
 .pickerList li > span:only-child { grid-column: 1 / -1; }
 .pickerList li[data-active="true"] { background: var(--ink); color: var(--surface); }
 .pickerList li[data-active="true"] .muted { color: inherit; }
-.symbolIcon { background: #fff; border: 1px solid var(--line); }
+.symbolIcon { background: var(--surface); border: 1px solid var(--line); }
 .settings summary { cursor: pointer; font-size: var(--text-sm); font-weight: 600; }
 .settings[open] { display: grid; gap: 6px; }
 .textLines { display: grid; gap: 6px; }
@@ -250,11 +251,12 @@ fieldset.row legend { width: 100%; padding: 0; font-weight: 600; }
     cursor: pointer; }
   .resize, .collapse { display: none; }
   .sheetHandle { display: grid; place-items: center; min-height: 18px; padding: 0; border: none; background: none; cursor: pointer; touch-action: none; }
-  .sheetHandle span { width: 56px; height: 5px; border-radius: 3px; background: var(--muted, #777); }
+  .sheetHandle span { width: 56px; height: 5px; border-radius: 3px; background: var(--muted); }
   .tabsRail { flex-direction: row; padding: 0 4px 4px; border-right: none; overflow-x: auto; overflow-y: hidden; }
   .tabs { flex-direction: row; flex: 1 1 auto; gap: 2px; }
   .tab { flex: 1 0 auto; min-width: 48px; min-height: 32px; grid-auto-flow: column; align-items: center; gap: 4px; font-size: 0.75rem; }
   .tabLabel { max-width: none; }
+  .tab[aria-selected="true"] { box-shadow: inset 0 3px 0 var(--accent); }
   .drawer:not([data-sheet-open]) .tabpanel { display: none; }
   .drawer[data-collapsed] .tabpanel { display: grid; }
   .drawer[data-collapsed]:not([data-sheet-open]) .tabpanel { display: none; }
@@ -294,7 +296,7 @@ fieldset.row legend { width: 100%; padding: 0; font-weight: 600; }
 
 /* Steg 64: fliken Objekt – slagen att rita och objekten på kartan. */
 .specialKinds { display: flex; flex-wrap: wrap; gap: 4px; }
-.specialKind { padding: 6px 8px; border: 1px solid var(--line, #bbb); border-radius: 6px; background: none; color: inherit; font: inherit;
+.specialKind { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; font: inherit;
   font-size: 0.85rem; cursor: pointer; }
 .specialKind[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); font-weight: 700; }
 .specialList { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
@@ -311,15 +313,16 @@ fieldset.row legend { width: 100%; padding: 0; font-weight: 600; }
 @media (max-width: 640px) { .topbar nav.tabsWide { display: none; } }
 
 /* Nivåstödet är experimentellt (ägaren 2026-11-10). */
-.experimental { margin-left: .4rem; padding: 1px 8px; border: 1px solid var(--attention, #b45309); border-radius: 999px; color: var(--attention, #b45309);
+.experimental { margin-left: .4rem; padding: 1px 8px; border: 1px solid var(--attention); border-radius: 999px; color: var(--attention);
   font-size: .75rem; font-weight: 600; vertical-align: middle; text-transform: uppercase; letter-spacing: .03em; }
 
 /* Banläggningens karta ur ett kartprojekt: listan att välja ur. */
 .mapProjects { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .mapProjects li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
-.panel h3 { margin: 0; font-size: var(--text-md, 1rem); }
+.panel h3 { margin: 0; font-size: var(--text-md); }
 /* Telefonen med pekskärm: raden överst rymmer bara pilen (knapparna är 44 px); namnet finns kvar för skärmläsare. */
-@media (pointer: coarse) and (max-width: 699px) {
+/* Steg F8: också i mellanbredd på pekskärm, så att sidflikarna inte hamnar över namnet. */
+@media (pointer: coarse) and (max-width: 900px) {
   .topbar .backLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topbar { gap: 2px; }
 }

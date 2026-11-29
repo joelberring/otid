@@ -155,6 +155,9 @@ test("superadmin döljer och tar bort en skräptävling och spärrar kontot", as
   await expect(races.getByText("Inga tävlingar matchar.")).toBeVisible();
 
   // Kontot spärras: inloggningen slutar gälla och det går inte att logga in igen.
+  // Steg F8: superadmin har en avsnittsmeny, ett avsnitt i taget.
+  const sections = boss.getByRole("navigation", { name: "Superadmins avsnitt" });
+  await sections.getByRole("link", { name: "Konton" }).click();
   const accounts = boss.getByRole("region", { name: "Konton" });
   await accounts.getByLabel("Sök e-post eller namn").fill(spamEmail);
   await accounts.getByRole("button", { name: "Sök" }).click();
@@ -191,6 +194,7 @@ test("superadmin döljer och tar bort en skräptävling och spärrar kontot", as
   await expect(pendingPage.getByRole("button", { name: /^Konto: / })).toBeVisible();
   await pendingPage.context().close();
 
+  await sections.getByRole("link", { name: "Logg" }).click();
   const log = boss.getByRole("region", { name: "Logg" });
   // Loggen är gemensam för hela installationen; raderna för just det här testet hittas på mål och utförare.
   const blocked = log.getByRole("row").filter({ hasText: spamEmail });

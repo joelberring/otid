@@ -1,5 +1,6 @@
 "use client";
 
+import { useHumanDate } from "../use-human-date";
 import styles from "../race-administrator-workspace.module.css";
 import { decisionReviewEn } from "../../i18n/workspace-small-en";
 import { resultsOfficialEn } from "../../i18n/workspace-tools-en";
@@ -43,6 +44,7 @@ import { joinRaceParts, raceTitle } from "@o-tid/domain";
  * resultaten. Hämtas när Resultat visas och uppdateras sedan av sig själv.
  */
 function AdminResultLists({ ws }: { ws: Workspace }) {
+  const day = useHumanDate();
   const startRule = useTexts(startRuleSv, startRuleEn);
   const { authenticated, data, disabled, downloadResults, raceId, shows } = ws;
   const [needSplits, setNeedSplits] = useState(false);
@@ -61,7 +63,7 @@ function AdminResultLists({ ws }: { ws: Workspace }) {
     return map;
   }, [data]);
   if (!model || !data) return <p className={styles.muted} role="status">{failed ? listText.results.refreshFailed : listText.results.loading}</p>;
-  return <ResultLists model={model} raceId={raceId} race={joinRaceParts([raceTitle(data.eventName, data.raceName), data.raceDate])} raceDate={data.raceDate}
+  return <ResultLists model={model} raceId={raceId} race={joinRaceParts([raceTitle(data.eventName, data.raceName), day(data.raceDate)])} raceDate={data.raceDate}
     links={false} onViewChange={view => setNeedSplits(view === "SPLITS")} iof={{ onSelect: () => void downloadResults(), disabled }} notes={notes}
     status={failed ? <p className={listStyles.notice} role="alert">{listText.results.refreshFailed}</p> : undefined} />;
 }

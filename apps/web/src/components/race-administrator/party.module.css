@@ -1,6 +1,6 @@
 /* Fest-arbetsytan (PLAN.md steg 40). */
 .open { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid var(--accent); border-radius: var(--radius);
-  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+  background: var(--accent); color: var(--surface); font-weight: 600; text-decoration: none; }
 .form { display: grid; gap: 10px; margin-top: 12px; }
 .form h3 { margin: 0; font-size: var(--text-md); }
 .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 12rem)); gap: 8px 12px; }
@@ -28,11 +28,11 @@
   .fields { grid-template-columns: minmax(0, 1fr); }
   .guests, .purchases { display: block; overflow-x: auto; }
 }
-.themePreview { display: grid; gap: 6px; justify-items: start; padding: 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: #fff; }
+.themePreview { display: grid; gap: 6px; justify-items: start; padding: 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface); }
 .themeBand { padding: 6px 12px; border-radius: var(--radius); background: var(--party-primary); color: var(--party-on-primary); font-weight: 800;
   letter-spacing: .05em; text-transform: uppercase; }
 .themeAccentText { color: var(--party-accent-text); font-weight: 700; border-left: 6px solid var(--party-accent); padding-left: 8px; }
 .logo { display: grid; gap: 4px; font-size: var(--text-sm); font-weight: 500; }
-.logoPreview { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--line); border-radius: 50%; background: #fff; }
+.logoPreview { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); }
 .secondaryLink { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--ink); font-weight: 600; text-decoration: none; }
 .tag { display: inline-block; margin: 2px 6px 0 0; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--text-sm); color: var(--muted); }

@@ -3,7 +3,7 @@
 .small { font-size: var(--text-sm); }
 
 .sketch { display: grid; gap: 6px; }
-.sketch h3 { margin: 0; font-size: var(--text-md, 1rem); }
+.sketch h3 { margin: 0; font-size: var(--text-md); }
 .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .group > span { min-width: 4.5em; font-size: var(--text-sm); font-weight: 600; }
 .group button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
@@ -14,7 +14,7 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .select select { min-height: 40px; font: inherit; }
 /* Listans rubrik: inte den globala svarta hover-färgen (läsbar också efter ett tryck på telefonen). */
-.head.head:hover:not(:disabled), .head.head:focus { background: var(--surface-strong, rgba(0, 0, 0, .05)); color: inherit; }
+.head.head:hover:not(:disabled), .head.head:focus { background: var(--subtle); color: inherit; }
 
 /* Telefonen: stora knappar för en hand, kartan ska synas ovanför. */
 .compact { gap: 4px; }

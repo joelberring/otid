@@ -149,7 +149,7 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
         "”Move start times” under ”The start list”: move all times in a class, for example when the start was late.",
         "”Publish the start list”: the list is visible to everyone. Publish again after changes.",
         "”Update the start list continuously”: changes show at once without publishing again.",
-        "”Show card numbers in the public start list” and ”Short information about the event” are under ”Settings” → ”Information for the runners”."
+        "”Show card numbers in the public start list” and ”Short information about the event” are under ”Settings” → ”Name, date and type”."
       ]
     ]
   },
@@ -232,7 +232,7 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
         "”The results are ready”: when everyone has finished and everything is right. The lists then show official results. Not for Training, Small event and Rogaining.",
         "”Download IOF file for Eventor”: the file to upload to Eventor.",
         "”Make the results preliminary again”: undoes it.",
-        "”Download backup” under ”Settings”: the whole event in one file. Take it after the draw, before the start and after the last finisher.",
+        "”Download backup” under ”Settings” → ”Backup”: the whole event in one file. Take it after the draw, before the start and after the last finisher.",
         "”Restore event from backup” under ”More” on My O-Tid: the file becomes a new event, also on another server."
       ]
     ]
@@ -242,11 +242,11 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
     title: "The workspace on the phone",
     views: ["COURSES", "ENTRIES", "START", "PUBLISH", "READOUT", "RESULTS", "PEOPLE", "SETTINGS"],
     body: [
-      "On the phone the sidebar becomes a row at the top that scrolls sideways.",
+      "On the phone the event's name is at the top with the arrow back to My O-Tid. The row at the bottom has the mode's tabs.",
       [
-        "The arrow at the edge of the row shows that there are more parts. Tap it or drag the row.",
-        "The part you are in is always scrolled into view.",
-        "”Menu” has all parts with their state and the rows ”Course setting”, ”Phone exercise”, ”People” and ”Settings”."
+        "”Prepare” and ”Race day” under the header change which tabs the row shows.",
+        "”More” has all parts with their state and the rows ”Course setting”, ”Phone exercise”, ”People” and ”Settings”.",
+        "The settings have sections. Tap one to open it; the arrow at the top leads back."
       ],
       "The club space's tabs scroll the same way."
     ]
@@ -258,7 +258,7 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
     body: [
       "An official reads out, makes direct entries, follows those still out, runs the start and sees the speaker page. Nothing else.",
       "The official sees the full names, clubs and cards of participants and guests and can download the party's purchases (”Download summary (CSV)”), so only give access to people you trust.",
-      "Go to ”People” in the workspace sidebar (on the phone also under ”Menu”).",
+      "Go to ”People” in the workspace sidebar (on the phone also under ”More”).",
       "Write one or more email addresses under ”Add a person”, choose ”Official” and press ”Add”.",
       "The person gets an email with a link and lands on the event after signing in (see [Invitations by email](#inbjudningar)).",
       "”Remove” removes the access at once."

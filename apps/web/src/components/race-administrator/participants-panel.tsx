@@ -1,5 +1,6 @@
 "use client";
 
+import { useHumanDate } from "../use-human-date";
 import { publicResultEn, publicResultSv } from "../../i18n/public-en";
 import { useState } from "react";
 import { relayEn } from "../../i18n/workspace-relay-en";
@@ -213,12 +214,13 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
 
 /** Utskrift av hyrbrickor som inte är återlämnade. */
 export function RentalPrint({ ws }: { ws: Workspace }) {
+  const day = useHumanDate();
   const text = useTexts(raceAdministratorSv, raceAdministratorEn);
   const { classNames, data, rentalEntries } = ws;
   return <>
     {data && rentalEntries.length > 0 && <section className={styles.rentalPrint} data-rental-print aria-label={text.rentalPrintHeading}>
       <h1>{text.rentalPrintHeading}</h1>
-      <p>{joinRaceParts([raceTitle(data.eventName, data.raceName), data.raceDate])}</p>
+      <p>{joinRaceParts([raceTitle(data.eventName, data.raceName), day(data.raceDate)])}</p>
       <p>{text.rentalPrintGenerated}: {formatClockTime(data.generatedAt, data.timeZone)}</p>
       <p>{text.rentalPrintCount}: {rentalEntries.length}</p>
       <p>{text.rentalPrintPrivacy}</p>

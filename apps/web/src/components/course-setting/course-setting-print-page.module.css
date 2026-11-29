@@ -16,8 +16,8 @@
 .sheet { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 
 .panel { display: grid; gap: 8px; width: 100%; max-width: 52rem; padding: 10px 12px; border: 1px solid var(--line); }
-.panel h2 { margin: 0; font-size: var(--text-lg, 1.15rem); }
-.panel h3 { margin: 4px 0 0; font-size: var(--text-base, 1rem); }
+.panel h2 { margin: 0; font-size: var(--text-lg); }
+.panel h3 { margin: 4px 0 0; font-size: var(--text-md); }
 .panel fieldset { margin: 0; padding: 6px 8px; border: 1px solid var(--line); min-width: 0; }
 .panel fieldset[disabled] { opacity: .85; }
 .stack { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -31,20 +31,20 @@
 .table { border-collapse: collapse; font-size: var(--text-sm); }
 .table caption { text-align: left; padding: 2px 0 4px; }
 .table th, .table td { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-.table thead th { position: sticky; top: 0; background: var(--surface, #fff); }
+.table thead th { position: sticky; top: 0; background: var(--surface); }
 .findings { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; }
-.findings li[data-severity=BLOCKING] strong { color: var(--danger, #b00020); }
-.findings li[data-severity=WARNING] strong { color: var(--attention, #8a5a00); }
+.findings li[data-severity=BLOCKING] strong { color: var(--mp); }
+.findings li[data-severity=WARNING] strong { color: var(--attention); }
 .problems { margin: 0; padding-left: 1.2rem; }
 /* Papperet: kontrollbeskrivningen på kartan per bana och rutan som dras på arket. */
 .paperRows { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .paperRows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 8px; border: 1px solid var(--line); }
-.paperRows > li[data-warning=yes] { border-color: var(--attention, #8a5a00); border-left-width: 5px; }
-.paperWarning { color: var(--attention, #8a5a00); font-weight: 700; }
+.paperRows > li[data-warning=yes] { border-color: var(--attention); border-left-width: 5px; }
+.paperWarning { color: var(--attention); font-weight: 700; }
 .paperDescription { outline: none; }
 .paperDescription:focus-visible .paperOutline { stroke-width: .8; }
 /* ADR-0197: papperet. Det markerade elementets fält; på telefonen ett ark nere på skärmen (bottom sheet) så att arket syns ovanför. */
-.paperInspector { display: grid; gap: 8px; padding: 8px 10px; border: 2px solid #1d6fd1; background: var(--surface, #fff); }
+.paperInspector { display: grid; gap: 8px; padding: 8px 10px; border: 2px solid #1d6fd1; background: var(--surface); }
 .paperInspector textarea { min-height: 3rem; font: inherit; }
 @media (max-width: 640px) {
   .paperInspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 48vh; overflow-y: auto; border-width: 2px 0 0;
@@ -53,7 +53,7 @@
 /* Steg 65: PDF-jobben. */
 .jobs { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .jobs > li { display: grid; gap: 2px; padding: 6px 8px; border: 1px solid var(--line); }
-.jobs > li[data-status=FAILED] { border-color: var(--danger, #b00020); }
+.jobs > li[data-status=FAILED] { border-color: var(--mp); }
 
 @media print {
   .controls, :global(body > header), :global(body > footer) { display: none !important; }
@@ -69,7 +69,7 @@
 /* ADR-0211 beslut 6: färgprofilen som en kompakt rad. */
 .colorBar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 0.75rem; }
 .colorBarTitle { margin: 0; font-size: 1.1rem; flex-basis: 100%; }
-.statusChip { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--color-border, #bbb); font-size: 0.85rem; }
+.statusChip { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); font-size: 0.85rem; }
 .statusChip[data-status="APPROVED"]::before { content: "✓ "; }
 .statusChip[data-status="PENDING"] { font-weight: 600; }
 .statusChip[data-status="PENDING"]::before { content: "○ "; }
@@ -91,7 +91,7 @@
   .sheetSlot:last-child { break-after: auto; }
 }
 /* ADR-0211 beslut 8: texten skrivs direkt på arket, med verktygen nära markeringen. */
-.textEditor { position: fixed; z-index: 40; display: grid; gap: 4px; padding: 6px; background: var(--surface, #fff); border: 2px solid #1d6fd1;
+.textEditor { position: fixed; z-index: 40; display: grid; gap: 4px; padding: 6px; background: var(--surface); border: 2px solid #1d6fd1;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .25); max-width: calc(100vw - 8px); }
 .textEditor textarea { font: inherit; min-height: 3rem; width: 100%; box-sizing: border-box; }
 .textEditorBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--text-sm); }
@@ -118,7 +118,7 @@
 }
 /* ADR-0213: Kontrollera kopplingen. */
 .sortButton { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted; }
-.warnRow td { background: color-mix(in srgb, var(--attention, #8a5a00) 10%, transparent); }
+.warnRow td { background: color-mix(in srgb, var(--attention) 10%, transparent); }
 .table tr[data-selected] td { outline: 2px solid #1d6fd1; }
 /* En länk som gör något på sidan (ADR-0217: "Ändra i layouten"). */
 .linkButton { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

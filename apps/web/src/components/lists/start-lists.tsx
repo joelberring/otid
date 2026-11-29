@@ -1,5 +1,6 @@
 "use client";
 
+import { useHumanDate } from "../use-human-date";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocale } from "../language-provider";
 import { useListTexts, type ListTexts } from "./use-list-texts";
@@ -198,6 +199,7 @@ export function StartLists({ model, onSelectEntry, disabled, iof, exportable = t
   /** ADR-0191 beslut 2: den publika sidan har klubbfiltret i adressen (`?klubb=`). */
   clubInUrl?: boolean;
 }) {
+  const day = useHumanDate();
   const text = useListTexts(), t = text.start;
   const [view, setView] = useState<StartView>("CLASS");
   const [query, setQuery] = useState("");
@@ -220,7 +222,7 @@ export function StartLists({ model, onSelectEntry, disabled, iof, exportable = t
   const runners = classes.reduce((sum, row) => sum + row.entries.length, 0);
   const context: Context = { model, onSelectEntry, disabled };
   const views = (["CLASS", "TIME", "CLUB"] as const).map(id => ({ id, label: t.views[id] }));
-  const race = joinRaceParts([raceTitle(model.eventName, model.raceName), model.raceDate]);
+  const race = joinRaceParts([raceTitle(model.eventName, model.raceName), day(model.raceDate)]);
   return <ListFrame title={t.titles[view]} race={race} toolbar={{
     views, view, onView: setView, query, onQuery: setQuery, searchPlaceholder: model.cards ? text.searchPlaceholderCards : text.searchPlaceholder,
     classes: classNames, className: selected, onClass: setClassName, clubs, club: selectedClub, onClub: setClub,

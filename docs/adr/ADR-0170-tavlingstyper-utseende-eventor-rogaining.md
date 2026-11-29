@@ -58,6 +58,12 @@ finns kvar i en gemensam kärna – typen är en vy, inte en egen kodväg.
   gäller före det som sägs ovan där de skiljer sig. Ordbilden är loggan och «o-tid» i Poppins Bold bredvid. Menyn och
   flikraden markerar aktiv sida med en lila linje; ringen finns bara i loggan och i banans steg (ägaren: två nästan lika
   ringar i olika lila «skaver»). Loggans lila används bara i loggan och ordbilden.
+  Slutnotering 2026-11-29 (steg F8, sista delsteget): alla sidor är genomgångna mot `docs/form.md` i 360–1440 px, med 130 %
+  och på engelska; ett e2e-test (`form-sidor`) håller ingen sidledsrullning och högst en lila huvudknapp per vy. Banläggningen
+  och kartredigeraren behöll sin uppbyggnad och fick flikarnas och färgernas form; arrangemangets egna sidor, banläggningens sidor
+  och Läs ut enheter står utan det publika sidhuvudet. Långa sidor fick avsnittsmeny (Inställningar, träningsgruppen, superadmin)
+  och kartbanken rutor med förhandsbild och filter i adressen. Hårdkodade färger är variabler där det är samma färg; kartans
+  egna färger (banans tryck på kartan, nivåfärgerna, bingons mörka läge, utskrifterna) står kvar.
 
 ### 3. Listor
 Start och resultat får en verktygsrad med vy (startlista per klass, per

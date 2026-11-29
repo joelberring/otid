@@ -144,11 +144,15 @@ test("språk: arbetsytans skal på engelska", async ({ browser }) => {
   await parts.getByRole("button", { name: "People" }).click();
   await expect(owner.getByRole("heading", { name: "People with access" })).toBeVisible();
   await parts.getByRole("button", { name: "Settings" }).click();
-  await expect(owner.getByRole("button", { name: "Go to People" })).toBeVisible();
+  // Steg F8: Settings har en avsnittsmeny; ett avsnitt i taget.
+  const sections = owner.getByRole("navigation", { name: "Settings sections" });
   await expect(owner.getByRole("group", { name: "Type of event" })).toContainText("Training");
   // Del 25: informationen till löparna, självregistreringen och Publicera.
   await expect(owner.getByText("Information for the runners")).toBeVisible();
+  await sections.getByRole("link", { name: "Self-registration" }).click();
   await expect(owner.getByLabel("Allow self-registration on the day of the event")).toBeVisible();
+  await sections.getByRole("link", { name: "Other steps" }).click();
+  await expect(owner.getByRole("button", { name: "Go to People" })).toBeVisible();
   await parts.getByRole("button", { name: "Publish" }).click();
   await expect(owner.getByRole("button", { name: "Publish the event" })).toBeVisible();
   await expect(owner.getByRole("link", { name: "Preview the event page" })).toBeVisible();

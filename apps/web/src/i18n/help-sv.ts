@@ -186,7 +186,7 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
         "”Flytta starttider” under ”Startlistan”: flytta alla tider i en klass, till exempel när starten kom igång sent.",
         "”Publicera startlistan”: listan syns för alla. Publicera igen efter ändringar.",
         "”Uppdatera startlistan löpande”: ändringar syns direkt utan ny publicering.",
-        "”Visa bricknummer i den publika startlistan” och ”Kort info om tävlingen” finns under ”Inställningar” → ”Information till löparna”."
+        "”Visa bricknummer i den publika startlistan” och ”Kort info om tävlingen” finns under ”Inställningar” → ”Namn, datum och typ”."
       ]
     ]
   },
@@ -269,7 +269,7 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
         "”Resultaten är klara”: när alla är i mål och allt stämmer. Listorna visar då Officiella resultat. Finns inte för Träning, Liten tävling och Rogaining.",
         "”Ladda ner IOF-fil för Eventor”: filen att ladda upp i Eventor.",
         "”Gör resultaten preliminära igen”: ångrar.",
-        "”Ladda ner säkerhetskopia” under ”Inställningar”: hela tävlingen i en fil. Ta den efter lottningen, före start och efter sista målgång.",
+        "”Ladda ner säkerhetskopia” under ”Inställningar” → ”Säkerhetskopia”: hela tävlingen i en fil. Ta den efter lottningen, före start och efter sista målgång.",
         "”Återställ tävling från säkerhetskopia” under ”Mer” på Mitt O-Tid: filen blir en ny tävling, också på en annan server."
       ]
     ]
@@ -279,11 +279,11 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
     title: "Arbetsytan i telefonen",
     views: ["COURSES", "ENTRIES", "START", "PUBLISH", "READOUT", "RESULTS", "PEOPLE", "SETTINGS"],
     body: [
-      "I telefonen blir sidopanelen en rad överst som rullar i sidled.",
+      "I telefonen står tävlingens namn överst med pilen tillbaka till Mitt O-Tid. Raden nertill har lägets flikar.",
       [
-        "Pilen i radens kant visar att det finns fler delar. Tryck på den eller dra raden.",
-        "Delen du står i rullas alltid fram.",
-        "”Meny” har alla delar med sitt läge och raderna ”Banläggning”, ”Övning i mobilen”, ”Personer” och ”Inställningar”."
+        "”Förbereda” och ”Tävlingsdag” under sidhuvudet byter vilka flikar raden visar.",
+        "”Mer” har alla delar med sitt läge och raderna ”Banläggning”, ”Övning i mobilen”, ”Personer” och ”Inställningar”.",
+        "Inställningarna har avsnitt. Tryck på ett för att öppna det; pilen överst leder tillbaka."
       ],
       "Klubbytans flikar rullar på samma sätt."
     ]
@@ -295,7 +295,7 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
     body: [
       "En funktionär läser av, direktanmäler, följer kvar i skogen, sköter starten och ser speakersidan. Inget annat.",
       "Funktionären ser deltagarnas och gästernas fulla namn, klubb och bricka och kan ladda ner festens köp (”Ladda ner summering (CSV)”), så ge behörigheten bara till personer du litar på.",
-      "Gå till ”Personer” i arbetsytans sidopanel (i telefonen också under ”Meny”).",
+      "Gå till ”Personer” i arbetsytans sidopanel (i telefonen också under ”Mer”).",
       "Skriv en eller flera e-postadresser under ”Lägg till person”, välj ”Funktionär” och tryck på ”Lägg till”.",
       "Personen får ett mejl med en länk och hamnar på tävlingen efter inloggningen (se [Inbjudningar med e-post](#inbjudningar)).",
       "”Ta bort” tar bort behörigheten direkt."

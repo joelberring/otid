@@ -186,14 +186,36 @@ export type SectionPageItem = { id: string; label: string; help?: ReactNode };
  * länkar fungerar. Datorn: menyn till vänster och ett avsnitt i taget (utan val det första). Telefonen: utan val avsnitten som
  * rader med en rad förklaring och «›»; med val bara avsnittet (sidhuvudets «‹» går tillbaka till raderna).
  */
-export function SectionPage({ items, active, chosen, label, children, testId, after }: { items: readonly SectionPageItem[]; active: string;
-  chosen: boolean; label: string; children: ReactNode; testId?: string | undefined; after?: ReactNode }) {
+export function SectionPage({ items, active, chosen, label, children, testId, after, hrefFor, back }: { items: readonly SectionPageItem[];
+  active: string; chosen: boolean; label: string; children: ReactNode; testId?: string | undefined; after?: ReactNode;
+  /** Steg F8: adressen till ett avsnitt när sidan har fler val i adressen (arbetsytans `?del=…`); förval `?avsnitt=…`. */
+  hrefFor?: ((id: string) => string) | undefined;
+  /** Steg F8: telefonens väg tillbaka till raderna när sidan inte har ett eget sidhuvud med «‹» (arbetsytans Inställningar). */
+  back?: { href: string; label: string } | undefined }) {
+  const href = hrefFor ?? ((id: string) => `?avsnitt=${encodeURIComponent(id)}`);
   return <div className={styles.sectionPage} data-chosen={chosen} data-testid={testId}>
     <div className={styles.sectionPageMenu}>
-      <SectionMenu label={label} active={active} items={items.map(item => ({ id: item.id, href: `?avsnitt=${encodeURIComponent(item.id)}`,
+      <SectionMenu label={label} active={active} items={items.map(item => ({ id: item.id, href: href(item.id),
         label: <span className={styles.sectionPageLabel}><span>{item.label}</span>{item.help && <small>{item.help}</small>}</span> }))} />
       {after}
     </div>
-    <div className={styles.sectionPageBody} data-testid="section-body">{children}</div>
+    <div className={styles.sectionPageBody} data-testid="section-body">
+      {back && chosen && <Link className={styles.sectionPageBack} href={back.href}><span aria-hidden="true">‹ </span>{back.label}</Link>}
+      {children}
+    </div>
   </div>;
+}
+
+/**
+ * Steg F8 (docs/form.md, skal 2): raden överst i ett arbetsläge som fyller fönstret (speakern, Läs ut enheter) – på den grå ramen
+ * «‹ tävlingen» tillbaka till arbetsytan, funktionens namn och till höger läget (t.ex. «uppdaterad»). Ersätter det publika sidhuvudet.
+ */
+export function WorkHead({ backHref, backName, backLabel, title, titleIsHeading = false, children }: { backHref: string; backName: string;
+  backLabel: string; title: ReactNode; titleIsHeading?: boolean; children?: ReactNode }) {
+  return <header className={styles.workHead} data-work-head>
+    <Link className={styles.workBack} href={backHref} aria-label={backLabel}>
+      <span aria-hidden="true">‹</span><span className={styles.workBackName}>{backName}</span></Link>
+    {titleIsHeading ? <h1 className={styles.workTitle}>{title}</h1> : <p className={styles.workTitle} aria-hidden="true">{title}</p>}
+    {children && <div className={styles.workState}>{children}</div>}
+  </header>;
 }

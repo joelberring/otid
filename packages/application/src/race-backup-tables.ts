@@ -26,6 +26,8 @@ const courseVersionsOf = (raceId: string) => sql`(select v.id from course_versio
 export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
   // Den nya tävlingen får egen kort adress och är opublicerad tills arrangören publicerar den.
   { name: "event", scope: (_raceId, eventId) => sql`t.id = ${eventId}` },
+  // Översynen 2026-11-29 (B13): arrangemangets bild (steg F5) sitter på arrangemanget och följer med som fil i kopian.
+  { name: "picture", scope: (_raceId, eventId) => sql`t.event_id = ${eventId}` },
   { name: "race", scope: raceId => sql`t.id = ${raceId}`, omit: ["short_code", "last_backup_at"] },
   raceTable("control"),
   raceTable("course"),

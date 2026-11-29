@@ -459,7 +459,7 @@ export const raceCopyEn: Texts<typeof raceCopySv> = {
   includePeopleOff: "Only you get access to the new event. Course setting access and notes do not come along.",
   copiedTitle: "Comes along",
   copiedList: "Courses with controls and forkings, classes with start type and maximum, the relay legs, rogaining points, " +
-    "map with georeference and radio controls (switched off until you switch them on).",
+    "map with georeference, the event's picture and radio controls (switched off until you switch them on).",
   notCopiedTitle: "Does not come along",
   notCopiedList: "Participants and teams, start times and draw, readouts, results, routes, the Eventor link and the publication. " +
     "The new event is unpublished and gets its own short address.",

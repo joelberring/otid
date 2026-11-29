@@ -215,6 +215,10 @@ describe("PLAN.md steg 21 kopiera tävling", () => {
     // PLAN.md steg 25: maxtid och banornas längd och stigning följer med kopian.
     await pool.query("UPDATE course SET length_meters=4200, climb_meters=120 WHERE race_id=$1", [source.proof.raceId]);
     await pool.query("UPDATE class SET max_time_minutes=90 WHERE race_id=$1 AND rogaining_time_limit_seconds IS NULL", [source.proof.raceId]);
+    // Översynen 2026-11-29 (B13): arrangemangets bild följer med kopian.
+    await pool.query(`insert into picture (id, event_id, image, media_type, width, height, sha256, shows_full_map, updated_by, updated_at)
+      select $1, event_id, 'bild'::bytea, 'image/png', 40, 30, repeat('ab', 32), false, $2, now() from race where id = $3`,
+    [randomUUID(), owner.accountId, source.proof.raceId]);
     const sourceBefore = await structure(source.proof.raceId);
     expect(sourceBefore.classes.some(row => row.max_time_minutes === 90)).toBe(true);
     const sourceResults = await publicResults(db, source.proof.raceId);
@@ -235,6 +239,8 @@ describe("PLAN.md steg 21 kopiera tävling", () => {
     expect(copy).toMatchObject({ replayed: false, sourceRaceId: source.proof.raceId,
       copied: { courses: 4, classes: 5, relayLegs: 2, radioControls: 2, map: true, people: 2, eventorNotCopied: true } });
     expect(copy.copied.controls).toBe(sourceBefore.controls.length);
+    expect((await pool.query<{ image: Buffer; updated_by: string }>("select image, updated_by from picture where event_id = $1", [copy.eventId])).rows
+      .map(row => [row.image.toString(), row.updated_by])).toEqual([["bild", owner.accountId]]);
     // Samma request-id ger samma kopia; ett annat innehåll med samma id är en konflikt.
     expect(await copyRaceAsAdmin(db, { ...owner.proof, raceId: source.proof.raceId, request }))
       .toEqual({ status: "copied", response: { ...copy, replayed: true } });

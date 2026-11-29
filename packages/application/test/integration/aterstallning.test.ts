@@ -67,6 +67,10 @@ async function racePrepared() {
   [randomUUID(), ids.race, admin.accountId, randomUUID(), Buffer.from("foto")]);
   await pool.query(`insert into race_eventor_link (race_id, key_id, iv, tag, ciphertext, organisation_id, organisation_name, updated_at)
     values ($1, 'nyckel-1', 'aXZhaXZhaXZhaXZh', 'dGFndGFndGFndGFndGFndG', 'HEMLIGxCIPHERTEXTxxxxxxxx', '321', 'OK Test', now())`, [ids.race]);
+  // Översynen 2026-11-29 (B13): arrangemangets bild (steg F5), som visar tävlingskartan.
+  await pool.query(`insert into picture (id, event_id, image, media_type, width, height, sha256, shows_full_map, updated_by, updated_at)
+    values ($1, $2, $3, 'image/png', 40, 30, $4, true, $5, now())`, [randomUUID(), ids.event, Buffer.from("arrangemangets bild"),
+    sha256Hex(Buffer.from("arrangemangets bild")), admin.accountId]);
   // En funktionär med konto och en administratör som (på den nya servern) inte har något konto.
   const functionary = await registerTestAccount(db, undefined, NOW);
   const gone = await registerTestAccount(db, undefined, NOW);
@@ -82,7 +86,7 @@ describe("ADR-0187: säkerhetskopia och återställning", () => {
     if (exported.status !== "ok") throw new Error(exported.status);
     expect(exported.fileName).toMatch(/^otid-sakerhetskopia-steg-25-2026-09-19-\d{8}-\d{4}\.zip$/);
     expect(exported.manifest).toMatchObject({ formatVersion: RACE_BACKUP_FORMAT_VERSION, containsPersonalData: true,
-      counts: { classes: 2, entries: 5, cardReadouts: 4, files: 2, people: 3 } });
+      counts: { classes: 2, entries: 5, cardReadouts: 4, files: 3, people: 3 } });
     expect((await readRaceBackupStatusAsAdmin(db, admin, LATER))).toEqual({ status: "ok", lastDownloadedAt: LATER.toISOString() });
 
     // I filen: personuppgifter om deltagarna, men inga konton, sessioner eller Eventor-nycklar.
@@ -136,6 +140,11 @@ describe("ADR-0187: säkerhetskopia och återställning", () => {
       [copy])).rows[0]!.image.toString())
       .toBe("kartbild i test, inte en riktig bild");
     expect((await pool.query<{ photo: Buffer }>("select photo from course_setting_note where race_id = $1", [copy])).rows[0]!.photo.toString()).toBe("foto");
+    // Översynen 2026-11-29 (B13): arrangemangets bild följer med, med valet om tävlingskartan.
+    const pictureRows = await pool.query<{ image: Buffer; shows_full_map: boolean; event_id: string }>(`select p.image, p.shows_full_map, p.event_id
+      from picture p join race r on r.event_id = p.event_id where r.id = $1`, [copy]);
+    expect(pictureRows.rows.map(row => [row.image.toString(), row.shows_full_map])).toEqual([["arrangemangets bild", true]]);
+    expect(pictureRows.rows[0]!.event_id).not.toBe(ids.event);
 
     // Samma resultatlista, sträcktider och IOF-resultatlista.
     const list0 = await publicResults(db, ids.race);

@@ -77,6 +77,10 @@ export async function copyRaceAsAdmin(db: Database, input: UserAccountSessionPro
     const [event] = await tx.insert(schema.events).values({ name: intent.eventName, startsOn: intent.raceDate,
       timeZone: source.timeZone, trainingGroupId: groupId, createdAt: now }).returning({ id: schema.events.id });
     if (!event) throw new Error("Eventet kunde inte skapas");
+    // Översynen 2026-11-29 (B13): arrangemangets bild följer med (samma val om tävlingskartan; den nya tävlingen har ett nytt datum).
+    await tx.execute(sql`insert into picture (id, event_id, image, media_type, width, height, sha256, shows_full_map, updated_by, updated_at)
+      select ${randomUUID()}::uuid, ${event.id}::uuid, image, media_type, width, height, sha256, shows_full_map, ${accountId}::uuid, ${now.toISOString()}::timestamptz
+      from picture where event_id = ${source.eventId}::uuid`);
     // Superadminens döljning följer med, så att en kopia inte kringgår den.
     const [race] = await tx.insert(schema.races).values({ eventId: event.id, name: intent.raceName, raceDate: intent.raceDate,
       raceType: source.raceType, hiddenBySuperadmin: source.hidden, courseMapScale: source.courseMapScale, snapshotVersion: 1, createdAt: now })

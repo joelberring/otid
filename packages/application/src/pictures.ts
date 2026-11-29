@@ -4,7 +4,7 @@ import { pictureSaveRequestSchema, type PictureOwnerKind, type PictureState } fr
 import { schema, type Database } from "@o-tid/database";
 import { eventPictureIsPublic, pictureHasListFormat, zonedDate } from "@o-tid/domain";
 import { requireClubRole, type ClubFailure, type ClubProof } from "./club-access";
-import { requireMapProject } from "./map-project-access";
+import { mapProjectRoleOf, requireMapProject } from "./map-project-access";
 import { decodeUploadedImage } from "./news";
 import { activeEventAdministrationGrant, requireRaceRole } from "./race-session";
 import { UUID_PATTERN } from "./serialization";
@@ -18,7 +18,9 @@ import { authenticateUserAccountSessionForProtectedRead } from "./user-account";
  * Vem byter bilden: klubbens administratörer och ägare, arrangemangets administratörer (`requireRaceRole` på ett av dess lopp,
  * inte gästkonton) och kartprojektets ägare. Vem ser den: alla – utom en arrangemangsbild som visar tävlingskartan, som bara
  * arrangörerna (en roll på arrangemanget eller banläggningen i ett av dess lopp) och superadmin ser tills alla lopp är
- * genomförda (`eventPictureIsPublic`).
+ * genomförda (`eventPictureIsPublic`). Översynen 2026-11-29 (B14): ett kartprojekts bild syns bara där projektet självt får visas –
+ * för alla när projektet är publicerat i Kartbanken, annars bara för projektets medlemmar (och klubbens administratörer) och
+ * superadmin, privat och aldrig i en delad cache.
  */
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type PictureTarget = { kind: "club"; clubId: string } | { kind: "event"; raceId: string } | { kind: "map-project"; projectId: string };
@@ -134,7 +136,8 @@ export async function removePicture(db: Database, input: ClubProof & { target: P
 
 /**
  * Bilden för den som får se den. `shared`: får sparas i delade cacher. En arrangemangsbild som visar tävlingskartan bara för
- * arrangörerna och superadmin tills tävlingen är över (och då aldrig i en delad cache, eftersom svaret beror på kontot).
+ * arrangörerna och superadmin tills tävlingen är över, och ett kartprojekts bild som inte är publicerat i Kartbanken bara för dem
+ * som ser projektet (i båda fallen aldrig i en delad cache, eftersom svaret beror på kontot).
  */
 export async function readPicture(db: Database, kind: PictureOwnerKind, ownerId: string, sessionToken: string | null, now = new Date())
   : Promise<{ image: Buffer; mediaType: string; sha256: string; showsFullMap: boolean; shared: boolean } | undefined> {
@@ -163,12 +166,30 @@ export async function visiblePictureUrl(db: Database, kind: PictureOwnerKind, ow
   });
 }
 
-/** Vem ser bilden: alla (`shared`), bara arrangörerna och superadmin (`private`) eller ingen (false). */
+/** Kartprojektet syns för alla: det är publicerat i Kartbanken. */
+async function mapProjectIsPublic(tx: DbExecutor, projectId: string): Promise<boolean> {
+  const [listing] = await tx.select({ id: schema.publicMapListings.id }).from(schema.publicMapListings)
+    .where(eq(schema.publicMapListings.mapProjectId, projectId)).limit(1);
+  return listing !== undefined;
+}
+
+/** Får kontot se kartprojektet (en roll i det, också via klubben)? Läser bara; tar inte emot inbjudningar och rör inte projektet. */
+async function seesMapProject(tx: DbExecutor, accountId: string, projectId: string): Promise<boolean> {
+  const [project] = await tx.select({ id: schema.mapProjects.id, clubId: schema.mapProjects.clubId }).from(schema.mapProjects)
+    .where(eq(schema.mapProjects.id, projectId));
+  return project !== undefined && await mapProjectRoleOf(tx, accountId, project) !== undefined;
+}
+
+/** Vem ser bilden: alla (`shared`), bara de med rätt till ägaren och superadmin (`private`) eller ingen (false). */
 async function visibility(tx: Transaction, kind: PictureOwnerKind, ownerId: string, showsFullMap: boolean, sessionToken: string | null,
   now: Date): Promise<"shared" | "private" | false> {
-  if (kind !== "event" || !showsFullMap || await eventIsOver(tx, ownerId, now)) return "shared";
+  if (kind === "map-project" ? await mapProjectIsPublic(tx, ownerId)
+    : kind !== "event" || !showsFullMap || await eventIsOver(tx, ownerId, now)) return "shared";
   if (!sessionToken) return false;
   const auth = await authenticateUserAccountSessionForProtectedRead(tx, { sessionToken }, now);
   if (auth.status !== "authenticated") return false;
-  return auth.principal.superadmin || await isEventArranger(tx, auth.principal.accountId, ownerId) ? "private" : false;
+  if (auth.principal.superadmin) return "private";
+  const allowed = kind === "map-project" ? await seesMapProject(tx, auth.principal.accountId, ownerId)
+    : await isEventArranger(tx, auth.principal.accountId, ownerId);
+  return allowed ? "private" : false;
 }

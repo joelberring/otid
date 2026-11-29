@@ -130,8 +130,8 @@ const exerciseLabel = (given: string) => `${runnerName(given)} · ${CLASS} · ${
 async function latestFinishers(owner: Page, raceId: string, count: number): Promise<string[]> {
   await owner.goto(`/admin/${raceId}/speaker`);
   const latest = owner.getByRole("region", { name: "Senast i mål" });
-  await expect(latest.getByRole("row")).toHaveCount(count, { timeout: 30_000 });
-  return (await latest.getByRole("row").allTextContents()).map(text => text.replace(/\s+/g, " "));
+  await expect(latest.locator("tbody").getByRole("row")).toHaveCount(count, { timeout: 30_000 });
+  return (await latest.locator("tbody").getByRole("row").allTextContents()).map(text => text.replace(/\s+/g, " "));
 }
 
 test("natt med gaffling och masstart, före start: publik startlista utan varianter, strykning och efteranmälan", async ({ browser }) => {

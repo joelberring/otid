@@ -177,6 +177,8 @@ describe("ADR-0216: serverrapporten och larmen", () => {
     await pool.query("update geo_server_state set value = $1::jsonb where key = 'server'", [JSON.stringify({ view: { state: "OFF", detail: null }, mailed: {} })]);
     const resolved = await runServerWatch(db, { host, now: new Date(now.getTime() + 5.5 * HOUR), settings, serverName: "test", send, env: geoEnv });
     expect(resolved.alerts).toEqual([{ kind: "GEO", status: "RESOLVED" }]);
-    expect(sent.map(row => row.recipients.length)).toEqual([3, 3]);
+    // Veckorapporten kan förfalla under provet om det körs strax före rapporttillfället; den hör inte till det här provet.
+    const alerts = sent.filter(row => !row.message.subject.includes("veckorapport"));
+    expect(alerts.map(row => row.recipients.length)).toEqual([3, 3]);
   }, 60_000);
 });

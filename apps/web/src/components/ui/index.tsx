@@ -86,19 +86,27 @@ export function Select({ label, help, error, children, className, ...props }: Se
 }
 
 /** Ett avsnitt med rubrik, kort hjälptext och åtgärder. Avsnitt skiljs åt med luft och en linje. */
-export function Section({ title, help, actions, children, id, label, headingLevel = 2, number }: {
+export function Section({ title, help, actions, children, id, label, headingLevel = 2, number, lead = false, eyebrow }: {
   title?: ReactNode; help?: ReactNode; actions?: ReactNode; children?: ReactNode; id?: string | undefined; label?: string | undefined;
   headingLevel?: 2 | 3;
   /** Stegets nummer när delen har flera steg i ordning (PLAN.md steg 24). Bara visuellt; rubrikens namn är titeln. */
   number?: number | undefined;
+  /**
+   * Steg F7: sidans första avsnitt som sidans huvud (arbetsytans steg, skisserna C01–C04): rubriken i sidans storlek, valfri
+   * etikett över («Steg 1 av 7») och åtgärderna till höger; ingen linje under på datorn.
+   */
+  lead?: boolean | undefined;
+  eyebrow?: ReactNode;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const headingId = id ? `${id}-title` : undefined;
-  return <section className={styles.section} aria-labelledby={title ? headingId : undefined} aria-label={title ? undefined : label} id={id}>
+  return <section className={join(styles.section, lead && styles.lead)} aria-labelledby={title ? headingId : undefined}
+    aria-label={title ? undefined : label} id={id}>
     {(title || actions) && <div className={styles.sectionHead}>
       <div>{title && <div className={styles.sectionTitle}>
         {number !== undefined && <span className={styles.stepNumber} aria-hidden="true">{number}</span>}
-        <Heading id={headingId}>{title}</Heading></div>}{help && <p className={styles.sectionHelp}>{help}</p>}</div>
+        <Heading id={headingId}>{title}</Heading>{lead && eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}</div>}
+        {help && <p className={styles.sectionHelp}>{help}</p>}</div>
       {actions && <div className={styles.toolbarEnd}>{actions}</div>}
     </div>}
     {children}

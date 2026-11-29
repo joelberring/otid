@@ -153,7 +153,8 @@ test("språk: arbetsytans skal på engelska", async ({ browser }) => {
   await expect(owner.getByRole("button", { name: "Publish the event" })).toBeVisible();
   await expect(owner.getByRole("link", { name: "Preview the event page" })).toBeVisible();
   // Del 27: hjälpen på engelska, med sökning.
-  await owner.getByTestId("help-button").first().click();
+  // Steg F7: stegspaltens Hjälp (telefonens sidhuvud har en egen, dold på datorn).
+  await owner.locator('[data-testid="help-button"]:visible').first().click();
   const help = owner.getByRole("dialog", { name: "Help" });
   await expect(help.getByRole("heading", { name: "Help for this page" })).toBeVisible();
   await expect(help.getByText("Publish the event", { exact: true }).first()).toBeVisible();

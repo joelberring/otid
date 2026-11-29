@@ -26,11 +26,7 @@ export const raceTypeSv = {
   openPartyDesk: "Öppna bardisken",
   newTab: "öppnas i ny flik",
   attention: "Behöver åtgärd",
-  liveState: "Läget just nu",
   functionary: "Funktionär",
-  live: { readOut: "avlästa", inForest: "kvar i skogen", unknown: (count: number) => count === 1 ? "okänd bricka" : "okända brickor" },
-  shortcuts: "Genvägar",
-  menu: "Meny",
   settings: {
     title: "Inställningar",
     help: "Namn, datum och typ. Att byta typ ändrar bara vilka delar som syns; inget tas bort.",

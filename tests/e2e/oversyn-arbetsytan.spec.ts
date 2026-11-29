@@ -94,20 +94,17 @@ test("översynen: Personer, Övning i mobilen, ledarens och deltagarens besked o
   await owner.setViewportSize({ width: 700, height: 844 });
   await owner.goto(`/admin/${raceId}/manage`);
   await expect(sectionButton(owner, "Banor & klasser")).toHaveAttribute("aria-current", "step", { timeout: 30_000 });
-  await expect(owner.getByTestId("scroll-row-forward")).toBeVisible();
-  await owner.getByText("Meny", { exact: true }).click();
-  for (const id of ["COURSES", "ENTRIES", "PUBLISH", "READOUT", "RESULTS", "PEOPLE", "SETTINGS"]) {
-    await expect(owner.getByTestId(`menu-step-${id}`)).toBeVisible();
+  // Steg F7 (skal 2): stegspalten står kvar med alla steg och verktyg, inget Meny.
+  for (const name of ["Banor & klasser", "Deltagare", "Publicera", "Avläsning", "Resultat", "Personer", "Inställningar"] as const) {
+    await expect(sectionButton(owner, name)).toBeVisible();
   }
-  await expect(owner.getByTestId("menu-step-PUBLISH")).toContainText("Inte publicerad");
-  await expect(owner.getByTestId("menu-course-setting")).toBeVisible();
-  await expect(owner.getByTestId("menu-mobile-exercise")).toContainText("Övning i mobilen");
-  await owner.getByTestId("menu-step-RESULTS").click();
+  await expect(sectionButton(owner, "Publicera")).toHaveAccessibleDescription("Inte publicerad");
+  await expect(owner.getByTestId("nav-course-setting")).toBeVisible();
+  await expect(owner.getByTestId("nav-mobile-exercise")).toContainText("Övning i mobilen");
+  await sectionButton(owner, "Resultat").click();
   await expect(sectionButton(owner, "Resultat")).toHaveAttribute("aria-current", "step");
   await expect(sectionButton(owner, "Resultat")).toBeInViewport();
-  await expect(owner.getByTestId("menu-step-RESULTS")).toBeHidden();
-  await owner.getByText("Meny", { exact: true }).click();
-  await owner.getByTestId("menu-step-PEOPLE").click();
+  await sectionButton(owner, "Personer").click();
   await expect(owner.getByRole("region", { name: "Personer med behörighet" })).toBeVisible();
   await expect(sectionButton(owner, "Personer")).toBeInViewport();
   expect(await owner.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);

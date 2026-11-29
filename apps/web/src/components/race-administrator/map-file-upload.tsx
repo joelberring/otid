@@ -71,7 +71,7 @@ export function MapFileUpload({ disabled, hasMap, upload, onMessage, defaultLock
     <Field label={text.file} help={text.fileHelp}>
       <input ref={input} type="file" accept=".ocd,.omap,.xmap" disabled={disabled || working} /></Field>
     <div className={styles.actions}>
-      <Button type="submit" variant={hasMap ? "secondary" : "primary"} disabled={disabled || working}>{hasMap ? text.replace : text.upload}</Button>
+      <Button type="submit" disabled={disabled || working}>{hasMap ? text.replace : text.upload}</Button>
     </div>
     <label className={styles.lockOption} data-testid="map-upload-lock-option">
       <input

@@ -48,15 +48,22 @@
     background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
   .switchFunction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .top { display: block; margin-bottom: 12px; }
-  .topRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 0 12px 0 4px;
+  .top { position: sticky; top: 0; z-index: 30; display: block; background: var(--surface); }
+  .topRow { display: flex; align-items: center; gap: 2px;
+    min-height: calc(48px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 4px 0;
     border-bottom: 1px solid var(--line); background: var(--surface); }
-  .back { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px; color: var(--accent); font-weight: 600; text-decoration: none; }
-  .topName { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
-  .topName strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-md); }
-  .topName span { color: var(--muted); font-size: var(--text-sm); }
+  .back { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; color: var(--ink);
+    text-decoration: none; }
+  .back svg { width: 26px; height: 26px; }
+  .back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .topName { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: var(--font-ui); font-size: var(--text-md); font-weight: 700;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .topTools { display: flex; align-items: center; flex: none; }
+  /* Hjälpen som ett «?» på 44 × 44 px utan ram (HelpButton `compact`). */
+  .topTools > button { justify-content: center; width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; }
+  .topTools > button > span:first-child { width: 22px; height: 22px; font-size: 13px; }
 
-  .modeSwitch { display: flex; gap: 3px; margin: 12px 12px 0; padding: 3px; border-radius: 10px; background: var(--subtle); }
+  .modeSwitch { display: flex; gap: 3px; margin: 10px 14px 12px; padding: 3px; border-radius: 10px; background: var(--subtle); }
   .modeSwitch button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit;
     font-weight: 500; cursor: pointer; }
   .modeSwitch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }

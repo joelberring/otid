@@ -10,13 +10,14 @@ import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
 import { courseVariantsSv } from "../../i18n/course-variants-sv";
 import { courseVariantsEn } from "../../i18n/workspace-tools-en";
 import { formatClockTime } from "../../lib/clock-time";
-import { raceDayStarted } from "@o-tid/domain";
+import { inRaceDay, raceDayStarted } from "@o-tid/domain";
 import { awaitingStart, inForest, mispunchedEntries } from "../../lib/section-status";
 import { resultDuration } from "./types";
 import { entryVariant, fittingVariant, hasResult, linkReview, orderUnknownReadoutEntries, type EntryResult } from "./unknown-readout-choice";
 import type { Workspace } from "./workspace-state";
 import { RelayControl } from "./relay-panels";
-import { Button, Notice } from "../ui";
+import { Button, Facts, LiveBadge, Notice, NowBadge, Status, type StatusTone } from "../ui";
+import { workspaceFacts } from "./shell";
 
 /**
  * Tävlingsdagens kontrollvy (ADR-0169 beslut 4): öppna avläsningen, kvar i skogen, okända brickor,
@@ -51,64 +52,79 @@ export function ReadoutControlView({ ws }: { ws: Workspace }) {
   const awaiting = forestData ? awaitingStart(forestData.entries, forestData).length : 0;
   const notStarted = forestData !== undefined && !raceDayStarted(forestData.raceDate, forestData.timeZone, new Date());
   const conflicts = forestData?.entries.filter(row => row.forestState === "CONFLICT").length ?? 0;
-  return <section className={styles.control} aria-labelledby={`control-${raceId}`}>
+  const hhmm = (instant: string, timeZone: string) => formatClockTime(instant, timeZone).slice(0, 5).replace(":", ".");
+  const ongoing = !!forestData && !notStarted && inRaceDay(new Date(), forestData.raceDate, forestData.timeZone);
+  const counted = workspaceFacts(ws);
+  const unknownCount = ws.unknownReadoutCandidate?.readouts.length;
+  const mispunched = data ? mispunchedEntries(data).length : 0;
+  // Steg F7 (C04, C08): Pågår och uppdaterad som märken, rubriken, Speaker och avläsningen (vyns huvudknapp) till höger, läget i en
+  // definitionsruta och sedan senaste avläsningarna, okända brickor, kvar i skogen och felstämplade som avsnitt.
+  return <section className={styles.control} aria-label={text.controlTitle}>
     <div className={styles.controlHeader}>
       <div className={styles.controlTitle}>
-        <h2 id={`control-${raceId}`}>{text.controlTitle}</h2>
+        {(ongoing || forestData) && <p className={styles.badges}>
+          {ongoing && <NowBadge>{text.controlOngoing}</NowBadge>}
+          {forestData && <LiveBadge><span data-testid="control-read-at">{text.controlReadAt(hhmm(forestData.generatedAt, forestData.timeZone))}</span></LiveBadge>}
+        </p>}
+        <h2 id={`control-${raceId}`}>{text.controlHeading}</h2>
         <p className={workspaceStyles.workflowHelp}>{text.openReadoutHelp}</p>
       </div>
       <div className={styles.controlActions}>
+        {profile.features.speaker && <a className={styles.lineLink} href={`/admin/${raceId}/speaker`} target="_blank" rel="noopener">
+          {text.controlSpeaker}</a>}
         <a className={styles.openReadout} href={`/admin/${raceId}/readout`} target="_blank" rel="noopener">{text.openReadout}</a>
-        <a href={`/admin/${raceId}/stations`}>{text.openStations}</a>
-        <Button variant="secondary" disabled={busy || workflowLocked} onClick={() => void loadRaceDayAttention()}>{text.controlRefresh}</Button>
-        <label className={styles.autoRefresh}><input type="checkbox" checked={autoRefresh} disabled={workflowLocked}
-          onChange={event => setAutoRefresh(event.target.checked)} data-testid="control-auto-refresh" />{text.controlAutoRefresh}</label>
-        {forestData && <span className={styles.readAt} data-testid="control-read-at">{text.controlReadAt(formatClockTime(forestData.generatedAt, forestData.timeZone))}</span>}
       </div>
     </div>
-    <div className={styles.controlGrid}>
-      <section className={styles.controlCard} aria-labelledby={`control-forest-${raceId}`}>
-        <h3 id={`control-forest-${raceId}`}>{text.controlForest}{" "}
-          <strong className={styles.controlCount} data-testid="in-forest-count">{remaining ? remaining.length : "–"}</strong></h3>
-        <p className={workspaceStyles.workflowHelp}>{text.controlForestHelp}</p>
-        {!remaining ? <p role="status">{notLoaded}</p> : <>
-          {forestStale && <Notice tone="attention" role="status">{text.controlStale}</Notice>}
-          {conflicts > 0 && <Notice tone="attention">{text.controlConflicts(conflicts)}</Notice>}
-          {notStarted ? <p data-testid="in-forest-not-started">{text.controlForestNotStarted}</p>
-            : remaining.length === 0 ? awaiting === 0 && <p>{text.controlForestEmpty}</p> : <ul className={styles.controlList}>
-            {remaining.map(row => <li key={row.entryId} className={styles.controlRowAction}>
-              <span><strong>{row.displayName}</strong>
-                <span>{[row.organisationName ?? text.none, row.className,
-                  row.cardNumber ? `${text.rosterCard} ${row.cardNumber}` : text.rosterNoActiveCard].join(" · ")}</span></span>
-              {/* Steg 35: deltagarkortet direkt ur kvar i skogen; funktionären hoppar direkt till manuell återkomst. */}
-              {functionary
-                ? <Button variant="secondary" disabled={disabled} aria-label={text.controlReturnFor(row.displayName)}
-                  onClick={() => {
-                    setEntryId(row.entryId);
-                    setForestOpen(true);
-                    requestAnimationFrame(() => {
-                      const details = document.getElementById(`forest-return-${raceId}`);
-                      if (details instanceof HTMLDetailsElement) details.open = true;
-                      details?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-                    });
-                  }}>{text.controlReturn}</Button>
-                : <Button variant="secondary" disabled={disabled} aria-label={text.controlOpenFor(row.displayName)}
-                  onClick={() => openCorrection(row.entryId)}>{text.controlOpen}</Button>}
-            </li>)}
-          </ul>}
-          {!notStarted && awaiting > 0 && <p data-testid="awaiting-start-count">{text.controlAwaitingStart(awaiting)}</p>}
-        </>}
-      </section>
-      {profile.features.relay && <RelayControl ws={ws} />}
-      <UnknownCards ws={ws} />
-      <section className={styles.controlCard} aria-labelledby={`control-mp-${raceId}`}>
-        <MispunchedList ws={ws} />
-      </section>
-      <section className={styles.controlCard} aria-labelledby={`control-latest-${raceId}`}>
-        <h3 id={`control-latest-${raceId}`}>{text.controlLatest}</h3>
-        <LatestReadouts ws={ws} />
-      </section>
+    <Facts columns={4} label={text.controlTitle} items={[
+      { key: "forest", label: text.controlForest, value: <span data-testid="in-forest-count">{remaining ? remaining.length : "–"}</span> },
+      { key: "read", label: text.controlReadOut, value: counted ? counted.readOut : "–" },
+      { key: "unknown", label: text.controlUnknown, value: <span className={unknownCount ? styles.factAttention : undefined} data-testid="unknown-count">{unknownCount ?? "–"}</span> },
+      { key: "mp", label: text.controlMispunched, value: <span className={mispunched ? styles.factError : undefined}>{mispunched}</span> }]} />
+    <div className={styles.controlTools}>
+      <a href={`/admin/${raceId}/stations`}>{text.openStations}</a>
+      <Button variant="quiet" disabled={busy || workflowLocked} onClick={() => void loadRaceDayAttention()}>{text.controlRefresh}</Button>
+      <label className={styles.autoRefresh}><input type="checkbox" checked={autoRefresh} disabled={workflowLocked}
+        onChange={event => setAutoRefresh(event.target.checked)} data-testid="control-auto-refresh" />{text.controlAutoRefresh}</label>
     </div>
+    <section className={styles.controlCard} aria-labelledby={`control-latest-${raceId}`}>
+      <h3 id={`control-latest-${raceId}`}>{text.controlLatest}</h3>
+      <LatestReadouts ws={ws} />
+    </section>
+    <UnknownCards ws={ws} />
+    <section className={styles.controlCard} aria-labelledby={`control-forest-${raceId}`}>
+      <h3 id={`control-forest-${raceId}`}>{text.controlForest}</h3>
+      {!remaining ? <p role="status">{notLoaded}</p> : <>
+        {forestStale && <Notice tone="attention" role="status">{text.controlStale}</Notice>}
+        {conflicts > 0 && <Notice tone="attention">{text.controlConflicts(conflicts)}</Notice>}
+        {notStarted ? <p data-testid="in-forest-not-started">{text.controlForestNotStarted}</p>
+          : remaining.length === 0 ? awaiting === 0 && <p>{text.controlForestEmpty}</p> : <ul className={styles.controlList}>
+          {remaining.map(row => <li key={row.entryId} className={styles.controlRowAction}>
+            <span><strong>{row.displayName}</strong>
+              <span>{[row.organisationName ?? text.none, row.className,
+                row.cardNumber ? `${text.rosterCard} ${row.cardNumber}` : text.rosterNoActiveCard].join(" · ")}</span></span>
+            {/* Steg 35: deltagarkortet direkt ur kvar i skogen; funktionären hoppar direkt till manuell återkomst. */}
+            {functionary
+              ? <Button variant="quiet" disabled={disabled} aria-label={text.controlReturnFor(row.displayName)}
+                onClick={() => {
+                  setEntryId(row.entryId);
+                  setForestOpen(true);
+                  requestAnimationFrame(() => {
+                    const details = document.getElementById(`forest-return-${raceId}`);
+                    if (details instanceof HTMLDetailsElement) details.open = true;
+                    details?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+                  });
+                }}>{text.controlReturn}</Button>
+              : <Button variant="quiet" disabled={disabled} aria-label={text.controlOpenFor(row.displayName)}
+                onClick={() => openCorrection(row.entryId)}>{text.controlOpen}</Button>}
+          </li>)}
+        </ul>}
+        {!notStarted && awaiting > 0 && <p data-testid="awaiting-start-count">{text.controlAwaitingStart(awaiting)}</p>}
+      </>}
+    </section>
+    {profile.features.relay && <RelayControl ws={ws} />}
+    <section className={styles.controlCard} aria-labelledby={`control-mp-${raceId}`}>
+      <MispunchedList ws={ws} />
+    </section>
   </section>;
 }
 
@@ -118,13 +134,13 @@ export function MispunchedList({ ws }: { ws: Workspace }) {
   const { classNames, data, disabled, functionary, raceId, openCorrection } = ws;
   const rows = data ? mispunchedEntries(data) : [];
   return <>
-    <h3 id={`control-mp-${raceId}`}>{text.controlMispunched}{" "}<strong className={styles.controlCount}>{rows.length}</strong></h3>
+    <h3 id={`control-mp-${raceId}`}>{text.controlMispunched}</h3>
     {rows.length === 0 ? <p>{text.controlMispunchedNone}</p> : <ul className={styles.controlList}>
       {rows.map(entry => <li key={entry.id} className={styles.controlRowAction}>
         <span><strong>{entry.displayName}</strong>
           <span>{[entry.organisationName ?? text.none, classNames.get(entry.classId)].join(" · ")}</span></span>
         {/* Deltagarkortet är administratörens; funktionären ser bara listan (ADR-0172 beslut 3). */}
-        {!functionary && <Button variant="secondary" disabled={disabled} aria-label={text.controlOpenFor(entry.displayName)}
+        {!functionary && <Button variant="quiet" disabled={disabled} aria-label={text.controlOpenFor(entry.displayName)}
           onClick={() => openCorrection(entry.id)}>{text.controlOpen}</Button>}
       </li>)}
     </ul>}
@@ -137,18 +153,25 @@ function LatestReadouts({ ws }: { ws: Workspace }) {
   const { latestReadouts } = ws;
   if (!latestReadouts) return <p>{text.controlNotLoaded}</p>;
   if (latestReadouts.rows.length === 0) return <p>{text.controlLatestNone}</p>;
-  return <ol className={styles.controlList}>
-    {latestReadouts.rows.slice(0, 10).map(row => <li key={`${row.slot}-${row.selectedRevision}`} className={styles.controlLatestRow}>
-      <time dateTime={row.registeredAt}>{formatClockTime(row.registeredAt, latestReadouts.timeZone)}</time>
-      <span><strong>{row.givenName} {row.familyName}</strong><span>{row.className}</span></span>
-      <span className={styles.latestResult} data-status={row.state === "ACTIVE_RESULT" ? row.result.status : undefined}>
-        {row.state === "ACTIVE_RESULT" && <span aria-hidden="true">{row.result.status === "OK" ? "✓ " : row.result.status === "MP" ? "✗ " : ""}</span>}
-        {row.state === "ACTIVE_RESULT" ? resultText.statusLabels[row.result.status] : text.noActiveResult}
-        {row.state === "ACTIVE_RESULT" && "elapsedMs" in row.result && row.result.elapsedMs !== undefined &&
-          <> · {resultDuration(row.result.elapsedMs)}</>}
-      </span>
-    </li>)}
-  </ol>;
+  const tone = (status: string): StatusTone => status === "OK" ? "ok" : status === "MP" || status === "DSQ" ? "error" : "neutral";
+  // Steg F7 (C04): tabell med tid, namn, klass, sluttid och beskedet med tecken och ord; i telefonen (C08) en tät rad per avläsning.
+  return <table className={styles.latestTable}>
+    <thead><tr><th scope="col">{text.controlLatestTime}</th><th scope="col">{text.controlLatestName}</th>
+      <th scope="col">{text.controlLatestClass}</th><th scope="col">{text.controlLatestElapsed}</th><th scope="col">{text.controlLatestVerdict}</th></tr></thead>
+    <tbody>{latestReadouts.rows.slice(0, 10).map(row => {
+      const result = row.state === "ACTIVE_RESULT" ? row.result : undefined;
+      const elapsed = result && "elapsedMs" in result && result.elapsedMs !== undefined ? resultDuration(result.elapsedMs) : "–";
+      return <tr key={`${row.slot}-${row.selectedRevision}`}>
+        <td className={styles.latestTime}><time dateTime={row.registeredAt}>
+          {formatClockTime(row.registeredAt, latestReadouts.timeZone).slice(0, 5).replace(":", ".")}</time></td>
+        <th scope="row">{row.givenName} {row.familyName}</th>
+        <td className={styles.latestClass}>{row.className}</td>
+        <td className={styles.latestElapsed}>{elapsed}</td>
+        <td className={styles.latestVerdict}>{result ? <Status tone={tone(result.status)}>{resultText.statusLabels[result.status]}</Status>
+          : <Status tone="attention">{text.noActiveResult}</Status>}</td>
+      </tr>;
+    })}</tbody>
+  </table>;
 }
 
 /**
@@ -175,8 +198,7 @@ function UnknownCards({ ws }: { ws: Workspace }) {
   const readoutTime = (value: string | null) => value ? formatClockTime(value, timeZone) : "–";
   const review = unknownReadoutAttempt ? linkReview(unknownReadoutAttempt.candidate, unknownReadoutAttempt.request) : undefined;
   return <section className={styles.controlCard} id={`unknown-readout-${raceId}`} aria-labelledby={`control-unknown-${raceId}`}>
-    <h3 id={`control-unknown-${raceId}`}>{text.controlUnknown}{" "}
-      <strong className={styles.controlCount}>{unknownReadoutCandidate ? unknownReadoutCandidate.readouts.length : "–"}</strong></h3>
+    <h3 id={`control-unknown-${raceId}`}>{text.controlUnknown}</h3>
     {!unknownReadoutCandidate && !unknownReadoutAttempt && <p>{text.controlNotLoaded}</p>}
     {unknownReadoutCandidate && !unknownReadoutAttempt && (unknownReadoutCandidate.readouts.length === 0
       ? <p>{text.unknownReadoutNone}</p> : <div className={styles.controlForm}>

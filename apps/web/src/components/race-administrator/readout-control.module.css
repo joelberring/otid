@@ -1,32 +1,65 @@
-/* Tävlingsdagens kontrollvy (ADR-0169 beslut 4): platta block med rubrik och antal, status i ord och symbol. */
-.control { display: grid; gap: 16px; min-width: 0; padding-bottom: 20px; }
-.controlHeader { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; min-width: 0; }
-.controlTitle { display: grid; gap: 2px; max-width: 70ch; }
-.controlActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.controlActions > a { display: inline-flex; align-items: center; min-height: var(--tap); }
-.control a.openReadout { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: var(--radius);
-  background: var(--accent); color: #fff; font-size: var(--text-md); font-weight: 600; text-decoration: none; }
+/*
+ * Tävlingsdagens kontrollvy (ADR-0169 beslut 4; steg F7, skisserna C04 och C08): märkena Pågår (gult) och uppdaterad (blått),
+ * rubriken i sidans storlek, avläsningen som vyns huvudknapp, läget i en definitionsruta och sedan avsnitt med bläcklinje.
+ * Status med tecken och ord.
+ */
+.control { display: grid; gap: 18px; min-width: 0; padding-bottom: 20px; }
+.controlHeader { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; min-width: 0; }
+.controlTitle { display: grid; gap: 4px; max-width: 70ch; }
+.controlTitle > h2 { font-family: var(--font-dense); font-size: var(--text-page); font-weight: 700; line-height: 1.05; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.controlActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.controlActions > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius);
+  font-weight: 600; text-decoration: none; }
+.control a.lineLink { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
+.control a.lineLink:hover { border-color: var(--ink); }
+.control a.openReadout { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
 .control a.openReadout:hover { background: var(--accent-hover); color: #fff; }
-.readAt { color: var(--muted); font-size: var(--text-xs); }
+.factAttention { color: var(--attention); }
+.factError { color: var(--mp); }
+.control dd { font-family: var(--font-dense); font-size: 30px; font-weight: 700; line-height: 1.1; }
+.controlTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: -6px; font-size: var(--text-sm); }
+.controlTools > a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .autoRefresh { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-size: var(--text-sm); cursor: pointer; }
-.controlGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 32px; min-width: 0; }
-.controlCard { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 14px 0 18px; border-top: 1px solid var(--line); }
-.controlCard h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: var(--text-md); }
+
+.controlCard { display: grid; align-content: start; gap: 8px; min-width: 0; padding-top: 6px; }
+.controlCard h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 5px;
+  border-bottom: 1.5px solid var(--ink); font-family: var(--font-dense); font-size: var(--text-section); font-weight: 700; }
 .controlCount { font-family: var(--font-dense); font-size: var(--text-xl); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 .controlList { display: grid; margin: 0; padding: 0; list-style: none; max-height: 22rem; overflow-y: auto; }
 .controlList > li { display: grid; gap: 1px; min-width: 0; padding: 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.controlList > li:last-child { border-bottom: 0; }
 .controlList > li > span, .controlList > li > span > span { color: var(--muted); font-size: var(--text-xs); }
-.controlList > li > span > strong { display: block; color: var(--ink); font-size: var(--text-sm); }
+.controlList > li > span > strong { display: block; color: var(--ink); font-size: var(--text-md); font-weight: 600; }
 .controlRowAction { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px !important; }
-.controlLatestRow { grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 8px !important; }
-.controlLatestRow time { font-family: var(--font-dense); font-variant-numeric: tabular-nums; color: var(--muted); }
-.controlLatestRow > span:nth-child(2) { display: grid; }
-.controlLatestRow > span:nth-child(2) > span { color: var(--muted); font-size: var(--text-xs); }
-.latestResult { justify-self: end; color: var(--ink) !important; font-size: var(--text-sm) !important; font-weight: 600; font-variant-numeric: tabular-nums; }
-.latestResult[data-status="OK"] > span:first-child { color: var(--ok); }
-.latestResult[data-status="MP"], .latestResult[data-status="DSQ"] { color: var(--mp) !important; }
-.controlForm { display: grid; gap: 10px; min-width: 0; }
-@media (max-width: 900px) {
-  .controlGrid { grid-template-columns: minmax(0, 1fr); }
+.controlRowAction > button { flex: none; }
+.controlForm { display: grid; gap: 10px; min-width: 0; max-width: 70ch; }
+
+/* Senaste avläsningar (C04): rubrikrad i versaler, tider i Semi Condensed, beskedet med tecken och ord. */
+.latestTable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.latestTable :is(th, td) { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.latestTable thead th { padding-block: 0 6px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-family: var(--font-dense);
+  font-size: var(--text-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.latestTable tbody th { color: var(--ink); font-size: var(--text-row); font-weight: 600; overflow-wrap: anywhere; }
+.latestTime, .latestElapsed { font-family: var(--font-dense); font-weight: 600; white-space: nowrap; }
+.latestTime { width: 5rem; }
+.latestClass { width: 6rem; }
+.latestElapsed { width: 7rem; }
+.latestVerdict { font-weight: 600; }
+
+@media (max-width: 640px) {
+  .controlTitle > h2, .controlTitle > p:last-child { display: none; }
+  .badges { margin: 0; }
+  .controlActions { width: 100%; }
+  .controlActions > a { flex: 1 1 auto; justify-content: center; }
+  .control dd { font-size: 26px; }
+  .latestTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .latestTable, .latestTable tbody { display: block; }
+  .latestTable tbody tr { display: grid; grid-template-columns: 3.4rem auto auto minmax(0, 1fr); gap: 0 8px; padding: 6px 0;
+    border-bottom: 1px solid var(--line); }
+  .latestTable tbody :is(th, td) { display: block; width: auto !important; padding: 0; border: 0; font-size: var(--text-sm); }
+  .latestTable tbody .latestTime { grid-row: 1 / span 2; align-self: center; font-size: var(--text-md); }
+  .latestTable tbody th { grid-column: 2 / -1; font-size: var(--text-row); }
+  .latestTable tbody .latestClass { grid-row: 2; grid-column: 2; color: var(--muted); }
+  .latestTable tbody .latestElapsed { grid-row: 2; grid-column: 3; color: var(--muted); font-weight: 400; }
+  .latestTable tbody .latestVerdict { grid-row: 2; grid-column: 4; }
 }

@@ -48,14 +48,17 @@
  * Steg F1, det inloggade skalet. Vänstermenyn: knappen över hela bredden och panelen uppåt från knappens vänstra kant; i
  * ikonremsan (641–1100 px) bara initialerna, och språkbytet står i panelen. Telefonens sidhuvud: initialerna på 44 × 44 px.
  */
-.rail { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-.rail .trigger { width: 100%; min-height: 44px; }
+.rail, .side { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.rail .trigger, .side .trigger { width: 100%; min-height: 44px; }
+.side .trigger { padding-left: 0; border-color: transparent; background: transparent; }
+.side .caret { display: none; }
 .rail .name { flex: 1; text-align: left; }
+.side .name { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 /* Vänstermenyn rullar själv (och klipper då det som sticker ut), så panelen står fast i fönstret: ovanför knappen, i ikonremsan
    till höger om remsan. */
-.rail .panel { position: fixed; top: auto; right: auto; left: calc(12px + env(safe-area-inset-left, 0px));
+.rail .panel, .side .panel { position: fixed; top: auto; right: auto; left: calc(12px + env(safe-area-inset-left, 0px));
   bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 50px); }
-.rail .guest { order: -1; align-self: flex-start; margin: 0; }
+.rail .guest, .side .guest { order: -1; align-self: flex-start; margin: 0; }
 @media (min-width: 1101px) { .rail .language { display: none; } }
 @media (max-width: 1100px) {
   .rail .trigger { justify-content: center; padding: 0; border-color: transparent; background: transparent; }
@@ -64,4 +67,4 @@
 }
 .top .trigger { justify-content: center; width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; }
 .top .guest { display: none; }
-.top .trigger[aria-expanded="true"], .rail .trigger[aria-expanded="true"] { border-color: var(--ink); background: var(--subtle); }
+.top .trigger[aria-expanded="true"], .rail .trigger[aria-expanded="true"], .side .trigger[aria-expanded="true"] { border-color: var(--ink); background: var(--subtle); }

@@ -23,7 +23,8 @@ test("lånad bricka: den andra avläsningen skriver inte över den förstes resu
   await openStep(owner, "Avläsning");
   const control = owner.getByRole("region", { name: "Tävlingsdagens kontrollvy" });
   const unknownCards = control.getByRole("region", { name: /Okända brickor/ });
-  await expect(unknownCards.getByRole("heading")).toContainText("1");
+  // Steg F7 (C04): antalet står i definitionsrutan.
+  await expect(control.getByTestId("unknown-count")).toHaveText("1");
   // Användartestet 2026-11-12: raden och beskedet säger att brickan redan har ett resultat, som i avläsningsvyn.
   await expect(unknownCards.getByLabel("Välj avläsning").locator("option").first()).toContainText("har redan resultat för Ada Först");
   await expect(unknownCards.getByTestId("unknown-already-read")).toContainText("Brickan har redan ett resultat för Ada Först. Är det samma löpare");

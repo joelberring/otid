@@ -20,10 +20,11 @@ export function shownFacts(items: readonly Fact[]): Fact[] {
 }
 
 /**
- * Definitionsrutan: fakta i rutnät med bläckram 1,5 px och 1 px mellan rutorna, etiketten i versaler över värdet. Två, tre eller fyra
+ * Definitionsrutan: fakta i rutnät med bläckram 1,5 px och 1 px mellan rutorna, etiketten i versaler över värdet. En (steg F7: rader under
+ * varandra, Publicerads adress och kod), två, tre eller fyra
  * spalter (tre för en rad med tre fakta, steg F6); tre och fyra blir två när behållaren är smal (container query). En per sida, aldrig i en lista.
  */
-export function Facts({ items, columns = 2, label, className, testId }: { items: readonly Fact[]; columns?: 2 | 3 | 4;
+export function Facts({ items, columns = 2, label, className, testId }: { items: readonly Fact[]; columns?: 1 | 2 | 3 | 4;
   label?: string | undefined; className?: string | undefined; testId?: string | undefined }) {
   const shown = shownFacts(items);
   if (shown.length === 0) return null;

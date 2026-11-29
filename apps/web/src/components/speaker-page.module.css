@@ -1,15 +1,24 @@
 /* Speakersidan: hela fönstret, stor och lugn text, tabellsiffror. Färg bara för felstämplad. */
-.board { min-height: 100dvh; padding: 20px 28px 32px; background: var(--canvas); font-size: 19px; }
-.head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 28px; padding-bottom: 14px; border-bottom: 1px solid var(--line-strong); }
-.title { flex: 1 1 auto; min-width: 0; }
-.title h1 { font-size: 30px; line-height: 1.1; }
-.title p { color: var(--muted); font-size: var(--text-md); }
-.state { color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+/*
+ * Speakersidan (steg F7, skissen C06): hela fönstret utan vänsterspalt; raden överst på den grå ramen med vägen tillbaka,
+ * funktionens namn och «uppdaterad» på blått. Avsnitt med bläcklinje, tabellhuvud i versaler, tider i Semi Condensed.
+ */
+.board { min-height: 100dvh; padding: 0 28px 32px; background: var(--canvas); font-size: 19px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 52px; margin: 0 -28px; padding: 0 28px;
+  border-bottom: 1px solid var(--line); background: var(--subtle); }
+.back { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
+  font-size: var(--text-md); font-weight: 600; text-decoration: none; }
+.back:hover { color: var(--ink); }
+.back > span:first-child { font-size: 1.4em; line-height: 1; }
+.backName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn { margin: 0; font-family: var(--font-dense); font-size: 22px; font-weight: 700; }
+.state { margin-left: auto; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
 .state[data-problem] { color: var(--attention); font-weight: 600; }
-.back { font-size: var(--text-sm); }
 .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 0 36px; padding-top: 6px; }
-.block { display: grid; gap: 10px; min-width: 0; padding-top: 14px; }
-.block h2 { font-family: var(--font-dense); font-size: 24px; font-weight: 700; }
+.block { display: grid; gap: 0; min-width: 0; padding-top: 22px; }
+.block h2 { padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); font-family: var(--font-dense); font-size: var(--text-section); font-weight: 700; }
+.blockHead { padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
+.blockHead h2 { padding: 0; border: 0; }
 .blockHead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
 .filter { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 500; }
 .filter select { width: auto; min-width: 9rem; min-height: 36px; font-size: var(--text-sm); }
@@ -21,16 +30,18 @@
 .radioLeaders .group { min-width: 0; }
 .onTheWay { color: var(--ink); font-weight: 600; }
 .radioTable .result { width: 5.5rem; }
-.group { display: grid; gap: 4px; padding: 10px 0 12px; border-top: 1px solid var(--line); }
+.group { display: grid; gap: 4px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .group h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-family: var(--font-dense); font-size: 21px; font-weight: 700; }
 .count { color: var(--muted); font-size: var(--text-md); font-weight: 500; font-variant-numeric: tabular-nums; }
 .names { color: var(--ink); font-size: var(--text-md); line-height: 1.4; }
 .rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .rows li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 3px 0; }
 .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
-.table tr:first-child td { border-top: 1px solid var(--line); }
-.clock { width: 5.5rem; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-md); }
+.table :is(td, th) { padding: 12px 10px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.table thead th { padding-block: 8px 6px; border-bottom-color: var(--line-strong); color: var(--muted); font-family: var(--font-dense);
+  font-size: var(--text-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.table thead th.result, .table thead th.place { text-align: right; }
+.clock { width: 5.5rem; font-family: var(--font-dense); font-size: var(--text-md); font-weight: 600; }
 .name { min-width: 0; font-size: 21px; font-weight: 600; overflow-wrap: anywhere; }
 .name small { display: block; color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
 .rows .name { font-size: 20px; }
@@ -41,7 +52,7 @@
 .rows .place { text-align: left; }
 .status { font-size: var(--text-md); font-weight: 600; color: var(--muted); }
 .table tr[data-status="MP"] .status, .table tr[data-status="DSQ"] .status { color: var(--mp); }
-.empty { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.empty { padding: 12px 0; color: var(--muted); }
 .waiting, .notice { max-width: 40rem; margin: 20vh auto 0; padding: 16px 20px; border-left: 3px solid var(--line-strong); background: var(--surface);
   font-size: var(--text-md); }
 .notice { border-left-color: var(--attention); }
@@ -51,8 +62,11 @@
   .relay, .radioLatest, .radioLeaders { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
-  .board { padding: 14px 16px 24px; font-size: 17px; }
-  .title h1 { font-size: 24px; }
+  .board { padding: 0 16px 24px; font-size: 17px; }
+  .head { min-height: 48px; margin: 0 -16px; padding: 0 12px; }
+  .backName { display: none; }
+  .fn { font-family: var(--font-ui); font-size: var(--text-md); }
+  .table thead { display: none; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .clock { display: none; }
   .className { width: 3rem; }

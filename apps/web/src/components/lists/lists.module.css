@@ -139,15 +139,24 @@
 .printHeader { display: none; }
 
 @media (max-width: 760px) {
-  .toolbar { position: static; margin: 0; padding: 8px 0; gap: 8px; }
-  .segmented { flex: 1 1 100%; }
-  /* 360 px: vyernas namn får brytas i knappen i stället för att trycka ut sidan. */
-  .segmented button { flex: 1 1 0; min-width: 0; padding: 2px 4px; white-space: normal; line-height: 1.15; }
-  .filters { flex: 1 1 100%; flex-wrap: wrap; }
-  /* ADR-0191 beslut 2: med klubbfiltret står sökningen på egen rad och klass och klubb delar nästa. */
-  .filters:has(> :nth-child(3)) .search { flex: 1 1 100%; }
-  .filters:has(> :nth-child(3)) .classFilter { flex: 1 1 0; }
-  .tools { margin-inline-start: 0; }
+  /*
+   * Steg F7: tät verktygsrad i telefonen, så att listan börjar högt upp – vyerna på en rad, sök och klass på nästa, klubb, antal och
+   * verktygen på den tredje (filtren deltar direkt i radens flex).
+   */
+  .toolbar { position: static; margin: 0; padding: 6px 0 8px; gap: 6px; }
+  .segmented { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; }
+  .segmented::-webkit-scrollbar { display: none; }
+  .segmented button { flex: 1 0 auto; min-width: 0; min-height: 34px; padding: 0 8px; font-size: 14px; line-height: 1.1; }
+  .filters { display: contents; }
+  .filters .search { flex: 1 1 55%; }
+  .filters .classFilter { flex: 1 1 30%; }
+  /* Med klubbfiltret: sök, klass och klubb på samma rad; antal och verktygen på nästa. */
+  .filters:has(> :nth-child(3)) .search { flex: 1 1 36%; }
+  .filters:has(> :nth-child(3)) .classFilter { flex: 1 1 26%; }
+  .filters:has(> :nth-child(3)) select { padding-inline: 8px 4px; }
+  .filters input, .filters select { min-height: 40px; }
+  .tools { margin-inline-start: 0; gap: 4px; }
+  .tools > button, .menu > summary { padding: 0 10px; }
   .count { margin-inline-start: auto; }
   .table :is(th, td) { height: 47px; padding: 4px 6px; }
   .table tbody th { font-size: 16px; }

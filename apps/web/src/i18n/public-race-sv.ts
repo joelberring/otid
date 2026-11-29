@@ -94,6 +94,9 @@ export const publicRaceSv = {
     openPage: "Öppna tävlingssidan",
     previewPage: "Förhandsvisa tävlingssidan",
     printQr: "Skriv ut QR-kod",
-    newTab: "öppnas i ny flik"
+    newTab: "öppnas i ny flik",
+    /** Steg F7 (C03): adressen i definitionsrutan och vägen till startlistans publicering. */
+    address: "Adress",
+    toStart: "Till Start"
   }
 };

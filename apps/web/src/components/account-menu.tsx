@@ -32,7 +32,7 @@ export function AccountMenu({ who: known, mayLeave, superadmin = false, place, l
    * Steg F1, det inloggade skalet: `rail` nederst i datorns vänstermeny (panelen öppnas uppåt; bara initialerna i ikonremsan),
    * `top` i telefonens sidhuvud (initialerna). Utan värde: i sidans egen överrad (arbetsytan och banläggningen).
    */
-  place?: "rail" | "top" | undefined;
+  place?: "rail" | "top" | "side" | undefined;
   /** Skalet: språkbytet står i menyn (i telefonen och ikonremsan; på den breda vänstermenyn står det bredvid). */
   language?: Language | undefined;
   /** Arbetsytan (användartest 2026-11-12): false = något är inte sparat; menyn stängs och sidan stannar kvar. */
@@ -106,7 +106,7 @@ export function AccountMenu({ who: known, mayLeave, superadmin = false, place, l
 
   if (!who) return null;
   const guest = who.guestExpiresAt ? new Date(who.guestExpiresAt) : undefined;
-  const placed = place === "rail" ? styles.rail : place === "top" ? styles.top : "";
+  const placed = place === "rail" ? styles.rail : place === "top" ? styles.top : place === "side" ? styles.side : "";
   return <div className={`${styles.menu} ${placed}`} ref={root} data-testid="account-menu">
     <button type="button" className={styles.trigger} aria-expanded={open} aria-controls={panelId} aria-label={text.open(who.displayName)}
       title={text.open(who.displayName)} onClick={() => (open ? close() : setOpen(true))}>

@@ -111,7 +111,7 @@ test("inbjudan med e-post: klubbarkivet och tävlingen, länken, nytt konto och 
   await expect(guest.getByTestId("invitation")).toContainText("som funktionär");
   await guest.getByTestId("invitation").getByRole("button", { name: "Öppna" }).click();
   await guest.waitForURL(`**/admin/${raceId}/manage`);
-  await expect(guest.locator("header").getByText("Funktionär", { exact: true })).toBeVisible();
+  await expect(guest.locator("aside").getByText("Funktionär", { exact: true })).toBeVisible();
 
   // Ägarens listor: inbjudningarna är tagna.
   await openMembers(owner, clubId);

@@ -8,11 +8,16 @@ import { courseSecrecyResponseSchema, publicTimingResponseSchema, racePublicatio
 import { publicRaceSv } from "../../i18n/public-race-sv";
 import { courseSecrecySv } from "../../i18n/course-secrecy-sv";
 import { displayAddress, formatRaceInstant, raceHubPath, raceQrPath } from "../../lib/public-race-format";
-import { AppCode, PublicLinkShare } from "../public-link-share";
+import { PublicLinkShare } from "../public-link-share";
+import { publicLinkShareSv } from "../../i18n/public-link-share-sv";
+import { publicLinkShareEn } from "../../i18n/workspace-small-en";
+import { startListPublicationSv } from "../../i18n/start-list-publication-sv";
+import { startListPublicationEn } from "../../i18n/workspace-tools-en";
+import { useStepPlace } from "./shell";
 import { pictureEn } from "../../i18n/picture-en";
 import { pictureSv } from "../../i18n/picture-sv";
 import { PictureEditor } from "../picture/picture-editor";
-import { Button, Notice, Section } from "../ui";
+import { ActionRow, Button, Facts, Notice, Section } from "../ui";
 import styles from "../race-administrator-workspace.module.css";
 import type { Workspace } from "./workspace-state";
 
@@ -23,6 +28,9 @@ import type { Workspace } from "./workspace-state";
  */
 function RacePublicationSection({ ws, id }: { ws: Workspace; id: string }) {
   const text = useTexts(publicRaceSv.publish, publishEn);
+  const startText = useTexts(startListPublicationSv, startListPublicationEn);
+  const codeText = useTexts(publicLinkShareSv, publicLinkShareEn);
+  const { eyebrow } = useStepPlace(ws);
   const { begin, busy, writingRef, csrf, current, data, finish, load, pending, profile, raceId, request, json, requireSession,
     workflowLocked } = ws;
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string }>();
@@ -32,6 +40,7 @@ function RacePublicationSection({ ws, id }: { ws: Workspace; id: string }) {
   const { publication } = data;
   const published = publication.publishedAt !== null;
   const hub = raceHubPath(publication.shortCode);
+  const start = profile.course.some(section => section.id === "START");
 
   async function change(publish: boolean) {
     if (writingRef.current || pending.current || !requireSession()) return;
@@ -48,28 +57,31 @@ function RacePublicationSection({ ws, id }: { ws: Workspace; id: string }) {
     finally { finish(op); }
   }
 
-  return <Section id={id} title={text.title} help={text.help}>
+  const address = origin ? displayAddress(origin, hub) : hub;
+  // Steg F7 (C03): stegets huvud; till vänster det som publiceras (en rad per sak med sin åtgärd), till höger adressen och koden.
+  return <Section id={id} title={text.title} help={text.help} lead eyebrow={eyebrow}>
     {publication.hiddenBySuperadmin && <Notice tone="attention">{text.hidden}</Notice>}
-    <Notice tone={published ? "ok" : "info"}>
-      {published ? text.published(formatRaceInstant(publication.publishedAt!, data.timeZone)) : text.unpublished}
-    </Notice>
-    {profile.course.some(section => section.id === "START") && <p className={styles.muted}>{text.startListRelation}</p>}
-    <div className={styles.actions}>
-      {published
-        ? <Button variant="secondary" disabled={busy || workflowLocked} onClick={() => void change(false)}>{text.unpublish}</Button>
-        : <Button variant="primary" disabled={busy || workflowLocked} onClick={() => void change(true)}>{text.publish}</Button>}
-    </div>
-    {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}
-    <div className={styles.publicationAddress}>
-      <p><span className={styles.muted}>{text.page}: </span>
-        <a href={hub} target="_blank" rel="noopener">{origin ? displayAddress(origin, hub) : hub}
-          <span className="visually-hidden"> ({text.newTab})</span></a></p>
-      <AppCode code={publication.shortCode} />
-      <div className={styles.actions}>
-        <a href={hub} target="_blank" rel="noopener">{published ? text.openPage : text.previewPage}</a>
-        <a href={raceQrPath(publication.shortCode)} target="_blank" rel="noopener">{text.printQr}
-          <span className="visually-hidden"> ({text.newTab})</span></a>
-        <PublicLinkShare path={hub} title={data.eventName} />
+    <div className={styles.publishGrid}>
+      <div className={styles.publishRows}>
+        <ActionRow title={text.page} help={published ? text.published(formatRaceInstant(publication.publishedAt!, data.timeZone)) : text.unpublished}
+          action={published
+            ? <Button disabled={busy || workflowLocked} onClick={() => void change(false)}>{text.unpublish}</Button>
+            : <Button variant="primary" disabled={busy || workflowLocked} onClick={() => void change(true)}>{text.publish}</Button>} />
+        {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}
+        {start && <ActionRow title={startText.listHeading} help={text.startListRelation}
+          action={<Button onClick={() => ws.navigateStep("START")}>{text.toStart}</Button>} />}
+      </div>
+      <div className={styles.publishAside}>
+        <Facts columns={1} items={[
+          { key: "address", label: text.address, value: <a href={hub} target="_blank" rel="noopener">{address}
+            <span className="visually-hidden"> ({text.newTab})</span></a> },
+          { key: "code", label: codeText.appCode, value: <span translate="no" data-testid="app-code">{publication.shortCode}</span> }]} />
+        <div className={styles.actions}>
+          <PublicLinkShare path={hub} title={data.eventName} />
+          <a className={styles.textLink} href={raceQrPath(publication.shortCode)} target="_blank" rel="noopener">{text.printQr}
+            <span className="visually-hidden"> ({text.newTab})</span></a>
+          <a className={styles.textLink} href={hub} target="_blank" rel="noopener">{published ? text.openPage : text.previewPage}</a>
+        </div>
       </div>
     </div>
   </Section>;

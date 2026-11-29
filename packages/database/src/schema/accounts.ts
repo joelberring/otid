@@ -307,10 +307,11 @@ export const userAccountEventCreationRequests = pgTable("user_account_event_crea
 
 /**
  * Steg F4 (migration 0149): när kontot senast öppnade ett lopps arbetsyta eller banläggning, för «Fortsätt där du var» i Mitt
- * O-Tid. En rad per konto och lopp; ingen nyckel till kontot eller loppet (raden tas bort med kontot och betyder inget utan loppet).
+ * O-Tid. En rad per konto och lopp; ingen nyckel till kontot (raden tas bort med kontot). Steg F7 (migration 0151): nyckeln till
+ * loppet tar bort raden med loppet.
  */
 export const accountRaceVisits = pgTable("account_race_visit", {
   accountId: uuid("account_id").notNull(),
-  raceId: uuid("race_id").notNull(),
+  raceId: uuid("race_id").notNull().references(() => races.id, { onDelete: "cascade" }),
   openedAt: timestamp("opened_at", { withTimezone: true }).notNull()
 }, (table) => [primaryKey({ columns: [table.accountId, table.raceId] })]);

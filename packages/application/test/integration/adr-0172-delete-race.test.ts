@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate } from "@o-tid/database";
 import type { DeviceBatch, SportidentReadoutPayload } from "@o-tid/contracts";
 import { contentHash } from "../../src/serialization";
-import { createOrganizerEvent } from "../../src/organizer-events";
+import { createOrganizerEvent, recordRaceVisit } from "../../src/organizer-events";
 import { createManualCourseClassAsAdmin } from "../../src/manual-course-class";
 import { registerEntryAsAdmin } from "../../src/entry-registration";
 import { ingestReadoutsAsAdmin } from "../../src/readout-station";
@@ -172,6 +172,8 @@ async function fillRace(f: { proof: Proof; eventId: string; classId: string }, o
   // Medadministratör som har öppnat arbetsytan.
   expect((await grantRacePerson(db, owner, proof.raceId, helperEmail, "ADMIN")).status).toBe("granted");
   expect((await accountOnRace(db, { ...helper, raceId: proof.raceId })).status).toBe("authenticated");
+  // Steg F7 (migration 0151): «senast öppnad» för Fortsätt där du var följer med loppet.
+  await recordRaceVisit(db, { raceId: proof.raceId, sessionToken: helper.sessionToken });
 }
 
 describe("ADR-0172 ta bort tävling", () => {
@@ -190,7 +192,7 @@ describe("ADR-0172 ta bort tävling", () => {
     const touched = [...filled].filter(([table, count]) => count > (before.get(table) ?? 0) && !ACCOUNT_TABLES.has(table)).map(([table]) => table);
     for (const table of ["raw_device_message", "card_readout", "result_revision", "start_list_publication",
       "race_eventor_link", "source_snapshot", "race_map", "participant_route", "event_administration_grant",
-      "audit_event", "entry", "course_version", "course_setting", "course_setting_revision"]) expect(touched, table).toContain(table);
+      "audit_event", "entry", "course_version", "course_setting", "course_setting_revision", "account_race_visit"]) expect(touched, table).toContain(table);
 
     // Bara ägaren, och bara med tävlingens namn.
     expect((await deleteEventAsOwner(db, { ...helper.proof, raceId: doomed.proof.raceId },

@@ -69,7 +69,8 @@ test("ny tävling: direkt in, tomlägen med åtgärd, svenska fältfel och tre d
   const raceId = owner.url().split("/").at(-2)!;
   await expect(owner.getByRole("heading", { name: `Arbetsyta ${suffix}` })).toBeVisible();
   // Utan etapp visar arbetsytan bara tävlingens namn: inget "Lopp 1" under rubriken.
-  await expect(owner.getByText(new RegExp(`^${today()} · `))).toBeVisible();
+  // Steg F7: datumet som man säger det («sön 29 nov», lib/human-date.ts).
+  await expect(owner.getByText(/^(mån|tis|ons|tor|fre|lör|sön) \d{1,2} [a-zåäö]+ · /)).toBeVisible();
   await expect(owner.getByText("Lopp 1")).toHaveCount(0);
   await warmRoute(owner, `/api/admin/races/${raceId}/administrator/course-classes`, "POST");
   await warmRoute(owner, `/api/admin/races/${raceId}/administrator/registration`, "POST");
@@ -200,20 +201,17 @@ test("ny tävling: direkt in, tomlägen med åtgärd, svenska fältfel och tre d
   await expect(sectionButton(owner, "Publicera")).toHaveAttribute("aria-current", "step");
   await expect(owner.getByRole("button", { name: "Publicera tävlingen" })).toBeVisible();
 
-  // Smal skärm: tillbakalänken, räknarna och en meny för genvägarna; inget sidled. Under 640 px ersätter tävlingsraden Meny
-  // (ADR-0227 tillägg 2026-11-18, tavlingsrad.spec.ts).
+  // Smal skärm (steg F7, skal 2): stegspalten står kvar med tillbakalänken, stegen med läget i ord och verktygen (avläsningen i
+  // egen flik); inget sidled. Under 640 px tar sidhuvudet och tävlingsraden över (tavlingsrad.spec.ts).
   await owner.setViewportSize({ width: 700, height: 800 });
   await expect(owner.getByRole("link", { name: "‹ Mitt O-Tid" })).toBeVisible();
-  await expect(owner.getByLabel("Läget just nu")).toBeVisible();
-  await expect(owner.getByRole("link", { name: /Öppna avläsningen/ })).toBeHidden();
-  await owner.getByText("Meny").click();
-  await expect(owner.getByRole("link", { name: /Öppna avläsningen/ })).toBeVisible();
+  await expect(sectionButton(owner, "Avläsning")).toHaveAccessibleDescription(/avlästa/);
+  await expect(owner.getByRole("link", { name: /Öppna avläsningen/ }).first()).toBeVisible();
   // Användartest 2026-11-12: Logga ut ligger i kontomenyn, som på övriga sidor.
   await expect(owner.getByRole("button", { name: /^Konto: / })).toBeVisible();
   expect(await owner.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);
   if (process.env.E2E_SCREENSHOT_DIR) {
     await owner.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/step24-mobil-toppbalk-700.png` });
-    await owner.getByText("Meny").click();
     await openStep(owner, "Anmälda");
     await owner.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/step24-mobil-anmalda-700.png`, fullPage: true });
     await owner.setViewportSize({ width: 1280, height: 900 });

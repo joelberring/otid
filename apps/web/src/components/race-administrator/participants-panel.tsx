@@ -22,7 +22,8 @@ import { resultDuration } from "./types";
 import { ParticipantCard } from "./participant-card";
 import { RemovalReview } from "./removal-review";
 import { RelayTeams } from "./relay-teams";
-import { Button, EmptyState, Explain } from "../ui";
+import { Button, EmptyState, Explain, SearchField, Section } from "../ui";
+import { leadsStep, useStepPlace } from "./shell";
 import type { Workspace } from "./workspace-state";
 import { SelfRegistrationCleanup } from "./self-registration-cleanup";
 import { joinRaceParts, raceTitle } from "@o-tid/domain";
@@ -83,6 +84,7 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
     setOlderResultsOnly, setPage, setPageSize, setQuery, setRentalCardsOnly, setResultState, setRosterClassId, setRosterOrder,
     visible, workflowLocked } = ws;
   const [moreFilters, setMoreFilters] = useState(false);
+  const { eyebrow } = useStepPlace(ws);
   const title = raceTypeText.sections[section.label === "TEAMS" ? "PARTICIPANTS" : section.label];
   const empty = !!data && data.entries.length === 0;
   const statusOptions = rosterStatusOptions(data?.entries ?? [], resultState);
@@ -90,17 +92,15 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
   const showMore = moreFilters || filtersActive;
   const fixedStarts = !!data?.classes.some(row => row.startRule === "FIXED");
   return <section className={styles.panel} aria-label={text.participants} data-panel="LIST" ref={listPanel} tabIndex={-1} id={`participant-list-${raceId}`}>
-    <div className={styles.listHead}>
-      <div><h2>{title}</h2>{!empty && <p className={styles.workflowHelp}>{text.workflowParticipantsHelp}</p>}</div>
-      {!empty && <div className={styles.actions}>
-        <Button variant="primary" disabled={disabled || !data} onClick={newParticipant}>{text.newParticipant}</Button>
-        {rentalEntries.length > 0 && <Button variant="secondary" disabled={disabled}
-          onClick={() => printPrivate("RENTAL")}>{text.rentalPrint}</Button>}
+    {/* Steg F7 (C02): stegets huvud med Ny deltagare som vyns huvudknapp. */}
+    <Section lead={leadsStep(ws, "ENTRIES") && !profile.features.relay} eyebrow={eyebrow} title={title}
+      help={!empty ? text.workflowParticipantsHelp : undefined} actions={!empty ? <>
         {/* ADR-0191 beslut 3: importen av anmälda har sin plats här (Inställningar hänvisar hit). */}
-        {profile.features.import && <span><Link href={`/admin/${raceId}/imports`}>{navigationText.entriesImportLink}</Link>{" "}
+        {profile.features.import && <span className={styles.importLink}><Link href={`/admin/${raceId}/imports`}>{navigationText.entriesImportLink}</Link>{" "}
           <Explain text={navigationText.entriesImportHelp} /></span>}
-      </div>}
-    </div>
+        {rentalEntries.length > 0 && <Button disabled={disabled} onClick={() => printPrivate("RENTAL")}>{text.rentalPrint}</Button>}
+        <Button variant="primary" disabled={disabled || !data} onClick={newParticipant}>{text.newParticipant}</Button>
+      </> : undefined} />
     {/* PLAN.md steg 46: städa bort självregistrerade som inte läst ut, efter förhandsvisning. */}
     <SelfRegistrationCleanup ws={ws} />
     {/* PLAN.md steg 27: beskedet efter "Ta bort deltagare" eller "Stryk" står över listan när kortet är stängt. */}
@@ -110,9 +110,9 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
       {profile.features.import && <Link href={`/admin/${raceId}/imports`}>{navigationText.entriesImport}</Link>}
     </>}>{navigationText.entriesEmptyHelp}</EmptyState>}
     {!empty && <div className={styles.rosterFilters}>
-      <label className={styles.rosterSearch}>{navigationText.search}<input type="search" autoComplete="off" value={query}
-        onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></label>
-      <label>{navigationText.classFilter}<select value={rosterClassId} onChange={event => { setRosterClassId(event.target.value); setPage(0); }}>
+      <SearchField className={styles.rosterSearch} label={navigationText.search} placeholder={navigationText.search} value={query}
+        onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
+      <label><span className="visually-hidden">{navigationText.classFilter}</span><select value={rosterClassId} onChange={event => { setRosterClassId(event.target.value); setPage(0); }}>
         <option value="">{text.rosterAllClasses}</option>
         {data?.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select></label>

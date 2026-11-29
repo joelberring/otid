@@ -4,12 +4,13 @@ import { workspacePath } from "../lib/race-sections";
 import { rememberCurrentPageForLogin } from "../lib/after-login";
 import Link from "next/link";
 import { radioControlNameEn, radioEn, speakerEn } from "../i18n/workspace-more-en";
+import { LiveBadge } from "./ui";
 import { useLanguage, useTexts } from "./language-provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { administratorForestWatchResponseSchema, publicRadioResponseSchema, publicResultListResponseV7Schema, relayOverviewSchema,
   speakerBoardResponseSchema, type AdministratorForestWatchResponse, type PublicRadioResponse, type PublicResultListResponseV7, type RelayOverview,
   type SpeakerBoardResponse } from "@o-tid/contracts";
-import { raceDayStarted, raceDetails } from "@o-tid/domain";
+import { raceDayStarted } from "@o-tid/domain";
 import { speakerSv } from "../i18n/speaker-sv";
 import { radioControlName, radioSv } from "../i18n/radio-sv";
 import { passageTime } from "./radio/radio-live";
@@ -128,12 +129,15 @@ export function SpeakerPage({ raceId }: { raceId: string }) {
   const radioTop = radioLeaders(radio).filter(row => !classFilter || row.className === classFilter);
   const onTheWay = onTheWayKeys(radio);
   return <div className={styles.board}>
+    {/* Steg F7 (C06): raden överst över hela bredden – «‹ tävlingen» till arbetsytan, funktionens namn och när tavlan uppdaterades. */}
     <header className={styles.head}>
-      <div className={styles.title}><h1>{data.board.eventName}</h1><p>{raceDetails(data.board.eventName, data.board.raceName, [text.title])}</p></div>
+      <Link className={styles.back} href={workspacePath(encodeURIComponent(raceId), "READOUT")} aria-label={text.backTo(data.board.eventName)}>
+        <span aria-hidden="true">‹</span><span className={styles.backName}>{data.board.eventName}</span></Link>
+      <p className={styles.fn} aria-hidden="true">{text.title}</p>
       <p className={styles.state} role="status" data-problem={!online || problem ? "true" : undefined}>
-        {!online ? text.offline : problem === "stale" ? text.stale : text.updatedAt(formatClockTime(data.at, timeZone))}
+        {!online ? text.offline : problem === "stale" ? text.stale
+          : <LiveBadge>{text.updatedAt(formatClockTime(data.at, timeZone).slice(0, 5).replace(":", "."))}</LiveBadge>}
       </p>
-      <Link className={styles.back} href={workspacePath(encodeURIComponent(raceId), "READOUT")}>{text.back}</Link>
     </header>
     <div className={styles.grid}>
       <section className={`${styles.block} ${styles.latest}`} aria-labelledby="speaker-latest">
@@ -206,16 +210,18 @@ function Latest({ rows, timeZone }: { rows: Finisher[]; timeZone: string }) {
   const text = useTexts(speakerSv, speakerEn);
   if (rows.length === 0) return <p className={styles.empty}>{text.latestEmpty}</p>;
   return <table className={styles.table}>
+    <thead><tr><th scope="col">{text.columns.time}</th><th scope="col">{text.columns.name}</th><th scope="col">{text.columns.className}</th>
+      <th scope="col" className={styles.result}>{text.columns.result}</th><th scope="col" className={styles.place}>{text.columns.place}</th></tr></thead>
     <tbody>{rows.map(row => {
       const status = row.state === "ACTIVE_RESULT" ? row.result.status : undefined;
       const elapsed = row.state === "ACTIVE_RESULT" && "elapsedMs" in row.result ? row.result.elapsedMs : undefined;
       return <tr key={`${row.slot}-${row.selectedRevision}`} data-status={status}>
-        <td className={styles.clock}>{formatClockTime(row.registeredAt, timeZone)}</td>
+        <td className={styles.clock}>{formatClockTime(row.registeredAt, timeZone).slice(0, 5).replace(":", ".")}</td>
         <td className={styles.name}>{row.givenName} {row.familyName}<small>{row.organisationName ?? ""}</small></td>
         <td className={styles.className}>{row.className}{row.relay && <small>{text.relayLeg(row.relay.teamNumber, row.relay.teamName,
           row.relay.leg, row.relay.variantCode, row.relay.restarted)}</small>}</td>
         <td className={styles.result}>{status === "OK" && elapsed !== undefined ? <span className={styles.time}>{duration(elapsed)}</span>
-          : <span className={styles.status}><span aria-hidden="true">{status === "MP" || status === "DSQ" ? "✗ " : ""}</span>
+          : <span className={styles.status}><span aria-hidden="true">{status === "MP" || status === "DSQ" ? "✕ " : ""}</span>
             {status ? text.statuses[status] : text.noResult}</span>}</td>
         <td className={styles.place}>{row.position ? text.place(row.position) : ""}</td>
       </tr>;

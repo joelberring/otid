@@ -66,7 +66,7 @@ test("hittbarhet: banläggningen i navigeringen, beskrivningen på papperet, BL-
   // Tillbaka är tydligt: pilen och "Tävlingen".
   await expect(owner.getByTestId("course-setting-back")).toHaveText("← Tävlingen");
 
-  // 1. Arbetsytan: Banläggning i sidopanelen (dator) och i remsan och Meny (telefon).
+  // 1. Arbetsytan: Banläggning bland stegspaltens verktyg (dator och mellanbredd) och under Mer (telefon).
   await owner.goto(`/admin/${raceId}/manage`);
   const nav = owner.getByTestId("nav-course-setting");
   await expect(nav).toBeVisible({ timeout: 30_000 });
@@ -74,9 +74,8 @@ test("hittbarhet: banläggningen i navigeringen, beskrivningen på papperet, BL-
   await expect(nav).toHaveAttribute("href", `/admin/${raceId}/course-setting`);
   await shot(owner, "01-arbetsyta-banlaggning");
   await owner.setViewportSize({ width: 700, height: 844 });
+  // Steg F7: stegspalten står kvar i mellanbredd (ingen Meny).
   await expect(nav).toBeVisible();
-  await owner.getByText("Meny", { exact: true }).click();
-  await expect(owner.getByTestId("menu-course-setting")).toBeVisible();
   // Telefonbredd: Banläggning under tävlingsradens Mer (ADR-0227 tillägg 2026-11-18).
   await owner.setViewportSize({ width: 390, height: 844 });
   await owner.getByTestId("race-tabs").locator('[data-tab="more"]').click();

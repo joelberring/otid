@@ -133,7 +133,7 @@ function PartyWorkspace({ raceId, admin, ws }: { raceId: string; admin: boolean;
   const at = (value: string) => formatPartyTime(value, state.timeZone).slice(11, 16);
   const stamp = zonedDate(new Date(), state.timeZone);
   return <div className={styles.workflowGroup}>
-    <Section id={`party-${raceId}`} title={text.title} help={text.help}
+    <Section id={`party-${raceId}`} title={text.title} help={text.help} lead
       actions={<a className={local.open} href={`/admin/${raceId}/readout`} target="_blank" rel="noopener">{text.openDesk}</a>}>
       <p className={styles.workflowHelp}>{text.openDeskHelp}</p>
       <p className={styles.workflowHelp}>{text.publicHelp} <a href={state.publicPath} target="_blank" rel="noopener">{text.publicLink}</a></p>

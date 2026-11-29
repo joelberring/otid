@@ -92,7 +92,9 @@ raderna eller det valda avsnittet). Ordbilden är `brand/wordmark.tsx`. Typskala
 variabler i `tokens.css`: `--text-page`, `--text-section`, `--text-label`, `--text-row` (telefonens mått under 641 px), och
 `--font-word` för ordbilden. Steg F6: `LinkTabs` (flikar som är egna sidor, länkar med `aria-current="page"`; de publika listornas
 Resultat, Sträcktider, Live och Startlista) och `Facts` med tre spalter för en rad med tre fakta. I banläggningen och kartredigeraren markeras valt verktyg som förut eller med `selected`, aldrig med en
-lila yta.
+lila yta. Steg F7: `Section` med `lead` (och `eyebrow`, t.ex. «Steg 1 av 7») är sidans huvud i arbetsytans
+steg – rubriken i sidans storlek och åtgärderna till höger, i telefonen etiketten till höger om rubriken och huvudknappen först över
+hela bredden – och `Facts` med en spalt för rutor under varandra (Publiceras adress och kod).
 
 ## Skal
 
@@ -104,6 +106,11 @@ En sida hör till ett av tre skal och har aldrig mer än en vänsterspalt.
 2. **Arrangemang och arbetslägen.** I arbetsytan ersätter stegen menyn, med «‹ Mitt O-Tid» överst. Avläsning, speaker,
    banläggning och kartredigerare fyller fönstret utan vänsterspalt, med tillbakavägen överst till vänster. Telefonens
    flikrad byter till stegens eller tävlingsdagens val.
+   I koden (steg F7): stegspalten (`race-administrator/shell.tsx`, 232 px) har «‹ Mitt O-Tid», namnet och datumet, banan med
+   ringarna, verktygen (banläggningen, avläsningen och speakern i ny flik, Personer, Inställningar) och nederst Hjälp, Uppdatera
+   och kontot; den står kvar ned till 641 px. I telefonen sidhuvudet 48 px (`RaceTopBar`: «‹», namnet, Hjälp, kontot) och
+   tävlingsraden. Avläsningen och speakern har raden överst på den grå ramen med «‹ tävlingen», funktionens namn och till höger
+   Resultat/Hjälp respektive «uppdaterad».
 3. **Publikt** (startsidan, tävlingssidan, resultat, live, kartbanken, inloggning). Sidhuvud med ordbilden; innehåll
    högst 1120 px, centrerat. Ser likadant ut för inloggade och andra. Ingen flikrad, ingen meny.
    I koden (steg F6): sidhuvudet i rotlayouten över hela bredden (44 px kant, telefonen 48 px högt med sök, språk och konto),

@@ -8,7 +8,9 @@ export const speakerSv = {
   loadError: "Läget kunde inte hämtas. Sidan försöker igen av sig själv.",
   loginNeeded: "Logga in som arrangör för att se speakersidan.",
   login: "Logga in",
-  back: "Arbetsytan",
+  /** Steg F7 (C06): vägen tillbaka till arbetsytan och kolumnerna i Senast i mål. */
+  backTo: (race: string) => `Tillbaka till ${race}`,
+  columns: { time: "Tid", name: "Namn", className: "Klass", result: "Sluttid", place: "Plats" },
   latestTitle: "Senast i mål",
   latestEmpty: "Ingen har gått i mål ännu.",
   leadersTitle: "Ledare per klass",

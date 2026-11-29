@@ -146,7 +146,8 @@ test("träningskväll från tävling till IOF-export", async ({ browser, request
   await expect(control.getByRole("link", { name: "Öppna avläsningen" })).toHaveAttribute("href", `/admin/${raceId}/readout`);
   await expect(control.getByRole("region", { name: /Senaste avläsningar/ })).toContainText("Strand");
   const unknownCards = control.getByRole("region", { name: /Okända brickor/ });
-  await expect(unknownCards.getByRole("heading")).toContainText("2");
+  // Steg F7 (C04): antalet står i definitionsrutan.
+  await expect(control.getByTestId("unknown-count")).toHaveText("2");
   for (const [givenName, familyName] of [["Ida", "Direkt"], ["Jonas", "Direkt"]]) {
     await expect(unknownCards.getByLabel("Koppla till")).toBeVisible();
     await unknownCards.getByLabel("Koppla till").selectOption("NEW_ENTRY");

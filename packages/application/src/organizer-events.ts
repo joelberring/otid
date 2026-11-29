@@ -283,8 +283,9 @@ export async function recordRaceVisit(db: Database, input: { raceId: string; ses
   if (!input.sessionToken || !/^[0-9a-f-]{36}$/.test(input.raceId)) return;
   const auth = await authenticateUserAccountSession(db, { sessionToken: input.sessionToken, allowGuest: true }, validDate(now));
   if (auth.status !== "authenticated") return;
+  // Migration 0151: nyckeln till loppet; en adress till ett lopp som inte finns ger ingen rad (och inget fel).
   await db.execute(sql`insert into account_race_visit (account_id, race_id, opened_at)
-    values (${auth.principal.accountId}, ${input.raceId}, ${now.toISOString()})
+    select ${auth.principal.accountId}::uuid, r.id, ${now.toISOString()}::timestamptz from race r where r.id = ${input.raceId}::uuid
     on conflict (account_id, race_id) do update set opened_at = excluded.opened_at
     where account_race_visit.opened_at < excluded.opened_at - interval '1 minute'`);
 }

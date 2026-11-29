@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addCourseAndClass, addEntry, createRace, daysFromToday, openEntryForm, openStep, publishRace, readExercise, registerAccount, unique } from "./helpers";
+import { addCourseAndClass, addEntry, createRace, daysFromToday, openEntryForm, openStep, publishRace, readExercise, registerAccount, sectionButton, unique } from "./helpers";
 
 /** Tävlingsdagen i tävlingens tidszon, 30 dagar fram: tävlingen är inte igång när testet körs. */
 const raceDate = daysFromToday(30);
@@ -91,8 +91,8 @@ test("lotta tre klasser, publicera startlistan och placera en efteranmäld på v
   await openStep(owner, "Start");
   await expect(owner.getByRole("row", { name: /Sen Anmäld/ })).toContainText(vacantH21.slice(0, 5));
 
-  // Före tävlingsdagen är ingen kvar i skogen, varken i toppbalken eller i kontrollvyn (PLAN.md steg 22).
-  await expect(owner.getByText("0 kvar i skogen")).toBeVisible();
+  // Före tävlingsdagen är ingen kvar i skogen, varken i stegspalten (steg F7) eller i kontrollvyn (PLAN.md steg 22).
+  await expect(sectionButton(owner, "Avläsning")).toHaveAccessibleDescription(/0 kvar/);
   await openStep(owner, "Avläsning");
   await expect(owner.getByTestId("in-forest-count")).toHaveText("0");
   await expect(owner.getByTestId("in-forest-not-started")).toBeVisible();

@@ -13,18 +13,31 @@ import styles from "./race-administrator-workspace.module.css";
 import shell from "./race-administrator/shell.module.css";
 import { useWorkspace } from "./race-administrator/workspace-state";
 import { useDuringRaceEffects } from "./race-administrator/during-race";
-import { Sidebar, TopBar } from "./race-administrator/shell";
+import { Sidebar, useStepPlace } from "./race-administrator/shell";
+import { raceWorkspaceNavigationSv } from "../i18n/race-workspace-navigation-sv";
+import { raceTypeEn, raceWorkspaceNavigationEn } from "../i18n/workspace-en";
+import { raceTypeSv } from "../i18n/race-type-sv";
 import { PreparationCourses } from "./race-administrator/preparation-courses";
 import { PreparationClasses } from "./race-administrator/preparation-classes";
 import { PreparationStartList } from "./race-administrator/preparation-start-list";
 import { DuringRaceFollowUp, DuringRaceOverview } from "./race-administrator/during-race-panel";
 import { ParticipantsPanel, RentalPrint } from "./race-administrator/participants-panel";
-import { Notice } from "./ui";
+import { Button, Notice } from "./ui";
 import { AccessNotice } from "./race-administrator/access-notice";
 import { SiteFooter } from "./about/site-footer";
 import { useMobileExercise } from "./race-administrator/use-mobile-exercise";
 import { useRaceWorkspace } from "./app-tabs/race-nav";
 import { RaceModeSwitch } from "./app-tabs/race-tab-bar";
+
+/** Steg F7 (C01, C02): «Vidare till Klasser →» längst ned i ett steg längs banan, en linjeknapp till höger. */
+function NextStep({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
+  const text = useTexts(raceWorkspaceNavigationSv, raceWorkspaceNavigationEn);
+  const typeText = useTexts(raceTypeSv, raceTypeEn);
+  const { next } = useStepPlace(ws);
+  if (!next || !ws.data) return null;
+  return <div className={styles.nextStep}><Button onClick={() => ws.navigateStep(next.id)}>
+    {text.nextStep(typeText.sections[next.label])} <span aria-hidden="true">→</span></Button></div>;
+}
 
 function PanelLoading() {
   const language = useLanguage();
@@ -98,7 +111,6 @@ export function RaceAdministratorWorkspace({ raceId }: { raceId: string }) {
     <SiteFooter newTab className={styles.footer} language={language} />
   </div>;
   return <div className={`${styles.root} ${shell.shell}`} data-print-target={printTarget} data-authenticated="true">
-    <TopBar ws={ws} exercise={exercise} />
     <div className={shell.frame}>
       <Sidebar ws={ws} exercise={exercise} />
       <div className={`${shell.content} ${styles.content}`}>
@@ -128,6 +140,7 @@ export function RaceAdministratorWorkspace({ raceId }: { raceId: string }) {
           {ws.shows("PEOPLE") && <PeoplePanel ws={ws} />}
           {ws.shows("SETTINGS") && !!ws.data && <SettingsPanel ws={ws} />}
         </>}
+        <NextStep ws={ws} />
         {/* PLAN.md steg 37: sidfoten, länkarna i en ny flik så att inget osparat lämnas. */}
         <SiteFooter newTab className={styles.footer} language={language} />
       </div>

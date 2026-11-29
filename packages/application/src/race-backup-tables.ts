@@ -139,8 +139,8 @@ export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
  * - `bingo_race` och `bingo_runner` (ADR-0225): bingon med telefonen slås på igen i den återställda tävlingen; löparnas namn och
  *   spår är personuppgifter för en dag och följer aldrig med.
  * - `mastermind_race` och `mastermind_game` (ADR-0228): spelen och lagens namn hör till träningsdagen och följer inte med.
- * - `account_race_visit` (migration 0149): kontots egen markering «senast öppnad» för Fortsätt där du var; den hör till kontot,
- *   har ingen främmande nyckel och den återställda tävlingen får en ny när den öppnas.
+ * - `account_race_visit` (migration 0149): kontots egen markering «senast öppnad» för Fortsätt där du var; den hör till kontot
+ *   (nyckeln till loppet tar bort den med loppet, migration 0151) och den återställda tävlingen får en ny när den öppnas.
  * Konton, lösenord, sessioner, behörigheternas journal och träningsgrupper har ingen `race_id` och följer inte heller med;
  * behörigheterna följer med som e-postadresser (`personer.json`).
  */

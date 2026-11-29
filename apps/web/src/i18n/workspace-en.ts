@@ -30,11 +30,7 @@ export const raceTypeEn: Texts<typeof raceTypeSv> = {
   openPartyDesk: "Open the bar desk",
   newTab: "opens in a new tab",
   attention: "Needs attention",
-  liveState: "Right now",
   functionary: "Official",
-  live: { readOut: "read out", inForest: "still out", unknown: count => count === 1 ? "unknown card" : "unknown cards" },
-  shortcuts: "Shortcuts",
-  menu: "Menu",
   settings: {
     title: "Settings",
     help: "Name, date and type. Changing the type only changes which parts are shown; nothing is removed.",
@@ -110,6 +106,8 @@ export const raceTypeEn: Texts<typeof raceTypeSv> = {
 
 export const raceWorkspaceNavigationEn: Texts<typeof raceWorkspaceNavigationSv> = {
   backToEvents: "My O-Tid",
+  stepOf: (step, steps) => `Step ${step} of ${steps}`,
+  nextStep: name => `On to ${name}`,
   courseSetting: "Course setting",
   mapErrors: "Map errors",
   courseSettingStatus: { EDIT: "The map, courses and printing", SUGGEST: "You suggest changes", COMMENT: "Read and comment", MAP: "The map errors" },

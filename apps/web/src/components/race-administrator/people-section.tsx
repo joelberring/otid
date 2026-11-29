@@ -34,8 +34,15 @@ type Message = { tone: "ok" | "error"; text: string };
 export function PeoplePanel({ ws }: { ws: Workspace }) {
   if (!ws.shows("PEOPLE")) return null;
   return <div className={workspaceStyles.workflowGroup}>
+    <PeopleHead />
     <PeopleSection raceId={ws.raceId} disabled={ws.saving || ws.workflowLocked} onPendingChange={ws.setPeoplePending} />
   </div>;
+}
+
+/** Steg F7: stegets huvud (Personer ligger utanför banan och har inget nummer). */
+function PeopleHead() {
+  const typeText = useTexts(raceTypeSv, raceTypeEn);
+  return <Section lead title={typeText.sections.PEOPLE} />;
 }
 
 export function PeopleSection({ raceId, disabled, onPendingChange }: { raceId: string; disabled: boolean;

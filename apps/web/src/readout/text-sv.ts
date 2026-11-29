@@ -12,6 +12,9 @@ function formatSkew(minutes: number): string {
 
 export const readoutText = {
   title: "O-Tid – avläsning",
+  /** Steg F7: funktionens namn i raden överst och vägen tillbaka till arbetsytan (ny flik). */
+  heading: "Avläsning",
+  backTo: (race: string) => `Tillbaka till ${race} (öppnas i ny flik)`,
   noRace: "Ingen tävling vald. Öppna avläsningen från tävlingens administrationssida.",
   station: "Station",
   internet: "Internet",

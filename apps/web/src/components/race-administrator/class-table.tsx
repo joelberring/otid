@@ -15,6 +15,7 @@ import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
 import { courseVariantsSv } from "../../i18n/course-variants-sv";
 import { relaySv } from "../../i18n/relay-sv";
 import { classTableStatus } from "../../lib/class-table-status";
+import { leadsStep, useStepPlace } from "./shell";
 import { Button, ConfirmDialog, EmptyState, Field, Notice, Section, Table, numeric } from "../ui";
 import { RemovalReview } from "./removal-review";
 import { removalSv } from "../../i18n/removal-sv";
@@ -51,13 +52,14 @@ export function ClassTable({ ws, visible }: { ws: Workspace; visible: boolean })
     const legs = ws.relay?.classes.find(row => row.id === classId)?.legCourses;
     return legs ? [...new Set(legs.map(leg => leg.courseName))].join(", ") : undefined;
   };
+  const { eyebrow } = useStepPlace(ws);
   const noCourses = courseList?.courses.length === 0, empty = courseList?.classes.length === 0;
   // Banor och klasser i samma steg (Träning, Rogaining): tomläget står under Banor, inte två gånger (PLAN.md steg 24).
   if (noCourses && section.panels.includes("COURSES")) return null;
   const newClass = (primary: boolean) => <Button variant={primary ? "primary" : "secondary"} disabled={manualClassOpen}
     onClick={() => setManualClassOpen(true)}>{adminText.manualClassOpen}</Button>;
-  return <Section id={`class-table-${raceId}`} title={text.title} help={empty ? undefined : text.help}
-    actions={!empty && courseList && !manualClassOpen ? newClass(false) : undefined}>
+  return <Section id={`class-table-${raceId}`} title={text.title} help={empty ? undefined : text.help} lead={leadsStep(ws, "CLASSES")} eyebrow={eyebrow}
+    actions={!empty && courseList && !manualClassOpen ? newClass(leadsStep(ws, "CLASSES")) : undefined}>
     {classEditSaved && <Notice tone="ok" role="status">{classEditSaved}</Notice>}
     {ws.removalMessage?.kind === "CLASS" && !courseList?.classes.some(row => row.classId === ws.removalMessage?.id) &&
       <RemovalReview ws={ws} kind="CLASS" id={ws.removalMessage.id} />}
@@ -93,7 +95,7 @@ export function ClassTable({ ws, visible }: { ws: Workspace; visible: boolean })
           <td className={numeric} data-label={text.entries}>{row.entryCount}</td>
           <td data-label={text.readOut}>{text.readOutValue(row.readOutCount, row.resultCount)}</td>
           <td data-label={text.status}><ClassStatus row={row} disabled={workflowLocked} onMissingStartTimes={() => openMissingFixedStart(row.classId)} /></td>
-          <td className={styles.rowAction}>{!editing && <><Button variant="secondary" aria-label={text.openLabel(row.name)}
+          <td className={styles.rowAction}>{!editing && <><Button variant="quiet" aria-label={text.openLabel(row.name)}
             disabled={saving || !!editingClassId} onClick={() => startClassEdit(row.classId)}>{text.open}</Button>
             {/* PLAN.md steg 27: ta bort en klass utan anmälda; annars ett besked om vad som måste flyttas. */}
             <Button variant="quiet" aria-label={removalText.classDeleteLabel(row.name)} disabled={ws.disabled || !!editingClassId}

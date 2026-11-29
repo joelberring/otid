@@ -66,5 +66,5 @@ test("när servern inte svarar köas avläsningarna och skickas automatiskt", as
   down = false;
   // Ingen knapp behövs: nästa automatiska försök skickar kön.
   await expect(owner.getByTestId("queue-status")).toHaveText("0 väntar", { timeout: 45_000 });
-  await expect(owner.getByTestId("internet-status")).toHaveText("● Ansluten");
+  await expect(owner.getByTestId("internet-status")).toHaveText("✓ Ansluten");
 });

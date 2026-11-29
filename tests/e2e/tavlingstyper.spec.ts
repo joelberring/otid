@@ -61,7 +61,7 @@ test("typen byts under Inställningar utan att något försvinner, och navigerin
   await expect(sectionButton(owner, "Anmälda")).toHaveAccessibleDescription(/1 anmäld/);
   await expect(owner.getByRole("link", { name: /Öppna speaker/ })).toBeVisible();
 
-  // En lång sida: sidopanelen och toppbalken följer med när man rullar.
+  // En lång sida: stegspalten följer med när man rullar, med arrangemangets namn överst (steg F7).
   await owner.setViewportSize({ width: 1280, height: 520 });
   await openStep(owner, "Inställningar");
   await owner.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -71,7 +71,7 @@ test("typen byts under Inställningar utan att något försvinner, och navigerin
   await expect(sectionButton(owner, "Inställningar")).toBeInViewport();
   await expect(owner.getByRole("heading", { name: `Byt typ ${suffix}` })).toBeInViewport();
 
-  // Smal skärm: delarna blir en remsa överst som också följer med. Under 640 px ersätts den av tävlingsraden nertill
+  // Mellanbredd: stegspalten står kvar och följer med. Under 640 px ersätts den av sidhuvudet och tävlingsraden nertill
   // (ADR-0227 tillägg 2026-11-18, tavlingsrad.spec.ts).
   await owner.setViewportSize({ width: 700, height: 700 });
   await owner.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

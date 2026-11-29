@@ -167,7 +167,7 @@ export function MapRoutesSection({ ws }: { ws: Workspace }) {
             <Field label={text.map.file} help={state.source ? `${text.map.fileHelp} ${text.map.replacesMapFile}` : text.map.fileHelp}>
               <input ref={mapFile} type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" disabled={busy} /></Field>
             <div className={styles.actions}>
-              <Button type="submit" variant={map ? "secondary" : "primary"} disabled={busy}>{map ? text.map.replace : text.map.upload}</Button>
+              <Button type="submit" disabled={busy}>{map ? text.map.replace : text.map.upload}</Button>
               {map && <Button variant="quiet" disabled={busy} onClick={() => void write("/map", { method: "DELETE" },
                 async () => ({ tone: "ok", text: text.map.removed }), {}, text.map.failed)}>{text.map.remove}</Button>}
             </div>
@@ -187,7 +187,7 @@ export function MapRoutesSection({ ws }: { ws: Workspace }) {
               {state.runners.map(row => <option key={row.entryId} value={row.entryId}>{row.name} · {row.className}</option>)}
             </select></Field>
             <Field label={text.routes.file}><input ref={routeFile} type="file" accept=".gpx,application/gpx+xml" disabled={busy} /></Field>
-            <div className={styles.actions}><Button variant="primary" type="submit" disabled={busy}>{text.routes.upload}</Button></div>
+            <div className={styles.actions}><Button type="submit" disabled={busy}>{text.routes.upload}</Button></div>
           </form>
           {state.routes.length === 0 ? <p className={styles.muted}>{text.routes.none}</p> :
             <table className={styles.table} aria-label={text.routes.table}>

@@ -8,6 +8,7 @@ import local from "./rogaining.module.css";
 import { rogainingSv } from "../../i18n/rogaining-sv";
 import { Button, EmptyState, Notice, Section, Table, numeric } from "../ui";
 import type { Workspace } from "./workspace-state";
+import { useStepPlace } from "./shell";
 
 /**
  * Kontroller & poäng (ADR-0170 beslut 5): tidsgräns och straff per klass och poäng per kontroll, ändras direkt i
@@ -20,6 +21,7 @@ export function RogainingPanel({ ws }: { ws: Workspace }) {
   const text = useTexts(rogainingSv, rogainingEn);
   const { busy, courseList, courseListError, pending, raceId, rogainingAttempt, rogainingError, rogainingPoints, rogainingPreview,
     rogainingRules, rogainingSaved, courseFormOpen, setCourseFormOpen, changeRogainingPoints, changeRogainingRule, previewRogaining, resetRogaining, saveRogaining, shows } = ws;
+  const { eyebrow } = useStepPlace(ws);
   if (!shows("ROGAINING")) return null;
   const setup = courseList?.rogaining;
   const classes = courseList?.classes ?? [];
@@ -27,7 +29,7 @@ export function RogainingPanel({ ws }: { ws: Workspace }) {
   const edited = Object.keys(rogainingPoints).length + Object.keys(rogainingRules).length > 0;
   const id = `rogaining-${raceId}`;
   const fromCourseSetting = setup?.pointsInCourseSetting === true;
-  return <div className={styles.workflowGroup}><Section id={id} title={text.title} help={text.help}>
+  return <div className={styles.workflowGroup}><Section id={id} title={text.title} help={text.help} lead eyebrow={eyebrow}>
     {rogainingSaved && <Notice tone="ok" role="status">{rogainingSaved}</Notice>}
     {!setup && !courseListError && <p role="status" className={styles.workflowHelp}>{text.loading}</p>}
     {setup && setup.controls.length === 0 && !courseFormOpen && <EmptyState title={text.noControls}

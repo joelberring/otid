@@ -75,7 +75,7 @@ test("admin lägger till funktionär som läser av från två enheter men inte n
   for (const hidden of ["Banor", "Klasser", "Anmälda", "Resultat", "Personer", "Inställningar"] as const) {
     await expect(sectionButton(staff, hidden)).toHaveCount(0);
   }
-  await expect(staff.locator("header").getByText("Funktionär", { exact: true })).toBeVisible();
+  await expect(staff.locator("aside").getByText("Funktionär", { exact: true })).toBeVisible();
   await openStep(staff, "Start");
   await expect(staff.getByRole("table", { name: "H21" })).toContainText("Anna Ek");
   await expect(staff.getByRole("button", { name: "Publicera startlistan" })).toHaveCount(0);
@@ -112,7 +112,8 @@ test("admin lägger till funktionär som läser av från två enheter men inte n
   await openStep(staff, "Avläsning");
   const control = staff.getByRole("region", { name: "Tävlingsdagens kontrollvy" });
   const unknownCards = control.getByRole("region", { name: /Okända brickor/ });
-  await expect(unknownCards.getByRole("heading")).toContainText("1");
+  // Steg F7 (C04): antalet står i definitionsrutan.
+  await expect(control.getByTestId("unknown-count")).toHaveText("1");
   await expect(unknownCards.getByLabel("Koppla till")).toHaveCount(0);
   const classSelect = unknownCards.getByLabel("Klass för ny deltagare");
   await classSelect.selectOption(await classSelect.locator("option", { hasText: "H21" }).getAttribute("value"));

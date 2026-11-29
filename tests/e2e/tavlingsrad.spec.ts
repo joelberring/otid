@@ -45,7 +45,8 @@ test("Tävlingsraden: tävlingens flikar i telefonbredd, växeln, Mer, vägen ut
   await expect(owner.getByText("Meny", { exact: true })).toBeHidden();
   await tapTargets(owner, '[data-testid="race-tabs"] [data-tab]');
   await tapTargets(owner, '[data-testid="race-mode-switch"] button');
-  await expect(owner.getByRole("link", { name: /^‹ Mitt O-Tid$/ })).toBeVisible();
+  // Steg F7 (C07, C08): sidhuvudet med «‹» till Mitt O-Tid, arrangemangets namn, Hjälp och kontot.
+  await expect(owner.getByTestId("race-top").getByRole("link", { name: "Tillbaka till Mitt O-Tid" })).toBeVisible();
 
   // Sekretariat är arbetsytans kontrollvy (kvar i skogen, okända brickor, felstämplade, direktanmälan).
   await bar.locator('[data-tab="secretariat"]').click();
@@ -113,9 +114,8 @@ test("Tävlingsraden: tävlingens flikar i telefonbredd, växeln, Mer, vägen ut
   await owner.waitForURL(/\/manage\?del=avlasning$/);
   await expect(bar.locator('[data-tab="secretariat"]')).toHaveAttribute("aria-current", "page");
 
-  // Vägen ut: «‹ Mitt O-Tid» leder till Mitt O-Tid, där den vanliga flikraden är tillbaka. (Sidhuvudets «Mitt O-Tid» står först
-  // i sidan men är dolt i arbetsytan, så länken väljs på sitt namn med «‹».)
-  await owner.getByRole("link", { name: /^‹ Mitt O-Tid$/ }).click();
+  // Vägen ut: «‹» i sidhuvudet leder till Mitt O-Tid, där den vanliga flikraden är tillbaka.
+  await owner.getByTestId("race-top").getByRole("link", { name: "Tillbaka till Mitt O-Tid" }).click();
   await owner.waitForURL(/\/organizer$/);
   await expect(owner.getByTestId("app-tabs")).toBeVisible();
   await expect(owner.getByTestId("race-tabs")).toHaveCount(0);

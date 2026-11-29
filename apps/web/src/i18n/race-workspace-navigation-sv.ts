@@ -2,6 +2,9 @@ import { plural } from "./plural";
 
 export const raceWorkspaceNavigationSv = {
   backToEvents: "Mitt O-Tid",
+  /** Steg F7: över stegets rubrik och knappen till nästa steg längst ned. */
+  stepOf: (step: number, steps: number) => `Steg ${step} av ${steps}`,
+  nextStep: (name: string) => `Vidare till ${name}`,
   /** Ägaren 2026-11-03: banläggningen som eget mål i arbetsytan (sidopanelen och Meny). */
   courseSetting: "Banläggning",
   mapErrors: "Kartfel",

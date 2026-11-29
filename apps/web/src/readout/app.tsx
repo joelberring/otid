@@ -256,16 +256,25 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
   const screenQr = printable && receiptSettings.showQr && pkg && printable.verdict.entryId
     ? receiptLink(pkg, printable.verdict.entryId, window.location.origin) : undefined;
 
+  // Steg F7 (C05, C09): raden överst över hela bredden – «‹ tävlingen» (arbetsytan i en ny flik, så att stationen förblir ansluten),
+  // funktionens namn, Resultat och Hjälp – och läget i en definitionsruta.
   const head = <>
-    <header>
+    <header className="readout-top">
+      <a className="back" href={raceId ? `/admin/${raceId}/manage` : "/organizer"} target="_blank" rel="noopener"
+        aria-label={pkg ? t.backTo(raceTitle(pkg.event.name, pkg.raceSnapshot.race.name)) : t.manage}>
+        <span aria-hidden="true">‹</span><span className="back-name">{pkg ? raceTitle(pkg.event.name, pkg.raceSnapshot.race.name) : t.manage}</span></a>
       {/* PLAN.md steg 37: Hjälp öppnar en panel ovanpå; avläsningen fortsätter under tiden. */}
-      <div className="readout-head"><h1>{pkg?.party ? partyT.title : t.title}</h1><HelpButton view="READOUT_PAGE" large /></div>
-      {pkg ? <p className="race">{raceTitle(pkg.event.name, pkg.raceSnapshot.race.name)}</p> : null}
+      <h1>{pkg?.party ? partyT.title : t.heading}</h1>
+      <nav className="top-links">
+        {raceId ? <a className="top-results" href={`/results/${raceId}`} target="_blank" rel="noopener">{t.results}</a> : null}
+        <HelpButton view="READOUT_PAGE" compact />
+      </nav>
+    </header>
       <dl className="status" aria-label="Status">
         <div data-state={station.kind === "ready" ? "good" : station.kind === "disconnected" ? "idle" : "bad"}>
-          <dt>{t.station}</dt><dd data-testid="station-status">{station.kind === "ready" ? "● " : "○ "}{stationText(station, exercise, t)}</dd></div>
+          <dt>{t.station}</dt><dd data-testid="station-status">{station.kind === "ready" ? "✓ " : "○ "}{stationText(station, exercise, t)}</dd></div>
         <div data-state={!online ? "bad" : serverDown ? "warn" : "good"}>
-          <dt>{t.internet}</dt><dd data-testid="internet-status">{!online ? `○ ${t.offline}` : serverDown ? `◐ ${t.serverDown}` : `● ${t.online}`}</dd></div>
+          <dt>{t.internet}</dt><dd data-testid="internet-status">{!online ? `✕ ${t.offline}` : serverDown ? `◐ ${t.serverDown}` : `✓ ${t.online}`}</dd></div>
         <div data-state={waiting === 0 ? "good" : serverDown ? "bad" : "warn"}>
           <dt>{t.queue}</dt><dd data-testid="queue-status">{waiting === 0 ? t.queueEmpty : serverDown ? t.queueServerDown(waiting)
             : t.queueWaiting(waiting)}</dd></div>
@@ -273,7 +282,6 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
           <dt>{t.packageLabel}</dt><dd data-testid="package-status">{pkg ? <>{t.packageUpdated(fetchedAt(pkg, locale))} <small className="package-version"
             title={t.packageVersionTitle(pkg.packageVersion)}>{t.packageVersion(pkg.packageVersion)}</small></> : t.packageMissing}</dd></div>
       </dl>
-    </header>
   </>;
 
   const alerts = <>
@@ -325,8 +333,8 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
         }}>{confirmDisconnect ? t.disconnectConfirm : t.disconnect}</button>
         : <>
           <button type="button" className="primary" onClick={() => { void connectSerial(); }}>{t.connectSerial}</button>
-          {showUsbButton ? <button type="button" className="primary" onClick={() => { void connectUsb(); }}>{t.connectUsb}</button> : null}
-          {showBluetoothButton ? <button type="button" className="primary" onClick={() => { void connectBluetooth(); }}>{t.connectBluetooth}</button> : null}
+          {showUsbButton ? <button type="button" onClick={() => { void connectUsb(); }}>{t.connectUsb}</button> : null}
+          {showBluetoothButton ? <button type="button" onClick={() => { void connectBluetooth(); }}>{t.connectBluetooth}</button> : null}
           <button type="button" onClick={() => { void connectExercise(); }}>{t.connectExercise}</button>
           {raceDay ? <small className="exercise-warning" data-testid="exercise-warning-short">
             {pkg?.party ? partyT.exerciseNotCountedShort : t.exerciseRaceDayShort}</small> : null}
@@ -359,11 +367,6 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
       <p>{t.fastReadHelp}</p>
     </section>
 
-    {/* Steg 35: länkarna öppnas i en ny flik, så att stationen inte kopplas från när man byter sida. */}
-    <nav className="links">
-      <a href={`/admin/${raceId}/manage`} target="_blank" rel="noopener">{t.manage}</a>
-      <a href={`/results/${raceId}`} target="_blank" rel="noopener">{t.results}</a>
-    </nav>
   </>;
 
   // Fest (PLAN.md steg 40): bardisken i ett fönster. Stationens knappar syns när den inte är ansluten; resten under Personal.

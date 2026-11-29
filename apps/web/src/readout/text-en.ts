@@ -19,6 +19,8 @@ const and = (values: readonly string[]) => values.length <= 1 ? values.join("") 
 /** Engelska, avläsningen (idéerna 2026-11-08): samma form som `readoutText`. Korta besked som går att läsa på avstånd. */
 export const readoutTextEn: Texts<typeof readoutText> = {
   title: "O-Tid – readout",
+  heading: "Readout",
+  backTo: race => `Back to ${race} (opens in a new tab)`,
   noRace: "No event chosen. Open the readout from the event's administration page.",
   station: "Station",
   internet: "Internet",

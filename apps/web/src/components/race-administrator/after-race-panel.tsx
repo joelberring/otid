@@ -28,6 +28,7 @@ import { startRuleSv } from "../../i18n/start-rule-sv";
 import { startPunchText } from "../../lib/start-punch-text";
 import type { ResultRowNote } from "../lists/result-lists";
 import type { Workspace } from "./workspace-state";
+import { useStepPlace } from "./shell";
 import { MapRoutesSection } from "./map-routes-section";
 import { RemainingRunnersSection } from "./remaining-runners";
 import { ResultsOfficialSection } from "./results-official-section";
@@ -80,9 +81,10 @@ export function AfterRacePanel({ ws }: { ws: Workspace }) {
     loadFinalizationBasis, pending, prepareClassRecalculation, prepareFinalization, raceId,
     sent, setClassRecalculationAttempt, setClassRecalculationUnknown, setFinalizationAttempt, setFinalizationScope,
     submitClassRecalculation, profile, shows, submitFinalization, unknown, workflowLocked } = ws;
+  const { eyebrow } = useStepPlace(ws);
   return <section className={styles.workflowGroup} id={`workflow-${raceId}-results`} aria-label={navigationText.steps.RESULTS}
       hidden={!shows("RESULTS")}>
-    <Section id={`results-${raceId}`} title={navigationText.steps.RESULTS} help={text.resultsHelp}
+    <Section id={`results-${raceId}`} title={navigationText.steps.RESULTS} help={text.resultsHelp} lead eyebrow={eyebrow}
       actions={!workflowLocked && <nav className={styles.contextLinks} aria-label={text.resultsLinks}>
         <Link href={`/results/${raceId}`}>{text.publicResultsLink}</Link>
       </nav>} />

@@ -43,6 +43,7 @@
 .toolbarEnd { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 /* En länk bland åtgärderna är en knapp i texten: 44 px hög på pekskärm. */
 .toolbarEnd > a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.toolbarEnd > a.linkButton { min-height: max(var(--control), var(--tap)); }
 
 /*
  * Avsnitt: rubrik (22 px, Semi Condensed 700) med bläcklinje 1,5 px under, kort hjälptext och åtgärder till höger
@@ -52,10 +53,37 @@
 .section:first-child { padding-top: 0; }
 .sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .sectionHead > div { display: grid; gap: 2px; min-width: 0; max-width: 70ch; }
+/* Åtgärderna till höger är en rad (inte rutnätet ovan), som bryts när de inte ryms. */
+.sectionHead > .toolbarEnd { display: flex; align-items: center; }
 .sectionHead:has(h2) { padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
 .sectionHead:has(h2) > div { max-width: none; }
 .sectionHelp { color: var(--muted); font-size: var(--text-sm); }
 .sectionTitle { display: flex; align-items: center; gap: 10px; }
+/*
+ * Steg F7: sidans första avsnitt som sidans huvud (arbetsytans steg). Datorn: etiketten «Steg 1 av 7» över rubriken i sidans storlek
+ * och åtgärderna till höger, ingen linje. Telefonen (C07): rubriken med etiketten till höger på samma rad och bläcklinjen under.
+ */
+.section.lead { gap: 16px; padding-bottom: 12px; }
+.section.lead > .sectionHead { align-items: flex-end; padding-bottom: 0; border-bottom: 0; }
+.section.lead > .sectionHead > div:first-child { flex: 1 1 24rem; }
+.section.lead .toolbarEnd { flex: none; align-items: center; justify-content: flex-end; }
+.section.lead .sectionTitle { display: grid; gap: 2px; }
+.section.lead .sectionTitle > :is(h2, h3) { grid-row: 2; font-family: var(--font-dense); font-size: var(--text-page); font-weight: 700; line-height: 1.05; }
+.eyebrow { grid-row: 1; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; }
+@media (max-width: 640px) {
+  .section.lead { gap: 12px; }
+  .section.lead > .sectionHead { align-items: stretch; flex-direction: column; gap: 10px; }
+  .section.lead .sectionTitle { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px;
+    border-bottom: 1.5px solid var(--ink); }
+  .eyebrow { color: var(--muted); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .section.lead > .sectionHead > div:first-child { flex: none; }
+  .section.lead .sectionHelp { display: none; }
+  /* C07: åtgärderna under rubriken, huvudknappen (sist i raden) först över hela bredden och de andra delar raden under. */
+  .section.lead .toolbarEnd { margin-inline-start: 0; justify-content: stretch; }
+  .section.lead .toolbarEnd > * { flex: 1 1 40%; }
+  .section.lead .toolbarEnd > :last-child:not(:only-child) { order: -1; flex-basis: 100%; }
+}
 .stepNumber { display: inline-grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px; border: 1.5px solid var(--ink);
   border-radius: 50%; font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 

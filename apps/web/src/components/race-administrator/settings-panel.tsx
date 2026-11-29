@@ -79,7 +79,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const entries = sectionForPanel(profile, "ENTRIES");
   const drawStart = profile.features.draw ? sectionForPanel(profile, "START") : undefined;
   return <div className={styles.workflowGroup}>
-    <Section id={id} title={text.title} help={text.help}>
+    <Section id={id} title={text.title} help={text.help} lead>
       <form className={styles.settingsForm} noValidate onSubmit={event => { event.preventDefault(); if (!ws.dateMovePreview) void saveSettings(); }}>
         <div className={styles.settingsFields}>
           <Field label={text.eventName} error={settingsErrors.eventName}><input value={form.eventName} minLength={2} maxLength={160} required disabled={locked || !!settingsAttempt}

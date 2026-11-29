@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { shownRaceName } from "@o-tid/domain";
 import { raceTabsEn } from "../../i18n/race-tabs-en";
 import { raceTabsSv } from "../../i18n/race-tabs-sv";
 import { activeRaceNavKey, raceNavigation, raceNavPlacement, type RaceMode, type RaceNavItem } from "../../lib/race-tabs";
-import { useTexts } from "../language-provider";
+import { useLanguage, useTexts } from "../language-provider";
+import { AccountMenu } from "../account-menu";
+import { HelpButton } from "../help/help-panel";
 import { AppIcon, BackIcon } from "./app-icons";
 import { useRaceNav } from "./race-nav";
 import { RACE_ICONS, RaceNarrowBar, RaceSheet } from "./race-sheet";
@@ -37,21 +38,31 @@ export function RaceModeSwitch({ inline = false }: { inline?: boolean }) {
   </div>;
 }
 
-/** Överraden på arrangemangets egna sidor i telefonbredd: «‹ Mitt O-Tid», namnet och växeln. Arbetsytan har sin egen toppbalk. */
+/**
+ * Telefonens sidhuvud inne i arrangemanget (steg F7, skisserna C07–C08): 48 px med «‹» till Mitt O-Tid, arrangemangets namn,
+ * Hjälp och kontot, i arbetsytan och på arrangemangets egna sidor (som också har växeln under). På datorn står samma saker i
+ * arbetsytans stegspalt. Osparat i arbetsytan stoppar vägen ut som stegen.
+ */
 export function RaceTopBar() {
   const text = useTexts(raceTabsSv, raceTabsEn);
+  const language = useLanguage();
   const nav = useRaceNav();
   const pathname = usePathname() ?? "";
-  if (!nav || raceNavPlacement(pathname) !== "page") return null;
-  const { context } = nav;
-  const name = shownRaceName(context.eventName, context.raceName);
+  if (!nav) return null;
+  const placement = raceNavPlacement(pathname);
+  if (placement !== "page" && placement !== "workspace") return null;
+  const mayLeave = () => nav.workspace.current?.mayLeave() ?? true;
   return <div className={styles.top} data-race-top data-testid="race-top">
     <header className={styles.topRow}>
-      <Link className={styles.back} href="/organizer" aria-label={text.backLabel}><BackIcon /><span>{text.back}</span></Link>
-      <div className={styles.topName}><strong>{context.eventName}</strong>
-        <span>{name ? `${name} · ` : ""}{context.raceDate} · {text.modes[nav.mode]}</span></div>
+      <Link className={styles.back} href="/organizer" aria-label={text.backLabel} title={text.backLabel}
+        onClick={event => { if (!mayLeave()) event.preventDefault(); }}><BackIcon /></Link>
+      <h2 className={styles.topName}>{nav.context.eventName}</h2>
+      <div className={styles.topTools}>
+        <HelpButton view={nav.section ?? "EVENTS"} compact />
+        <AccountMenu place="top" language={language} mayLeave={mayLeave} />
+      </div>
     </header>
-    <RaceModeSwitch />
+    {placement === "page" && <RaceModeSwitch />}
   </div>;
 }
 

@@ -10,12 +10,14 @@ import styles from "../race-administrator-workspace.module.css";
 import type { CourseEditListResponse } from "@o-tid/contracts";
 import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
 import { courseVariantsSv } from "../../i18n/course-variants-sv";
-import { Button, Field, Notice, Section, Table, numeric } from "../ui";
+import { Button, Field, LinkButton, Notice, Section, Table, numeric } from "../ui";
 import { RemovalReview } from "./removal-review";
 import { removalSv } from "../../i18n/removal-sv";
 import { courseMeasures } from "../../lib/lists/result-list-model";
 import { focusCourseFile } from "./course-file-section";
-import { courseSettingLink } from "./shell";
+import { courseSettingLink, leadsStep, useStepPlace } from "./shell";
+import { courseDataSv } from "../../i18n/course-data-sv";
+import { courseDataEn } from "../../i18n/course-setting-link-en";
 import type { Workspace } from "./workspace-state";
 import { forkingLetters } from "@o-tid/domain";
 import type { forkingSv } from "../../i18n/forking-sv";
@@ -58,14 +60,19 @@ export function CourseTable({ ws, visible }: { ws: Workspace; visible: boolean }
   const variants = profile.features.variants;
   const courseSetting = ws.functionary ? undefined : courseSettingLink(ws);
   const empty = courseList?.courses.length === 0;
+  const { eyebrow } = useStepPlace(ws);
+  const openText = useTexts(courseDataSv, courseDataEn).offer.open;
   // Rogaining: kontrollerna med poäng står först och har sitt eget tomläge; banorna visas först när de finns.
   if (empty && profile.features.rogaining) return null;
   const newCourse = (primary: boolean) => <Button variant={primary ? "primary" : "secondary"} disabled={courseFormOpen}
     onClick={() => setCourseFormOpen(true)}>{text.courseClassOpen}</Button>;
-  return <Section id={`course-table-${raceId}`} title={text.courseEditTitle} help={empty ? undefined : text.courseEditHelp}
-    actions={!empty && courseList ? <>{!courseFormOpen && newCourse(false)}
+  // Steg F7 (C01): stegets huvud med Ny bana, Kontrollkartan och banläggningen som vyns huvudknapp.
+  return <Section id={`course-table-${raceId}`} title={text.courseEditTitle} help={empty ? undefined : text.courseEditHelp} lead={leadsStep(ws, "COURSES")} eyebrow={eyebrow}
+    actions={!empty && courseList ? <>{!courseFormOpen && newCourse(!courseSetting)}
       {/* Steg 52: kontrollkartan i en egen dialog, så att den inte tar plats vid vanlig genomgång. */}
-      <ControlMapButton ws={ws} /></> : undefined}>
+      <ControlMapButton ws={ws} />
+      {courseSetting && <LinkButton variant="primary" href={courseSetting.href} prefetch={false}
+        onClick={event => { if (!ws.mayLeave()) event.preventDefault(); }}>{ws.courseSetting === "MAP" ? courseSetting.label : openText}</LinkButton>}</> : undefined}>
     {courseEditSaved && <Notice tone="ok" role="status">{courseEditSaved}</Notice>}
     {ws.detailsMessage && <Notice tone={ws.detailsMessage === text.courseDetailsError ? "error" : "ok"} role="status">{ws.detailsMessage}</Notice>}
     {courseListError && <Notice tone="error" role="alert"><p>{courseListError}</p>
@@ -102,7 +109,7 @@ export function CourseTable({ ws, visible }: { ws: Workspace; visible: boolean }
               onClick={() => openAssignedClass(raceClass.classId)}>{raceClass.name}</button>)}</td>
           <td className={numeric} data-label={text.courseEditEntries}>{course.entryCount}</td>
           <td className={numeric} data-label={text.courseEditReadOut}>{course.readOutCount}</td>
-          <td className={styles.rowAction}>{!editing && !forked && <Button variant="secondary" aria-label={text.courseEditOpenLabel(course.name)}
+          <td className={styles.rowAction}>{!editing && !forked && <Button variant="quiet" aria-label={text.courseEditOpenLabel(course.name)}
             disabled={saving || !!editingCourseId} onClick={() => startCourseEdit(course.courseId)}>{text.courseEditOpen}</Button>}
             {/* Steg 49: en bana gafflas i bilden; grundföljden är banans kontroller. */}
             {!editing && !forked && variants && !profile.features.rogaining && <Button variant="quiet" aria-label={forking.makeForkedLabel(course.name)}

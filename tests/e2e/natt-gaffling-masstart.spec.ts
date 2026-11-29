@@ -292,7 +292,8 @@ test("natt med gaffling och masstart, tävlingskvällen: avläsning, rättad kod
   // 6. Kopplingen till en löpare med resultat kräver medgivande.
   await openStep(owner, "Avläsning");
   const unknownCards = owner.getByRole("region", { name: "Tävlingsdagens kontrollvy" }).getByRole("region", { name: /Okända brickor/ });
-  await expect(unknownCards.getByRole("heading")).toContainText("1", { timeout: 30_000 });
+  // Steg F7 (C04): antalet står i definitionsrutan.
+  await expect(owner.getByTestId("unknown-count")).toHaveText("1", { timeout: 30_000 });
   await unknownCards.getByLabel("Koppla till").selectOption("EXISTING_ENTRY");
   const entry = unknownCards.locator("label", { hasText: /^Deltagare/ }).locator("select");
   await entry.selectOption(await entry.locator("option", { hasText: `Natt, ${ok} ·` }).getAttribute("value"));

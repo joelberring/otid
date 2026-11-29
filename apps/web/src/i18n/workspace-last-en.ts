@@ -32,7 +32,9 @@ export const publishEn: Texts<typeof publicRaceSv.publish> = {
   openPage: "Open the event page",
   previewPage: "Preview the event page",
   printQr: "Print QR code",
-  newTab: "opens in a new tab"
+  newTab: "opens in a new tab",
+  address: "Address",
+  toStart: "To Start"
 };
 
 export const notPublishedEn: Texts<typeof publicRaceSv.notPublished> = {

@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { mapBundlesEn } from "../../i18n/workspace-small-en";
 import { startListPublicationEn } from "../../i18n/workspace-tools-en";
 import { raceAdministratorEn } from "../../i18n/workspace-admin-en";
-import { raceWorkspaceNavigationEn } from "../../i18n/workspace-en";
+import { raceTypeEn, raceWorkspaceNavigationEn } from "../../i18n/workspace-en";
+import { raceTypeSv } from "../../i18n/race-type-sv";
+import { useStepPlace } from "./shell";
 import { useTexts } from "../language-provider";
 import Link from "next/link";
 import styles from "../race-administrator-workspace.module.css";
@@ -58,7 +60,7 @@ function StartPublication({ ws, visible, number }: { ws: Workspace; visible: boo
           : <p>{!latest ? publicationText.statusNone : published ? publicationText.statusPublished(time) : publicationText.statusWithdrawn(time)}</p>}
         <div className={styles.actions}>
           {!live && (!published || changed) && (publishable
-            ? <Button variant="primary" disabled={disabled} onClick={() => preparePublication("PUBLISH")}>{publicationText.publish}</Button>
+            ? <Button disabled={disabled} onClick={() => preparePublication("PUBLISH")}>{publicationText.publish}</Button>
             : <p className={styles.muted}>{publicationPreview.content ? publicationText.empty : publicationText.invalidContent}</p>)}
           {!live && published && <Button variant="quiet" disabled={disabled} onClick={() => preparePublication("WITHDRAW")}>{publicationText.withdraw}</Button>}
         </div>
@@ -89,6 +91,8 @@ export function PreparationStartList({ ws }: { ws: Workspace }) {
   const navigationText = useTexts(raceWorkspaceNavigationSv, raceWorkspaceNavigationEn);
   const { data, disabled, downloadStartList, functionary, profile, raceId, select, shows } = ws;
   const visible = shows("START");
+  const typeText = useTexts(raceTypeSv, raceTypeEn);
+  const { eyebrow } = useStepPlace(ws);
   const model = useMemo(() => data ? startListFromWorkspace(data) : undefined, [data]);
   const lists = model && (functionary ? <StartLists model={model} disabled={disabled} exportable={false} />
     : <StartLists model={model} onSelectEntry={id => select(id)} disabled={disabled}
@@ -98,9 +102,12 @@ export function PreparationStartList({ ws }: { ws: Workspace }) {
   // Steg 61: kartor till starten (tryckantal, kartbuntslistan och baksidor) när någon klass är gafflad.
   const maps = data?.classes.some(row => row.courseVariants.length > 0) && <p className={styles.workflowHelp}>
     <Link href={`/admin/${raceId}/maps`}>{mapText.link}</Link> – {mapText.linkHelp}</p>;
-  if (functionary) return <section className={styles.workflowGroup} aria-label={navigationText.steps.START} hidden={!visible}>{info}{maps}{lists}</section>;
+  // Steg F7: stegets huvud; lottningen, startlistan och publiceringen är avsnitt under.
+  const head = <Section lead eyebrow={eyebrow} title={typeText.sections.START} />;
+  if (functionary) return <section className={styles.workflowGroup} aria-label={navigationText.steps.START} hidden={!visible}>{head}{info}{maps}{lists}</section>;
   const first = profile.features.draw || profile.features.relay;
   return <section className={styles.workflowGroup} aria-label={navigationText.steps.START} hidden={!visible}>
+    {head}
     {info}
     {profile.features.draw && <StartDrawPanel ws={ws} visible={visible} number={1} />}
     {profile.features.relay && <RelayStartTimes ws={ws} visible={visible} number={1} />}

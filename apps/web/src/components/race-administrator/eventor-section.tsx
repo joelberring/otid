@@ -118,7 +118,7 @@ export function EventorSection({ ws, runnersOnly = false }: { ws: Workspace; run
   const keyForm = <form className={styles.inlineForm} noValidate onSubmit={event => { event.preventDefault(); void saveKey(); }}>
     <Field label={text.keyLabel} help={text.keyHelp}><input type="password" autoComplete="off" spellCheck={false} value={keyInput}
       minLength={16} maxLength={128} required disabled={locked} onChange={event => setKeyInput(event.target.value)} /></Field>
-    <div className={styles.actions}><Button variant="primary" type="submit" disabled={locked || keyInput.trim().length < 16}>{text.saveKey}</Button>
+    <div className={styles.actions}><Button type="submit" disabled={locked || keyInput.trim().length < 16}>{text.saveKey}</Button>
       {editingKey && <Button variant="quiet" disabled={locked} onClick={() => { setEditingKey(false); setKeyInput(""); }}>{text.cancel}</Button>}</div>
   </form>;
   const event = settings.event;
@@ -150,7 +150,7 @@ export function EventorSection({ ws, runnersOnly = false }: { ws: Workspace; run
                   <Field label={text.chooseEvent}><select value={chosenEvent} disabled={locked} onChange={change => setChosenEvent(change.target.value)}>
                     {events.map(row => <option key={row.id} value={row.id}>{row.date} · {row.name} ({text.eventForm[row.form]})</option>)}
                   </select></Field>
-                  <div className={styles.actions}><Button variant="primary" type="submit" disabled={locked || !chosenEvent}>{text.choose}</Button></div>
+                  <div className={styles.actions}><Button type="submit" disabled={locked || !chosenEvent}>{text.choose}</Button></div>
                 </form>}
             <form className={styles.inlineForm} onSubmit={submit => { submit.preventDefault(); void choose(pastedId.trim()); }}>
               <Field label={text.pasteLabel} help={text.pasteHelp}><input inputMode="numeric" value={pastedId} maxLength={12} disabled={locked}
@@ -160,7 +160,7 @@ export function EventorSection({ ws, runnersOnly = false }: { ws: Workspace; run
             </form>
           </div>}
           {event && !choosing && !review.preview && <div className={styles.line}>
-            <Button variant="primary" disabled={locked} onClick={() => void fetchDiff()}>{settings.lastAppliedAt ? text.update : text.fetch}</Button>
+            <Button disabled={locked} onClick={() => void fetchDiff()}>{settings.lastAppliedAt ? text.update : text.fetch}</Button>
             <span className={styles.muted}>{settings.lastAppliedAt ? text.lastUpdated(sourceTime(settings.lastAppliedAt, timeZone)) : text.neverUpdated}</span>
           </div>}
         </div>}

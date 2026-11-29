@@ -1,11 +1,10 @@
 /* Steg 64: utskriften av banor. Varje ark är en SVG i papperets mm med en egen @page (storlek och riktning) utan marginal. */
 .page { display: grid; gap: 16px; padding: 12px 16px 24px; }
+/* Översynen 2026-11-29 (B5): banläggningens överrad (`CourseSettingHead`) över hela bredden överst. */
+.page > [data-work-head] { margin: -12px -16px 0; }
 .controls { display: grid; gap: 10px; justify-items: start; max-width: 52rem; }
 .controls h1 { margin: 0; }
 .controls p { margin: 0; }
-.back { color: var(--muted); font-size: var(--text-sm); }
-/* Tillbaka till vänster, Hjälp till höger. */
-.topLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; justify-self: stretch; }
 .muted { color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .check { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
@@ -15,8 +14,9 @@
 .sheets { display: grid; gap: 16px; justify-content: start; overflow-x: auto; max-width: 100%; }
 .sheet { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 
-.panel { display: grid; gap: 8px; width: 100%; max-width: 52rem; padding: 10px 12px; border: 1px solid var(--line); }
-.panel h2 { margin: 0; font-size: var(--text-lg); }
+/* Översynen 2026-11-29 (B5): avsnitt utan yttre ram (inga kort i kort) – rubriken med bläcklinje under (docs/form.md «Avsnitt»). */
+.panel { display: grid; gap: 8px; width: 100%; max-width: 52rem; padding: 0; border: 0; }
+.panel h2 { margin: 0; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
 .panel h3 { margin: 4px 0 0; font-size: var(--text-md); }
 .panel fieldset { margin: 0; padding: 6px 8px; border: 1px solid var(--line); min-width: 0; }
 .panel fieldset[disabled] { opacity: .85; }

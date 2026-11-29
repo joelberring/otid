@@ -39,7 +39,6 @@ export const notesSv = {
   exportLink: "Kartfel till kartritaren …",
   export: {
     title: "Kartfel till kartritaren",
-    back: "Tillbaka till banläggningen",
     intro: "Det som laddas ned och skrivs ut är exakt det som syns under Förhandsvisning: kartan, ritningen, texten och valda foton. Inga banor, kontroller, bannamn, kontrollkoder eller namn på den som skrev.",
     textReminder: "Kontrollera att texten inte avslöjar kontrollplatser.",
     mapMakerIntro: "Kartfelen från banläggarna, utan banor och kontroller. Svara, markera dem klara när kartan är rättad, eller skriv ut och ladda ned dem.",

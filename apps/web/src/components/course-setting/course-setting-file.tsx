@@ -15,7 +15,7 @@ import { coursePropertiesSv } from "../../i18n/course-setting-properties-sv";
 import { iofCourseFile } from "../../lib/course-setting-iof";
 import { courseSettingBase, downloadText, fetchCourseSettingRevisions, labelCourseSettingRevision } from "../../lib/course-setting-api";
 import { paperImageBase64 } from "../../lib/course-setting-paper-api";
-import { Button, ConfirmDialog, Notice, PromptDialog } from "../ui";
+import { Button, ConfirmDialog, FileInput, Notice, PromptDialog } from "../ui";
 import styles from "./course-setting.module.css";
 
 export interface ReadFile { readonly document: CourseSettingDocument; readonly warnings: readonly PpenReadWarning[]; readonly fileName: string;
@@ -55,7 +55,7 @@ export function PpenImport({ onRead, busy, label: chosenLabel }: { onRead: (file
     } finally { setReading(false); }
   }
   return <form className={styles.row} onSubmit={event => { event.preventDefault(); void read(); }}>
-    <label>{text.file.importLabel}<input ref={input} className={styles.fileInput} type="file" accept=".ppen,application/xml,text/xml"
+    <label>{text.file.importLabel}<FileInput ref={input} accept=".ppen,application/xml,text/xml"
       disabled={busy || reading} data-testid="course-setting-ppen" /></label>
     <Button type="submit" variant="secondary" disabled={busy || reading}>{label}</Button>
     {reading && <p role="status" className={styles.muted}>{text.file.reading}</p>}

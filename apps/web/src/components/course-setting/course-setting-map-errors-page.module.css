@@ -1,5 +1,7 @@
 /* ADR-0181 beslut 8: kartfelen till kartritaren. Skärmen: val och förhandsvisning; utskriften: bara arket. */
-.page { display: grid; gap: 16px; max-width: 900px; margin: 0 auto; padding: 16px; }
+.page { display: grid; gap: 16px; padding: 0 0 16px; }
+/* Översynen 2026-11-29 (B5): överraden över hela bredden, innehållet högst 900 px. */
+.page > :not([data-work-head]) { box-sizing: border-box; width: 100%; max-width: 932px; margin-inline: auto; padding-inline: 16px; }
 .controls { display: grid; gap: 10px; }
 .controls h1, .controls h2, .controls p { margin: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

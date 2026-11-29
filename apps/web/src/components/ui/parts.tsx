@@ -210,12 +210,15 @@ export function SectionPage({ items, active, chosen, label, children, testId, af
  * Steg F8 (docs/form.md, skal 2): raden överst i ett arbetsläge som fyller fönstret (speakern, Läs ut enheter) – på den grå ramen
  * «‹ tävlingen» tillbaka till arbetsytan, funktionens namn och till höger läget (t.ex. «uppdaterad»). Ersätter det publika sidhuvudet.
  */
-export function WorkHead({ backHref, backName, backLabel, title, titleIsHeading = false, children }: { backHref: string; backName: string;
-  backLabel: string; title: ReactNode; titleIsHeading?: boolean; children?: ReactNode }) {
+export function WorkHead({ backHref, backName, backLabel, title, titleIsHeading = false, nav, backTestId, children }: { backHref: string;
+  backName: string; backLabel: string; title?: ReactNode; titleIsHeading?: boolean;
+  /** Översynen 2026-11-29 (B5): sidans flikar efter namnet (banläggningens Banläggning, Layout, Utskrift). */
+  nav?: ReactNode; backTestId?: string | undefined; children?: ReactNode }) {
   return <header className={styles.workHead} data-work-head>
-    <Link className={styles.workBack} href={backHref} aria-label={backLabel}>
+    <Link className={styles.workBack} href={backHref} aria-label={backLabel} data-testid={backTestId}>
       <span aria-hidden="true">‹</span><span className={styles.workBackName}>{backName}</span></Link>
-    {titleIsHeading ? <h1 className={styles.workTitle}>{title}</h1> : <p className={styles.workTitle} aria-hidden="true">{title}</p>}
+    {title && (titleIsHeading ? <h1 className={styles.workTitle}>{title}</h1> : <p className={styles.workTitle} aria-hidden="true">{title}</p>)}
+    {nav}
     {children && <div className={styles.workState}>{children}</div>}
   </header>;
 }

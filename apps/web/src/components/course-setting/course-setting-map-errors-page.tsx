@@ -6,8 +6,6 @@ import { collaborationEn } from "../../i18n/course-setting-collab-en";
 import { useTexts } from "../language-provider";
 import { mapLinkEn } from "../../i18n/course-setting-link-en";
 import { mapLinkSv } from "../../i18n/map-link-sv";
-import Link from "next/link";
-import { AccountMenu } from "../account-menu";
 import type { CourseSettingNote } from "@o-tid/contracts";
 import type { CourseSettingDocument } from "@o-tid/course-setting";
 import type { MapGeoreference } from "@o-tid/map-file";
@@ -31,6 +29,7 @@ import { cachedMapFile, mapFileCache } from "../../lib/map-file-cache";
 import { Button, Notice } from "../ui";
 import { MapLinkPanel } from "./map-link-panel";
 import { EditableText, editOutcome, replyAuthor, VerdictBadge } from "./note-text";
+import { CourseSettingHead } from "./course-setting-head";
 import styles from "./course-setting-map-errors-page.module.css";
 
 const createMapWorker = () => controlledWorker(() => new Worker(new URL("../../lib/course-setting-map-worker.ts", import.meta.url), { type: "module" }));
@@ -188,8 +187,9 @@ export function MapErrorsPage({ raceId }: { raceId: string }) {
   const crsText = !georeference ? text.noGeoref : georeference.crs.kind === "EPSG" ? text.georef(`EPSG:${georeference.crs.code}`) : text.georefUnknown;
   const set = (id: string, change: { include?: boolean; photo?: boolean }) => setChoice(current => ({ ...current, [id]: { ...current[id], ...change } }));
 
-  if (failed) return <main className={styles.page}><Notice tone="error">{text.failed}</Notice></main>;
-  if (!notes || document === undefined) return <main className={styles.page}><p role="status">{text.loading}</p></main>;
+  const head = <CourseSettingHead raceId={raceId} up="SETTING" help={["CS_NOTES", "COURSE_SETTING"]} />;
+  if (failed) return <main className={styles.page}>{head}<Notice tone="error">{text.failed}</Notice></main>;
+  if (!notes || document === undefined) return <main className={styles.page}>{head}<p role="status">{text.loading}</p></main>;
   const all = mapErrorNotes(notes);
   const nearCount = document ? all.filter(note => nearControlMeters(mapErrorGeometry(note), document, perMm) !== undefined).length : 0;
   /** Tråden: svar (med kartritarens besked och "(ändrad)"), egna svar går att redigera, svara och klar/öppna igen. */
@@ -216,10 +216,10 @@ export function MapErrorsPage({ raceId }: { raceId: string }) {
         {note.status === "OPEN" ? text.markDone : text.reopen}</Button>
     </form>
   </div>;
+  // Översynen 2026-11-29 (B5): banläggningens gemensamma överrad, «‹ Banläggningen».
   return <main className={styles.page}>
+    {head}
     <section className={styles.controls} aria-labelledby="map-errors-title">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <Link href={`/admin/${raceId}/course-setting`}>← {text.back}</Link><AccountMenu /></div>
       <h1 id="map-errors-title">{text.title}</h1>
       <p>{mapMaker ? text.mapMakerIntro : text.intro}</p>
       {access?.level === "EDIT" && <MapLinkPanel raceId={raceId} nearCount={nearCount} />}

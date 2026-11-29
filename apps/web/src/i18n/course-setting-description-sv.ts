@@ -57,7 +57,6 @@ export const courseSettingDescriptionSv = {
   print: "Skriv ut beskrivningar",
   page: {
     title: "Kontrollbeskrivningar",
-    back: "Tillbaka till banläggningen",
     help: "Välj banor och hur många av varje. Beskrivningarna läggs tätt på A4 att klippa ut. Skriv ut i 100 % skala.",
     loading: "Hämtar banläggningen …",
     failed: "Banläggningen kunde inte hämtas.",

@@ -1,8 +1,8 @@
 /* Steg 62: banläggningen. Sidorna före editorn (kartfil, första .ppen) är vanliga sidor. */
 .page { display: grid; gap: 12px; padding: 12px 16px 24px; }
-.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.head h1 { margin: 0; font-size: var(--text-xl); }
-.head p { margin: 0; color: var(--muted); }
+/* Översynen 2026-11-29 (B5): överraden över hela bredden; kartfilens namn under den. */
+.page > [data-work-head] { margin: -12px -16px 0; }
+.mapLine { margin: 0; color: var(--muted); }
 .back { color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
 @media (pointer: coarse) { .back { display: inline-flex; align-items: center; justify-content: center; gap: .25em; min-width: 44px; min-height: 44px; } }
 .status { margin: 0; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--text-sm); white-space: nowrap; }
@@ -125,6 +125,9 @@
 
 .panel { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
 .panel h2 { margin: 0; font-size: var(--text-md); }
+/* Översynen 2026-11-29 (B5): sidans avsnitt (banläggningen innan kartan finns) utan yttre ram – rubriken med bläcklinje under. */
+.page > .panel { padding: 0; border: 0; }
+.page > .panel > h2 { padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
 .muted { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .row label { display: grid; gap: 2px; font-size: var(--text-sm); font-weight: 600; }
@@ -175,7 +178,6 @@ fieldset.row legend { width: 100%; padding: 0; font-weight: 600; }
 .routes button { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 3.5em; gap: 6px; width: 100%; padding: 4px 6px; border: 1px solid var(--line);
   background: none; color: inherit; font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
 .routes button[aria-pressed="true"] { border-color: rgb(200, 150, 0); background: rgba(255, 200, 0, .25); }
-.fileInput { max-width: 100%; }
 .revisions { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .revisions li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review { grid-column: 1 / -1; }

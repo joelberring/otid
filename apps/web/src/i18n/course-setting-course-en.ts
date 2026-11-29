@@ -122,7 +122,6 @@ export const courseSettingDescriptionEn: Texts<typeof courseSettingDescriptionSv
   print: "Print descriptions",
   page: {
     title: "Control descriptions",
-    back: "Back to course setting",
     help: "Choose courses and how many of each. The descriptions are packed tightly on A4 to cut out. Print at 100 % scale.",
     loading: "Fetching the course setting …",
     failed: "The course setting could not be fetched.",

@@ -74,7 +74,6 @@ export const coursePrintEn: Texts<typeof coursePrintSv> = {
   },
   page: {
     title: "Print courses",
-    back: "← To course setting",
     draft: "Draft from the browser: the colours are not print quality.",
     courses: "Courses",
     all: "All",

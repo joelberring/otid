@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { courseSettingDescriptionEn } from "../../i18n/course-setting-course-en";
 import { useTexts } from "../language-provider";
-import Link from "next/link";
 import {
   courseVariants, descriptionSymbols, layoutDescription, type CourseSettingDocument, type DescriptionKind, type DescriptionLayout,
   type DescriptionSymbol, withPrintedTitle
@@ -17,8 +16,7 @@ import { descriptionNodes, descriptionSvg, symbolLookup } from "../../lib/course
 import { A4, BOX_SIZES_MM, copiesOf, CUT_MARK, layoutPages, MAX_COPIES, svgFileName } from "../../lib/course-setting-description-print";
 import { Button, Notice } from "../ui";
 import { DescriptionShapes } from "./description-svg";
-import { HelpButton } from "../help/help-panel";
-import { AccountMenu } from "../account-menu";
+import { CourseSettingHead } from "./course-setting-head";
 import styles from "./course-setting-descriptions-print.module.css";
 
 /** Vald bana: varianterna att skriva ut ("" = alla grenar i en beskrivning, som Purple Pen). */
@@ -106,14 +104,15 @@ export function DescriptionPrintPage({ raceId }: { raceId: string }) {
   });
   const allOn = courses.length > 0 && courses.every(course => chosen[course.id]);
 
-  const back = <Link className={styles.back} href={`/admin/${raceId}/course-setting`}>{text.page.back}</Link>;
-  if (failed) return <main className={styles.page}><div className={styles.controls}>{back}<Notice tone="error" role="alert"><p>{text.page.failed}</p>
+  // Översynen 2026-11-29 (B5): banläggningens gemensamma överrad, «‹ Banläggningen».
+  const head = <CourseSettingHead raceId={raceId} up="SETTING" help={["CS_DESCRIPTIONS_PAGE", "CS_DESCRIPTION", "COURSE_SETTING"]} />;
+  if (failed) return <main className={styles.page}>{head}<div className={styles.controls}><Notice tone="error" role="alert"><p>{text.page.failed}</p>
     <div><Button variant="secondary" onClick={() => void load()}>{text.page.retry}</Button></div></Notice></div></main>;
-  if (document === undefined) return <main className={styles.page}><div className={styles.controls}>{back}<p role="status">{text.page.loading}</p></div></main>;
-  if (document === null) return <main className={styles.page}><div className={styles.controls}>{back}<p>{text.page.noSetting}</p></div></main>;
+  if (document === undefined) return <main className={styles.page}>{head}<div className={styles.controls}><p role="status">{text.page.loading}</p></div></main>;
+  if (document === null) return <main className={styles.page}>{head}<div className={styles.controls}><p>{text.page.noSetting}</p></div></main>;
   return <main className={styles.page}>
+    {head}
     <div className={styles.controls}>
-      <div className={styles.topLine}>{back}<HelpButton view={["CS_DESCRIPTIONS_PAGE", "CS_DESCRIPTION", "COURSE_SETTING"]} /><AccountMenu /></div>
       <h1>{text.page.title}</h1>
       <p>{text.page.help}</p>
       <fieldset className={styles.courses}>

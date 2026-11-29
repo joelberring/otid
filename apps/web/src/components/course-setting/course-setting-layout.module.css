@@ -1,19 +1,18 @@
 /* ADR-0217: fliken Layout. Samma ton som utskriftssidan; på telefonen (390 px) listor i stället för matrisen. */
 .page { display: grid; gap: 14px; padding: 12px 16px 32px; min-width: 0; }
+/* Översynen 2026-11-29 (B5): banläggningens överrad (`CourseSettingHead`) över hela bredden överst. */
+.page > [data-work-head] { margin: -12px -16px 0; }
 .page h1 { margin: 0; }
 .page p { margin: 0; }
-.topLine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.spacer { flex: 1; }
-/* Översynen 2026-11-17: tillbakapilen med text och 44 px tryckyta. */
-.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--muted); text-decoration: none; padding: 0 6px; }
 .muted { color: var(--muted); font-size: var(--text-sm); }
 .row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
 .stack { display: grid; gap: 8px; }
 .field { display: inline-grid; gap: 2px; font-size: var(--text-sm); }
 .field input, .field select { min-height: 32px; max-width: 100%; }
 .list { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; }
-.panel { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); align-content: start; }
-.panel h2 { margin: 0; font-size: var(--text-lg); }
+/* Översynen 2026-11-29 (B5): avsnitt utan yttre ram (inga kort i kort) – rubriken med bläcklinje under (docs/form.md «Avsnitt»). */
+.panel { display: grid; gap: 8px; min-width: 0; padding: 0; border: 0; align-content: start; }
+.panel h2 { margin: 0; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
 .panel h3 { margin: 0; font-size: var(--text-md); }
 .panelWide { composes: panel; }
 .headRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

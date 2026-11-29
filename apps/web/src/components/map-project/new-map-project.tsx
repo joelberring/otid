@@ -10,7 +10,7 @@ import { clubRequest } from "../../lib/club-request";
 import { areaCenterWgs84, areaFromCenter, areaFromGeoJson, parseLatLon, type AreaInput } from "../../lib/map-project-area-input";
 import { declinationAt } from "@o-tid/map-file";
 import { mapProjectsBase } from "../../lib/map-project-client";
-import { Button, Field, Notice } from "../ui";
+import { Button, Field, FileInput, Notice } from "../ui";
 import { AreaMapPicker } from "./area-map-picker";
 import styles from "./map-project.module.css";
 
@@ -102,7 +102,7 @@ export function NewMapProject() {
         <label><input type="radio" name="area-source" checked={source === "center"} onChange={() => setSource("center")} /> {text.areaCenter}</label>
       </fieldset>
       {source === "map" ? <AreaMapPicker value={mapArea} onChange={setMapArea} /> : source === "file" ? <Field label={text.geojson} help={text.areaFileHelp}>
-        <input type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={event => {
+        <FileInput accept=".geojson,.json,application/geo+json,application/json" onChange={event => {
           const chosen = event.target.files?.[0];
           setFileArea(undefined); setMessage("");
           if (!chosen) return;

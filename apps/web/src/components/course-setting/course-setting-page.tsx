@@ -29,8 +29,7 @@ import { CourseSettingEditor } from "./course-setting-editor";
 import { PpenImport, type ReadFile } from "./course-setting-file";
 import { fieldStore } from "./use-course-setting-offline";
 import { forgetCourseSettingCopy } from "../../lib/course-setting-offline-forget";
-import { HelpButton } from "../help/help-panel";
-import { AccountMenu } from "../account-menu";
+import { CourseSettingHead } from "./course-setting-head";
 import styles from "./course-setting.module.css";
 import { courseDataSv } from "../../i18n/course-data-sv";
 import { forgetCourseSettingNotice, pendingCourseSettingNotice } from "../../lib/course-setting-notice";
@@ -153,9 +152,9 @@ export function CourseSettingPage({ raceId }: { raceId: string }) {
     } catch { setMessage({ tone: "error", text: text.file.failed }); } finally { setBusy(false); }
   }
 
-  // Admin tillbaka till arbetsytan; den som bara har banläggningen till Mina tävlingar (arbetsytan är inte deras).
-  const back = <Link className={styles.back} href={state && !state.access.admin ? "/organizer" : workspacePath(raceId, "COURSES")}>
-    ← {state && !state.access.admin ? text.backToEvents : text.back}</Link>;
+  // Översynen 2026-11-29 (B5): banläggningens gemensamma överrad – tillbaka till arbetsytan, eller till Mitt O-Tid för den som bara
+  // har banläggningen (arbetsytan är inte deras).
+  const back = <CourseSettingHead raceId={raceId} heading help={["CS_START", "COURSE_SETTING"]} />;
   if (failed === "login") return <main className={styles.page}>{back}<Notice tone="attention"><AccessNotice /></Notice></main>;
   if (failed === "role") return <main className={styles.page}>{back}<Notice tone="attention" role="status"><div data-testid="course-setting-no-role">
     <p>{text.noRole}</p><p>{text.noRoleHelp} <Link href={workspacePath(raceId, "READOUT")} prefetch={false}>{text.noRoleBack}</Link></p></div></Notice></main>;
@@ -169,7 +168,8 @@ export function CourseSettingPage({ raceId }: { raceId: string }) {
     noticeStays={notice !== undefined && notice === pending?.text && pending.stays} resume={resume?.record}
     onReload={next => { setNotice(next); void load(); }} />;
   return <main className={styles.page}>
-    <header className={styles.head}>{back}<h1>{text.title}</h1><HelpButton view={["CS_START", "COURSE_SETTING"]} /><AccountMenu />{state.mapFile && <p>{state.mapFile.fileName} · 1:{state.mapFile.scale}</p>}</header>
+    {back}
+    {state.mapFile && <p className={styles.mapLine}>{state.mapFile.fileName} · 1:{state.mapFile.scale}</p>}
     {!state.mapFile && <section className={styles.panel} aria-labelledby="course-setting-map-file">
       <h2 id="course-setting-map-file">{raceMapText.mapFile.upload}</h2>
       <p>{text.noMapFile}</p>

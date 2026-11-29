@@ -12,7 +12,7 @@ import { clubWebImportSv } from "../../i18n/club-import-web-sv";
 import { rootSize, rootsFromDrop, rootsFromFileInput, rootsFromFolderInput } from "../../lib/club-import-files";
 import { createWebImportClient, WebImportError } from "../../lib/club-web-import-client";
 import { HelpLink } from "../help/help-panel";
-import { Button, Notice } from "../ui";
+import { Button, FileInput, Notice } from "../ui";
 import { ClubImportPreview, type ServerState } from "./club-import-preview";
 import styles from "./club-archive.module.css";
 
@@ -171,11 +171,11 @@ export function ClubWebImport({ club, onChanged }: { club: ClubView; onChanged: 
       <div className={styles.actions}>
         <label className={styles.pick} aria-disabled={busy}>
           {text.chooseFolder}
-          <input type="file" multiple disabled={busy} onChange={event => picked(event, true)} {...directoryInput} />
+          <FileInput multiple disabled={busy} onChange={event => picked(event, true)} {...directoryInput} />
         </label>
         <label className={styles.pick} aria-disabled={busy}>
           {text.chooseFiles}
-          <input type="file" multiple disabled={busy} accept=".zip,.ocd,.omap,.xmap,.ppen,.xml" onChange={event => picked(event, false)} />
+          <FileInput multiple disabled={busy} accept=".zip,.ocd,.omap,.xmap,.ppen,.xml" onChange={event => picked(event, false)} />
         </label>
       </div>
       <p className={styles.small}>{dragging ? text.dropActive : text.drop} {text.folderHint}</p>

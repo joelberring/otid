@@ -5,13 +5,15 @@ export const courseSettingTabsSv = {
   label: "Banläggningens delar",
   setting: "Banläggning",
   layout: "Layout",
-  print: "Utskrift"
+  print: "Utskrift",
+  /** Översynen 2026-11-29 (B5): banläggningens gemensamma överrad (`CourseSettingHead`). */
+  race: "Tävlingen", raceLabel: "Tillbaka till tävlingen",
+  events: "Mitt O-Tid", eventsLabel: "Tillbaka till Mitt O-Tid",
+  settingLabel: "Tillbaka till banläggningen"
 } as const;
 
 export const layoutSv = {
   title: "Layout",
-  back: "Tävlingen",
-  backLabel: "Tillbaka till tävlingen",
   intro: "Papperet: layouter (papper och skala), arken för varje bana och vilken layout varje klass får. Banorna läggs i Banläggning.",
   loading: "Läser banläggningen …",
   failed: "Banläggningen kunde inte läsas.",

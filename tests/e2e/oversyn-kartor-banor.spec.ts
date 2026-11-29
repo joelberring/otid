@@ -110,7 +110,7 @@ test("översynen: kartprojektens nästa steg och banläggningens namn", async ({
 
   // Layouten: tillbakapilen med text och namn, och «Sparade kopior av layouten».
   await owner.goto(`/admin/${raceId}/course-setting/layout`);
-  const layoutBack = owner.getByTestId("layout-back");
+  const layoutBack = owner.getByTestId("course-setting-page-back");
   await expect(layoutBack).toBeVisible({ timeout: 60_000 });
   await expect(layoutBack).toHaveAccessibleName("Tillbaka till tävlingen");
   await expect(layoutBack).toContainText("Tävlingen");

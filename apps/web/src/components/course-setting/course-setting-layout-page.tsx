@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTexts } from "../language-provider";
 import { layoutEn } from "../../i18n/course-setting-layout-en";
-import Link from "next/link";
 import type { CourseSettingEditsRequest, CourseSettingState, MapBundleResponse } from "@o-tid/contracts";
 import {
   applyEdit, descriptionSymbols, layoutEntries, objectPatch, type CourseSettingDocument, type CourseSettingEdit, type DescriptionSymbol, type MapRect
@@ -14,10 +13,8 @@ import { saveOnLatest, serialSaves } from "../../lib/course-setting-save-latest"
 import { symbolLookup } from "../../lib/course-setting-description-draw";
 import { fetchMapBundles } from "../../lib/map-bundles-client";
 import { classRows, layoutMatrix } from "../../lib/course-setting-layouts";
-import { AccountMenu } from "../account-menu";
-import { HelpButton } from "../help/help-panel";
 import { Button, Notice } from "../ui";
-import { CourseSettingTabs } from "./course-setting-tabs";
+import { CourseSettingHead } from "./course-setting-head";
 import { LayoutMatrix } from "./course-setting-layout-matrix";
 import { LayoutList } from "./course-setting-layout-list";
 import { LayoutSheets } from "./course-setting-layout-sheets";
@@ -119,14 +116,9 @@ export function CourseLayoutPage({ raceId }: { raceId: string }) {
   const classes = useMemo(() => document ? classRows(document, bundles) : [], [document, bundles]);
   const entries = useMemo(() => document ? layoutEntries(document, text.mainName) : [], [document]);
 
-  const head = <div className={styles.topLine}>
-    <Link className={styles.back} href={`/admin/${raceId}/manage`} aria-label={text.backLabel} data-testid="layout-back"><span aria-hidden="true">←</span> {text.back}</Link>
-    <CourseSettingTabs raceId={raceId} current="LAYOUT" />
-    <span className={styles.spacer} />
+  const head = <CourseSettingHead raceId={raceId} current="LAYOUT" help={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]}>
     {canEdit && <Button variant="secondary" disabled={undoCount === 0} onClick={onUndo} data-testid="layout-undo">{text.states.undo}</Button>}
-    <HelpButton view={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]} />
-    <AccountMenu />
-  </div>;
+  </CourseSettingHead>;
   if (failed) return <main className={styles.page}>{head}<Notice tone="error" role="alert"><p>{text.failed}</p>
     <div><Button variant="secondary" onClick={() => void load()}>{text.retry}</Button></div></Notice></main>;
   if (document === undefined) return <main className={styles.page}>{head}<p role="status">{text.loading}</p></main>;

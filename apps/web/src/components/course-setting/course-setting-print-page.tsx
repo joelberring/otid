@@ -10,8 +10,6 @@ import { printWhatEn } from "../../i18n/course-setting-layout-en";
 import { trainingEn } from "../../i18n/course-setting-training-en";
 import { useTexts } from "../language-provider";
 import { layoutEn } from "../../i18n/course-setting-layout-en";
-import { AccountMenu } from "../account-menu";
-import Link from "next/link";
 import type { CourseSettingEditsRequest, CourseSettingState, MapBundleResponse } from "@o-tid/contracts";
 import {
   exchangeAfterPart, expandPartItems, expandTrainingItems, isFlip, BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, descriptionSymbols, printSheetGroups, layoutEntries,
@@ -37,7 +35,7 @@ import { fetchMapBundles } from "../../lib/map-bundles-client";
 import { classItems, layoutItems, proofItems, withCopies, type PrintCount } from "../../lib/course-setting-print-what";
 import { layoutSv } from "../../i18n/course-setting-layout-sv";
 import { printWhatSv } from "../../i18n/course-setting-layout-sv";
-import { CourseSettingTabs } from "./course-setting-tabs";
+import { CourseSettingHead } from "./course-setting-head";
 import { usePrintColors, usePrintMap, useSheetImages } from "./use-print-map";
 import { PrintWhat, type ClassBackMode } from "./course-setting-print-what";
 import { pressNormOf } from "../../lib/course-setting-press-layers";
@@ -49,7 +47,7 @@ import { RacePrintFiles } from "../race-print-files";
 import { PdfPanel } from "./course-setting-pdf-panel";
 import { printPdfSv } from "../../i18n/course-setting-print-pdf-sv";
 import { frameImageKey, SheetView } from "./course-setting-sheet";
-import { HelpButton, HelpLink } from "../help/help-panel";
+import { HelpLink } from "../help/help-panel";
 import { useDetailGaps } from "./course-setting-circle-cutting";
 import { readOnlyPaper } from "./course-setting-paper-items";
 import { paperImageUrl } from "../../lib/course-setting-paper-api";
@@ -306,11 +304,12 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
 
   const toggle = (id: string, on: boolean) => setChosen(current => on ? [...current, id] : current.filter(item => item !== id));
   const allIds = [ALL_CONTROLS, ...courses.map(course => course.id)];
-  const back = <Link className={styles.back} href={`/admin/${raceId}/course-setting`}>{text.page.back}</Link>;
-  if (failed) return <main className={styles.page}><div className={styles.controls}>{back}<Notice tone="error" role="alert"><p>{text.page.failed}</p>
+  // Översynen 2026-11-29 (B5): banläggningens gemensamma överrad.
+  const head = <CourseSettingHead raceId={raceId} current="PRINT" help={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]} />;
+  if (failed) return <main className={styles.page}>{head}<div className={styles.controls}><Notice tone="error" role="alert"><p>{text.page.failed}</p>
     <div><Button variant="secondary" onClick={() => void load(true)}>{text.page.retry}</Button></div></Notice></div></main>;
-  if (document === undefined) return <main className={styles.page}><div className={styles.controls}>{back}<p role="status">{text.page.loading}</p></div></main>;
-  if (document === null) return <main className={styles.page}><div className={styles.controls}>{back}<p>{text.page.noSetting}</p></div></main>;
+  if (document === undefined) return <main className={styles.page}>{head}<div className={styles.controls}><p role="status">{text.page.loading}</p></div></main>;
+  if (document === null) return <main className={styles.page}>{head}<div className={styles.controls}><p>{text.page.noSetting}</p></div></main>;
   const frameCount = sheets.reduce((sum, item) => sum + item.sheet.frames.length, 0);
   const waiting = mapState === "reading" || (mapState === "ready" && sheets.some(item => item.sheet.frames.some(frame => !images[frameImageKey(frame, colorsKey)])));
   // Hela utskriften stoppas av felen mot Kartor till starten; ett urval (en löpare som skrivs om) varnas bara i tabellen.
@@ -340,8 +339,8 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
     norm: pressNorm, onSave: saveProfile };
   return <main className={styles.page}>
     <style>{pageStyles(sheets.map(item => item.sheet))}</style>
+    {head}
     <div className={styles.controls}>
-      <div className={styles.topLine}>{back}<CourseSettingTabs raceId={raceId} current="PRINT" /><HelpButton view={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]} /><AccountMenu /></div>
       <h1>{text.page.title}</h1>
       {/* ADR-0215: färgerna som en statusrad med två lägen; hela flödet (ADR-0211 beslut 6) under Avancerat. */}
       <PrintColors saved={savedProfiles} profile={profile} colors={colors} usage={usage} norm={pressNorm} detectedNorm={pressNormOf({}, mapScale, usage)}

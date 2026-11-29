@@ -50,7 +50,7 @@ export type MobileNavigation = ReturnType<typeof createMobileNavigation>;
 
 /** Navigering i checklistan och genvägar från tabellerna till rätt steg. */
 export function createWorkflowNavigation(ws: Base & MobileNavigation & DuringRaceActions) {
-  const { data, profile, navigationLocked, workflowLocked, writingRef, pending, forestData, rentalEntries, listPanel, requireSession, showMobilePanel,
+  const { data, profile, navigationLocked, workflowLocked, writingRef, pending, deadline, forestData, rentalEntries, listPanel, requireSession, showMobilePanel,
     loadRaceDayAttention, setSelectedClassId, setStep, setQuery, setPage, setRosterClassId, setOlderResultsOnly,
     setRentalCardsOnly, setResultState, setMissingFixedStartOnly, setCapacityClassId,
     setCapacityInput, setMessage, setPrintTarget, setRelayMessage, setNavigationBlocked, setEditingCourseId, setEditingClassId,
@@ -65,7 +65,9 @@ export function createWorkflowNavigation(ws: Base & MobileNavigation & DuringRac
     setEditingCourseId(""); setEditingClassId(""); setCourseEditError(""); setClassEditError("");
     setSelectedClassId(""); setRelayMessage("");
     setStep(next);
-    if (next === "READOUT") void loadRaceDayAttention();
+    // Innan sessionen är läst (telefonen öppnar tävlingsdagens del direkt, race-tab-bar.tsx) läser inloggningen själv läget när den är
+    // klar; ett anrop nu skulle låsa arbetsytan och avbryta inloggningen.
+    if (next === "READOUT" && deadline.current) void loadRaceDayAttention();
   }
   /** "Mina tävlingar" i toppbalken: samma regel som stegen. Ger false när man ska stanna kvar. */
   function mayLeave(): boolean {

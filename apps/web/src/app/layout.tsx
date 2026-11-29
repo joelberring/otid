@@ -29,11 +29,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Hjälppanelen (en klientkomponent) visar länkarna till filmerna när adresserna finns; de läses här vid förfrågan.
   return <html lang={language}><body data-intro-film={introFilmUrl(process.env, language)} data-map-film={mapFilmUrl(process.env, language)}>
     <a className="skip-link" href="#main">{language === "en" ? "Skip to main content" : "Hoppa till huvudinnehåll"}</a>
-    {/* Steg F3: det publika sidhuvudet – ordbilden, underraden på datorn, språket och «Mitt O-Tid» eller «Logga in» till höger. */}
-    <header className="site-header">
-      <Link href="/" aria-label={sv.appName}><Wordmark size={32} /></Link>
+    {/* Steg F6: det publika sidhuvudet (skisserna D01–D09) – ordbilden och underraden (datorn) till vänster; sök (telefonen), språket och
+        «Mitt O-Tid» eller «Logga in» till höger. Samma för inloggade och andra; skalen för inloggade döljer det. */}
+    <header className="site-header" data-site-head>
+      <Link className="site-header-brand" href="/" aria-label={sv.appName}><Wordmark size={38} /></Link>
       <span className="site-header-tagline">{english ? siteEn.tagline : sv.tagline}</span>
       <nav className="site-header-nav" aria-label={english ? siteEn.accountNavigation : sv.siteAccountNavigation}>
+        <Link className="site-header-search" href="/#sok" aria-label={english ? siteEn.search : sv.siteSearch}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg></Link>
         <LanguageSwitch language={language} className="site-header-language" />
         <Link className="site-header-account" href="/organizer">{token ? (english ? siteEn.account : sv.siteAccount)
           : english ? siteEn.login : sv.siteLogin}</Link>

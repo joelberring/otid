@@ -48,15 +48,15 @@ test("språk: tävlingssidan och resultatlistan på engelska", async ({ browser 
   await visitor.goto(`/?q=${suffix}`);
   await visitor.getByRole("link", { name: new RegExp(name) }).first().click();
   await expect(visitor.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(visitor.getByRole("link", { name: /^Results/ })).toContainText("The results show here when the first runners have read out.");
+  await expect(visitor.getByRole("link", { name: /^Results/ })).toContainText("After the event");
   await expect(visitor.getByText("Training", { exact: false }).first()).toBeVisible();
   await visitor.getByRole("link", { name: /^Results/ }).click();
-  await expect(visitor.getByRole("link", { name: "‹ Event page" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(visitor.getByRole("toolbar", { name: "List tools" })).toBeVisible();
   await expect(visitor.getByRole("button", { name: "By class" })).toBeVisible();
   await expect(visitor.getByRole("button", { name: "Print" })).toBeVisible();
   // Del 3: Live.
-  await visitor.getByRole("link", { name: "‹ Event page" }).click();
+  await visitor.getByRole("link", { name, exact: true }).click();
   await visitor.getByRole("link", { name: /^Live/ }).click();
   await expect(visitor.getByRole("heading", { name: "No finishers yet – the page updates by itself." })).toBeVisible();
   // Del 5: QR-sidan.

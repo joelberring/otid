@@ -4,7 +4,7 @@ import { privacyEn } from "../../i18n/privacy-en";
 import { currentLanguage } from "../../lib/language-server";
 import { retentionSettings } from "@o-tid/application";
 import { operatorContactEmail } from "../../lib/operator-contact";
-import styles from "../../components/account-pages.module.css";
+import styles from "../../components/about/text-page.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `${await currentLanguage() === "en" ? privacyEn.title : accountSv.privacy.title} – O-Tid` };
@@ -18,8 +18,8 @@ export default async function PrivacyPage() {
   const text = await currentLanguage() === "en" ? privacyEn : accountSv.privacy;
   const contact = operatorContactEmail();
   const retention = retentionSettings(process.env);
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}><div><p className={styles.kicker}>O-Tid</p><h1>{text.title}</h1></div></header>
+  return <main className={`public-page ${styles.page}`}>
+    <h1>{text.title}</h1>
     <div className={styles.prose}>
       <p>{text.intro}</p>
       <h2>{text.whatTitle}</h2>

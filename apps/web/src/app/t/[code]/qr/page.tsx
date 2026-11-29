@@ -13,7 +13,6 @@ import { QrSheet } from "../../../../components/public-race/qr-sheet";
 import { raceDetails } from "@o-tid/domain";
 import { qrEn, raceTypeNamesEn } from "../../../../i18n/public-en";
 import { currentLanguage } from "../../../../lib/language-server";
-import { LOCALE } from "../../../../lib/language";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ code: string }> };
@@ -36,7 +35,7 @@ export default async function RaceQrPage({ params }: Params) {
   const url = new URL(path, origin).toString();
   const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: { dark: "#000000", light: "#ffffff" } });
   const language = await currentLanguage();
-  const details = raceDetails(hub.eventName, hub.raceName, [formatRaceDate(hub.raceDate, undefined, LOCALE[language]),
+  const details = raceDetails(hub.eventName, hub.raceName, [formatRaceDate(hub.raceDate, language),
     language === "en" ? raceTypeNamesEn[hub.raceType] : raceTypeSv.types[hub.raceType].name]);
   return <main className="stack">
     <PreviewBanner access={hub.access} language={language} />

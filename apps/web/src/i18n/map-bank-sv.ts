@@ -2,7 +2,6 @@
 export const mapBankSv = {
   metaTitle: "Kartbank – O-Tid",
   metaDescription: "Sök bland Sveriges publicerade orienteringskartor per kommun, län, kartnorm och tillgänglighet.",
-  kicker: "O-Tid",
   title: "Publik kartbank",
   intro: "Hitta publicerade orienteringskartor i hela Sverige. Filtrera på kommun, län, norm eller tillgänglighet och använd kartor direkt i banläggningen.",
   viewModeLabel: "Visa som",

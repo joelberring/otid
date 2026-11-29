@@ -48,7 +48,6 @@ export const bingoSv = {
     notRunning: "Bingon är inte igång för den här träningen.",
     racePage: "Till tävlingssidan",
     hubTitle: "Bingo: anmäl dig och starta",
-    hubHelp: "Telefonen räknar rutorna med GPS och plingar för varje ruta.",
     /** Ägaren 2026-11-17: tävlingssidan för en bingoträning – stor knapp, sedan reglerna och topplistan. */
     hubCta: { BINGO: "Anmäl dig och starta bingon", SHIPS: "Anmäl dig och starta Sänka skepp", CONTROLS: "Anmäl dig och starta" },
     hubCtaHelp: "Skriv ditt namn, välj grupp och tryck Starta.",
@@ -191,7 +190,6 @@ export const bingoSv = {
     duelHeading: (code: string) => `Duell ${code}`,
     teams: "Lag",
     hubTitle: "Virtuella kontroller: anmäl dig och starta",
-    hubHelp: "Spring banan; telefonen stämplar vid varje kontroll.",
     leaderTitle: "Virtuella kontroller – ledaren",
     radius: "Radie (m)",
     punchAuto: "Automatiskt (skärmen tänd)",

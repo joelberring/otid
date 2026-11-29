@@ -25,7 +25,6 @@ export const organizerSv = {
   openingRace: "Öppnar tävlingsadministrationen …",
   checkSession: "Kontrollerar session …",
   login: "Logga in",
-  loginHint: "Logga in med e-postadress och lösenord.",
   register: "Skapa konto",
   registerHint: "Alla kan skapa ett konto. Det kostar inget.",
   /** Ägaren 2026-11-22: samma adress som i Eventor ger klubbmedlemskap direkt när klubben kopplat O-Tid till Eventor (ADR-0209). */
@@ -61,7 +60,6 @@ export const organizerSv = {
   logout: "Logga ut",
   myAccount: "Mitt konto",
   yourEvents: "Mitt O-Tid",
-  kicker: "O-Tid",
   eventRole: { OWNER: "Ägare", ADMIN: "Administratör", FUNCTIONARY: "Funktionär", COURSE_SETTER: "Banläggning" },
   openCourseSetting: "Banläggning",
   /** ADR-0181 beslut 8: kartritaren ser bara kartfelen. */

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate, schema } from "@o-tid/database";
 import { createClub, listMyClubs } from "../../src/clubs";
 import { createOrganizerEvent, listMyEvents } from "../../src/organizer-events";
-import { readPicture, readPictureState, removePicture, savePicture } from "../../src/pictures";
+import { readPicture, readPictureState, removePicture, savePicture, visiblePictureUrl } from "../../src/pictures";
 import { purgeRows } from "../../src/purge";
 import { setSuperadmin } from "../../src/superadmin";
 import { raceAuth, registerTestAccount } from "./accounts";
@@ -116,6 +116,9 @@ describe("steg F5 bilder", () => {
       expect(await readPicture(db, "event", eventId, stranger.proof.sessionToken, when)).toBeUndefined();
       expect(await readPicture(db, "event", eventId, "otid_user_session_v1.fel", when)).toBeUndefined();
       expect(await readPicture(db, "event", eventId, owner.proof.sessionToken, when)).toMatchObject({ shared: false });
+      // Steg F6: tävlingssidan visar ingen bildruta för den som inte får se bilden.
+      expect(await visiblePictureUrl(db, "event", eventId, null, when)).toBeNull();
+      expect(await visiblePictureUrl(db, "event", eventId, owner.proof.sessionToken, when)).toMatch(/^\/api\/public\/pictures\/event\//);
       expect(await readPicture(db, "event", eventId, functionary.sessionToken, when)).toMatchObject({ shared: false });
       expect(await readPicture(db, "event", eventId, boss.proof.sessionToken, when)).toMatchObject({ shared: false });
     }
@@ -126,6 +129,7 @@ describe("steg F5 bilder", () => {
 
     // Dagen efter är tävlingen över: bilden syns för alla och får sparas i delade cacher.
     expect(await readPicture(db, "event", eventId, null, DAY_AFTER)).toMatchObject({ shared: true, showsFullMap: true });
+    expect(await visiblePictureUrl(db, "event", eventId, null, DAY_AFTER)).toMatch(/\?v=[0-9a-f]{16}k$/);
     expect(await readPictureState(db, { ...owner.proof, target }, DAY_AFTER)).toMatchObject({ status: "ok", state: { hiddenUntilOver: false } });
 
     // Bilden följer med när arrangemanget tas bort.

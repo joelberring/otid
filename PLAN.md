@@ -1616,7 +1616,7 @@ ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den för
   kartprojektets sida och Mitt konto med avsnittsmeny, träningens sida i arkivet, klubbsidans huvud.
 - [x] F5 Bilder: valfri bild på klubb, arrangemang och kartprojekt (uppladdning med beskärning, samma gränser som
   nyhetsbilderna, ADR-0230), miniatyr för kartprojekt, regeln om hela kartan först efter tävlingen.
-- [ ] F6 Publika sidor enligt skisserna: startsidan, tävlingssidan (definitionsruta och rutnät, före och efter),
+- [x] F6 Publika sidor enligt skisserna: startsidan, tävlingssidan (definitionsruta och rutnät, före och efter),
   resultat, sträcktider, startlista, live, kartbanken, inloggning och textsidorna.
 - [ ] F7 Arrangemanget och tävlingsdagen enligt skisserna: arbetsytans steg med ringarnas tre lägen, stegens sidor,
   tävlingsdagens kontrollvy, avläsningen (också det fristående skalet), speaker, sekretariat och start, i dator och telefon.

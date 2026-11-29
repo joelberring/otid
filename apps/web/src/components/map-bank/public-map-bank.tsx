@@ -232,9 +232,8 @@ export function PublicMapBank({
   }
 
   return (
-    <main className={styles.page} data-testid="public-map-bank">
+    <main className={`public-page ${styles.page}`} data-testid="public-map-bank">
       <header className={styles.header}>
-        <p className={styles.kicker}>{text.kicker}</p>
         <h1>{text.title}</h1>
         <p className={styles.intro}>{text.intro}</p>
       </header>
@@ -461,6 +460,9 @@ export function PublicMapBank({
                       onMouseEnter={() => setHoveredId(item.id)}
                       onMouseLeave={() => setHoveredId(undefined)}
                     >
+                      {/* Steg F6 (skissen D07): kartans förhandsbild som liten ruta när ägaren visar den. */}
+                      {item.showPreview && item.hasPreview && <img className={styles.cardThumb} alt="" loading="lazy" decoding="async"
+                        src={`/api/public/map-bank/${encodeURIComponent(item.id)}/preview${item.previewSha ? `?v=${encodeURIComponent(item.previewSha)}` : ""}`} />}
                       <div className={styles.cardHead}>
                         <span className={styles.cardTitle}>{item.title}</span>
                         <span className={styles.badge} data-mode={item.accessMode}>

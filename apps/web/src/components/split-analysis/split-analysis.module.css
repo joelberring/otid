@@ -6,7 +6,7 @@
 .analysis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
 
 .toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; padding: 10px 0;
-  background: var(--canvas); border-bottom: 1px solid var(--line-strong); }
+  background: var(--canvas); }
 .classPicker { display: grid; gap: 2px; min-width: 0; flex: 0 1 14rem; color: var(--muted); font-family: var(--font-dense);
   font-size: var(--text-xs); font-weight: 600; }
 .classPicker select { min-height: 38px; color: var(--ink); font-family: var(--font-ui); font-size: var(--text-md); font-weight: 600; }
@@ -35,12 +35,16 @@
     linear-gradient(to left, var(--canvas) 30%, transparent) right / 24px 100% no-repeat local,
     linear-gradient(to left, rgba(0, 0, 0, .1), transparent) right / 12px 100% no-repeat scroll; }
 .table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-.table :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
-.table thead th { background: var(--canvas); color: var(--muted); font-family: var(--font-dense); font-size: var(--text-xs); font-weight: 600;
-  vertical-align: bottom; border-bottom-color: var(--line-strong); }
-.table tbody th { color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+/* Tabellen (docs/form.md «Tabeller», skissen D06): rubrikraden i versaler med bläcklinje under. */
+.table :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: left; vertical-align: top; white-space: nowrap; }
+.table thead th { background: var(--canvas); color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; border-bottom: 1.5px solid var(--ink); }
+.table tbody th { color: var(--ink); font-size: 16px; font-weight: 600; }
 .table tbody tr:hover > * { background: var(--subtle); }
-.table a { font-weight: 600; }
+.table a { font-weight: 600; text-decoration: none; }
+.table a:hover { text-decoration: underline; }
+/* Tiden fet (skissen D06), efter-tiden under dämpad. */
+.table tbody td.num { font-weight: 700; }
 .lossTable { max-width: 40rem; }
 .place { width: 2.6rem; font-family: var(--font-dense); font-weight: 600; text-align: right !important; }
 .num { text-align: right !important; font-family: var(--font-dense); }
@@ -64,9 +68,10 @@ tr[data-status="DNF"] .status, tr[data-status="DNS"] .status, tr[data-status="OO
 /* Cell: sträcktid (placering), förlust, totaltid (placering), vägval */
 .leg { min-width: 5.2rem; font-family: var(--font-dense); text-align: right !important; }
 .leg > span { display: block; }
-.legTime { font-size: var(--text-sm); }
+.legTime { font-size: 16px; }
 .legTime small, .total { color: var(--muted); font-size: var(--text-xs); }
-.leg[data-best] .legTime { font-weight: 700; }
+/* Bästa sträcktid i lila och fet (skissen D06), med ★ för den som inte ser färgen. */
+.leg[data-best] .legTime { color: var(--accent); font-weight: 700; }
 .star { margin-inline-start: 2px; font-size: var(--text-xs); }
 .loss { color: var(--muted); font-size: var(--text-xs); }
 .route { display: inline-block; margin-top: 2px; font-family: var(--font-ui); font-size: var(--text-xs); font-weight: 600; }

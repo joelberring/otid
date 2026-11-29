@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createRace, daysFromToday, openStep, publishRace, publishRaceViaApi, registerAccount, TIME_ZONE, today as todayDate, unique, warmRoute }
+import { addCourseAndClass, addEntry, createRace, daysFromToday, openStep, publishRace, publishRaceViaApi, registerAccount, sendReadout, TIME_ZONE,
+  today as todayDate, unique, warmRoute }
   from "./helpers";
 
 /**
@@ -78,7 +79,7 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveAccessibleName("O-Tid");
   await expect(visitor.locator("[data-site-head] a[href='/']")).toHaveText("o-tid");
   await expect(visitor.locator("[data-site-head]")).toContainText("Banläggning och tidtagning för orientering");
-  await expect(visitor.locator("[data-site-head] svg[aria-hidden='true']")).toBeVisible();
+  await expect(visitor.locator("[data-site-head] a[href='/'] svg[aria-hidden='true']")).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Se vad O-Tid kan (film)" })).toHaveCount(0);
   await expect(visitor.getByText(todayName)).toHaveCount(0);
   for (const path of [`/results/${raceId}`, hubPath!, `${hubPath!}/qr`, `${hubPath!}/live`]) {
@@ -98,7 +99,8 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   await screenshots(owner, "forhandsvisning");
   await owner.goto(`/results/${raceId}`);
   await expect(owner.getByText("Förhandsvisning – inte publicerad")).toBeVisible();
-  await expect(owner.getByRole("link", { name: "‹ Tävlingssidan" })).toHaveAttribute("href", hubPath!);
+  // Steg F6: brödsmulan överst leder tillbaka till tävlingssidan.
+  await expect(owner.getByRole("link", { name: todayName, exact: true })).toHaveAttribute("href", hubPath!);
 
   // Publicera i arbetsytan.
   await owner.goto(`/admin/${raceId}/manage`);
@@ -151,7 +153,7 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   await expect(visitor.getByRole("heading", { name: todayName, level: 1 })).toBeVisible();
   // Från resultatlistan tillbaka till tävlingssidan.
   await visitor.goto(`/results/${raceId}`);
-  await visitor.getByRole("link", { name: "‹ Tävlingssidan" }).click();
+  await visitor.getByRole("link", { name: todayName, exact: true }).click();
   await visitor.waitForURL(`**${hubPath!}`);
 
   // QR-kod att skriva ut: namnet, koden och adressen; vid utskrift bara arket.
@@ -200,4 +202,54 @@ test("opublicerad tävling syns inte, publicerad syns under rätt rubrik, kort a
   expect((await visitor.goto(hubPath!))?.status()).toBe(404);
   await visitor.goto("/");
   await expect(visitor.getByRole("link", { name: todayName })).toHaveCount(0);
+});
+
+/**
+ * Steg F6 (docs/form.md «Täthet och bredder»): de publika sidorna rullar aldrig i sidled i 360 och 390 px, också med långa namn,
+ * en resultattabell och sträcktider. Tabellerna får rulla i sin egen ruta. Listsidorna har raden «‹ Tävlingen» i stället för
+ * sidhuvudet i telefonen.
+ */
+test("publika sidor rullar inte i sidled i 360 och 390 px", async ({ browser }) => {
+  test.setTimeout(360_000);
+  const suffix = unique();
+  const owner = await registerAccount(browser, `sidled.${suffix}@exempel.se`, "Sid Led");
+  const eventName = `Klubbmästerskapet i nattorientering på Långholmen ${suffix}`;
+  const raceId = await createRace(owner, eventName, today, "Tävling");
+  await addCourseAndClass(owner, "Lång", "H21", "31 32 33 34 35 36");
+  const runners = [{ givenName: "Annika", familyName: "Långnamnsson-Efternamnsdotter", card: "8501001", codes: [31, 32, 33, 34, 35, 36] },
+    { givenName: "Bertil", familyName: "Bo", card: "8501002", codes: [31, 33, 34, 35, 36] }];
+  for (const runner of runners) {
+    await addEntry(owner, { className: "H21", givenName: runner.givenName, familyName: runner.familyName,
+      club: "Orienteringsklubben med det mycket långa namnet", card: runner.card });
+  }
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  for (const [index, runner] of runners.entries()) {
+    await sendReadout(owner, raceId, { cardNumber: runner.card, startPunchedAt: ago(50 - index), finishPunchedAt: ago(5 + index),
+      punches: runner.codes.map((code, leg) => ({ code, punchedAt: ago(45 - index - leg * 6) })) });
+  }
+  const csrf = (await owner.context().cookies()).find(row => /otid[-_]organizer[-_]csrf$/.test(row.name))?.value ?? "";
+  const published = await owner.request.put(`/api/admin/races/${raceId}/administrator/race-publication`, {
+    headers: { origin: new URL(owner.url()).origin, "x-otid-csrf": csrf } });
+  expect(published.status()).toBe(200);
+  const hubPath = `/t/${(await published.json() as { publication: { shortCode: string } }).publication.shortCode}`;
+
+  const visitor = await anonymous(browser);
+  for (const width of [360, 390]) {
+    await visitor.setViewportSize({ width, height: width === 360 ? 640 : 844 });
+    for (const path of ["/", hubPath, `${hubPath}/live`, `/results/${raceId}`, `/results/${raceId}/splits`, "/kartbank", "/organizer", "/om",
+      "/integritet"]) {
+      await visitor.goto(path);
+      await expect(visitor.locator("main").first()).toBeVisible();
+      await expectNoHorizontalScroll(visitor);
+    }
+    // Listsidan: sidhuvudet ersätts av «‹ Tävlingen» och flikarna; resultatlistans vyer ryms.
+    await visitor.goto(`/results/${raceId}`);
+    await expect(visitor.locator("body > header")).toBeHidden();
+    await expect(visitor.getByRole("link", { name: "Till tävlingssidan" })).toHaveAttribute("href", hubPath);
+    await expect(visitor.getByRole("navigation", { name: "Tävlingens sidor" }).getByRole("link", { name: "Resultat" }))
+      .toHaveAttribute("aria-current", "page");
+    await visitor.getByRole("button", { name: "Med sträcktider" }).click();
+    await expect(visitor.getByRole("table").first()).toBeVisible();
+    await expectNoHorizontalScroll(visitor);
+  }
 });

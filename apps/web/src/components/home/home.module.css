@@ -1,7 +1,7 @@
 /* Idéerna 2026-11-08: startsidans egna delar. Samma återhållsamma formspråk som resten (ADR-0170 beslut 2). */
 /* Skissen F3 2026-11-21: som tävlingsavsnitten, en rubrik med linje under i stället för en ruta. */
 .personal { display: grid; gap: 10px; }
-.personal h2 { padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); font-size: var(--text-section); }
+.personal h2 { padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
 .personalGroups { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .personalGroup { display: grid; gap: 2px; align-content: start; }
 .personalGroup h3 { font-size: var(--text-sm); color: var(--muted); font-weight: 600; }
@@ -24,12 +24,13 @@
 .joinForm input, .joinForm button { min-height: 44px; }
 .joinForm button { flex: 0 0 auto; }
 .join > .joinProblem { margin: 0; font-weight: 600; color: var(--ink); font-size: var(--text-sm); }
-.organizer { display: grid; gap: 4px; max-width: 34rem; padding-top: 16px; border-top: 1px solid var(--line); }
-.organizer h2 { margin: 0; font-size: var(--text-md); font-weight: 700; color: var(--ink); }
-.organizer p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
-.organizerHint { margin: 0; color: var(--muted); font-size: var(--text-sm, .9rem); }
+/* Steg F6 (skissen D01): länkarna understrukna i bläck på en rad och en rad om vem O-Tid är för. */
+.organizer { display: grid; gap: 2px; max-width: 34rem; }
+.organizer p { margin: 0; }
+.organizerHint { color: var(--muted); }
 .organizerLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
-.organizer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.organizer a { display: inline-flex; align-items: center; min-height: max(40px, var(--tap)); font-weight: 600; text-decoration: underline;
+  text-decoration-color: currentcolor; text-underline-offset: 3px; }
 .join.joinShown, .join:target, :global([data-otid-app]) .join { display: grid; }
 /* I appen (ADR-0227) behövs inte arrangörens rad (appen är deltagarens); kodfältet har samma storlek som andra fält. */
 :global([data-otid-app]) .organizer { display: none; }

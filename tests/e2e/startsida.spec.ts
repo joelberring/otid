@@ -112,8 +112,9 @@ test("startsidan: avsnitten, bildspelet för besökare, veckans målning för de
   expect(wide!.x).toBeGreaterThan(heading!.x + heading!.width);
   expect(await top(visitor, "#kommande")).toBeGreaterThan(wide!.y);
   expect(await noSideScroll(visitor)).toBeLessThanOrEqual(0);
-  // Sidhuvudet har samma vänsterkant som rubriken.
-  expect(Math.abs((await visitor.locator("[data-site-head] a[href='/']").boundingBox())!.x - heading!.x)).toBeLessThanOrEqual(2);
+  // Steg F6 (skissen D01): sidhuvudet går över hela bredden med 44 px kant; innehållet står centrerat innanför.
+  expect(Math.abs((await visitor.locator("[data-site-head] a[href='/']").boundingBox())!.x - 44)).toBeLessThanOrEqual(2);
+  expect(heading!.x).toBeGreaterThan(44);
   await loadImages(visitor);
   await visitor.screenshot({ path: "test-results/startsida-utloggad-1280.png", fullPage: true });
 

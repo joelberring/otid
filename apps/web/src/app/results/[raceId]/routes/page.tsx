@@ -29,7 +29,7 @@ export default async function RouteChoicePage({ params, searchParams }: {
   const selected = data?.runners[0];
   const language = await currentLanguage(), en = language === "en";
   const text = en ? routeChoiceEn : routeChoiceSv, legTexts = en ? splitAnalysisEn : splitAnalysisSv;
-  return <main className="stack public-list-page">
+  return <main className="stack public-page public-list-page">
     <nav className="nav" aria-label={text.back}><Link href={splitsHref(raceId, selected?.className)}>{text.back}</Link></nav>
     <PreviewBanner access={access} language={language} />
     <section className="public-list-heading">

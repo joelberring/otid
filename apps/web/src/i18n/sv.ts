@@ -5,9 +5,8 @@ export const sv = {
   siteLogin: "Logga in",
   siteAccount: "Mitt O-Tid",
   siteAccountNavigation: "Konto",
-  publicRaceNavigation: "Publik navigering",
-  publicRaceStartListLink: "Till startlistan",
-  publicRaceResultsLink: "Till resultatlistan",
+  /** Steg F6: sidhuvudets sökknapp i telefonen (till startsidans sökfält). */
+  siteSearch: "Hitta din tävling",
   publicFrozenResults: "Fastställda slutresultat",
   publicFrozenResultsLink: "Visa fastställda slutresultat",
   publicFrozenResultsBack: "Till levande resultatlista",

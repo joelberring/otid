@@ -1,0 +1,10 @@
+/*
+ * Steg F6: textsidorna (Om O-Tid, Personuppgifter) i det publika skalet. Sidans namn och avsnitten med bläcklinje under
+ * (docs/form.md «Typ»), läsbar radlängd, inga rutor.
+ */
+.page { display: grid; gap: 16px; }
+.prose { display: grid; gap: 12px; max-width: 68ch; font-size: 16px; line-height: 1.5; }
+.prose h2 { margin-top: 16px; padding-bottom: 5px; border-bottom: 1.5px solid var(--ink); }
+.list { display: grid; gap: 4px; margin: 0; padding-left: 1.2rem; }
+/* En länk på egen rad: 44 px hög på pekskärm. */
+.linkLine > a { display: inline-flex; align-items: center; min-height: var(--tap); }

@@ -7,6 +7,7 @@ import { createLiveReader, PublicLive } from "./public-live";
 /** PLAN.md steg 30: Live-sidan som besökaren ser den vid första ritningen (innan webbläsarens följval läses). */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const raceId = id(99);
+(globalThis as { React?: typeof React }).React = React;
 const runner = (n: number, given: string, club: string | null, className = "H21") =>
   ({ publicResultId: id(n), givenName: given, familyName: "Ek", organisationName: club, className });
 const live: PublicLiveResponse = { formatVersion: 1, raceId, generatedAt: "2026-10-20T19:03:12.000Z", timeZone: "Europe/Stockholm",

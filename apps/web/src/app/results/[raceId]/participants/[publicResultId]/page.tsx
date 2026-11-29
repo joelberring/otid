@@ -21,7 +21,7 @@ export default async function PublicResultDetailPage({ params }: { params: Promi
     cachedPublicResultDetail(raceId, publicResultId, { exact: true, staff })]);
   if (detail.status === "not-found") notFound();
   const language = await currentLanguage();
-  return <main className="stack public-result-detail-page">
+  return <main className="stack public-page public-result-detail-page">
     <nav className="nav"><Link href={`/results/${raceId}`}>{language === "en" ? publicResultEn.back : sv.publicResultBack}</Link></nav>
     <PreviewBanner access={access} language={language} />
     <section className="public-result-detail-heading"><h1>{summary.eventName}</h1><p>{raceDetails(summary.eventName, summary.name, [summary.raceDate])}</p></section>

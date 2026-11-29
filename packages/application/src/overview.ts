@@ -1,5 +1,5 @@
 import { and, asc, count, eq, max, isNull } from "drizzle-orm";
-import { raceOverviewResponseSchema, type RaceOverviewResponse } from "@o-tid/contracts";
+import { raceOverviewResponseSchema, type RaceOverviewResponse, type RaceType } from "@o-tid/contracts";
 import type { Database } from "@o-tid/database";
 import { schema } from "@o-tid/database";
 import { requireRaceRole, type RaceSessionProof } from "./race-session";
@@ -11,6 +11,8 @@ export interface PublicRaceSummary {
   raceDate: string;
   /** Kort adress till tävlingssidan (/t/{kod}), som de publika sidorna länkar tillbaka till. */
   shortCode: string;
+  /** Steg F6: typen avgör vilka flikar de publika listorna har (sträcktider saknas i stafett och rogaining). */
+  raceType: RaceType;
 }
 
 export async function publicRaceSummary(db: Database, raceId: string): Promise<PublicRaceSummary> {
@@ -19,7 +21,8 @@ export async function publicRaceSummary(db: Database, raceId: string): Promise<P
     eventName: schema.events.name,
     name: schema.races.name,
     raceDate: schema.races.raceDate,
-    shortCode: schema.races.shortCode
+    shortCode: schema.races.shortCode,
+    raceType: schema.races.raceType
   }).from(schema.races)
     .innerJoin(schema.events, eq(schema.races.eventId, schema.events.id))
     .where(eq(schema.races.id, raceId));

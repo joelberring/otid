@@ -45,8 +45,10 @@ test("tävlingsinfo på tävlingssidan och i arbetsytan, bricka i den publika st
   // Besökaren: infon överst på tävlingssidan, som text med radbrytningar.
   const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 844 } })).newPage();
   await visitor.goto(hubPath!);
+  // Steg F6: första start står i definitionsrutan (klockslag med punkt), texten under.
+  await expect(visitor.getByTestId("hub-facts")).toContainText("Första start");
+  await expect(visitor.getByTestId("hub-facts")).toContainText("18.30");
   const info = visitor.getByRole("region", { name: "Om tävlingen" });
-  await expect(info).toContainText("Första start 18:30");
   expect(await info.locator("p").last().innerText()).toBe("Samling vid klubbstugan.\nParkering vid skolan.\n<b>Ta med pannlampa</b>");
   await expect(info.locator("b")).toHaveCount(0);
   expect(await visitor.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

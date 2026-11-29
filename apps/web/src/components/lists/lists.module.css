@@ -7,7 +7,7 @@
 
 /* Verktygsrad */
 .toolbar { position: sticky; top: var(--list-toolbar-top, var(--sticky-top, 0px)); z-index: 5; display: flex; flex-wrap: wrap;
-  align-items: center; gap: 8px 12px; margin: 0 -4px; padding: 10px 4px; background: var(--canvas); border-bottom: 1px solid var(--line-strong); }
+  align-items: center; gap: 8px 12px; margin: 0 -4px; padding: 10px 4px; background: var(--canvas); }
 .segmented { display: inline-flex; flex: 0 0 auto; padding: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
 .segmented button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; color: var(--ink);
   font-family: var(--font-dense); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
@@ -18,10 +18,10 @@
 .filters label { display: block; min-width: 0; }
 .filters .search { flex: 1 1 14rem; }
 .filters .classFilter { flex: 0 1 11rem; }
-.filters input, .filters select { min-height: 38px; }
+.filters input, .filters select { min-height: 40px; }
 .hiddenLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tools { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; margin-inline-start: auto; }
-.tools > button, .menu > summary { min-height: 38px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+.tools > button, .menu > summary { min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
 .tools > button:hover:not(:disabled), .menu > summary:hover { border-color: var(--ink); background: var(--surface); }
 .menu { position: relative; }
@@ -39,10 +39,11 @@
 
 /* Block: en klass, en startfålla eller en klubb */
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
-.block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; padding-top: 18px; }
+.block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; padding-top: 24px; }
 .blockHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.blockHead h3 { font-family: var(--font-dense); font-size: var(--text-lg); font-weight: 700; }
-.blockHead p { color: var(--muted); font-size: var(--text-sm); }
+/* Klassens namn stort (skissen D05: 28 px), banan och antalet dämpat bredvid. */
+.blockHead h3 { font-family: var(--font-dense); font-size: 28px; font-weight: 700; line-height: 1.1; }
+.blockHead p { color: var(--muted); font-size: 15px; }
 .headLink { display: inline-flex; align-items: center; min-height: var(--tap); margin-inline-start: auto; font-size: var(--text-sm); font-weight: 600; }
 .empty { padding: 6px 0 2px; color: var(--muted); font-size: var(--text-sm); }
 .nothing { padding: 24px 0; color: var(--muted); }
@@ -50,7 +51,7 @@
 .notice strong { display: block; }
 .note { color: var(--muted); font-size: var(--text-sm); }
 /* PLAN.md steg 25: klassens bana, listans ställning (preliminär/officiell) och arbetsytans märkning av en rad. */
-.blockHead .course { color: var(--ink); font-family: var(--font-dense); }
+.blockHead .course { color: var(--muted); }
 .standing { margin-top: 12px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
 .standing[data-standing="OFFICIAL"] { color: var(--ink); }
 .rowMark { display: block; color: var(--attention); font-size: var(--text-xs); font-weight: 600; }
@@ -59,13 +60,17 @@
 /* Tabeller */
 /* Fast tabellayout: kolumnerna står på samma ställe i alla klasser (namn och klubb delar resten lika). */
 .table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-.table :is(th, td) { height: 34px; padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
-.table thead th { position: sticky; top: var(--sticky-top, 0px); z-index: 1; background: var(--canvas); color: var(--muted);
-  font-family: var(--font-dense); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; border-bottom-color: var(--line-strong); }
-.table tbody th { color: var(--ink); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+/* Tabellen (docs/form.md «Tabeller», skissen D05): rubrikraden i versaler med bläcklinje under, raderna 43 px, namnet 17 px. */
+.table :is(th, td) { height: 43px; padding: 5px 10px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: left; vertical-align: middle; }
+.table thead th { position: sticky; top: var(--sticky-top, 0px); z-index: 1; height: 30px; background: var(--canvas); color: var(--muted);
+  font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  border-bottom: 1.5px solid var(--ink); }
+.table tbody th { color: var(--ink); font-family: var(--font-ui); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+/* Tiden för en godkänd löpare fet (skissen D05). */
+.strongTime { font-weight: 700; }
 .table td { overflow-wrap: anywhere; }
 .table tbody tr:hover > * { background: var(--subtle); }
-.num { text-align: right !important; font-family: var(--font-dense); white-space: nowrap; }
+.num { text-align: right !important; font-family: var(--font-dense); font-size: 17px; white-space: nowrap; }
 .time { width: 6.5rem; font-family: var(--font-dense); white-space: nowrap; }
 /* "Saknar starttid" får brytas i den smala tidskolumnen i stället för att gå in i namnet. */
 .time > .attention { display: inline-block; white-space: normal; line-height: 1.2; }
@@ -82,7 +87,9 @@
 .person { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left;
   text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .18em; }
 .person:hover:not(:disabled) { background: transparent; text-decoration-color: currentcolor; }
-.table a { font-weight: 600; }
+/* Namnen är länkar till löparens sida; understrykningen först vid hovring (skissen D05). */
+.table a { font-weight: 600; text-decoration: none; }
+.table a:hover { text-decoration: underline; }
 .attention { color: var(--attention); font-weight: 600; }
 /* Rogaining: summan i fetstil, räknade kontroller som en rad som bryts. */
 .strong { font-weight: 700; }
@@ -95,8 +102,11 @@
 .table .vacant > * { color: var(--muted); font-style: italic; }
 
 /* Status: ord först, färg bara som förstärkning */
-.status[data-status="OK"] { color: var(--ink); }
+/* Tecknet läggs till av CSS (docs/form.md «Märken och status»: ✓ Godkänd, ✕ Felstämplad); ordet står i texten. */
+.status[data-status="OK"] { color: var(--muted); }
+.status[data-status="OK"]::before { content: "✓ "; color: var(--ok); }
 .status[data-status="MP"], .status[data-status="DSQ"], .status[data-status="OVERTIME"] { color: var(--mp); font-weight: 600; }
+.status:is([data-status="MP"], [data-status="DSQ"], [data-status="OVERTIME"])::before { content: "✕ "; }
 .status:is([data-status="DNS"], [data-status="DNF"], [data-status="OOC"], [data-status="NT"], [data-status="RUNNING"]) { color: var(--muted); }
 
 /* Per starttid: en tbody per minut, nuvarande minut markerad med accent och ordet "Nu" */
@@ -120,7 +130,8 @@
 .splitTable .leg { min-width: 4.6rem; font-family: var(--font-dense); text-align: right; }
 .splitTable .total { display: block; color: var(--muted); font-size: var(--text-xs); }
 .splitTable .leg small { color: var(--muted); font-size: var(--text-xs); }
-.splitTable .best { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+/* Bästa sträcktid i lila och fet (skissen D06). */
+.splitTable .best { color: var(--accent); font-weight: 700; }
 .stick { position: sticky; left: 0; z-index: 1; background: var(--canvas); box-shadow: inset -1px 0 0 var(--line); }
 .splitTable tbody tr:hover > .stick { background: var(--subtle); }
 
@@ -130,20 +141,27 @@
 @media (max-width: 760px) {
   .toolbar { position: static; margin: 0; padding: 8px 0; gap: 8px; }
   .segmented { flex: 1 1 100%; }
-  .segmented button { flex: 1 1 0; padding: 0 6px; }
+  /* 360 px: vyernas namn får brytas i knappen i stället för att trycka ut sidan. */
+  .segmented button { flex: 1 1 0; min-width: 0; padding: 2px 4px; white-space: normal; line-height: 1.15; }
   .filters { flex: 1 1 100%; flex-wrap: wrap; }
   /* ADR-0191 beslut 2: med klubbfiltret står sökningen på egen rad och klass och klubb delar nästa. */
   .filters:has(> :nth-child(3)) .search { flex: 1 1 100%; }
   .filters:has(> :nth-child(3)) .classFilter { flex: 1 1 0; }
   .tools { margin-inline-start: 0; }
   .count { margin-inline-start: auto; }
-  .table :is(th, td) { padding: 5px 6px; }
+  .table :is(th, td) { height: 47px; padding: 4px 6px; }
+  .table tbody th { font-size: 16px; }
+  .blockHead h3 { font-size: 24px; }
   .wideOnly { display: none; }
   .subMobile { display: block; color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
   .table thead th { position: static; }
   .time { width: 4.6rem; }
   .card { width: 5.2rem; }
-  .statusCol { width: 6.5rem; }
+  .statusCol { width: 5.2rem; }
+  /* 360 px: godkänd står som ✓ (ordet finns kvar för skärmläsare och utskrift), så att namnet får plats. */
+  .table .status[data-status="OK"] { font-size: 0; }
+  .table .status[data-status="OK"]::before { font-size: 15px; }
+  .table td.status { font-size: 13px; }
   /* Per klubb på 390 px: klass och tid smalare så att namnet får plats (PLAN.md steg 27, granskning). */
   .classCol { width: 3.6rem; }
   .narrow { width: 4.4rem; }

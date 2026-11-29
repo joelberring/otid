@@ -90,7 +90,8 @@ en grupp) och `LinkButton`; råa `<button>` får klasserna `primary` och `danger
 rad förklaring och åtgärden till höger) och `SectionPage` (sida med avsnittsmeny; valt avsnitt i adressen, `?avsnitt=…`; i telefonen
 raderna eller det valda avsnittet). Ordbilden är `brand/wordmark.tsx`. Typskalan finns som
 variabler i `tokens.css`: `--text-page`, `--text-section`, `--text-label`, `--text-row` (telefonens mått under 641 px), och
-`--font-word` för ordbilden. I banläggningen och kartredigeraren markeras valt verktyg som förut eller med `selected`, aldrig med en
+`--font-word` för ordbilden. Steg F6: `LinkTabs` (flikar som är egna sidor, länkar med `aria-current="page"`; de publika listornas
+Resultat, Sträcktider, Live och Startlista) och `Facts` med tre spalter för en rad med tre fakta. I banläggningen och kartredigeraren markeras valt verktyg som förut eller med `selected`, aldrig med en
 lila yta.
 
 ## Skal
@@ -105,6 +106,9 @@ En sida hör till ett av tre skal och har aldrig mer än en vänsterspalt.
    flikrad byter till stegens eller tävlingsdagens val.
 3. **Publikt** (startsidan, tävlingssidan, resultat, live, kartbanken, inloggning). Sidhuvud med ordbilden; innehåll
    högst 1120 px, centrerat. Ser likadant ut för inloggade och andra. Ingen flikrad, ingen meny.
+   I koden (steg F6): sidhuvudet i rotlayouten över hela bredden (44 px kant, telefonen 48 px högt med sök, språk och konto),
+   `main.public-page` (högst 1120 px innehåll), sidfoten med samma kant. Tävlingens listsidor har brödsmulan, namnet och
+   `LinkTabs` (`RacePageHead`); i telefonen ersätter raden «‹ Tävlingen» sidhuvudet (`main[data-race-subpage]`).
 
 ## Täthet och bredder
 

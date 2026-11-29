@@ -10,7 +10,6 @@ import { bingoEn } from "../../../../i18n/bingo-en";
 import { bingoSv } from "../../../../i18n/bingo-sv";
 import { sv } from "../../../../i18n/sv";
 import { db } from "../../../../lib/db";
-import { LOCALE } from "../../../../lib/language";
 import { currentLanguage } from "../../../../lib/language-server";
 import { NO_INDEX_ROBOTS } from "../../../../lib/no-index";
 import { raceStaff, requirePublicRace } from "../../../../lib/public-race-gate";
@@ -50,7 +49,7 @@ export default async function BingoPage({ params }: Params) {
   if (read.status === "closed") {
     return <main className={styles.page}><h1>{read.mode === "SHIPS" ? (language === "en" ? bingoEn : bingoSv).ships.title
       : read.mode === "CONTROLS" ? (language === "en" ? bingoEn : bingoSv).virtual.title : text.title}</h1><p className={styles.kicker}>{raceTitle(read.eventName, read.raceName)}</p>
-      <p role="status">{text.closed(formatRaceDate(read.raceDate, undefined, LOCALE[language]))}</p>
+      <p role="status">{text.closed(formatRaceDate(read.raceDate, language))}</p>
       <p><Link href={hubHref}>{text.racePage}</Link></p></main>;
   }
   // ADR-0226: virtuella kontroller har en egen löparsida; Bingo och Sänka skepp är oförändrade.

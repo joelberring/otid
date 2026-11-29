@@ -13,7 +13,6 @@ export const homeSv = {
   joinBusy: "För många försök. Vänta en stund och försök igen.",
   /** Ägaren 2026-11-21: några rader om vad O-Tid är, för den som inte är inloggad. */
   organizerTitle: "Ett nytt system för orientering",
-  organizerText: "O-Tid håller ihop kartritning, banläggning, sekretariat och klubbens träningar. Gratis, i datorn och i mobilen.",
   organizerFilm: "Se filmen",
   organizerStart: "Skapa konto eller logga in",
   /** Ägaren 2026-11-22: "arrangör" avskräckte; kontot är för alla som gör något i O-Tid. */

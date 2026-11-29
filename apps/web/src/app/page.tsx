@@ -5,15 +5,13 @@ import { authenticateUserAccountSession, listHomeNews, listMapProjects, listMyCl
 } from "@o-tid/application";
 import { db } from "../lib/db";
 import { accountSessionToken } from "../lib/public-race-gate";
-import { todayIn } from "../lib/public-race-format";
 import { demoRacePath, introFilmUrl, mapFilmUrl } from "../lib/intro-film";
 import { guestDemoEnabled } from "../lib/guest-demo-route-handlers";
 import { currentLanguage } from "../lib/language-server";
 import { publicHomeEn, siteEn } from "../i18n/public-en";
+import { SectionHeading } from "../components/ui";
 import { sv } from "../i18n/sv";
 import { publicRaceSv } from "../i18n/public-race-sv";
-import { Wordmark } from "../components/brand/wordmark";
-import { LanguageSwitch } from "../components/language-switch";
 import { SiteFooter } from "../components/about/site-footer";
 import { ARTIST_PORTFOLIO_URL, paintingOfTheWeek } from "../lib/weekly-painting";
 import { HomePersonal, HomeTry, JoinCode, OrganizerStart, type Personal } from "../components/home/home-sections";
@@ -37,19 +35,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Query = { q?: string | string[]; fler?: string | string[]; demo?: string | string[]; kodfel?: string | string[] };
 
-/** Genomförda: så många först (skissen F3: de senaste), sedan tio till per "Visa fler genomförda". */
+/** Genomförda: så många först (skissen D01: de senaste), sedan tio till per "Visa fler genomförda". */
 const RECENT_FIRST = 8;
 
 /**
- * Startsidan för besökare (ADR-0172 beslut 4, skissen F3 2026-11-21). Överst rubriken, ingressen, sökningen (sidans enda
- * mörka knapp), "Skapa konto eller logga in" för den som inte är inloggad och "Har du en kod?" bara i appen (översynen 2026-11-17,
- * `/kod`); till höger bildspelet ur programmet för den som inte är inloggad (ägaren 2026-11-24) och veckans målning hel med
- * bildtext och länk till konstnären för den inloggade (ägarens önskemål 2026-11-12 och 2026-11-24). Under det brett
- * till vänster Pågår nu (tävlingsdagen i tävlingens tidszon), Kommande och Genomförda – ett tomt avsnitt visas inte – och för
- * den inloggade "Ditt O-Tid"; smalt till höger Nytt i O-Tid (ADR-0230), filmerna och demon. På smal skärm i ordningen sökningen,
- * Pågår nu, Kommande, Genomförda, bildspelet eller målningen, Nytt och filmerna. Bara publicerade tävlingar och inga adminlänkar.
- * Filmlänkarna bara när `NEXT_PUBLIC_INTRO_FILM_URL` respektive `NEXT_PUBLIC_MAP_FILM_URL` är satt (docs/drift.md).
- * Sidan renderas vid varje förfrågan (`force-dynamic`), så målningen byts när veckan byts.
+ * Startsidan för besökare (ADR-0172 beslut 4, steg F6 skisserna D01 och D02). Överst rubriken, ingressen, sökningen (sidans lila
+ * huvudknapp), för den som inte är inloggad länkarna Skapa konto eller logga in, Publik kartbank och filmen, och "Har du en kod?" bara
+ * i appen (`/kod`); till höger bildspelet ur programmet för den som inte är inloggad och veckans målning för den inloggade
+ * (ägarens önskemål 2026-11-12 och 2026-11-24). Under det brett till vänster Pågår nu (en gul rad per tävling), Kommande och
+ * Genomförda som täta rader med datumbricka – ett tomt avsnitt visas inte – och för den inloggade "Ditt O-Tid"; smalt till höger
+ * Nytt i O-Tid (ADR-0230), filmerna och demon. I telefonen sökningen, avsnitten och sist bilden och nyheterna (ingen bred bild
+ * överst). Bara publicerade tävlingar och inga adminlänkar. Sidan renderas vid varje förfrågan, så målningen byts när veckan byts.
  */
 export default async function Home({ searchParams }: { searchParams: Promise<Query> }) {
   const [query, language, token, requestHeaders] = await Promise.all([
@@ -71,38 +67,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   const signedIn = account?.status === "authenticated";
   const personal = signedIn ? personalResult : undefined;
   const film = introFilmUrl(process.env, language), mapFilm = mapFilmUrl(process.env, language);
-  const today = todayIn("Europe/Stockholm");
   const painting = signedIn ? paintingOfTheWeek(new Date()) : undefined;
   const total = listing.ongoing.length + listing.upcoming.length + listing.recent.length;
   const moreHref = `/?${new URLSearchParams({ ...(search ? { q: search } : {}), fler: String(recentLimit + PUBLIC_RECENT_STEP) })}#senaste`;
   const section = (id: string, title: string, races: typeof listing.ongoing, timing: RaceListTiming, more?: boolean) =>
-    races.length === 0 ? null : <section className={styles.raceSection} aria-labelledby={`${id}-rubrik`} id={id}>
-      <h2 id={`${id}-rubrik`}>{title}</h2>
-      <RaceList races={races} timing={timing} today={today} language={language} />
+    races.length === 0 ? null : <section className={start.raceSection} aria-labelledby={`${id}-rubrik`} id={id}>
+      <SectionHeading id={`${id}-rubrik`} title={title} />
+      <RaceList races={races} timing={timing} language={language} />
       {more && <Link className={styles.more} href={moreHref}>{text.showMore}</Link>}
     </section>;
   const guest = guestDemoEnabled() && !signedIn ? { message: query.demo === "upptaget" ? "busy" as const : query.demo === "fel" ? "failed" as const : undefined }
     : undefined;
   return <>
-    <header className={styles.siteHead} data-site-head>
-      <div className={styles.siteHeadInner}>
-        <Link href="/" className={styles.brand} aria-label={sv.appName}><Wordmark size={38} /></Link>
-        <span className={styles.brandTagline}>{language === "en" ? siteEn.tagline : sv.tagline}</span>
-        <nav aria-label={text.accountNavigation}>
-          <LanguageSwitch language={language} />
-          <Link href="/organizer">{signedIn ? text.myRaces : text.organizerLogin}</Link>
-        </nav>
-      </div>
-    </header>
-    <main className={start.page} suppressHydrationWarning>
+    <main className={`public-page ${start.page}`} suppressHydrationWarning>
       <AppMark nonce={requestHeaders.get("x-nonce") ?? undefined} />
       <div className={start.lead}>
         <h1>{text.title}</h1>
         <p className={start.intro}>{text.intro}</p>
         <JoinCode language={language} problem={joinCodeProblem(query.kodfel)} />
-        <form className={start.search} role="search" action="/" method="get">
-          <label>{text.searchLabel}<input type="search" name="q" defaultValue={search} placeholder={text.searchPlaceholder} maxLength={100}
-            autoComplete="off" /></label>
+        <form className={start.search} role="search" action="/" method="get" id="sok">
+          <label><span className="visually-hidden">{text.searchLabel}</span><input type="search" name="q" defaultValue={search}
+            placeholder={text.searchPlaceholder} maxLength={100} autoComplete="off" /></label>
           <button className="primary" type="submit">{text.search}</button>
         </form>
         {!signedIn && <OrganizerStart language={language} film={film} />}

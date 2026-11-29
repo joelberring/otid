@@ -15,8 +15,9 @@ import type { partyPublicSv } from "./party-public-sv";
  * Idéerna 2026-11-08: engelska, de publika sidorna först (startsidan, sidhuvudet, sidfoten, Om O-Tid och tävlingslistan).
  * Samma form som de svenska texterna.
  */
-export const siteEn: { readonly tagline: string; readonly login: string; readonly account: string; readonly accountNavigation: string } = {
-  tagline: "Course setting and timing for orienteering", login: "Sign in", account: "My O-Tid", accountNavigation: "Account" };
+export const siteEn: { readonly tagline: string; readonly login: string; readonly account: string; readonly accountNavigation: string;
+  readonly search: string } = {
+  tagline: "Course setting and timing for orienteering", login: "Sign in", account: "My O-Tid", accountNavigation: "Account", search: "Find your event" };
 /** Länken som byter språk: på svenska sidor "English", på engelska "Svenska". */
 export const languageSwitch: Readonly<Record<"sv" | "en", { readonly label: string; readonly title: string }>> = {
   sv: { label: "English", title: "Switch to English" },
@@ -27,7 +28,7 @@ export const publicHomeEn: Texts<typeof publicRaceSv.home> = {
   title: "Find your event",
   intro: "Start lists, results and split times from events and trainings timed with O-Tid.",
   searchLabel: "Search events",
-  searchPlaceholder: "For example Night championship",
+  searchPlaceholder: "Search events, for example Night championship",
   search: "Search",
   showAll: "Show all",
   searchHeading: query => `Results for “${query}”`,
@@ -39,14 +40,14 @@ export const publicHomeEn: Texts<typeof publicRaceSv.home> = {
   paintingCaption: "Painting of the week",
   noMatch: query => `No published event matches “${query}”.`,
   myRaces: "My O-Tid",
-  organizerLogin: "Sign in",
   accountNavigation: "Account",
   introFilm: "See what O-Tid can do (film)",
   mapFilm: "How map making works (film)",
   paintingAlt: title => `Painting of the week: ${title} by Emm Berring`
 };
 
-export const publicLinksEn: Texts<typeof publicRaceSv.links> = { startList: "Start list", results: "Results", splits: "Split times", live: "Live", today: "Today" };
+export const publicLinksEn: Texts<typeof publicRaceSv.links> = { startList: "Start list", results: "Results", splits: "Split times", live: "Live", today: "Today",
+  ongoing: "Ongoing" };
 
 export const raceTypeNamesEn: Readonly<Record<keyof typeof raceTypeSv.types, string>> = {
   TRAINING: "Training", SMALL: "Small event", STANDARD: "Event", FORKED: "Event", RELAY: "Relay", ROGAINING: "Rogaining", PARTY: "Party"
@@ -56,7 +57,6 @@ export const aboutEn: Texts<typeof aboutSv> & { readonly internationalTitle: str
   readonly internationalSuggest: string } = {
   metaTitle: "About O-Tid",
   metaDescription: "O-Tid is timing, course setting and map making for orienteering in the browser, for club events and trainings.",
-  kicker: "O-Tid",
   title: "About O-Tid",
   intro: "O-Tid brings together map making, course setting, event administration and your club's trainings in the browser, "
     + "on your computer and your phone. It is made for club events and trainings.",
@@ -136,13 +136,7 @@ export const aboutEn: Texts<typeof aboutSv> & { readonly internationalTitle: str
 
 /** Del 2: tävlingssidan, start- och resultatlistornas sidor. */
 export const publicPagesEn = {
-  navigation: "Event navigation",
-  back: "‹ Event page",
-  startListLink: "To the start list",
-  resultsLink: "To the results",
   frozenResultsLink: "Show the official final results",
-  live: "Live",
-  splitAnalysis: "Split analysis",
   previewBanner: "Preview – not published",
   previewHelp: "Only you and others with access to the event see this page. Publish the event in the workspace when everyone should see it.",
   startListTitle: "Start list",
@@ -159,20 +153,33 @@ export const hubEn: Texts<typeof publicRaceSv.hub> = {
   navigation: "Event page",
   back: "‹ Event page",
   startList: "Start list",
-  startListHelp: "Start times by class, time and club.",
-  startListPending: "The start list is not published yet.",
   results: "Results",
-  resultsHelp: "Updated as runners read out.",
-  resultsPending: "The results show here when the first runners have read out.",
-  splits: "Split analysis",
-  splitsHelp: "Split times, place per leg and time lost.",
-  routes: "Route choices",
   routesHelp: "The runners' route choices on the map. Open from the split analysis.",
   lastUpdate: "Last updated",
   address: "Address of the page"
 };
+export const racePageEn: Texts<typeof publicRaceSv.page> = {
+  allRaces: "All events",
+  tabs: "Event pages",
+  toHub: "To the event page",
+  date: "Date",
+  firstStart: "First start",
+  type: "Type",
+  organiser: "Organiser",
+  resultsBefore: "After the event",
+  resultsNow: "Updating now",
+  perClass: "By class",
+  perLeg: "By leg",
+  startListLater: "Not published yet",
+  liveBefore: "On the day",
+  liveNow: "Ongoing",
+  liveAfter: "Finished",
+  routes: "Route choices",
+  pictureCaption: "The organiser's picture.",
+  clubPicture: club => `Picture for ${club}`,
+  eventPicture: event => `Picture for ${event}`
+};
 export const hubMoreEn = {
-  liveTitle: "Live", liveHelp: "Latest finishers, leaders per class and the runners you follow. Updates by itself.",
   radioTitle: "Radio controls live", radioHelp: "Split times from the forest in the results.",
   metaLists: "Start list, results and split times."
 } as const satisfies Record<string, string>;
@@ -185,8 +192,6 @@ export const ordinalEn = (place: number): string => {
 export const liveEn: Texts<typeof liveSv> = {
   title: "Live",
   metaTitle: event => `Live – ${event}`,
-  heading: race => `${race} · Live`,
-  results: "Results",
   relayTeam: (number, name) => `Team ${number} ${name}`,
   updated: time => `Updated ${time}`,
   offline: time => `No connection right now – showing the state from ${time}. The page tries again by itself.`,
@@ -209,8 +214,7 @@ export const liveEn: Texts<typeof liveSv> = {
   clubRegion: club => `Club ${club}`,
   noClub: "No club",
   statuses: { OK: "OK", OVERTIME: "Over time", MP: "Mispunch", DSQ: "Disq.", OOC: "Not competing", NT: "Took part" },
-  hubTitle: "Live",
-  hubHelp: "Latest finishers, leaders per class and the runners you follow. Updates by itself."
+  selfUpdating: "updates by itself"
 };
 export const raceInfoViewEn: Texts<typeof raceInfoSv.view> = { title: "About the event", firstStart: "First start" };
 
@@ -222,7 +226,7 @@ export const splitAnalysisEn: Texts<typeof splitAnalysisSv> = {
   views: { SPLITS: "Split times", LOSS: "Time lost" },
   viewLabel: "Show",
   help: "Leg time and place on the leg on top, loss against the best leg below and total time with place at the bottom. "
-    + "Tap a leg to sort on it. The best leg is bold and marked ★.",
+    + "Tap a leg to sort on it. The best leg is purple, bold and marked ★.",
   helpForked: "The class has forked courses. Legs are compared within the same variant, since the variants have different legs.",
   helpForkedLegs: "The class has forked courses. Each leg (control pair) is compared between everyone who ran it, regardless of variant. Choose By variant for a table per variant.",
   helpMispunched: "Mispunched and others without an approved result are listed below the approved, without places. Legs they ran are shown; "
@@ -354,7 +358,6 @@ export const homeEn: Texts<typeof homeSv> = {
   joinMissing: "The code was not found. Check that you typed it correctly.",
   joinBusy: "Too many attempts. Wait a while and try again.",
   organizerTitle: "A new system for orienteering",
-  organizerText: "O-Tid brings together map drawing, course setting, event administration and your club's trainings. Free, on your computer and your phone.",
   organizerFilm: "Watch the film",
   organizerStart: "Create an account or sign in",
   organizerStartHint: "Free. For course setters, mappers, coaches and organisers.",

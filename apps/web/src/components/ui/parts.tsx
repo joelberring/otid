@@ -20,10 +20,10 @@ export function shownFacts(items: readonly Fact[]): Fact[] {
 }
 
 /**
- * Definitionsrutan: fakta i rutnät med bläckram 1,5 px och 1 px mellan rutorna, etiketten i versaler över värdet. Två eller fyra
- * spalter; fyra blir två när behållaren är smal (container query). En per sida, aldrig i en lista.
+ * Definitionsrutan: fakta i rutnät med bläckram 1,5 px och 1 px mellan rutorna, etiketten i versaler över värdet. Två, tre eller fyra
+ * spalter (tre för en rad med tre fakta, steg F6); tre och fyra blir två när behållaren är smal (container query). En per sida, aldrig i en lista.
  */
-export function Facts({ items, columns = 2, label, className, testId }: { items: readonly Fact[]; columns?: 2 | 4;
+export function Facts({ items, columns = 2, label, className, testId }: { items: readonly Fact[]; columns?: 2 | 3 | 4;
   label?: string | undefined; className?: string | undefined; testId?: string | undefined }) {
   const shown = shownFacts(items);
   if (shown.length === 0) return null;
@@ -82,6 +82,22 @@ export function Tabs<T extends string>({ tabs, active, onChange, label, idPrefix
         onClick={() => onChange(tab.id)}>{tab.label}</button>)}
     </ScrollRow>
   </div>;
+}
+
+export type LinkTabItem = { id: string; label: ReactNode; href: string };
+
+/**
+ * Steg F6: flikar som är egna sidor (de publika listornas Resultat, Sträcktider, Live och Startlista). Samma utseende som `Tabs`, men
+ * länkar i en `nav`; den aktiva har `aria-current="page"`. Raden rullar i sidled i sig själv när flikarna inte ryms.
+ */
+export function LinkTabs({ tabs, active, label, className }: { tabs: readonly LinkTabItem[]; active: string; label: string;
+  className?: string | undefined }) {
+  return <nav className={join(styles.tabsWrap, className)} aria-label={label}>
+    <div className={styles.tabs}>
+      {tabs.map(tab => <Link key={tab.id} href={tab.href} className={styles.tab} aria-current={tab.id === active ? "page" : undefined}>
+        {tab.label}</Link>)}
+    </div>
+  </nav>;
 }
 
 /** Flikens och panelens id (`tab-<id>` och `panel-<id>`, med valfritt prefix). */

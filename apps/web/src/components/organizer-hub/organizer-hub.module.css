@@ -21,13 +21,6 @@
 .start { justify-self: start; min-height: 44px; }
 
 /* Inloggning / Skapa konto: tydlig flikväxlare överst i panelen. */
-.authTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 0 14px; padding: 3px;
-  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--subtle); }
-.authTabs button { min-height: 44px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 2px); background: transparent;
-  color: var(--ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-.authTabs button:hover:not([aria-selected="true"]) { background: var(--subtle); }
-.authTabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 -3px 0 var(--accent); }
-
 @media (max-width: 640px) {
   .quick { margin: 0; border-radius: 12px; }
 }

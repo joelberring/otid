@@ -1,7 +1,6 @@
 /*
- * Den publika ytan (ADR-0172 beslut 4): startsidan, tävlingssidan, förhandsvisningen och QR-sidan.
- * Samma återhållsamma formspråk som resten (ADR-0170 beslut 2): gråskala, linjer i stället för lådor och
- * färg bara där den betyder något. Inga animationer. Fungerar från 390 px.
+ * Den publika ytan (ADR-0172 beslut 4, steg F6 skisserna D01–D09): tävlingssidan, listsidornas huvud, förhandsvisningen och
+ * QR-sidan. Vitt papper, bläck för text och linjer, lila bara för den väg som gäller nu. Inga animationer. Fungerar från 360 px.
  */
 
 .muted { color: var(--muted); }
@@ -13,80 +12,103 @@
 @media print { .preview { display: none !important; } }
 
 /* Opublicerad tävling. */
-.notPublished { display: grid; gap: 10px; max-width: 40rem; padding-block: 48px; }
+.notPublished { display: grid; gap: 10px; }
+.notPublished > * { max-width: 40rem; }
 .notPublishedLinks { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .notPublishedLinks a { display: inline-flex; align-items: center; min-height: 40px; }
 
-/* Startsidan: eget sidhuvud i stället för det gemensamma. */
-.siteHead { background: var(--surface); border-bottom: 1px solid var(--line); }
-.siteHeadInner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
-  max-width: 1280px; margin: 0 auto; padding: 10px 32px; }
-/* Steg F3: ordbilden och underraden (bara på datorn) till vänster, språket och kontot till höger. */
-.brand { display: flex; align-items: center; min-width: 0; min-height: var(--tap); text-decoration: none; }
-.brandTagline { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: var(--text-sm); }
-@media (max-width: 640px) { .brandTagline { display: none; } }
-.siteHeadInner nav a { display: inline-flex; align-items: center; justify-content: center; min-height: max(40px, var(--tap)); min-width: var(--tap); font-size: var(--text-sm); }
-.siteHeadInner nav { display: flex; gap: 16px; align-items: center; }
-
+/* Sökningen på startsidan: beskedet och «Visa alla». */
 .searchMeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .searchMeta a { display: inline-flex; align-items: center; min-height: 40px; }
+.more { display: inline-flex; align-items: center; min-height: max(44px, var(--tap)); justify-self: start; font-size: var(--text-sm); font-weight: 600; }
 
-.raceSection { display: grid; gap: 0; min-width: 0; }
-.more { display: inline-flex; align-items: center; min-height: max(44px, var(--tap)); justify-self: start; color: var(--accent);
-  font-size: var(--text-sm); font-weight: 600; }
+/* Brödsmulan överst («Alla tävlingar · Natt-KM», «Natt-KM · Resultat»): dämpad, länken understruken. */
+.crumbs { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.crumbs a { color: var(--muted); font-weight: 400; text-decoration: underline; text-decoration-color: currentcolor; text-underline-offset: 3px; }
+.crumbs a:hover { color: var(--ink); }
 
-/* En tävling per rad (skissen F3): datum, namnet som länk med lopp · klubb · typ, följdlänkarna små och grå till höger. */
-.raceList { margin: 0; padding: 0; list-style: none; }
-.raceRow { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 2px 16px;
-  padding: 12px 0; border-bottom: 1px solid var(--line); }
-.raceDate { color: var(--muted); font-family: var(--font-dense); font-size: var(--text-sm); white-space: nowrap; }
-.raceName { display: grid; gap: 1px; min-width: 0; }
-.raceName a { font-size: var(--text-md); font-weight: 600; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
-.raceName a:hover { text-decoration: underline; }
-.raceName span { color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.raceLinks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; font-size: var(--text-sm); }
-.raceLinks a { display: inline-flex; align-items: center; justify-content: center; min-height: max(28px, var(--tap)); min-width: var(--tap); color: var(--muted); }
-@media (pointer: coarse) { .raceName a { display: inline-flex; align-items: center; min-height: var(--tap); } }
+/* Tävlingssidan (D03, D04a, D04b): innehållet till vänster, arrangemangets bild till höger (bara datorn). */
+.hub { display: grid; gap: 22px; }
+.hubBody { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; align-items: start; }
+.hubBody:not(:has(> .hubFigure)) { grid-template-columns: minmax(0, 760px); }
+.hubMain { container-type: inline-size; display: grid; gap: 16px; min-width: 0; }
+.hubTitle { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hubThumb { display: block; flex: none; width: 80px; height: 60px; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; }
+/* Med arrangemangets bild står den stort till höger på datorn; den lilla rutan bara i telefonen. */
+.hubTitle[data-figure] .hubThumb { display: none; }
+.hubInfo p { max-width: 640px; font-size: 17px; white-space: pre-line; overflow-wrap: anywhere; }
+.hubFigure { display: grid; gap: 6px; margin: 0; min-width: 0; }
+.hubFigure img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }
+.hubFigure figcaption { color: var(--muted); }
 
-/* Tävlingssidan: rubrik, vägar vidare som en lista, adressen sist. */
-/* Vänsterställd i samma bredd som det gemensamma sidhuvudet, med läsbar radlängd. */
-.hub { display: grid; gap: 20px; padding-bottom: 32px; }
-.hub > * { max-width: 760px; }
-.hubNav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--text-sm); }
-.hubNav a { display: inline-flex; align-items: center; min-height: 40px; }
-.hubHeading { display: grid; gap: 4px; }
-.hubHeading h1 { overflow-wrap: anywhere; }
-.hubHeading p { color: var(--muted); }
-.hubLinks { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.hubLinks li { border-bottom: 1px solid var(--line); }
-.hubLink { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 64px;
-  padding: 10px 2px; text-decoration: none; }
-.hubLink strong { font-size: var(--text-md); font-weight: 600; }
-.hubLink span { grid-column: 1; color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
-.hubLink::after { content: "›"; grid-column: 2; grid-row: 1 / span 2; color: var(--muted); font-size: var(--text-lg); }
-a.hubLink:hover strong { text-decoration: underline; }
-.hubPending { display: grid; gap: 2px; min-height: 64px; align-content: center; padding: 10px 2px; }
-.hubPending strong { color: var(--muted); font-size: var(--text-md); font-weight: 600; }
-.hubPending span { color: var(--muted); font-size: var(--text-sm); }
-/* Bingoträning (ägaren 2026-11-17): stor färgad anmälningsknapp, reglerna och topplistan överst. */
+/* Rutnätet med vägarna vidare (docs/form.md): fyra i rad på datorn, två i telefonen; den som gäller nu är lila. */
+.ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0;
+  list-style: none; }
+.ways > li { display: grid; min-width: 0; }
+.way { display: flex; flex-direction: column; justify-content: center; min-height: 76px; padding: 10px 16px; border: 1px solid var(--line-strong);
+  border-radius: 6px; background: var(--surface); color: var(--ink); text-decoration: none; }
+a.way:hover { border-color: var(--ink); }
+.way strong { font-family: var(--font-dense); font-size: 22px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.way span { color: var(--muted); font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
+.way[data-current] { border-color: var(--accent); background: var(--accent); color: #fff; }
+a.way[data-current]:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+.way[data-current] span { color: #f3dff0; }
+.way[data-pending] strong { color: var(--muted); }
+@container (max-width: 560px) {
+  .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .way { min-height: 56px; padding: 6px 12px; }
+  .way strong { font-size: 18px; }
+  .way span { font-size: 13px; }
+}
+.hubFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 4px; color: var(--muted); }
+.hubFoot :global(.public-link-share) { display: inline-flex; gap: 8px; }
+.hubFoot :global(.public-link-share) button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--muted); font-weight: 400;
+  text-decoration: underline; text-underline-offset: 3px; }
+.hubFoot :global(.public-link-share) button:hover:not(:disabled) { color: var(--ink); }
+
+/* Bingoträning (ägaren 2026-11-17): anmälan som sidans huvudknapp, reglerna och topplistan. */
 .bingoStart { display: grid; gap: 12px; }
-.bingoStart h2 { margin: 6px 0 0; font-size: 1.15rem; }
-.bingoCta { display: grid; gap: 4px; justify-items: center; text-align: center; min-height: 84px; padding: 16px 18px; border-radius: 14px;
-  background: var(--accent, #7b2cbf); color: #fff; text-decoration: none; box-shadow: 0 2px 10px rgb(0 0 0 / 18%); box-sizing: border-box; }
-.bingoCta strong { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
-.bingoCta span { font-size: 1rem; opacity: 0.92; }
-.bingoCta:hover, .bingoCta:focus-visible { filter: brightness(1.08); }
+.bingoStart h2 { margin: 6px 0 0; }
+.bingoCta { display: grid; gap: 4px; justify-items: center; min-height: 76px; padding: 14px 18px; border-radius: 6px; background: var(--accent);
+  color: #fff; text-align: center; text-decoration: none; }
+.bingoCta strong { font-family: var(--font-dense); font-size: 24px; font-weight: 700; line-height: 1.2; }
+.bingoCta span { color: #f3dff0; font-size: var(--text-sm); }
+.bingoCta:hover { background: var(--accent-hover); }
 .bingoCta:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.bingoRules { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 1.05rem; line-height: 1.35; }
+.bingoRules { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 17px; line-height: 1.35; }
 .bingoRules li { display: grid; grid-template-columns: 2rem 1fr; gap: 8px; align-items: start; }
 .bingoRules li > span:first-child { font-size: 1.4rem; line-height: 1.1; }
-.hubFoot { display: grid; gap: 10px; color: var(--muted); font-size: var(--text-sm); }
-.hubAddress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--ink); }
-.hubAddress code { font-family: var(--font-dense); font-size: var(--text-md); overflow-wrap: anywhere; }
 
-/* Live (PLAN.md steg 30): samma rubrik och navigering som tävlingssidan, bredare innehåll. */
-.livePage { display: grid; gap: 14px; padding-bottom: 32px; }
-.livePage > .hubNav, .livePage > .hubHeading { max-width: 760px; }
+/* Listsidornas huvud (D05, D06, D09): brödsmulan, namnet med datumet till höger och flikarna; i telefonen raden «‹ Tävlingen». */
+.pageHead { display: grid; gap: 10px; min-width: 0; }
+.pageTitle { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; min-width: 0; }
+.pageTitle h1 { min-width: 0; }
+.pageMeta { color: var(--muted); font-size: 15px; }
+.pageBack { display: none; }
+.pageTabs { margin-top: 6px; }
+
+@media (max-width: 640px) {
+  .hub { gap: 12px; }
+  .hub > .crumbs { display: none; }
+  .hubBody, .hubBody:not(:has(> .hubFigure)) { grid-template-columns: minmax(0, 1fr); }
+  .hubMain { gap: 12px; }
+  .hubTitle h1 { font-size: 26px; }
+  .hubTitle[data-figure] .hubThumb { display: block; }
+  .hubThumb { width: 72px; height: 72px; }
+  .hubInfo p { font-size: 15px; }
+  .hubFigure { display: none; }
+  .hubFoot { padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+  .pageHead { gap: 0; }
+  .pageHead > .crumbs { display: none; }
+  /* Raden «‹ Tävlingen» ersätter sidhuvudet: 48 px med linje under, kant i kant. */
+  .pageTitle { flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; min-height: 48px; margin: -12px -14px 0;
+    padding: 0 14px 0 4px; border-bottom: 1px solid var(--line); }
+  .pageTitle h1 { overflow: hidden; font-size: 22px; text-overflow: ellipsis; white-space: nowrap; }
+  .pageMeta { display: none; }
+  .pageBack { display: grid; flex: none; place-items: center; width: 44px; height: 44px; font-size: 28px; font-weight: 400; line-height: 1;
+    text-decoration: none; }
+  .pageTabs { margin-top: 6px; }
+}
 
 /* QR-sidan: verktygsraden syns bara på skärmen; arket skrivs ut utan navigering. */
 .qrPage { display: grid; gap: 20px; justify-items: center; max-width: 880px; }
@@ -112,10 +134,6 @@ a.hubLink:hover strong { text-decoration: underline; }
 .sheet[data-size="A5"] .sheetAddress { font-size: 16pt; }
 
 @media (max-width: 640px) {
-  .siteHeadInner { padding: 10px 0.75rem; }
-  .raceRow { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; }
-  .raceDate { order: -1; font-size: var(--text-xs); }
-  .raceLinks { justify-content: flex-start; }
   .sheet { padding: 8mm 4mm; }
   .sheet h1 { font-size: 22pt; }
   .sheet .sheetAddress { font-size: 16pt; }

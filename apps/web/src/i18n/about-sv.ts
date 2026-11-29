@@ -2,7 +2,6 @@
 export const aboutSv = {
   metaTitle: "Om O-Tid",
   metaDescription: "O-Tid är tidtagning, banläggning och kartritning för orientering i webbläsaren, för klubbtävlingar och träningar.",
-  kicker: "O-Tid",
   title: "Om O-Tid",
   intro: "O-Tid håller ihop kartritning, banläggning, sekretariat och klubbens träningar i webbläsaren, i datorn och i mobilen. " +
     "Det är gjort för klubbtävlingar och träningar.",

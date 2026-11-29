@@ -5,7 +5,6 @@ import type { mapBankSv } from "./map-bank-sv";
 export const mapBankEn: Texts<typeof mapBankSv> = {
   metaTitle: "Map bank – O-Tid",
   metaDescription: "Search published Swedish orienteering maps by municipality, county, map standard, and availability.",
-  kicker: "O-Tid",
   title: "Public map bank",
   intro: "Find published orienteering maps across Sweden. Filter by municipality, county, standard, or availability and use maps directly in course setting.",
   viewModeLabel: "View as",

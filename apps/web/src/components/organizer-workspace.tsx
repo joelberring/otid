@@ -13,11 +13,8 @@ import {
 } from "../lib/organizer-client";
 import { organizerSv } from "../i18n/organizer-sv";
 import { organizerEn } from "../i18n/organizer-en";
-import { useLanguage, useTexts } from "./language-provider";
+import { useTexts } from "./language-provider";
 import { useRouter } from "next/navigation";
-import { Logo } from "./brand/logo";
-import { LanguageSwitch } from "./language-switch";
-import { sv } from "../i18n/sv";
 import type { Texts } from "../lib/language";
 import { HelpButton } from "./help/help-panel";
 import { Notice } from "./ui";
@@ -25,7 +22,6 @@ import { AccountBenefits } from "./account-benefits";
 import { readInvitationHandoff, takeInvitationNext } from "../lib/invitation-handoff";
 import { NewPasswordFields, PasswordInput, passwordsReady } from "./password-field";
 import { HubHeading, HubPage } from "./organizer-hub/hub-page";
-import hubStyles from "./organizer-hub/organizer-hub.module.css";
 import pageStyles from "./organizer-hub/hub.module.css";
 import styles from "./organizer-workspace.module.css";
 
@@ -121,7 +117,6 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false, ne
   /** Sessionskakan finns (servern): sidan ritas som inloggad tills sessionen är kontrollerad, så att toppraden inte blinkar. */
   signedIn?: boolean }) {
   const copy = useTexts(organizerSv, organizerEn);
-  const language = useLanguage();
   const router = useRouter();
   const [session, setSession] = useState<Session>();
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -291,32 +286,32 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false, ne
     }
   }
 
-  // Steg F1: inloggad har sidan skalets vänstermeny och sidhuvud (hjälpen, språket och kontot står där). Inloggningssidan har
-  // kvar sin låga topprad i telefonbredd (förslag B): loggan, sidnamnet, språket och hjälpen i stället för sidhuvudet.
+  // Steg F1: inloggad har sidan skalets vänstermeny och sidhuvud (hjälpen, språket och kontot står där). Steg F6 (skissen D08):
+  // utan inloggning står sidan i det publika skalet – «Mitt O-Tid» och vad ett konto ger till vänster, formuläret till höger
+  // (i telefonen formuläret först).
   const loginView = sessionChecked ? !session : !signedIn;
-  return <main className={loginView ? styles.main : pageStyles.page} data-compact-hub={loginView ? "" : undefined}>
-    {loginView ? <header className={styles.header}>
-      <div className={styles.title}><Link className={styles.phoneLogo} href="/" aria-label={sv.appName}><Logo size={30} /></Link>
-        <div><p className={styles.kicker}>{copy.kicker}</p><h1>{copy.yourEvents}</h1></div></div>
-      <div className={styles.account}><LanguageSwitch language={language} className={styles.phoneLanguage} />
-        <HelpButton view="EVENTS" /></div>
-    </header> : <HubHeading title={copy.yourEvents} />}
+  return <main className={loginView ? `public-page ${styles.main}` : pageStyles.page}>
+    {!loginView && <HubHeading title={copy.yourEvents} />}
 
-    {!sessionChecked && <section className={styles.panel} aria-live="polite"><p>{copy.checkSession}</p></section>}
+    {loginView && !sessionChecked && <><h1>{copy.yourEvents}</h1><p className={styles.muted} aria-live="polite">{copy.checkSession}</p></>}
+    {!loginView && !sessionChecked && <section className={styles.panel} aria-live="polite"><p>{copy.checkSession}</p></section>}
     {session?.emailVerified === false && <section className={styles.panel} data-testid="unverified-email"><p>{copy.unverifiedNotice}</p></section>}
 
-    {/* Ägaren 2026-11-22: rutan om vad ett konto ger står bredvid formuläret (under det i mobilen). */}
+    {/* Ägaren 2026-11-22: vad ett konto ger står bredvid formuläret (under det i mobilen). */}
     {sessionChecked && !session && <div className={styles.loginLayout}>
-    <section className={`${styles.panel} ${styles.narrow} ${styles.loginPanel}`}>
-      <div className={hubStyles.authTabs} role="tablist" aria-label={copy.accountHelp}>
+    <div className={styles.loginIntro}>
+      <h1>{copy.yourEvents}</h1>
+      <AccountBenefits />
+    </div>
+    <section className={styles.loginPanel} aria-label={mode === "login" ? copy.login : copy.register}>
+      <div className={styles.authTabs} role="tablist" aria-label={copy.accountHelp}>
         <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); setMessage(""); setRepeat(""); }}>
           {copy.login}</button>
         <button type="button" role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); setMessage(""); setRepeat(""); }}>
           {copy.register}</button>
       </div>
       {mode === "login" && <>
-        <h2>{copy.login}</h2>
-        <p className={styles.muted}>{copy.loginHint}</p>
+        <h2 className="visually-hidden">{copy.login}</h2>
         <form className={styles.form} onSubmit={(event) => void login(event)}>
           <label>{copy.email}
             <input type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} value={email}
@@ -332,12 +327,13 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false, ne
         </form>
         {googleEnabled && <GoogleLogin remember={remember} copy={copy} />}
         <nav className={styles.loginLinks} aria-label={copy.accountHelp}>
-          <button type="button" className={styles.secondary} onClick={() => { setMode("register"); setMessage(""); setRepeat(""); }}>{copy.toRegister}</button>
           <Link href="/recover">{copy.forgotPassword}</Link>
+          <button type="button" className={styles.textButton} onClick={() => { setMode("register"); setMessage(""); setRepeat(""); }}>{copy.toRegister}</button>
+          <HelpButton view="EVENTS" />
         </nav>
       </>}
       {mode === "register" && <>
-        <h2>{copy.register}</h2>
+        <h2 className="visually-hidden">{copy.register}</h2>
         <p className={styles.muted}>{copy.registerHint}</p>
         <form className={styles.form} onSubmit={(event) => void register(event)}>
           <label>{copy.displayName}
@@ -356,11 +352,11 @@ export function OrganizerWorkspace({ googleEnabled = false, signedIn = false, ne
         </form>
         {googleEnabled && <GoogleLogin remember={false} copy={copy} />}
         <nav className={styles.loginLinks} aria-label={copy.accountHelp}>
-          <button type="button" className={styles.secondary} onClick={() => { setMode("login"); setMessage(""); setRepeat(""); }}>{copy.toLogin}</button>
+          <button type="button" className={styles.textButton} onClick={() => { setMode("login"); setMessage(""); setRepeat(""); }}>{copy.toLogin}</button>
+          <HelpButton view="EVENTS" />
         </nav>
       </>}
     </section>
-    <AccountBenefits />
     </div>}
 
     {session && pendingAttempt && <Notice tone="attention" role="status"><Link href="/organizer/arrangemang/nytt">{copy.createUnconfirmed}</Link></Notice>}

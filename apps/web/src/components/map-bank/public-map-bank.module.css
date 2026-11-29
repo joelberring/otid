@@ -1,24 +1,14 @@
 /* Publik kartbank (/kartbank) — återhållsamt formspråk (ADR-0170), 390 px mobilvänlig, 44 px tryckytor på pekskärm. */
 
+/* Steg F6 (skissen D07): i det publika skalet (main.public-page, högst 1120 px), rubriken, en rad text och sökningen först. */
 .page {
-  width: min(100%, 1320px);
-  max-width: none;
-  margin-inline: auto;
-  padding: 16px 16px 40px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .header {
   display: grid;
   gap: 4px;
-}
-
-.kicker {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--muted);
-  font-weight: 600;
 }
 
 .intro {
@@ -31,10 +21,6 @@
 .filterBar {
   display: grid;
   gap: 10px;
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 
 .mobileToolbar {
@@ -288,6 +274,8 @@
 .cardButton {
   width: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 12px;
   gap: 6px;
   padding: 12px 14px;
   text-align: left;
@@ -311,6 +299,19 @@
 
 .cardButton[data-hovered="true"] {
   border-color: var(--ink);
+}
+
+/* Förhandsbilden till vänster om namnet; utan bild börjar texten i kanten. */
+.cardButton:has(> .cardThumb) { grid-template-columns: 96px minmax(0, 1fr); }
+.cardButton:has(> .cardThumb) > :not(.cardThumb) { grid-column: 2; }
+.cardThumb {
+  grid-row: 1 / span 2;
+  display: block;
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 
 .cardHead {

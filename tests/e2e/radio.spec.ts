@@ -130,7 +130,8 @@ test("radiokontroller: mellantid och speaker före avläsning, avläsningen avg�
   await visitor.setViewportSize({ width: 1280, height: 720 });
 
   // Tävlingssidan visar att radion är live.
-  const hubLink = await visitor.getByRole("link", { name: /Tävlingssidan/ }).first().getAttribute("href");
+  // Steg F6: brödsmulan med tävlingens namn leder till tävlingssidan.
+  const hubLink = await visitor.getByRole("link", { name: `Radio ${suffix}`, exact: true }).getAttribute("href");
   await visitor.goto(hubLink!);
   await expect(visitor.getByRole("link", { name: /Radiokontroller live/ })).toBeVisible();
 

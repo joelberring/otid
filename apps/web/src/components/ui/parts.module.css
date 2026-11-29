@@ -5,11 +5,12 @@
 .factsWrap { container-type: inline-size; min-width: 0; }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1.5px solid var(--ink);
   font-family: var(--font-dense); }
+.facts[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .facts[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fact { min-width: 0; margin: 0 -1px -1px 0; padding: 5px 10px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
 .fact dt { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
 .fact dd { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-@container (max-width: 520px) { .facts[data-columns="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 520px) { .facts:is([data-columns="3"], [data-columns="4"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Avsnittsrubrik: bläcklinje 1,5 px under, länken eller åtgärden till höger. */
 .sectionHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; min-width: 0;
@@ -28,6 +29,11 @@
 .tabs > .tab[aria-selected="true"], .tabs > .tab[aria-selected="true"]:hover:not(:disabled) { border-bottom-color: var(--accent); color: var(--ink);
   font-weight: 700; }
 .tabs > .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Flikar som länkar (`LinkTabs`): samma linje; texten mitt i 44 px. */
+.tabs > a.tab { display: inline-flex; align-items: center; text-decoration: none; }
+.tabs > a.tab:hover { color: var(--ink); }
+@media (pointer: coarse) { .tabs > a.tab { justify-content: center; min-width: 44px; } }
+.tabs > a.tab[aria-current="page"] { border-bottom-color: var(--accent); color: var(--ink); font-weight: 700; }
 
 /* Avsnittsmenyn: lodrät med 3 px linje i vänsterkanten (lila för det aktiva); i telefonen rader med «›». */
 .sectionMenu ul { display: grid; margin: 0; padding: 0; list-style: none; }

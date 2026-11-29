@@ -14,7 +14,7 @@ export async function RaceNotPublished({ result = false }: { result?: boolean })
   const en = await currentLanguage() === "en";
   const text = en ? notPublishedEn : publicRaceSv.notPublished, home = en ? publicHomeEn : publicRaceSv.home;
   const heading = result ? (en ? resultNotFoundEn : publicRaceSv.resultNotFound) : text;
-  return <main className={styles.notPublished}>
+  return <main className={`public-page ${styles.notPublished}`}>
     <h1>{heading.title}</h1>
     <p>{heading.help}</p>
     <p className={styles.muted}>{text.organizer}</p>

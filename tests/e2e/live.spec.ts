@@ -62,7 +62,7 @@ test("Live: avläsning syns hos en anonym besökare, följd klubb hamnar överst
   // Besökaren hittar Live från resultatlistan, innan någon är i mål: ett lugnt tomläge.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/results/${raceId}`);
-  await visitor.locator(".public-list-heading").getByRole("link", { name: "Live", exact: true }).click();
+  await visitor.getByRole("navigation", { name: "Tävlingens sidor" }).getByRole("link", { name: "Live", exact: true }).click();
   await visitor.waitForURL(/\/t\/[2-9a-hjkmnp-z]{6}\/live$/);
   const livePath = new URL(visitor.url()).pathname;
   await expect(visitor.getByRole("heading", { name: eventName, level: 1 })).toBeVisible();

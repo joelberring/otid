@@ -9,8 +9,6 @@ export function ordinal(place: number): string {
 export const liveSv = {
   title: "Live",
   metaTitle: (event: string) => `Live – ${event}`,
-  heading: (race: string) => `${race} · Live`,
-  results: "Resultat",
   relayTeam: (number: number, name: string) => `Lag ${number} ${name}`,
   updated: (time: string) => `Uppdaterad ${time}`,
   offline: (time: string) => `Ingen anslutning just nu – visar läget från ${time}. Sidan försöker igen av sig själv.`,
@@ -34,6 +32,6 @@ export const liveSv = {
   clubRegion: (club: string) => `Klubb ${club}`,
   noClub: "Utan klubb",
   statuses: { OK: "Godkänd", OVERTIME: "Maxtid", MP: "Felstämplad", DSQ: "Disk.", OOC: "Utom tävlan", NT: "Deltog" },
-  hubTitle: "Live",
-  hubHelp: "Senast i mål, ledare per klass och löpare du följer. Uppdateras av sig själv."
+  /** Steg F6 (D09): bredvid märket «Uppdaterad 19.42». */
+  selfUpdating: "uppdateras av sig själv"
 } as const;

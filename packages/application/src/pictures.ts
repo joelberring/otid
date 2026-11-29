@@ -143,11 +143,32 @@ export async function readPicture(db: Database, kind: PictureOwnerKind, ownerId:
     const [row] = await tx.select({ image: pictures.image, mediaType: pictures.mediaType, sha256: pictures.sha256, showsFullMap: pictures.showsFullMap })
       .from(pictures).where(eq(ownerColumn(kind), ownerId));
     if (!row) return undefined;
-    if (kind !== "event" || !row.showsFullMap || await eventIsOver(tx, ownerId, now)) return { ...row, shared: true };
-    if (!sessionToken) return undefined;
-    const auth = await authenticateUserAccountSessionForProtectedRead(tx, { sessionToken }, now);
-    if (auth.status !== "authenticated") return undefined;
-    if (!auth.principal.superadmin && !await isEventArranger(tx, auth.principal.accountId, ownerId)) return undefined;
-    return { ...row, shared: false };
+    const seen = await visibility(tx, kind, ownerId, row.showsFullMap, sessionToken, now);
+    return seen ? { ...row, shared: seen === "shared" } : undefined;
   });
+}
+
+/**
+ * Steg F6: bildens adress för den som får se den (samma regel som `readPicture`), annars null. De publika sidorna visar då ingen
+ * bildruta i stället för en bild som inte går att hämta.
+ */
+export async function visiblePictureUrl(db: Database, kind: PictureOwnerKind, ownerId: string, sessionToken: string | null, now = new Date())
+  : Promise<string | null> {
+  if (!UUID_PATTERN.test(ownerId)) return null;
+  return db.transaction(async tx => {
+    const [row] = await tx.select({ sha256: pictures.sha256, showsFullMap: pictures.showsFullMap }).from(pictures)
+      .where(eq(ownerColumn(kind), ownerId));
+    if (!row || !await visibility(tx, kind, ownerId, row.showsFullMap, sessionToken, now)) return null;
+    return picturePath(kind, ownerId, row.sha256, row.showsFullMap);
+  });
+}
+
+/** Vem ser bilden: alla (`shared`), bara arrangörerna och superadmin (`private`) eller ingen (false). */
+async function visibility(tx: Transaction, kind: PictureOwnerKind, ownerId: string, showsFullMap: boolean, sessionToken: string | null,
+  now: Date): Promise<"shared" | "private" | false> {
+  if (kind !== "event" || !showsFullMap || await eventIsOver(tx, ownerId, now)) return "shared";
+  if (!sessionToken) return false;
+  const auth = await authenticateUserAccountSessionForProtectedRead(tx, { sessionToken }, now);
+  if (auth.status !== "authenticated") return false;
+  return auth.principal.superadmin || await isEventArranger(tx, auth.principal.accountId, ownerId) ? "private" : false;
 }

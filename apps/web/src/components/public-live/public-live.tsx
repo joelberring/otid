@@ -14,6 +14,7 @@ import { clubOptions, followedView, hasActivity, LATEST_SHOWN, leadersByClass } 
 import { anyStale, staleRetryMs, throwIfBusy } from "../../lib/public-stale";
 import { usePublicRaceData } from "../../lib/use-public-race-data";
 import { FollowStar } from "../follow-star";
+import { LiveBadge } from "../ui";
 import styles from "./public-live.module.css";
 import { inLanguage } from "../../lib/in-language";
 
@@ -62,7 +63,7 @@ function FinishResult({ row }: { row: PublicLiveFinish }) {
   return <span className={styles.result}>
     {row.points !== undefined && <strong className={styles.time}>{row.points} p</strong>}
     {time && row.points === undefined && <strong className={styles.time}>{time}</strong>}
-    {label && <span className={styles.status} data-status={row.status}>{row.status === "MP" || row.status === "DSQ" ? "✗ " : ""}{label}</span>}
+    {label && <span className={styles.status} data-status={row.status}>{row.status === "MP" || row.status === "DSQ" ? "✕ " : ""}{label}</span>}
     {row.place !== undefined && <span className={styles.place}>{ordinal(row.place)}</span>}
     {time && row.points !== undefined && <span className={styles.sub}>{time}</span>}
   </span>;
@@ -173,7 +174,7 @@ export function PublicLive({ raceId, initial }: { raceId: string; initial: Publi
   const active = hasActivity(live);
   return <div className={styles.live}>
     {!online || failed ? <p className={styles.offline} role="status">{text.offline(updated)}</p>
-      : <p className={styles.updated}>{text.updated(updated)}</p>}
+      : <p className={styles.updated}><LiveBadge><span>{text.updated(updated)}</span></LiveBadge> <span>{text.selfUpdating}</span></p>}
     <Following live={live} raceId={raceId} star={star} clubs={clubs} />
     {!active ? <section className={styles.empty} aria-labelledby="live-empty">
       <h2 id="live-empty">{text.empty}</h2>

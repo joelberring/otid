@@ -5,7 +5,7 @@ import { aboutEn } from "../../i18n/public-en";
 import { currentLanguage } from "../../lib/language-server";
 import { PROGRAM_CONTACT_EMAIL, SOURCE_CODE_URL } from "../../lib/contact";
 import { introFilmUrl, mapFilmUrl } from "../../lib/intro-film";
-import styles from "../../components/account-pages.module.css";
+import styles from "../../components/about/text-page.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await currentLanguage() === "en" ? aboutEn : aboutSv;
@@ -19,8 +19,8 @@ export default async function AboutPage() {
   // Filmerna bara när NEXT_PUBLIC_INTRO_FILM_URL och NEXT_PUBLIC_MAP_FILM_URL är satta (läses vid förfrågan, docs/drift.md).
   const language = english ? "en" : "sv";
   const film = introFilmUrl(process.env, language), mapFilm = mapFilmUrl(process.env, language);
-  return <main className={`${styles.page} ${styles.narrow}`}>
-    <header className={styles.header}><div><p className={styles.kicker}>{text.kicker}</p><h1>{text.title}</h1></div></header>
+  return <main className={`public-page ${styles.page}`}>
+    <h1>{text.title}</h1>
     <div className={styles.prose}>
       <p>{text.intro}</p>
       <p>{text.introMore}</p>

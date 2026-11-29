@@ -172,7 +172,8 @@ function ClassBlock({ raceClass, context }: { raceClass: ResultClass; context: C
         <td className={styles.place}>{row.place ?? ""}</td>
         <Runner row={row} context={context} forking={showForking ? forking : undefined} />
         <td className={styles.wideOnly}>{row.club ?? ""}</td>
-        <td className={styles.num}>{duration(row.timeMs)}{row.behindMs ? <span className={`${styles.subMobile}`}>{behind(row.behindMs)}</span> : null}</td>
+        <td className={styles.num}><span className={row.status === "OK" ? styles.strongTime : undefined}>{duration(row.timeMs)}</span>
+          {row.behindMs ? <span className={styles.subMobile}>{behind(row.behindMs)}</span> : null}</td>
         <td className={`${styles.num} ${styles.wideOnly} ${styles.muted}`}>{behind(row.behindMs)}</td>
         <Status row={row} context={context} />
       </tr>)}</tbody>

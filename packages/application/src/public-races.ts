@@ -96,6 +96,8 @@ export type PublicRaceHub = {
   /** ADR-0225: bingo med telefonen är påslagen, och läget (Bingo eller Sänka skepp). */
   bingo: boolean;
   bingoMode: "BINGO" | "SHIPS" | "CONTROLS" | null;
+  /** Steg F6: arrangemanget (för dess bild) och arrangörsklubben (ADR-0209) med O-Tid-klubben som är kopplad till den, eller null. */
+  eventId: string; organiserName: string | null; organiserClubId: string | null;
 };
 
 /** Tävlingssidan. Anroparen har redan kontrollerat att tävlingen får visas (`publicRaceAccess`). */
@@ -103,7 +105,8 @@ export async function readPublicRaceHub(db: Database, raceId: string): Promise<P
   const [race] = await db.select({
     raceId: schema.races.id, shortCode: schema.races.shortCode, eventName: schema.events.name, raceName: schema.races.name,
     raceDate: schema.races.raceDate, raceType: schema.races.raceType, timeZone: schema.events.timeZone, startListPublished,
-    info: schema.races.info, firstStartTime: schema.races.firstStartTime,
+    info: schema.races.info, firstStartTime: schema.races.firstStartTime, eventId: schema.events.id,
+    organiserName: schema.organisations.name, organiserClubId: schema.clubSettings.clubId,
     publishedAt: schema.races.publishedAt, bingo: sql<boolean>`not ${notBingo}`,
     bingoMode: sql<"BINGO" | "SHIPS" | "CONTROLS" | null>`(select ${schema.bingoRaces.mode} from ${schema.bingoRaces} where ${schema.bingoRaces.raceId} = ${schema.races.id})`,
     lastResult: sql<string | null>`(select extract(epoch from max(${schema.resultRevisions.createdAt})) * 1000
@@ -111,6 +114,9 @@ export async function readPublicRaceHub(db: Database, raceId: string): Promise<P
     lastStartList: sql<string | null>`(select extract(epoch from max(${schema.startListPublications.decidedAt})) * 1000
       from ${schema.startListPublications} where ${schema.startListPublications.raceId} = ${schema.races.id})`
   }).from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
+    .leftJoin(schema.raceOrganisers, eq(schema.raceOrganisers.raceId, schema.races.id))
+    .leftJoin(schema.organisations, eq(schema.organisations.id, schema.raceOrganisers.organisationId))
+    .leftJoin(schema.clubSettings, eq(schema.clubSettings.organisationId, schema.raceOrganisers.organisationId))
     .where(eq(schema.races.id, raceId)).limit(1);
   if (!race) return undefined;
   const { publishedAt, lastResult, lastStartList, ...facts } = race;

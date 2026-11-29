@@ -9,7 +9,7 @@ import { sv } from "../../../i18n/sv";
 import { trainingGroupSv } from "../../../i18n/training-group-sv";
 import { groupPublicEn } from "../../../i18n/public-en";
 import { currentLanguage } from "../../../lib/language-server";
-import { LOCALE, type Language } from "../../../lib/language";
+import type { Language } from "../../../lib/language";
 import { publicDb } from "../../../lib/db";
 import { accountSessionToken } from "../../../lib/public-race-gate";
 import { clientAddressFrom } from "../../../lib/security-policy";
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 function sessionLine(session: GroupPublicSession, language: Language) {
-  return [formatRaceDate(session.raceDate, undefined, LOCALE[language]), session.firstStartTime, session.raceName].filter(Boolean).join(" · ");
+  return [formatRaceDate(session.raceDate, language), session.firstStartTime, session.raceName].filter(Boolean).join(" · ");
 }
 
 function resultsByClass(results: readonly GroupPublicResult[]) {

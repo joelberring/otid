@@ -74,15 +74,15 @@ export function JoinCode({ language, problem }: { language: Language; problem?: 
 }
 
 /**
- * Arrangörens väg under sökningen för den som inte är inloggad (översynen 2026-11-17): vad O-Tid är i två rader (ägaren
- * 2026-11-21), "Skapa konto eller logga in" (`/organizer`, ägaren 2026-11-22: inte "arrangör") och filmen när den är inställd.
+ * Arrangörens väg under sökningen för den som inte är inloggad (översynen 2026-11-17, steg F6 skissen D01): länkarna "Skapa konto
+ * eller logga in" (`/organizer`, ägaren 2026-11-22: inte "arrangör"), den publika kartbanken och filmen när den är inställd, och en
+ * rad om vem O-Tid är för. Rubriken finns för skärmläsare.
  */
 export function OrganizerStart({ language, film }: { language: Language; film?: string | undefined }) {
   const text = texts(language);
   const mapBankText = language === "en" ? mapBankEn : mapBankSv;
   return <section className={styles.organizer} data-testid="home-organizer" aria-labelledby="home-organizer-title">
-    <h2 id="home-organizer-title">{text.organizerTitle}</h2>
-    <p>{text.organizerText}</p>
+    <h2 id="home-organizer-title" className="visually-hidden">{text.organizerTitle}</h2>
     <p className={styles.organizerLinks}>
       <Link href="/organizer">{text.organizerStart}</Link>
       <Link href="/kartbank">{mapBankText.navLinkFull}</Link>

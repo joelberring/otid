@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { publicStartListResponseSchema, type PublicStartListResponse } from "@o-tid/contracts";
 import { StartLists } from "./lists/start-lists";
 import { startListFromPublication } from "../lib/lists/start-list-model";
-import { formatClockTime, zonedDate } from "../lib/clock-time";
+import { formatRaceInstant } from "../lib/public-race-format";
 import { startListPublicationSv } from "../i18n/start-list-publication-sv";
 import { publicPagesEn } from "../i18n/public-en";
 import { useLanguage } from "./language-provider";
 import styles from "./lists/lists.module.css";
-import { raceDetails } from "@o-tid/domain";
 import { inLanguage } from "../lib/in-language";
 
 /**
@@ -73,13 +72,14 @@ export function PublicStartList({ raceId, initial }: { raceId: string; initial: 
     return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [raceId]);
   const model = useMemo(() => data ? startListFromPublication(data.content, data.showCardNumbers) : undefined, [data]);
-  if (!data || !model) return <section className="public-list-heading"><h1>{text.publicTitle}</h1>
+  // Steg F6: sidans huvud (namnet och flikarna) står i sidan; här bara listans läge och hjälptexten.
+  if (!data || !model) return <section className="public-list-heading" aria-label={text.publicTitle}>
     <p role="status">{data === undefined && !failed ? text.publicLoading : text.publicUnavailable}</p></section>;
   const zone = data.content.timeZone;
   return <>
-    <section className="public-list-heading"><h1>{data.content.eventName}</h1>
-      <p>{raceDetails(data.content.eventName, data.content.raceName, [data.content.raceDate])} · {data.live ? text.publicLive
-        : <>{text.publishedAt} {zonedDate(data.publishedAt, zone)} {formatClockTime(data.publishedAt, zone).slice(0, 5)}</>}</p>
+    <section className="public-list-heading" aria-label={text.publicTitle}>
+      <p>{data.live ? text.publicLive
+        : <>{text.publishedAt} {formatRaceInstant(data.publishedAt, zone, en ? "en" : "sv")}</>}</p>
       <p className="public-list-help">{text.publicHelp}</p>
       {data.variantsHiddenUntilStart && <p className="public-list-help" data-testid="public-variants-hidden">{text.publicVariantsHidden}</p>}</section>
     {failed && <p className={styles.notice} role="alert">{text.publicRefreshFailed}</p>}

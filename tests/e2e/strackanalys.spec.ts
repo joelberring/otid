@@ -139,7 +139,9 @@ test("sträcktidsanalys: från resultatlistan, sortering på en sträcka och vä
   await toolbar.getByRole("button", { name: "Med sträcktider", exact: true }).click();
   await visitor.getByRole("link", { name: "Sträcktidsanalys för H21" }).click();
   await visitor.waitForURL(`**/results/${raceId}/splits?class=H21`);
-  await expect(visitor.getByRole("heading", { name: "Sträcktidsanalys", level: 1 })).toBeVisible();
+  // Steg F6: analysen är fliken Sträcktider under tävlingens namn.
+  await expect(visitor.getByRole("navigation", { name: "Tävlingens sidor" }).getByRole("link", { name: "Sträcktider" }))
+    .toHaveAttribute("aria-current", "page");
   const table = visitor.getByRole("table", { name: "H21" });
   const bodyRows = table.locator("tbody tr");
   // Resultatordning: de godkända efter tid (den som startade först har längst tid), den felstämplade under.

@@ -144,9 +144,9 @@ export const clubPlanningEn: Texts<typeof clubPlanningSv> = {
       `Training: ${title}, ${date}${time ? ` at ${time}` : ""}${place ? `, ${place}` : ""}.`,
     repeats: (count: number, last: string) => `The same training every week, ${count} times up to and including ${last}.`,
     open: {
-      MEMBER: "You see it under My tasks when you sign in to O-Tid. When the training exists you see the courses there:",
-      ACCOUNT: "Sign in to O-Tid with this address to see it under My tasks. When the training exists you see the courses there:",
-      NONE: "You need an O-Tid account with exactly this address. Create the account with the link below and confirm the address, and you will see it under My tasks:"
+      MEMBER: "You see it under Club, My tasks, when you sign in to O-Tid. When the training exists you see the courses there:",
+      ACCOUNT: "Sign in to O-Tid with this address to see it under Club, My tasks. When the training exists you see the courses there:",
+      NONE: "You need an O-Tid account with exactly this address. Create the account with the link below and confirm the address, and you will see it under Club, My tasks:"
     },
     ignore: "If you do not recognise the club you can ignore this message.",
     signature: "O-Tid"

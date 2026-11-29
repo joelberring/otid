@@ -20,7 +20,8 @@ const oneLine = (value: string) => value.replace(/[\p{Cc}\u2028\u2029]+/gu, " ")
 /**
  * Mejlet om en uppgift eller om att vara ansvarig, på språket hos den som gav den. Inga adresser i texten utom länken.
  * Användartestet 2026-11-12 (D): en adress utan konto får veta att ett konto behöver skapas med adressen, och länken öppnar
- * "Skapa konto"; en medlem hittar det under Mina uppgifter.
+ * "Skapa konto"; en medlem hittar det under Mina uppgifter. Översynen 2026-11-29: Mina uppgifter står under Klubb
+ * (`/organizer/clubs`), och dit leder länken (med `?konto=skapa` för den utan konto, som `useMyEvents` för vidare till inloggningen).
  */
 export function planTaskMessage(mail: PlanTaskMail, origin: string, language: Language = "sv"): { subject: string; text: string } {
   const text = language === "en" ? clubPlanningEn.mail : clubPlanningSv.mail;
@@ -28,7 +29,7 @@ export function planTaskMessage(mail: PlanTaskMail, origin: string, language: La
     timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
   const date = day(mail.sessionDate);
   const task = oneLine(mail.taskTitle);
-  const link = mail.account === "NONE" ? `${origin}/organizer?konto=skapa` : `${origin}/organizer`;
+  const link = mail.account === "NONE" ? `${origin}/organizer/clubs?konto=skapa` : `${origin}/organizer/clubs`;
   const subject = mail.kind === "RESPONSIBLE" ? text.subjectResponsible(oneLine(mail.sessionTitle), date) : text.subject(task, date);
   const body = mail.kind === "RESPONSIBLE" ? text.bodyResponsible(oneLine(mail.inviterName), oneLine(mail.clubName))
     : text.body(oneLine(mail.inviterName), oneLine(mail.clubName), task);

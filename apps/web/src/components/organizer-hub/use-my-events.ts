@@ -23,7 +23,11 @@ export function useMyEvents(withEvents = true): { session?: AccountSession | und
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
-  const signedOut = () => { rememberCurrentPageForLogin(); window.location.replace("/organizer"); };
+  // Översynen 2026-11-29 (A1): mejlet om en uppgift länkar hit med ?konto=skapa; inloggningen öppnar då «Skapa konto».
+  const signedOut = () => {
+    rememberCurrentPageForLogin();
+    window.location.replace(new URLSearchParams(window.location.search).get("konto") === "skapa" ? "/organizer?konto=skapa" : "/organizer");
+  };
   const reload = useCallback(async () => {
     if (!withEvents) return;
     try {

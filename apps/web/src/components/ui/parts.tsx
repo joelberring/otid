@@ -200,7 +200,7 @@ export function SectionPage({ items, active, chosen, label, children, testId, af
       {after}
     </div>
     <div className={styles.sectionPageBody} data-testid="section-body">
-      {back && chosen && <Link className={styles.sectionPageBack} href={back.href}><span aria-hidden="true">‹ </span>{back.label}</Link>}
+      {back && chosen && <Link className={styles.sectionPageBack} href={back.href}><span aria-hidden="true">‹</span>{back.label}</Link>}
       {children}
     </div>
   </div>;

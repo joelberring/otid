@@ -103,7 +103,8 @@
   .sectionPage { grid-template-columns: minmax(0, 1fr); }
   .sectionPage[data-chosen="false"] > .sectionPageBody { display: none; }
   .sectionPage[data-chosen="true"] > .sectionPageMenu { display: none; }
-  .sectionPageBack { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
+  /* Översynen 2026-11-29 (C): mellanrummet efter «‹» som `gap` (ett blanksteg sist i ett flexobjekt försvinner). */
+  .sectionPageBack { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-family: var(--font-dense);
     font-weight: 600; text-decoration: none; }
   .sectionPageLabel > span { font-weight: 600; }
   .sectionPageLabel > small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; text-overflow: ellipsis;

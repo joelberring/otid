@@ -2,7 +2,6 @@ import { plural } from "./plural";
 
 /** Superadminsidan (ADR-0172 beslut 2). */
 export const superadminSv = {
-  kicker: "O-Tid · Drift",
   title: "Superadmin",
   /** Steg F8: avsnittsmenyn. */
   sectionsLabel: "Superadmins avsnitt",

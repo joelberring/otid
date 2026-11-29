@@ -171,6 +171,7 @@ export const racePageEn: Texts<typeof publicRaceSv.page> = {
   perClass: "By class",
   perLeg: "By leg",
   startListLater: "Not published yet",
+  signUp: "Sign up", signUpHelp: "Register your card",
   liveBefore: "On the day",
   liveNow: "Ongoing",
   liveAfter: "Finished",
@@ -375,6 +376,7 @@ export const homeEn: Texts<typeof homeSv> = {
 /** Del 5: träningsgruppens publika sida. */
 export const groupPublicEn: Texts<typeof trainingGroupSv.public> & { readonly attended: string; readonly points: string } = {
   kicker: "Training group",
+  qrBack: "‹ The group page",
   upcoming: "Upcoming",
   noUpcoming: "No upcoming sessions right now.",
   latest: "Latest results",

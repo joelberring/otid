@@ -9,9 +9,9 @@
 .check { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .card { position: relative; display: grid; border: 1px solid var(--line); background: var(--surface); }
-.card[data-selected] { outline: 3px solid #1d6fd1; outline-offset: -1px; }
+.card[data-selected] { outline: 3px solid var(--select); outline-offset: -1px; }
 .open { display: grid; gap: 4px; padding: 8px; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
-.open:focus-visible { outline: 2px solid #1d6fd1; }
+.open:focus-visible { outline: 2px solid var(--select); }
 /* Den globala `button:hover` gör knappar svarta; kortet ska behålla papperets bakgrund. */
 .open:hover:not(:disabled) { background: var(--subtle); }
 .thumb { display: block; aspect-ratio: 210 / 297; overflow: hidden; background: var(--subtle); }

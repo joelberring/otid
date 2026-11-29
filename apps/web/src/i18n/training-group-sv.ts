@@ -151,6 +151,8 @@ export const trainingGroupSv = {
   },
   public: {
     kicker: "Träningsgrupp",
+    /** Översynen 2026-11-29 (C): QR-arkets väg tillbaka till gruppens sida. */
+    qrBack: "‹ Gruppens sida",
     upcoming: "Kommande",
     noUpcoming: "Inga kommande tillfällen just nu.",
     latest: "Senaste resultat",

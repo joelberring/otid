@@ -34,7 +34,7 @@ export const coursePropertiesEn: Texts<typeof coursePropertiesSv> = {
     down: "Move down",
     upLabel: (name: string) => `Move ${name} up the list`,
     downLabel: (name: string) => `Move ${name} down the list`,
-    drag: "Drag the courses to change the order. The order applies to the list, printing, .ppen and the transfer to the event."
+    drag: "Drag the courses to change the order. The order applies to the list, printing, the Purple Pen file (.ppen) and the transfer to the event."
   },
   iof: {
     download: "Download IOF XML (courses)",

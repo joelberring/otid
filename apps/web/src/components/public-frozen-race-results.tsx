@@ -3,6 +3,9 @@ import React from "react";
 import { frozenResultsEn, frozenResultsSv, publicResultEn, publicResultSv } from "../i18n/public-en";
 import { pickTexts, type Language } from "../lib/language";
 import { formatDuration } from "../lib/clock-time";
+import { formatRaceInstant } from "../lib/public-race-format";
+import { Facts } from "./ui";
+import Link from "next/link";
 
 function duration(milliseconds: number | null) {
   if (milliseconds === null) return "–";
@@ -18,12 +21,15 @@ function resultClass(status: PublicFrozenRaceResultsResponse["results"][number][
   return "result-dns";
 }
 
-export function PublicFrozenRaceResults({ result, language = "sv" }: { result: PublicFrozenRaceResultsResponse; language?: Language }) {
+/** Fastställda resultat (översynen 2026-11-10, E). Översynen 2026-11-29 (B4): tidpunkten i definitionsrutan, datum som man säger det. */
+export function PublicFrozenRaceResults({ raceId, result, language = "sv" }: { raceId: string; result: PublicFrozenRaceResultsResponse;
+  language?: Language }) {
   const frozen = pickTexts(language, frozenResultsSv, frozenResultsEn), text = pickTexts(language, publicResultSv, publicResultEn);
   return <section className="public-frozen-race-results" aria-label={frozen.heading}>
-    <h1>{result.eventName}</h1>
-    <p className="muted">{frozen.finalizedAt(result.finalizedAt)}</p>
     <h2>{frozen.heading}</h2>
+    <Facts items={[{ key: "at", label: frozen.finalizedAt, value: formatRaceInstant(result.finalizedAt, "Europe/Stockholm", language) },
+      { key: "count", label: frozen.participant, value: String(result.results.length) }]} />
+    <p><Link href={`/results/${raceId}`}>{frozen.live}</Link></p>
     <div className="public-results"><table className="public-results-table"><thead><tr>
       <th>{frozen.className}</th><th>{text.position}</th><th>{frozen.participant}</th>
       <th>{text.status}</th><th>{text.time}</th><th>{text.behind}</th>

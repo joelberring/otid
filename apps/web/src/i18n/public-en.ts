@@ -261,13 +261,13 @@ export const splitAnalysisEn: Texts<typeof splitAnalysisSv> = {
 
 /** Del 3: löparens resultatsida (svenskan ur `sv.ts`, samlad här så att båda språken har samma form). */
 export const publicResultSv = {
-  unavailable: sv.publicResultUnavailable, back: sv.publicResultBack, position: sv.publicResultsPosition, status: sv.publicResultsStatus,
+  unavailable: sv.publicResultUnavailable, position: sv.publicResultsPosition, status: sv.publicResultsStatus,
   time: sv.publicResultsTime, behind: sv.publicResultsTimeBehind, statusLabels: sv.publicResultsStatusLabels, reasonLabels: sv.publicResultsReasonLabels,
   missing: sv.publicResultsMissingControls, extra: sv.publicResultsExtraPunches, showSplits: sv.publicResultsShowSplits,
   control: sv.publicResultsControl, leg: sv.publicResultsLeg, total: sv.publicResultsTotal
 };
 export const publicResultEn: Texts<typeof publicResultSv> = {
-  unavailable: "The result is no longer published.", back: "To the results", position: "Place", status: "Status", time: "Time", behind: "Behind",
+  unavailable: "The result is no longer published.", position: "Place", status: "Status", time: "Time", behind: "Behind",
   statusLabels: { OK: "OK", OVERTIME: "Over time", MP: "Mispunch", DSQ: "Disqualified", DNF: "Did not finish", OOC: "Not competing", DNS: "Did not start",
     NT: "Took part" },
   reasonLabels: {
@@ -290,12 +290,11 @@ export const publicResultEn: Texts<typeof publicResultSv> = {
 
 /** Fastställda slutresultat (publik sida; översynen 2026-11-10, E). */
 export const frozenResultsSv = {
-  heading: sv.publicFrozenResults, back: sv.publicFrozenResultsBack, finalizedAt: sv.publicFrozenResultsFinalizedAt,
+  heading: sv.publicFrozenResults, finalizedAt: sv.publicFrozenResultsFinalizedAt, live: sv.publicFrozenResultsLive,
   className: sv.publicResultsClass, participant: sv.publicResultsParticipant
 };
 export const frozenResultsEn: Texts<typeof frozenResultsSv> = {
-  heading: "Official final results", back: "To the live results",
-  finalizedAt: instant => `Finalised ${new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Stockholm" }).format(new Date(instant))}`,
+  heading: "Official final results", finalizedAt: "Finalised", live: "Live results list",
   className: "Class", participant: "Participant"
 };
 

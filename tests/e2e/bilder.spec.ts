@@ -93,13 +93,15 @@ test("kartprojektets och klubbens bild: välja, beskära, visa, byta, ta bort oc
   const src = await owner.getByTestId("map-project-picture").getAttribute("src");
   expect(src).toMatch(new RegExp(`^/api/public/pictures/map-project/${projectId}\\?v=[0-9a-f]{16}$`));
 
-  // Bilden är publik (egna bilder får synas för alla), med samma skydd som nyhetsbilderna.
-  const anonymous = await browser.newContext({ ignoreHTTPSErrors: true });
-  const response = await anonymous.request.get(`${baseURL}${src}`);
+  // Översynen 2026-11-29 (B14): bilden syns där projektet syns – för ägaren privat (aldrig i en delad cache), med samma skydd som
+  // nyhetsbilderna; för den utan konto inte alls, så länge projektet inte är publicerat i Kartbanken.
+  const response = await owner.request.get(`${baseURL}${src}`);
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toMatch(/^image\/(webp|jpeg)$/);
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
-  expect(response.headers()["cache-control"]).toContain("public");
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
+  const anonymous = await browser.newContext({ ignoreHTTPSErrors: true });
+  expect((await anonymous.request.get(`${baseURL}${src}`)).status()).toBe(404);
 
   // Rutnätet på Kartor och Senaste kartorna på Hem visar bilden; i telefonen raden med bildrutan.
   await owner.goto("/organizer/map-projects");
@@ -122,7 +124,7 @@ test("kartprojektets och klubbens bild: välja, beskära, visa, byta, ta bort oc
   await expect(editor.getByRole("status").filter({ hasText: "Bilden är borttagen." })).toBeVisible();
   await expect(editor.getByTestId("picture-none")).toBeVisible();
   await expect(owner.getByTestId("map-project-picture")).toHaveCount(0);
-  expect((await anonymous.request.get(`${baseURL}${src}`)).status()).toBe(404);
+  expect((await owner.request.get(`${baseURL}${src}`)).status()).toBe(404);
 
   // Ett utsnitt av kartan: kartredigeraren med raden ovanpå, beskär och spara, tillbaka till avsnittet Bild.
   await editor.getByRole("link", { name: "Använd ett utsnitt av kartan" }).click();

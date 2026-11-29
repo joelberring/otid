@@ -110,7 +110,10 @@
 .monthHeading { margin: 14px 0 0; color: var(--muted); font-family: var(--font-dense); font-size: var(--text-label); font-weight: 600;
   letter-spacing: .08em; text-transform: uppercase; }
 .more { margin-top: 8px; border-top: 1px solid var(--line); }
-.more > summary { display: flex; align-items: center; min-height: 44px; color: var(--muted); font-weight: 600; cursor: pointer; }
+.more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-weight: 600; cursor: pointer; }
+/* Översynen 2026-11-29 (C): en flexrad visar inte webbläsarens pil, så pilen ritas här (▸ stängd, ▾ öppen). */
+.more > summary::before { content: "▸"; color: var(--ink); }
+.more[open] > summary::before { content: "▾"; }
 .more > div { display: grid; gap: 8px; justify-items: start; padding-bottom: 8px; }
 .message:empty { display: none; }
 

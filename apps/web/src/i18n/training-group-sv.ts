@@ -73,7 +73,6 @@ export const trainingGroupSv = {
     undoConfirm: "Ta bort de framtida tillfällena i upprepningen? De som har anmälda eller avläsningar står kvar.",
     undone: (removed: number, kept: number) => `${removed} borttagna, ${kept} kvar (har varit eller har anmälda).`,
     undoneAt: "Ångrad",
-    noSeries: "Inga upprepningar.",
     attach: "Lägg till en tävling du redan har",
     attachHint: "Hela evenemanget hör sedan till gruppen och alla ledare blir administratörer på det.",
     attachRace: "Tävling",

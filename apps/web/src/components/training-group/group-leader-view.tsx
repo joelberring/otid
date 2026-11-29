@@ -4,6 +4,8 @@ import { useHumanDate } from "../use-human-date";
 import { useEffect, useState } from "react";
 import { trainingGroupEn } from "../../i18n/training-group-en";
 import { raceTypeEn } from "../../i18n/workspace-en";
+import { hubEn } from "../../i18n/hub-en";
+import { hubSv } from "../../i18n/hub-sv";
 import { useTexts } from "../language-provider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -28,6 +30,7 @@ import styles from "./training-group.module.css";
  */
 export function GroupLeaderView({ groupId }: { groupId: string }) {
   const day = useHumanDate();
+  const hubText = useTexts(hubSv, hubEn);
   const trainingGroupText = useTexts(trainingGroupSv, trainingGroupEn);
   const text = useTexts(trainingGroupSv.leader, trainingGroupEn.leader);
   const raceTypeText = useTexts(raceTypeSv, raceTypeEn);
@@ -100,7 +103,8 @@ export function GroupLeaderView({ groupId }: { groupId: string }) {
   return <main className={styles.leader}>
     <header className={styles.leaderHeader}>
       <div>
-        <p className={styles.kicker}><Link href="/organizer">{text.back}</Link> · {trainingGroupText.myGroups.title}</p>
+        {/* Översynen 2026-11-29: grupperna står under fliken Klubb (steg F4). */}
+        <p className={styles.kicker}><Link href="/organizer/clubs#mina-grupper">{hubText.clubsTitle}</Link> · {trainingGroupText.myGroups.title}</p>
         <h1>{view.settings.name}</h1>
       </div>
       <div className={styles.rowActions}>
@@ -119,8 +123,8 @@ export function GroupLeaderView({ groupId }: { groupId: string }) {
         {upcoming.length > 0 && <><h3>{text.upcoming}</h3><ul className={styles.sessionList} aria-label={text.upcoming}>{upcoming.map(sessionRow)}</ul></>}
         {past.length > 0 && <><h3>{text.past}</h3><ul className={styles.sessionList} aria-label={text.past}>{past.map(sessionRow)}</ul></>}
         <GroupAttachRace view={view} onAttached={changed} />
-        <h3>{text.sections.series}</h3>
-        {view.series.length === 0 && <p className={styles.muted}>{text.noSeries}</p>}
+        {/* Översynen 2026-11-29 (B15, docs/form.md «Tomma avsnitt döljs»): upprepningarna bara när det finns några. */}
+        {view.series.length > 0 && <h3>{text.sections.series}</h3>}
         {view.series.length > 0 && <ul className={styles.plainList} aria-label={text.sections.series}>
           {view.series.map(series => <li key={series.seriesId}>
             <div><strong>{text.seriesRow(text.weekdays[series.weekday - 1] ?? "", series.startTime, series.firstDate, series.lastDate,

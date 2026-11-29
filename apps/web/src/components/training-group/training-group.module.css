@@ -20,6 +20,9 @@
 .inline { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
 .inline > * { flex: 1 1 12rem; min-width: 0; }
 .check { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 500; }
+/* Översynen 2026-11-29 (C): «Lägg till en tävling du redan har» är en utfällbar rad – med pil (▸ stängd, ▾ öppen). */
+summary.check::before { content: "▸"; }
+details[open] > summary.check::before { content: "▾"; }
 .check input { width: 22px; height: 22px; }
 .choice { display: grid; gap: .1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .choice legend { margin-bottom: .2rem; padding: 0; font-weight: 600; }

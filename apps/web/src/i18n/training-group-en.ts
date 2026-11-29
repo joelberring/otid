@@ -73,7 +73,6 @@ const groupLeaderEn: Texts<typeof trainingGroupSv.leader> = {
   undoConfirm: "Remove the future sessions in the repeat? Those with entries or readouts remain.",
   undone: (removed: number, kept: number) => `${removed} removed, ${kept} left (past or with entries).`,
   undoneAt: "Undone",
-  noSeries: "No repeats.",
   attach: "Add an event you already have",
   attachHint: "The whole event then belongs to the group and all leaders become administrators of it.",
   attachRace: "Event",

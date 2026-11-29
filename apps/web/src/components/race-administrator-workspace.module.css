@@ -12,6 +12,8 @@
 .nextStep > button { flex: none; }
 /* Sidfoten (PLAN.md steg 37) längst ned i innehållet. */
 .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* I telefonen är arbetsytan appens skal (docs/form.md «Appen»): ingen sidfot; Om O-Tid och kontakt nås via kontot och hjälpen. */
+@media (max-width: 640px) { .content > .footer { display: none; } }
 
 /* Delar och avsnitt */
 .workflowGroup { display: grid; gap: 0; min-width: 0; }

@@ -68,6 +68,7 @@ export const hubEn: Texts<typeof hubSv> = {
   coursesHint: "Races where you set courses. The row opens course setting.",
   courseCount: (count: number) => count === 1 ? "1 course" : `${count} courses`,
   noCourses: "No races with course setting yet.",
+  earlier: "Earlier",
   clubsTitle: "Club",
   clubsHint: "The club spaces and training groups you are in.",
   noClubs: "You are not in any club space yet.",

@@ -69,6 +69,18 @@ export function dateTileParts(date: string, language: DateLanguage): { weekday: 
     full: `${long.weekday} ${long.day} ${long.month} ${long.year}` };
 }
 
+/**
+ * Året som datumbrickan visar under månaden: tomt när loppet är i samma år som `today`, annars året («2025», och för flera dagar
+ * över ett årsskifte «2026–2027»). Samma regel som `humanDate` (docs/form.md «Text»): ett lopp i maj nästa år eller förra året ska
+ * gå att skilja från i år.
+ */
+export function tileYear(date: string, today: string, endDate?: string | null): string {
+  if (!calendar(date)) return "";
+  const first = date.slice(0, 4), last = endDate && calendar(endDate) ? endDate.slice(0, 4) : first, now = today.slice(0, 4);
+  if (first === now && last === now) return "";
+  return first === last ? first : `${first}–${last}`;
+}
+
 /** Rubriken för en månad i en lista: «November 2026» / «November 2026». */
 export function monthHeading(date: string, language: DateLanguage): string {
   const value = calendar(`${date.slice(0, 7)}-01`);

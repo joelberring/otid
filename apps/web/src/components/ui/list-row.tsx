@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { listEn } from "../../i18n/list-en";
 import { listSv } from "../../i18n/list-sv";
-import { dateTileParts } from "../../lib/human-date";
+import { dateTileParts, tileYear } from "../../lib/human-date";
+import { todayIn } from "../../lib/public-race-format";
 import { useLanguage, useTexts } from "../language-provider";
 import styles from "./list-row.module.css";
 
@@ -42,9 +43,12 @@ export function ListRow({ href, date, thumb, title, meta, end, actions, testId }
 
 /**
  * Datumbrickan: veckodag, dag och (valfritt) månad. Odaterat ger ett streck; `endDate` ger flera dagar («9–11»). Skärmläsare
- * får hela datumet i klartext; brickans förkortningar är dolda för dem.
+ * får hela datumet i klartext; brickans förkortningar är dolda för dem. Året står under månaden när loppet inte är i år
+ * (`tileYear`, «i dag» i svensk tid om `today` inte anges); `year={false}` där listans rubrik redan har året (månads- och
+ * årsrubriker) och utan månad.
  */
-export function DateTile({ date, endDate, month = true }: { date: string | null; endDate?: string | null | undefined; month?: boolean }) {
+export function DateTile({ date, endDate, month = true, year = true, today }: { date: string | null; endDate?: string | null | undefined;
+  month?: boolean; year?: boolean; today?: string | undefined }) {
   const language = useLanguage();
   const text = useTexts(listSv, listEn);
   const start = date ? dateTileParts(date, language) : null;
@@ -55,10 +59,12 @@ export function DateTile({ date, endDate, month = true }: { date: string | null;
   }
   const last = endDate && endDate !== date ? dateTileParts(endDate, language) : null;
   const span = (first: string, second: string | undefined) => second && second !== first ? `${first}–${second}` : first;
+  const shownYear = month && year ? tileYear(date, today ?? todayIn("Europe/Stockholm"), endDate) : "";
   return <time className={styles.tile} dateTime={date} data-testid="date-tile">
     <span aria-hidden="true" className={styles.tileWeekday}>{span(start.weekday, last?.weekday)}</span>{" "}
     <span aria-hidden="true" className={styles.tileDay}>{span(start.day, last?.day)}</span>{" "}
     {month && <><span aria-hidden="true" className={styles.tileMonth}>{span(start.month, last?.month)}</span>{" "}</>}
+    {shownYear && <><span aria-hidden="true" className={styles.tileYear} data-testid="date-tile-year">{shownYear}</span>{" "}</>}
     <span className="visually-hidden">{last ? `${start.full} – ${last.full}` : start.full}</span>
   </time>;
 }

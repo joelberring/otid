@@ -13,6 +13,7 @@ import { clubRequest } from "../../lib/club-request";
 import { mapProjectsBase } from "../../lib/map-project-client";
 import { LinkButton, ListRow, Notice, RowList, SearchField, Thumb } from "../ui";
 import { MapTiles, useUsedText } from "../organizer-hub/hub-parts";
+import { recentProjects } from "../../lib/hub-rows";
 import { MyMapStatsSection } from "./map-stats-sections";
 import hub from "../organizer-hub/hub.module.css";
 import styles from "./map-project.module.css";
@@ -53,10 +54,10 @@ export function MyMapProjects() {
   useEffect(() => { setShowClosed(readShowClosed()); }, []);
   const closedCount = list?.projects.filter(project => project.status === "CLOSED").length ?? 0;
   const contexts = useMemo(() => [...new Set((list?.projects ?? []).map(project => project.club?.name ?? OWN))], [list]);
-  // Listan kommer sorterad på senast använt (senast först, `listMapProjects`); här filtreras bara på avslutade, klubb och sökningen.
+  // Samma ordning som Hem «Senaste kartorna» (`recentProjects`): öppna före avslutade, senast använt först.
   const shown = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("sv");
-    return (list?.projects ?? []).filter(project => (showClosed || project.status === "OPEN")
+    return recentProjects(list?.projects ?? [], Infinity).filter(project => (showClosed || project.status === "OPEN")
       && (!club || (project.club?.name ?? OWN) === club)
       && (!needle || [project.name, project.club?.name ?? "", project.base.fileName].some(value => value.toLocaleLowerCase("sv").includes(needle))));
   }, [list, showClosed, query, club]);

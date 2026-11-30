@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateTileParts, daysBefore, humanDate, monthHeading, recentDay } from "./human-date";
+import { dateTileParts, tileYear, daysBefore, humanDate, monthHeading, recentDay } from "./human-date";
 
 const ZONE = "Europe/Stockholm";
 
@@ -48,6 +48,15 @@ describe("daysBefore, dateTileParts och monthHeading", () => {
     expect(dateTileParts("2026-12-09", "sv")).toEqual({ weekday: "ons", day: "9", month: "dec", year: "2026", full: "onsdag 9 december 2026" });
     expect(dateTileParts("2026-12-09", "en")?.full).toBe("Wednesday 9 December 2026");
     expect(dateTileParts("", "sv")).toBeNull();
+  });
+
+  it("brickans år bara när loppet inte är i år, och över ett årsskifte", () => {
+    expect(tileYear("2026-12-09", "2026-11-30")).toBe("");
+    expect(tileYear("2027-05-24", "2026-11-30")).toBe("2027");
+    expect(tileYear("2025-11-21", "2026-11-30")).toBe("2025");
+    expect(tileYear("2026-12-30", "2026-11-30", "2027-01-02")).toBe("2026–2027");
+    expect(tileYear("2026-12-30", "2026-11-30", "2026-12-31")).toBe("");
+    expect(tileYear("", "2026-11-30")).toBe("");
   });
 
   it("månadens rubrik med stor bokstav", () => {

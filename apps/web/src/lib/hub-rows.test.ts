@@ -63,5 +63,16 @@ describe("Mitt O-Tid i rader (steg F4)", () => {
     const list = [project("a", "2026-11-01T00:00:00Z"), project("b", "2026-11-20T00:00:00Z", "CLOSED"), project("c", "2026-11-10T00:00:00Z"),
       project("d", "2026-10-01T00:00:00Z"), project("e", "2026-09-01T00:00:00Z")];
     expect(recentProjects(list).map(item => item.projectId)).toEqual(["c", "a", "d", "e"]);
+    // Kartor (hela listan) har samma ordning, med de avslutade sist.
+    expect(recentProjects(list, Infinity).map(item => item.projectId)).toEqual(["c", "a", "d", "e", "b"]);
+  });
+
+  it("Banor: kommande närmast först (också nästa år), tidigare senaste först (också förra året)", () => {
+    const years = [event("maj-27", [race("r-maj-27", "2027-05-24")]), event("dec", [race("r-dec", "2026-12-09")]),
+      event("dec-24", [race("r-dec-24", "2026-12-24")]), event("maj-26", [race("r-maj-26", "2026-05-24")]),
+      event("nov", [race("r-nov-24", "2026-11-24")]), event("nov-25", [race("r-nov-25", "2025-11-21")]),
+      event("nov-21", [race("r-nov-21", "2026-11-21")])];
+    expect(upcomingRows(years, now).map(row => row.race.raceId)).toEqual(["r-dec", "r-dec-24", "r-maj-27"]);
+    expect(pastRows(years, now).map(row => row.race.raceId)).toEqual(["r-nov-24", "r-nov-21", "r-maj-26", "r-nov-25"]);
   });
 });

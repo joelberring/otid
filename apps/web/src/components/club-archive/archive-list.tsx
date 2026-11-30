@@ -90,7 +90,7 @@ export function ArchiveList({ clubId, list, admin }: { clubId: string; list: Clu
       : entry.status === "MAP_ONLY" ? <Status tone="neutral" testId="archive-entry-status">{text.status.MAP_ONLY}</Status> : null;
     const tags = entry.tags.length > 0;
     return <ListRow key={entry.entryId} href={`/organizer/clubs/${clubId}/arkiv/${entry.entryId}`} testId="archive-entry"
-      date={<DateTile date={entry.trainingDate} month={!month} />} thumb={thumbs ? image : undefined} title={entry.title}
+      date={<DateTile date={entry.trainingDate} month={!month} year={false} />} thumb={thumbs ? image : undefined} title={entry.title}
       meta={<>{meta}{tags && <span className={styles.phoneOnly}>{meta ? " · " : ""}{entry.tags.join(", ")}</span>}</>}
       end={status || tags ? <>{status}{entry.tags.map(tag => <span key={tag} className={styles.desktopOnly}><RowBadge>{tag}</RowBadge></span>)}</>
         : undefined} />;

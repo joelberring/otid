@@ -24,6 +24,8 @@
   line-height: 1.05; font-variant-numeric: tabular-nums; }
 .tileWeekday, .tileMonth { color: var(--muted); font-size: 0.95em; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
   white-space: nowrap; }
+/* Året under månaden, bara när det inte är i år: lika dämpat som månaden, i siffror. */
+.tileYear { color: var(--muted); font-size: 0.9em; font-weight: 600; white-space: nowrap; }
 .tileDay { font-family: var(--font-dense); font-size: 2em; font-weight: 700; line-height: 1.05; white-space: nowrap; }
 
 /* Bildrutan, och den tomma platsen där en rad saknar bild (ingen ram, ingen text). */

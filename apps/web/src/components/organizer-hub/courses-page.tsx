@@ -8,9 +8,9 @@ import { organizerSv } from "../../i18n/organizer-sv";
 import { raceTypeSv } from "../../i18n/race-type-sv";
 import { raceTypeEn } from "../../i18n/workspace-en";
 import { COURSE_TAB_HASH } from "../../lib/app-tabs";
-import { canSetCourses, courseSettingHref, mapStem, pastRows, upcomingRows } from "../../lib/hub-rows";
+import { canSetCourses, courseSettingHref, mapStem, pastRows, upcomingRows, type RaceRow } from "../../lib/hub-rows";
 import { useTexts } from "../language-provider";
-import { Button, DateTile, ListRow, RowList } from "../ui";
+import { Button, DateTile, ListHeading, ListRow, RowList } from "../ui";
 import { rowName } from "./hub-parts";
 import { QuickCourse } from "./quick-course";
 import { useCreateRace } from "./use-create-race";
@@ -18,7 +18,8 @@ import { useMyEvents } from "./use-my-events";
 import styles from "./hub.module.css";
 
 /**
- * Steg F4: Banor (`/organizer/banor`). Loppen där kontot lägger banor, kommande först; raden öppnar banläggningen. «Lägg banor»
+ * Steg F4: Banor (`/organizer/banor`). Loppen där kontot lägger banor under «Kommande» (närmast först) och «Tidigare» (senaste
+ * först), med året i datumbrickan när loppet inte är i år; raden öppnar banläggningen. «Lägg banor»
  * överst öppnar panelen som skapar en träning i dag och går direkt till banläggningen (som förut i Mitt O-Tid, `#lagg-banor`).
  */
 export function CoursesPage() {
@@ -35,7 +36,18 @@ export function CoursesPage() {
     return () => window.removeEventListener("hashchange", follow);
   }, []);
   const now = useMemo(() => new Date(), [events]);
-  const rows = [...upcomingRows(events, now), ...pastRows(events, now)].filter(canSetCourses);
+  const upcoming = upcomingRows(events, now).filter(canSetCourses);
+  const past = pastRows(events, now).filter(canSetCourses);
+  const list = (rows: readonly RaceRow[], id: string, title: string) => rows.length > 0 && <section aria-labelledby={id}>
+    <ListHeading id={id}>{title}</ListHeading>
+    <RowList testId={`${id}-list`} label={title}>
+      {rows.map(row => <ListRow key={row.race.raceId} href={courseSettingHref(row)} date={<DateTile date={row.race.raceDate} />}
+        title={rowName(row, copy.raceNumber)} testId="course-row"
+        meta={[types[row.race.raceType].name, row.race.mapName ? mapStem(row.race.mapName) : "",
+          row.race.courseCount ? text.courseCount(row.race.courseCount) : "", row.race.courseSetting === "MAP" ? text.mapErrors : ""]
+          .filter(Boolean).join(" · ")} />)}
+    </RowList>
+  </section>;
   return <main className={styles.page}>
     <header className={styles.head}>
       <div><h1 className={styles.title}>{text.coursesTitle}</h1><p className={styles.lead}>{text.coursesHint}</p></div>
@@ -49,13 +61,8 @@ export function CoursesPage() {
     <p className={styles.message} role="status" aria-live="polite">{creating.message}</p>
     {error && <p role="alert">{error}</p>}
     {!loaded && <p className={styles.muted} role="status">{text.loading}</p>}
-    {loaded && !error && rows.length === 0 && <p className={styles.muted}>{text.noCourses}</p>}
-    {rows.length > 0 && <RowList testId="courses-list" label={text.coursesTitle}>
-      {rows.map(row => <ListRow key={row.race.raceId} href={courseSettingHref(row)} date={<DateTile date={row.race.raceDate} />}
-        title={rowName(row, copy.raceNumber)} testId="course-row"
-        meta={[types[row.race.raceType].name, row.race.mapName ? mapStem(row.race.mapName) : "",
-          row.race.courseCount ? text.courseCount(row.race.courseCount) : "", row.race.courseSetting === "MAP" ? text.mapErrors : ""]
-          .filter(Boolean).join(" · ")} />)}
-    </RowList>}
+    {loaded && !error && upcoming.length + past.length === 0 && <p className={styles.muted}>{text.noCourses}</p>}
+    {list(upcoming, "courses-upcoming", text.upcoming)}
+    {list(past, "courses-earlier", text.earlier)}
   </main>;
 }

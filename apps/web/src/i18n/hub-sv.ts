@@ -67,6 +67,7 @@ export const hubSv = {
   coursesHint: "Lopp där du lägger banor. Raden öppnar banläggningen.",
   courseCount: (count: number) => count === 1 ? "1 bana" : `${count} banor`,
   noCourses: "Inga lopp med banläggning än.",
+  earlier: "Tidigare",
   // Klubb
   clubsTitle: "Klubb",
   clubsHint: "Klubbytorna och träningsgrupperna du är med i.",

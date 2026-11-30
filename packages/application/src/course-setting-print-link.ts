@@ -15,7 +15,7 @@ import { SYMBOL_DIMENSION_FIELDS } from "@o-tid/map-file";
 import { isMapLinkToken, localRaceDate, mapLinkExpiresAt, mapLinkOpenJournaled, mapLinkStatus, raceTitle } from "@o-tid/domain";
 import { consumeAccountRequestAllowance } from "./account-throttle";
 import { courseSettingRead, courseSettingWrite, type Failure, type ReadProof, type Transaction } from "./course-setting";
-import { printProfileFor } from "./course-setting-print-render";
+import { printJobSheets, printProfileFor } from "./course-setting-print-render";
 import { ownerProfiles, profileOwner } from "./course-setting-print-link-owner";
 import { rowContent } from "./map-content";
 import type { RaceSessionProof } from "./race-session";
@@ -76,8 +76,29 @@ const itemsOf = (link: LinkRow) => link.items as unknown as StoredItem[];
 const shownItems = (link: LinkRow): PrintLinkItem[] => itemsOf(link).map(item => {
   const scales = itemScales(item);
   return { id: item.id, label: item.label, kind: item.kind, printScale: scales.size === 1 ? [...scales][0]! : null,
-    backs: (item.request as { duplex?: unknown }).duplex === true, courseLineMm: courseLineMm(item, scales) };
+    backs: realBacks(item), duplex: (item.request as { duplex?: unknown }).duplex === true, courseLineMm: courseLineMm(item, scales) };
 });
+
+/**
+ * Har utskriften baksidor med något på (dubbelsidig med en banas del 2 eller löparens baksida)? Bara tomma baksidor (en bana
+ * med ett ark i dubbelsidig utskrift) ger inget val av sidor. Antalet ark beror inte på kartans utbredning; vid fel: dubbelsidig.
+ */
+const backsMemo = new Map<string, boolean>();
+function realBacks(item: StoredItem): boolean {
+  if ((item.request as { duplex?: unknown }).duplex !== true) return false;
+  const key = `${item.id}:${item.documentVersion}`;
+  const known = backsMemo.get(key);
+  if (known !== undefined) return known;
+  let found = true;
+  try {
+    found = printJobSheets(item.document as unknown as CourseSettingDocument, item.request as never, undefined)
+      .some(sheet => sheet.back === true && (sheet.frames.length > 0 || sheet.texts.length > 0 || sheet.images.length > 0
+        || sheet.descriptions.length > 0 || sheet.boxes.length > 0 || (sheet.paperItems?.length ?? 0) > 0));
+  } catch { found = true; }
+  if (backsMemo.size > 500) backsMemo.clear();
+  backsMemo.set(key, found);
+  return found;
+}
 
 /** Utskriftens skalor (vald skala, layoutens, banans eller kartans); tom om dokumentet inte går att läsa. */
 function itemScales(item: StoredItem): Set<number> {
@@ -422,7 +443,7 @@ export async function createPrintLinkJob(db: Database, input: PrintLinkInput & {
     // Prövas igen här: jobbet får bara arrangörens profil eller en med tryckarens färger.
     if (!printerChangesAllowed(baseOf(link), profile)) return { status: "invalid-request" as const };
     const id = randomUUID();
-    const sides = request.sides && (item.request as { duplex?: unknown }).duplex === true ? request.sides : undefined;
+    const sides = request.sides && realBacks(item) ? request.sides : undefined;
     const label = `Tryckaren: ${item.label}${sides === "FRONT" ? " (framsidor)" : sides === "BACK" ? " (baksidor)" : ""}`.slice(0, 500);
     const [created] = await tx.insert(jobs).values({ id, raceId: link.raceId, requestId: request.requestId, kind: item.kind, status: "QUEUED", label,
       request: { ...item.request, requestId: request.requestId, profile, warningsConfirmed: true, ...(sides ? { sides } : {}) }, document: item.document,

@@ -238,6 +238,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     sidesFront: "Front pages only",
     sidesBack: "Back pages only",
     sidesHelp: "For printing in two runs: the front pages first, then the back pages.",
-    itemDetail: (scale: number | null, backs: boolean) => [scale ? `1:${scale.toLocaleString("en-GB")}` : "", backs ? "double-sided" : "single-sided"].filter(Boolean).join(" · ")
+    itemDetail: (scale: number | null, duplex: boolean, backs: boolean) => [scale ? `1:${scale.toLocaleString("en-GB")}` : "",
+      !duplex ? "single-sided" : backs ? "double-sided" : "double-sided, blank backs"].filter(Boolean).join(" · ")
   }
 };

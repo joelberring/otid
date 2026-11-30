@@ -24,8 +24,10 @@ export const PRINT_LINK_MAX_ITEMS = 10;
 export const printLinkItemSchema = z.object({ id: uuid, label: z.string().max(500), kind: printJobKindSchema,
   /** Utskriftens skala (1:n) om alla kartor i den har samma, annars null; kartans skala står i vyn. */
   printScale: z.number().positive().nullable().optional(),
-  /** Steg 2b: utskriften har baksidor (dubbelsidig), så att tryckaren kan välja bara fram- eller baksidor. */
+  /** Steg 2b: utskriften har baksidor med något på, så att tryckaren kan välja bara fram- eller baksidor. */
   backs: z.boolean().optional(),
+  /** Utskriften är dubbelsidig (också när baksidorna bara är tomma). */
+  duplex: z.boolean().optional(),
   /** Steg 2b: banans linjebredd på papperet i mm (banläggningens mått i utskriftens skala), null = olika i utskriften. */
   courseLineMm: z.number().positive().nullable().optional() }).strict();
 export type PrintLinkItem = z.infer<typeof printLinkItemSchema>;

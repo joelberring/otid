@@ -30,7 +30,7 @@ async function csrf(page: Page): Promise<string> {
   return (await page.context().cookies()).find(row => /otid[-_]organizer[-_]csrf$/.test(row.name))?.value ?? "";
 }
 
-/** Kartfilen och banorna, och två klara PDF:er för tryck (via kön): först en dubbelsidig, sedan en enkelsidig (den nyaste). */
+/** Kartfilen och banorna, och två klara PDF:er för tryck (via kön): först en dubbelsidig med baksidor, sedan en enkelsidig (den nyaste). */
 async function setUp(owner: Page, raceId: string): Promise<void> {
   await warmCourseSetting(owner, raceId);
   await warmRoute(owner, `/admin/${raceId}/course-setting/print`);
@@ -47,8 +47,9 @@ async function setUp(owner: Page, raceId: string): Promise<void> {
   const headers = { origin: new URL(owner.url()).origin, "x-otid-csrf": await csrf(owner), "content-type": "application/json" };
   for (const duplex of [true, false]) {
     const created = await owner.request.post(`${admin}/print-jobs`, { headers, data: { formatVersion: 1, requestId: crypto.randomUUID(), kind: "PRESS",
-      profileId: "as-file", layout: { kind: "PAGES", header: true }, perRunner: false, duplex, items: [{ course: document.courses[0]!.id }],
-      warningsConfirmed: true } });
+      profileId: "as-file", layout: { kind: "PAGES", header: true }, perRunner: false, duplex,
+      // Dubbelsidig: banan två gånger, så att det andra arket hamnar på baksidan (ett ark ger bara en tom baksida, och då inget sidval).
+      items: (duplex ? [0, 0] : [0]).map(() => ({ course: document.courses[0]!.id })), warningsConfirmed: true } });
     expect(created.ok(), await created.text()).toBe(true);
     await expect.poll(async () => ((await (await owner.request.get(`${admin}/print-jobs`)).json()) as { jobs: { status: string }[] }).jobs[0]?.status,
       { timeout: 180_000, intervals: [2_000] }).toBe("DONE");

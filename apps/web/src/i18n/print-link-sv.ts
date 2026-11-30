@@ -238,6 +238,7 @@ export const printLinkSv = {
     sidesFront: "Bara framsidor",
     sidesBack: "Bara baksidor",
     sidesHelp: "För tryck i två omgångar: framsidorna först, sedan baksidorna.",
-    itemDetail: (scale: number | null, backs: boolean) => [scale ? `1:${scale.toLocaleString("sv-SE")}` : "", backs ? "dubbelsidig" : "enkelsidig"].filter(Boolean).join(" · ")
+    itemDetail: (scale: number | null, duplex: boolean, backs: boolean) => [scale ? `1:${scale.toLocaleString("sv-SE")}` : "",
+      !duplex ? "enkelsidig" : backs ? "dubbelsidig" : "dubbelsidig, tomma baksidor"].filter(Boolean).join(" · ")
   }
 };

@@ -86,10 +86,10 @@ async function race(given?: AccountProof): Promise<Proof> {
 }
 
 /** Ett klart jobb hos arrangören (arbetaren kör det). */
-async function doneJob(proof: Proof, profileId = "as-file", duplex = false): Promise<string> {
+async function doneJob(proof: Proof, profileId = "as-file", duplex = false, copies = 1): Promise<string> {
   const setting = (await pool.query<{ document: { courses: { id: string }[] } }>("select document from course_setting where race_id = $1", [proof.raceId])).rows[0]!;
   const created = await createPrintJobAsAdmin(db, { ...proof, request: { formatVersion: 1, requestId: randomUUID(), kind: "PRESS", profileId,
-    layout: { kind: "PAGES", header: true }, perRunner: false, duplex, items: [{ course: setting.document.courses[0]!.id }], warningsConfirmed: true } });
+    layout: { kind: "PAGES", header: true }, perRunner: false, duplex, items: Array.from({ length: copies }, () => ({ course: setting.document.courses[0]!.id })), warningsConfirmed: true } });
   if (created.status !== "ok") throw new Error(`Jobbet skapades inte: ${JSON.stringify(created)}`);
   const outcome = await work();
   if (outcome !== "DONE") throw new Error(`Jobbet blev ${outcome}`);
@@ -386,17 +386,20 @@ describe("ADR-0231: tryckarens länk", () => {
   it("steg 2b: element, förstoring, streck, papper och banans linjebredd prövas och journalförs; bara fram- eller baksidor", { timeout: 180_000 }, async () => {
     const owner = await race();
     const job = await doneJob(owner);
-    const duplexJob = await doneJob(owner, "as-file", true);
+    // Två ark av samma bana dubbelsidigt: det andra på baksidan. Ett ark dubbelsidigt har bara en tom baksida.
+    const duplexJob = await doneJob(owner, "as-file", true, 2);
+    const blankBacks = await doneJob(owner, "as-file", true);
     const stone = SYMBOLS.find(symbol => symbol.code === "206.0")!;
     const path = SYMBOLS.find(symbol => symbol.code === "505.0")!;
     expect(stone.dimensions).toMatchObject({ editable: ["scale"], elements: [{ kind: "dot", editable: ["diameter"] }] });
     expect(path.dimensions.editable).toEqual(expect.arrayContaining(["lineWidth", "dashLength", "dashGap"]));
-    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job, duplexJob], recipient: "", lastDay, colors: COLORS, symbols: SYMBOLS } });
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job, duplexJob, blankBacks], recipient: "", lastDay, colors: COLORS, symbols: SYMBOLS } });
     if (created.status !== "ok") throw new Error("Länken skapades inte");
     const key = { token: created.response.token, code: created.response.code, clientKey: ip(21) };
     const view = await readPrintLinkView(db, key);
     if (view.status !== "ok") throw new Error("Vyn");
-    expect(view.response.items.map(item => item.backs)).toEqual([false, true]);
+    // Bara verkliga baksidor ger valet; ett ark dubbelsidigt (bara en tom baksida) gör det inte.
+    expect(view.response.items.map(item => item.backs)).toEqual([false, true, false]);
     expect(view.response.items[0]!.courseLineMm).toBeGreaterThan(0);
     const stoneRow = { code: "206.0", name: stone.name, scale: 120, elements: [{ index: 0, diameter: 0.5 }] };
     const pathRow = { code: "505.0", name: path.name, dashLength: 3, dashGap: 0.5 };
@@ -440,6 +443,11 @@ describe("ADR-0231: tryckarens länk", () => {
     expect(pages(fronts.job.id)!).toBeLessThan(pages(all.job.id)!);
     const file = await readPrintLinkJobPdf(db, { ...key, jobId: fronts.job.id });
     expect(file.status === "ok" && file.fileName).toMatch(/^tryck-\d{8}-\d{4}-framsidor\.pdf$/);
+    // Bara tomma baksidor: sidvalet följer inte med (alla sidor, som utan val).
+    const blank = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: blankBacks, sides: "BACK" } });
+    if (blank.status !== "ok") throw new Error("Inget jobb");
+    expect(blank.job.label).not.toMatch(/baksidor/);
+    expect(await work()).toBe("DONE");
   });
   it("granskningen: tryckaren kan inte få in något annat än sina mått och färger, inte läsa annans och inte gå över gränserna", { timeout: 180_000 }, async () => {
     const owner = await race(), other = await race();

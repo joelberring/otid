@@ -28,7 +28,7 @@ export function PrinterPdfs({ items, jobs, busy, message, onCreate, onDownload }
     <p className={styles.muted}>{text.pdf.help}</p>
     <ul className={styles.items}>
       {items.map((item, index) => <li key={item.id}>
-        <span className={styles.itemName}>{item.label} <span className={styles.itemDetail}>{text.pdf.itemDetail(item.printScale ?? null, item.backs === true)}</span></span>
+        <span className={styles.itemName}>{item.label} <span className={styles.itemDetail}>{text.pdf.itemDetail(item.printScale ?? null, item.duplex === true || item.backs === true, item.backs === true)}</span></span>
         {item.backs && <label className={styles.sides}><span className={styles.muted}>{text.pdf.sides}</span>
           <select value={sides[item.id] ?? "ALL"} onChange={event => setSides(current => ({ ...current, [item.id]: event.target.value as PdfSides }))}
             data-testid="print-link-sides"><option value="ALL">{text.pdf.sidesAll}</option><option value="FRONT">{text.pdf.sidesFront}</option>

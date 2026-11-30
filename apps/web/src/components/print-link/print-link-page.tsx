@@ -171,7 +171,7 @@ export function PrintLinkPage() {
     try { await downloadPrinterPdf(key, job); } catch (error) { if (!failedWith(error, key)) setPdfMessage(all.pdf.failed); }
   }
 
-  const head = <WorkHead backHref="/" backName={text.back} backLabel={text.backLabel} title={view ? `${text.title} · ${view.raceName}` : text.title}>
+  const head = <WorkHead backHref="/" backName={text.back} backLabel={text.backLabel} title={text.title}>
     {phase === "ready" && save !== "idle" && <span className={styles.saveState} data-state={save} role="status" data-testid="print-link-save">
       {save === "saving" ? all.table.saving : save === "saved" ? all.table.saved : all.table.saveFailed}</span>}
     {save === "failed" && <Button onClick={() => { pending.current = pending.current ?? changes; void flush(); }}>{all.table.retry}</Button>}

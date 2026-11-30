@@ -1,13 +1,13 @@
 /* ADR-0231: tryckarens sida. Arbetsläge i hela fönstret (docs/form.md, skal 2): tabellen till vänster, förhandsvisningen och
    PDF:erna till höger; i smal bredd under varandra. Lugnt och tätt som OCAD:s färgtabell. */
 .page { min-height: 100vh; background: var(--surface); }
-.body { display: grid; gap: 14px; max-width: 1480px; margin: 0 auto; padding: 16px 24px 32px; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 1480px; margin: 0 auto; padding: 16px 24px 32px; }
 .intro { display: grid; gap: 4px; }
 .intro h1 { margin: 0; font-family: var(--font-dense); font-size: var(--text-page); line-height: 1.1; overflow-wrap: break-word; }
 .intro p { margin: 0; max-width: 60em; }
 .muted { color: var(--muted); font-size: var(--text-sm); }
-.work { display: grid; gap: 24px; align-items: start; }
-@media (min-width: 1100px) { .work { grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); } }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (min-width: 1280px) { .work { grid-template-columns: minmax(0, 1fr) minmax(360px, 500px); } }
 .side { display: grid; gap: 20px; align-content: start; }
 
 /* Färgtabellen. */

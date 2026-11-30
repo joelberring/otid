@@ -4,7 +4,7 @@ import { plural } from "./plural";
 const time = (iso: string) => new Date(iso).toLocaleString("sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
   .replace(/(\d{2}):(\d{2})/, "$1.$2");
 /** Sista dagen: länken slutar gälla vid midnatt efter den. */
-const lastDay = (iso: string) => new Date(new Date(iso).getTime() - 1).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" });
+const lastDay = (iso: string) => new Date(new Date(iso).getTime() - 1).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "long" });
 
 export const printLinkSv = {
   share: {
@@ -140,7 +140,8 @@ export const printLinkSv = {
     download: "Ladda ner",
     busy: "Vänta tills PDF:en som skapas är klar.",
     failed: "PDF:en kunde inte skapas. Försök igen.",
-    pages: (pages: number, bytes: number) => `${plural(pages, "sida", "sidor")}, ${(bytes / 1e6).toFixed(1).replace(".", ",")} MB`,
+    pages: (pages: number, bytes: number) => `${plural(pages, "sida", "sidor")}, ${bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} kB`
+      : `${(bytes / 1e6).toFixed(1).replace(".", ",")} MB`}`,
     created: (iso: string) => time(iso)
   }
 };

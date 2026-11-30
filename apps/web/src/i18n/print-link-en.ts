@@ -3,7 +3,7 @@ import type { printLinkSv } from "./print-link-sv";
 
 /** ADR-0231: the printer's link – the organiser's panel «Send to printer» and the printer's page. */
 const time = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const lastDay = (iso: string) => new Date(new Date(iso).getTime() - 1).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const lastDay = (iso: string) => new Date(new Date(iso).getTime() - 1).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long" });
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const printLinkEn: Texts<typeof printLinkSv> = {
@@ -140,7 +140,8 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     download: "Download",
     busy: "Wait until the PDF being created is ready.",
     failed: "The PDF could not be created. Try again.",
-    pages: (pages: number, bytes: number) => `${count(pages, "page", "pages")}, ${(bytes / 1e6).toFixed(1)} MB`,
+    pages: (pages: number, bytes: number) => `${count(pages, "page", "pages")}, ${bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} kB`
+      : `${(bytes / 1e6).toFixed(1)} MB`}`,
     created: (iso: string) => time(iso)
   }
 };

@@ -21,7 +21,9 @@ export type PrintLinkColor = z.infer<typeof printLinkColorSchema>;
 export const PRINT_LINK_MAX_ITEMS = 10;
 
 /** En utskrift som tryckaren kan skapa PDF av (arrangörens klara tryckjobb). */
-export const printLinkItemSchema = z.object({ id: uuid, label: z.string().max(500), kind: printJobKindSchema }).strict();
+export const printLinkItemSchema = z.object({ id: uuid, label: z.string().max(500), kind: printJobKindSchema,
+  /** Utskriftens skala (1:n) om alla kartor i den har samma, annars null; kartans skala står i vyn. */
+  printScale: z.number().positive().nullable().optional() }).strict();
 export type PrintLinkItem = z.infer<typeof printLinkItemSchema>;
 
 /** Tryckarens PDF (jobbet i kön). */
@@ -108,6 +110,8 @@ export const printLinkViewSchema = z.object({
   items: z.array(printLinkItemSchema).max(PRINT_LINK_MAX_ITEMS),
   colors: z.array(printLinkColorSchema).max(500),
   symbols: z.array(printLinkSymbolSchema).max(2000),
+  /** Kartans skala (1:n) ur banläggningen, för symbolmåtten «på papperet»; null = okänd. */
+  mapScale: z.number().positive().nullable(),
   /** Arrangörens profil (före tryckarens ändringar), för färgerna «Före». */
   baseProfile: z.record(z.string(), z.unknown()),
   changes: printerChangesSchema, profileUpdatedAt: instant.nullable(),

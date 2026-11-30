@@ -10,6 +10,7 @@ import {
   saveSavedProfile, type PrintLinkKey
 } from "../../lib/print-link-api";
 import { previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange } from "../../lib/print-link-colors";
+import { paperScale } from "../../lib/print-link-symbols";
 import { LanguageSwitch } from "../language-switch";
 import { useLanguage, useTexts } from "../language-provider";
 import { Button, Notice, Tabs, WorkHead } from "../ui";
@@ -222,7 +223,8 @@ export function PrintLinkPage() {
           onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
           onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
           onResetAll={() => change({ ...changes, course: null, colors: [] })} />
-          : <PrinterSymbols symbols={view.symbols} changes={changes} colorOf={colorOf} onChange={change} />}
+          : <PrinterSymbols symbols={view.symbols} changes={changes} colorOf={colorOf} onChange={change}
+            scale={paperScale(view.mapScale, view.items.map(item => item.printScale))} />}
         </div>
         <div className={styles.side}>
           <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} symbols={drawnSymbols} />

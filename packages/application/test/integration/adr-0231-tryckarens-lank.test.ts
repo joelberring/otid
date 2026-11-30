@@ -344,6 +344,9 @@ describe("ADR-0231: tryckarens länk", () => {
     const key = { token: created.response.token, code: created.response.code, clientKey: ip(11) };
     const view = await readPrintLinkView(db, key);
     expect(view.status === "ok" && view.response.symbols.map(symbol => symbol.code)).toEqual(SYMBOLS.map(symbol => symbol.code));
+    // Skalan för «på papperet»: kartans ur banläggningen och utskriftens per utskrift.
+    expect(view.status === "ok" && typeof view.response.mapScale).toBe("number");
+    expect(view.status === "ok" && typeof view.response.items[0]!.printScale).toBe("number");
     const row = { code: marsh.code, name: "Sankmark", hatchWidth: 0.08, hatchSpacing: 0.33 };
     const save = (symbols: unknown[]) => savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [], symbols } });
     for (const bad of [

@@ -157,6 +157,9 @@ export const printLinkSv = {
     angle: "Vinkel",
     shifted: "Förskjutna rader",
     inMap: (value: string) => `i kartan: ${value}`,
+    onPaper: (scale: number, value: string) => `på papperet i 1:${scale.toLocaleString("sv-SE")}: ${value} mm`,
+    scaleHelp: (map: number, print: number, factor: number) => `Kartan är i 1:${map.toLocaleString("sv-SE")} och skrivs ut i 1:${print.toLocaleString("sv-SE")}. `
+      + `Måtten anges i kartans skala, som i OCAD, och ${factor > 1 ? "förstoras" : "förminskas"} ${String(Math.round(factor * 100) / 100).replace(".", ",")} gånger i utskriften.`,
     mm: "mm",
     reset: "Återställ",
     resetSymbol: "Återställ symbolen",

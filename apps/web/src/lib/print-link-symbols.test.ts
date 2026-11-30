@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrintLinkSymbol } from "@o-tid/contracts";
-import { mmProblem, mmText, parseMm, shownSymbols, withSymbolChange } from "./print-link-symbols";
+import { mmProblem, mmText, paperScale, parseMm, shownSymbols, withSymbolChange } from "./print-link-symbols";
+import { printLinkSv } from "../i18n/print-link-sv";
 
 const marsh: PrintLinkSymbol = { code: "308.0", name: "Sankmark", kind: "AREA", colors: [{ id: 2, name: "Blå" }], count: 3,
   dimensions: { kind: "AREA", hatchWidth: 0.1, hatchSpacing: 0.3, hatchAngles: [0], editable: ["hatchWidth", "hatchSpacing"] } };
@@ -34,5 +35,17 @@ describe("ADR-0231: tryckarens symbolmått", () => {
     expect(shownSymbols([marsh, stone], none, "EDITABLE", "")).toEqual([marsh]);
     expect(shownSymbols([marsh, stone], none, "USED", "20")).toEqual([stone]);
     expect(shownSymbols([marsh, stone], none, "USED", "sank")).toEqual([marsh]);
+  });
+
+  it("på papperet: bara när utskrifterna har en gemensam skala som skiljer sig från kartans", () => {
+    expect(paperScale(15000, [10000])).toEqual({ map: 15000, print: 10000, factor: 1.5 });
+    expect(paperScale(15000, [10000, 10000])).toEqual({ map: 15000, print: 10000, factor: 1.5 });
+    expect(paperScale(15000, [15000])).toBeUndefined();
+    expect(paperScale(15000, [10000, 7500])).toBeUndefined();
+    expect(paperScale(null, [10000])).toBeUndefined();
+    expect(paperScale(15000, [null])).toBeUndefined();
+    expect(printLinkSv.symbols.onPaper(10000, mmText(0.08 * 1.5))).toBe("på papperet i 1:10\u00a0000: 0,12 mm");
+    expect(printLinkSv.symbols.scaleHelp(15000, 10000, 1.5)).toBe("Kartan är i 1:15\u00a0000 och skrivs ut i 1:10\u00a0000. "
+      + "Måtten anges i kartans skala, som i OCAD, och förstoras 1,5 gånger i utskriften.");
   });
 });

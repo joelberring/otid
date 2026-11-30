@@ -36,3 +36,4 @@
   .field { grid-template-columns: minmax(0, 1fr) auto; }
   .field > .note { grid-column: 1; }
 }
+.paper { display: block; color: var(--ink); }

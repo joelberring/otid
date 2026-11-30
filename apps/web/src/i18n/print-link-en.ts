@@ -157,6 +157,9 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     angle: "Angle",
     shifted: "Shifted rows",
     inMap: (value: string) => `in the map: ${value}`,
+    onPaper: (scale: number, value: string) => `on paper at 1:${scale.toLocaleString("en-GB")}: ${value} mm`,
+    scaleHelp: (map: number, print: number, factor: number) => `The map is at 1:${map.toLocaleString("en-GB")} and is printed at 1:${print.toLocaleString("en-GB")}. `
+      + `The dimensions are given at the map's scale, as in OCAD, and are ${factor > 1 ? "enlarged" : "reduced"} ${Math.round(factor * 100) / 100} times in the print.`,
     mm: "mm",
     reset: "Reset",
     resetSymbol: "Reset the symbol",

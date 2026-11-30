@@ -74,3 +74,15 @@ export function shownSymbols(symbols: readonly PrintLinkSymbol[], changes: Print
   return symbols.filter(symbol => (filter === "USED" || (filter === "EDITABLE" ? symbol.dimensions.editable.length > 0 : rowOf(changes, symbol) !== undefined))
     && (!query || symbol.code.toLowerCase().startsWith(query) || symbol.name.toLowerCase().includes(query)));
 }
+
+/**
+ * Skalan för «på papperet»: kartans skala och utskriftens, om utskrifterna har en gemensam skala som skiljer sig från kartans.
+ * Måtten anges i kartans skala (som i OCAD) och förstoras eller förminskas med kvoten i utskriften.
+ */
+export function paperScale(mapScale: number | null, printScales: readonly (number | null | undefined)[]): { map: number; print: number; factor: number } | undefined {
+  const known = new Set(printScales);
+  if (!mapScale || known.size !== 1) return undefined;
+  const print = [...known][0];
+  if (!print || print === mapScale) return undefined;
+  return { map: mapScale, print, factor: mapScale / print };
+}

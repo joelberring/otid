@@ -7,7 +7,7 @@ import {
   type PrintLinkCreated, type PrintLinkItem, type PrintLinkJob, type PrintLinkState, type PrintLinkView
 } from "@o-tid/contracts";
 import {
-  applyPrinterChanges, NO_PRINTER_CHANGES, printerChangesAllowed, printerChangesOf, symbolCodeKey, validatePrintProfile, type CourseSettingDocument,
+  applyPrinterChanges, layoutScaleOf, NO_PRINTER_CHANGES, printScaleOf, printerChangesAllowed, printerChangesOf, symbolCodeKey, validatePrintProfile, type CourseSettingDocument,
   type PrinterChanges, type PrintProfile, type PrintSymbolOverride
 } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
@@ -72,7 +72,22 @@ function linkStatus(link: LinkRow, now: Date): "ACTIVE" | "EXPIRED" | "LOCKED" |
 }
 
 const itemsOf = (link: LinkRow) => link.items as unknown as StoredItem[];
-const shownItems = (link: LinkRow): PrintLinkItem[] => itemsOf(link).map(item => ({ id: item.id, label: item.label, kind: item.kind }));
+const shownItems = (link: LinkRow): PrintLinkItem[] => itemsOf(link).map(item => ({ id: item.id, label: item.label, kind: item.kind,
+  printScale: itemScale(item) }));
+
+/** Utskriftens skala: samma för alla kartor i jobbet (vald skala, layoutens, banans eller kartans), annars null. */
+function itemScale(item: StoredItem): number | null {
+  try {
+    const document = item.document as unknown as CourseSettingDocument;
+    const rows = (item.request as { items?: { course: string; printScale?: number; layout?: string }[] }).items ?? [];
+    const scales = new Set(rows.map(row => row.printScale ?? (row.layout ? layoutScaleOf(document, row.layout, row.course) : printScaleOf(document, row.course))));
+    return scales.size === 1 ? [...scales][0]! : null;
+  } catch { return null; }
+}
+const mapScaleOf = (link: LinkRow): number | null => {
+  const scale = (itemsOf(link)[0]?.document as { event?: { mapScale?: unknown } } | undefined)?.event?.mapScale;
+  return typeof scale === "number" && scale > 0 ? scale : null;
+};
 const baseOf = (link: LinkRow) => link.baseProfile as unknown as PrintProfile;
 export const changesOf = (link: LinkRow): PrinterChanges =>
   (link.profile ? printerChangesOf(baseOf(link), link.profile as unknown as PrintProfile) : undefined) ?? NO_PRINTER_CHANGES;
@@ -242,7 +257,7 @@ export async function readPrintLinkView(db: Database, input: PrintLinkInput, now
     const dates = await raceDates(tx, link.raceId, now);
     return { status: "ok" as const, response: printLinkViewSchema.parse({ formatVersion: 1, raceName: dates?.name ?? "",
       expiresAt: link.expiresAt.toISOString(), items: shownItems(link), colors: link.colors as unknown as PrintLinkColor[],
-      symbols: link.symbols as unknown as PrintLinkSymbol[],
+      symbols: link.symbols as unknown as PrintLinkSymbol[], mapScale: mapScaleOf(link),
       baseProfile: link.baseProfile, changes: changesOf(link), profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
       map: await mapOf(tx, link.raceId), jobs: await linkJobs(tx, link.id),
       profiles: (await ownerProfiles(tx, await profileOwner(tx, link.raceId, link.createdBy))).map(({ id, name, updatedAt }) => ({ id, name, updatedAt })) }) };

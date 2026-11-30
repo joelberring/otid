@@ -10,12 +10,15 @@ import {
   currentValue, mmProblem, mmText, parseMm, rowOf, shownSymbols, SYMBOL_GROUPS, withoutSymbol, withSymbolChange, type MmProblem,
   type SymbolField, type SymbolFilter
 } from "../../lib/print-link-symbols";
+import type { paperScale } from "../../lib/print-link-symbols";
+
+type Scale = ReturnType<typeof paperScale>;
 import { useLanguage, useTexts } from "../language-provider";
 import { Button, SearchField, Select } from "../ui";
 import styles from "./print-link-symbols.module.css";
 
 /** Ett mått i mm: text som skrivs (komma eller punkt), fel i klartext, «i kartan: …» och «Återställ». */
-function MmField({ symbol, field, changes, onChange }: { symbol: PrintLinkSymbol; field: SymbolField; changes: PrinterChanges;
+function MmField({ symbol, field, changes, scale, onChange }: { symbol: PrintLinkSymbol; field: SymbolField; changes: PrinterChanges; scale: Scale;
   onChange: (next: PrinterChanges) => void }) {
   const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
   const language = useLanguage();
@@ -42,13 +45,16 @@ function MmField({ symbol, field, changes, onChange }: { symbol: PrintLinkSymbol
       aria-describedby={`${id}-note`} onChange={event => input(event.target.value)} data-testid={`print-link-symbol-${field}`} />
       <span className={styles.unit}>{text.mm}</span></span>
     <span id={`${id}-note`} className={styles.note}>{message ? <span className={styles.error} role="alert">{message}</span>
-      : original !== undefined ? text.inMap(mmText(original, language)) : null}</span>
+      : <>{original !== undefined ? text.inMap(mmText(original, language)) : null}
+        {scale && value !== undefined && <span className={styles.paper} data-testid={`print-link-paper-${field}`}>{text.onPaper(scale.print,
+          mmText(value * scale.factor, language))}</span>}</>}</span>
     <span>{changed && <Button variant="quiet" onClick={() => onChange(withSymbolChange(changes, symbol, field, null))}>{text.reset}</Button>}</span>
   </div>;
 }
 
 /** Redigeringsrutan för vald symbol, med fälten som OCAD:s symbolredigerare har för typen. */
-function SymbolEditor({ symbol, changes, onChange }: { symbol: PrintLinkSymbol; changes: PrinterChanges; onChange: (next: PrinterChanges) => void }) {
+function SymbolEditor({ symbol, changes, scale, onChange }: { symbol: PrintLinkSymbol; changes: PrinterChanges; scale: Scale;
+  onChange: (next: PrinterChanges) => void }) {
   const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
   const language = useLanguage();
   const editable = new Set(symbol.dimensions.editable);
@@ -59,7 +65,7 @@ function SymbolEditor({ symbol, changes, onChange }: { symbol: PrintLinkSymbol; 
     {editable.size === 0 ? <p>{text.notEditable}</p> : SYMBOL_GROUPS.filter(group => group.fields.some(field => editable.has(field))).map(group =>
       <fieldset key={group.group} className={styles.group}>
         <legend>{text.groups[group.group]}</legend>
-        {group.fields.filter(field => editable.has(field)).map(field => <MmField key={field} symbol={symbol} field={field} changes={changes} onChange={onChange} />)}
+        {group.fields.filter(field => editable.has(field)).map(field => <MmField key={field} symbol={symbol} field={field} changes={changes} scale={scale} onChange={onChange} />)}
         {group.group === "hatch" && angles && angles.length > 0 && <p className={styles.readOnly}>{text.angle}: {angles.map(angle => `${mmText(angle, language)}°`).join(", ")}</p>}
         {group.group === "structure" && symbol.dimensions.structureAngle !== undefined && <p className={styles.readOnly}>
           {text.angle}: {mmText(symbol.dimensions.structureAngle, language)}°{symbol.dimensions.structureShifted ? ` · ${text.shifted}` : ""}</p>}
@@ -73,8 +79,9 @@ function SymbolEditor({ symbol, changes, onChange }: { symbol: PrintLinkSymbol; 
  * ADR-0231: fliken «2 Symboler» – till vänster kartans symboler sorterade på nummer som i OCAD:s symbolfönster (sök och filter,
  * förval «Används i kartan»), till höger redigeringsrutan för vald symbol. Ändrade symboler är markerade.
  */
-export function PrinterSymbols({ symbols, changes, colorOf, onChange }: { symbols: readonly PrintLinkSymbol[]; changes: PrinterChanges;
-  colorOf: (id: number) => Cmyk100 | undefined; onChange: (next: PrinterChanges) => void }) {
+export function PrinterSymbols({ symbols, changes, scale, colorOf, onChange }: { symbols: readonly PrintLinkSymbol[]; changes: PrinterChanges;
+  /** Kartans och utskriftens skala när de skiljer sig (måtten «på papperet»). */
+  scale: Scale; colorOf: (id: number) => Cmyk100 | undefined; onChange: (next: PrinterChanges) => void }) {
   const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
   const [filter, setFilter] = useState<SymbolFilter>("USED");
   const [search, setSearch] = useState("");
@@ -84,6 +91,7 @@ export function PrinterSymbols({ symbols, changes, colorOf, onChange }: { symbol
   if (symbols.length === 0) return <p className={styles.muted}>{text.noMap}</p>;
   return <div className={styles.symbols}>
     <p className={styles.help}>{text.help}</p>
+    {scale && <p className={styles.help} data-testid="print-link-scale-help">{text.scaleHelp(scale.map, scale.print, scale.factor)}</p>}
     <div className={styles.layout}>
       <section className={styles.listArea} aria-label={text.heading}>
         <div className={styles.tools}>
@@ -106,7 +114,7 @@ export function PrinterSymbols({ symbols, changes, colorOf, onChange }: { symbol
           })}
         </ul>}
       </section>
-      {symbol ? <SymbolEditor key={symbol.code} symbol={symbol} changes={changes} onChange={onChange} /> : <p className={styles.muted}>{text.choose}</p>}
+      {symbol ? <SymbolEditor key={symbol.code} symbol={symbol} changes={changes} scale={scale} onChange={onChange} /> : <p className={styles.muted}>{text.choose}</p>}
     </div>
     <p className={styles.muted}>{text.uncertain}</p>
   </div>;

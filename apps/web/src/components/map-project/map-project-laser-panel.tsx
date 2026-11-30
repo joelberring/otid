@@ -66,7 +66,10 @@ export function MapProjectLaserPanel({ view, laser, importer, georeference, boun
   const [extras, setExtras] = useState<readonly ExtraItem[]>([]);
   const [skippedExtras, setSkippedExtras] = useState<ReadonlySet<GeoExtraKind>>(new Set());
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const [engine, setEngine] = useState<GeoJobEngine>(LASER_FORM_DEFAULTS.engine);
+  const [engineChoice, setEngine] = useState<GeoJobEngine>(LASER_FORM_DEFAULTS.engine);
+  // Ägaren 2026-11-30: är O-Tids egen motor spärrad på servern gäller Karttapullautin, med dess reglage och förval.
+  const otidgeoBlocked = list?.otidgeoBlocked === true;
+  const engine: GeoJobEngine = otidgeoBlocked ? "pullautin" : engineChoice;
   const [name, setName] = useState("");
   // Ekvidistansen följer kartans norm (sprint 2,5 m, skog 5 m) tills någon väljer en annan.
   const [intervalChoice, setInterval_] = useState<number>();
@@ -187,7 +190,7 @@ export function MapProjectLaserPanel({ view, laser, importer, georeference, boun
             return next;
           })} />{text.extras[kind]}</label>)}
         <label>{text.engine}<select value={engine} onChange={event => setEngine(event.target.value as GeoJobEngine)} data-testid="map-project-laser-engine">
-          {GEO_JOB_ENGINES.map(value => <option key={value} value={value}>{text.engineOptions[value]}</option>)}
+          {GEO_JOB_ENGINES.filter(value => !otidgeoBlocked || value === "pullautin").map(value => <option key={value} value={value}>{text.engineOptions[value]}</option>)}
         </select></label>
         {engine === "pullautin" && <small className={styles.muted} data-testid="map-project-laser-pullautin-note">{text.pullautinNoOverview}</small>}
         <label>{text.name}<input value={name} maxLength={80} onChange={event => setName(event.target.value)} data-testid="map-project-laser-name" /></label>

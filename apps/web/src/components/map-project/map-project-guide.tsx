@@ -82,7 +82,10 @@ export function MapProjectGuide({ view, laser, importer, areas, onSplit, onAreas
     setContours(style);
     try { localStorage.setItem(contoursKey(view.projectId), style); } catch { /* utan lagring: bara den här sidan */ }
   };
-  const [engine, setEngine] = useState<GeoJobEngine>("otidgeo");
+  const [engineChoice, setEngine] = useState<GeoJobEngine>("otidgeo");
+  // Ägaren 2026-11-30: är O-Tids egen motor spärrad på servern gäller Karttapullautin.
+  const otidgeoBlocked = laser.list?.otidgeoBlocked === true;
+  const engine: GeoJobEngine = otidgeoBlocked ? "pullautin" : engineChoice;
   useEffect(() => { setEngine(readEngine(view.projectId)); }, [view.projectId]);
   const chooseEngine = (next: GeoJobEngine) => {
     setEngine(next);
@@ -166,7 +169,7 @@ export function MapProjectGuide({ view, laser, importer, areas, onSplit, onAreas
         <p className={styles.muted}>{text.run.automatic}</p>
         <label>{laserText.engine}
           <select value={engine} disabled={laser.busy} onChange={event => chooseEngine(event.target.value as GeoJobEngine)} data-testid="map-project-guide-engine">
-            {GEO_JOB_ENGINES.map(value => <option key={value} value={value}>{laserText.engineOptions[value]}</option>)}
+            {GEO_JOB_ENGINES.filter(value => !otidgeoBlocked || value === "pullautin").map(value => <option key={value} value={value}>{laserText.engineOptions[value]}</option>)}
           </select></label>
         {engine === "pullautin" && <p className={styles.muted}>{laserText.pullautinNoOverview}</p>}
         <label>{text.run.contours}

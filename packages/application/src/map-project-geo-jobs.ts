@@ -124,6 +124,14 @@ function reaches(bbox: readonly [number, number, number, number] | null | undefi
 
 export type GeoJobFailure = ClubFailure | { status: "no-credential"; detail?: MapSourceCredentialGap } | { status: "busy" } | { status: "quota" };
 
+/**
+ * Ägaren 2026-11-30 («spärra otidgeo så länge på servern, så öppnar vi den när det går bra»): med `OTID_GEO_OTIDGEO=off`
+ * körs alla nya laserjobb med Karttapullautin, också de som ber om `otidgeo` (panelen, guiden, AI-kopplingen och «Kör om»).
+ * Allt annat värde, eller inget, lämnar motorn öppen. Se `claude/otidgeo-analys-2026-11-30.md` (hackiga kurvor).
+ */
+export const otidgeoBlocked = (environment: Record<string, string | undefined> = process.env): boolean =>
+  environment.OTID_GEO_OTIDGEO?.trim().toLowerCase() === "off";
+
 export function geoTilesPerMonth(environment: Record<string, string | undefined> = process.env): number {
   // En tom variabel (som compose skickar när den inte är satt) ger förvalet, inte noll.
   const raw = environment.OTID_GEO_TILES_PER_MONTH?.trim();
@@ -190,7 +198,7 @@ export async function listGeoJobs(db: Database, input: ClubProof & { projectId: 
     }
     const queue = { running, waiting, users: new Set(active.map(job => job.accountId)).size, ahead };
     return { status: "ok", list: { formatVersion: 1, jobs: await viewsWithRawLaser(tx, await rows(tx, access.project.id), access.accountId, now, environment), server, queue,
-      rawLaserAvailable: rawLaserAvailable(environment) } } as const;
+      rawLaserAvailable: rawLaserAvailable(environment), ...(otidgeoBlocked(environment) ? { otidgeoBlocked: true } : {}) } } as const;
   });
 }
 
@@ -208,7 +216,7 @@ export async function listGeoJobsForAccount(db: Database, input: { accountId: st
       return typeof version === "number" ? [[row.job.id, version] as const] : [];
     }));
     return { status: "ok", list: { formatVersion: 1, jobs: await viewsWithRawLaser(tx, list, access.accountId, now, environment), server: await geoServerView(tx, environment, now),
-      rawLaserAvailable: rawLaserAvailable(environment) }, workerVersions } as const;
+      rawLaserAvailable: rawLaserAvailable(environment), ...(otidgeoBlocked(environment) ? { otidgeoBlocked: true } : {}) }, workerVersions } as const;
   });
 }
 
@@ -246,7 +254,7 @@ export async function createJob(db: Database, gate: MapProjectGate, body: unknow
         clip: request.clip ?? prior.clip, extras: request.extras ?? prior.extras,
         ...(prior.areaId && !request.clip ? { areaId: prior.areaId } : {}) };
     }
-    const engine: GeoJobEngine = request.engine ?? "otidgeo";
+    const engine: GeoJobEngine = otidgeoBlocked(runtime.environment) ? "pullautin" : request.engine ?? "otidgeo";
     const tileList = request.tiles ?? [];
     if (tileList.length === 0 || [...tileList, ...(request.extras ?? [])].some(item => !allowedLaserUrl(item.href, runtime))) return { status: "invalid-request" } as const;
     const [prior] = await tx.select().from(jobs).where(eq(jobs.requestId, request.requestId));

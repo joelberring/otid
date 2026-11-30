@@ -260,8 +260,10 @@
 .drawCommon { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px 0 14px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .drawCommon > legend { padding: 0 6px 0 0; font-weight: 600; }
 .drawCommon > p { margin: 0; }
-/* Fyra fält i rad när de ryms, annars under varandra (Vakanser med enheten gick utanför i 800 px). */
-.drawCommonFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); max-width: 54rem; align-items: start; gap: 12px; }
+/* Fyra fält i rad på bred skärm, annars två (Vakanser med enheten gick utanför i 800 px). Fasta spalter: auto-fit i ett fieldset
+ * gjorde rutan bredare än sidan. */
+.drawCommonFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 54rem; align-items: start; gap: 12px; }
+@media (min-width: 1100px) { .drawCommonFields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .drawCommonFields > * { min-width: 0; }
 .drawTable tbody tr[data-selected="true"] > * { background: var(--subtle); }
 .drawSummaryHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }

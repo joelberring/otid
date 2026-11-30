@@ -248,7 +248,7 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
       "If the print has back pages the printer can choose ”Front pages only” or ”Back pages only” when creating the PDF, for printing in two runs. The file name says which.",
       "The printer can save the colours, the paper and the dimensions as a profile and open it again, also for another map. The profiles belong to the organising club (otherwise to you) and are listed under ”Saved print profiles”.",
       [
-        "”Use the printer's colours in the race”: your own PDFs get the same colours.",
+        "”Use the printer's changes in the race”: your own PDFs get the same colours, paper and dimensions.",
         "”Use in the race” on a saved profile does the same with that profile.",
         "”Turn off the link” applies at once. ”Create a new link” turns off the previous one.",
         "After ten wrong codes the link is locked. Then create a new one."

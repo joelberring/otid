@@ -14,7 +14,8 @@ OCAD (Karta → Färger).
    valda klara tryckjobb (förfrågan, dokument och version), kartans färger i OCAD:s ordning och arrangörens profil för jobben
    (räknad på servern, `printProfileFor`; jobb med olika profiler kan inte skickas tillsammans). Tryckaren ändrar bara en kopia
    av profilen. Arrangörens dokument och PDF:er påverkas inte; arrangören kan ta tryckarens färger till tävlingen («Använd
-   tryckarens färger i tävlingen», som en importerad profil med `PUT_PRINT_PROFILE`) eller ladda ner dem som JSON.
+   tryckarens färger i tävlingen», sedan 2026-11-30 «Använd tryckarens ändringar i tävlingen» eftersom hela profilen följer med:
+   färger, papper, symbolmått och banans linjebredd; som en importerad profil med `PUT_PRINT_PROFILE`) eller ladda ner dem som JSON.
 2. **Nyckel och kod.** Nyckeln är 32 slumpade byte (base64url) och står i adressens fragment (`/tryck#<nyckel>`), som webbläsaren
    aldrig skickar till servern eller i Referer. Koden är sex siffror. Bara deras sha256 sparas (`course_setting_print_link`), och
    båda visas en gång. Koden skickas helst separat (texten säger det). Sidan skickar båda i huvudena `x-otid-print-link` och

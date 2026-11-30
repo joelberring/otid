@@ -42,7 +42,7 @@ function JobLine({ raceId, job }: { raceId: string; job: PrintLinkJob }) {
 /**
  * ADR-0231: «Skicka till tryck» på utskriftssidan (bara ägare och administratörer). Arrangören väljer klara PDF:er för tryck,
  * mottagaren och sista dagen; länken och koden visas en gång med kopiera-knappar och «Öppna e-post». Sedan visas läget,
- * tryckarens ändringar och PDF:er, «Använd tryckarens färger i tävlingen», «Skapa ny länk» och «Stäng av länken».
+ * tryckarens ändringar och PDF:er, «Använd tryckarens ändringar i tävlingen», «Skapa ny länk» och «Stäng av länken».
  */
 export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, readSymbols, reloadKey, activeProfile, existingProfileIds, onUseProfile }: {
   raceId: string; raceName: string; colors: readonly MapColor[]; usage: ReadonlyMap<number, ColorUsage>; mapReady: boolean; reloadKey: number;

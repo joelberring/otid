@@ -251,7 +251,7 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
       "Har utskriften baksidor kan tryckaren välja ”Bara framsidor” eller ”Bara baksidor” när PDF:en skapas, för tryck i två omgångar. Filnamnet säger vilket.",
       "Tryckaren kan spara färgerna, papperet och måtten som en profil och öppna den igen, också för en annan karta. Profilerna hör till arrangörsklubben (annars till dig) och står under ”Sparade tryckprofiler”.",
       [
-        "”Använd tryckarens färger i tävlingen”: dina egna PDF:er får samma färger.",
+        "”Använd tryckarens ändringar i tävlingen”: dina egna PDF:er får samma färger, papper och mått.",
         "”Använd i tävlingen” på en sparad profil gör samma sak med den profilen.",
         "”Stäng av länken” gäller direkt. ”Skapa ny länk” stänger den förra.",
         "Efter tio fel koder är länken låst. Skapa då en ny."

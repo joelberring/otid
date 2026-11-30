@@ -130,7 +130,7 @@ export function ClubMembersPanel({ club, onChanged }: { club: ClubView; onChange
           {ROLES.filter(value => owner || value !== "OWNER").map(value => <option key={value} value={value}>{clubArchiveText.roles[value]}</option>)}
         </Select>
       </div>
-      <Button variant="primary" type="submit" disabled={busy || !email.trim()}>{text.inviteButton}</Button>
+      <Button type="submit" disabled={busy || !email.trim()}>{text.inviteButton}</Button>
     </form>}
     {/* ADR-0209: "Från klubben" med rollen som är vald ovan. */}
     {admin && <FromClubPicker context={{ kind: "CLUB", id: club.clubId }} role={role} roleLabel={clubArchiveText.roles[role]} disabled={busy}

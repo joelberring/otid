@@ -54,7 +54,13 @@ export function ScrollRow({ children, active, rowClassName, className, ...props 
   // Översynen 2026-11-29 (B9): pilen står bredvid raden, inte över den, så att ingen flik ligger under pilen.
   return <div className={`${styles.wrap}${className ? ` ${className}` : ""}`} data-start={edges.start || undefined} data-end={edges.end || undefined}>
     <div ref={row} className={rowClassName} {...props}
-      onFocus={event => { if (row.current && event.target !== row.current) revealInRow(row.current, event.target as HTMLElement); props.onFocus?.(event); }}>
+      onFocus={event => {
+        // Bara fokus från tangentbordet rullar raden: vid ett klick skulle raden (och pilens plats, data-start/data-end) flytta sig
+        // mellan mousedown och mouseup, så att klicket hamnar utanför fliken. Det valda rullas in efteråt (`active`).
+        const target = event.target as HTMLElement;
+        if (row.current && target !== row.current && target.matches(":focus-visible")) revealInRow(row.current, target);
+        props.onFocus?.(event);
+      }}>
       {children}
     </div>
     {edges.start && <button type="button" className={`${styles.hint} ${styles.back}`} tabIndex={-1} aria-hidden="true"

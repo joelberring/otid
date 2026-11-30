@@ -298,6 +298,10 @@ export async function handleCourseSettingRoute(context: RaceAdministratorRouteCo
       const result = await dependencies.printLinkCreate(db, { ...input, request: value });
       return result.status === "ok" ? json(printLinkCreatedSchema.parse(result.response), 201) : resultFailure(result.status);
     }
+    case "course-setting-print-link-profile": {
+      const result = await dependencies.printLinkProfileDelete(db, { ...input, profileId: action.profileId });
+      return result.status === "ok" ? new Response(null, { status: 204, headers: privateHeaders }) : resultFailure(result.status);
+    }
     case "course-setting-print-job": {
       const result = await dependencies.printJobDelete(db, { ...input, jobId: action.jobId });
       if (result.status !== "ok") return resultFailure(result.status);

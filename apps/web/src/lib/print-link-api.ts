@@ -1,6 +1,7 @@
 import {
-  printLinkCreatedSchema, printLinkJobSchema, printLinkJobsSchema, printLinkStateSchema, printLinkViewSchema, type PrintLinkColor,
-  type PrintLinkCreated, type PrintLinkJob, type PrintLinkState, type PrintLinkView
+  printLinkCreatedSchema, printLinkJobSchema, printLinkJobsSchema, printLinkOpenedProfileSchema, printLinkProfilesSchema, printLinkStateSchema,
+  printLinkViewSchema, type PrintLinkColor, type PrintLinkCreated, type PrintLinkJob, type PrintLinkOpenedProfile, type PrintLinkSavedProfile,
+  type PrintLinkState, type PrintLinkView
 } from "@o-tid/contracts";
 import type { PrinterChanges } from "@o-tid/course-setting";
 import { courseSettingBase } from "./course-setting-api";
@@ -37,6 +38,12 @@ export async function createPrintLink(raceId: string, request: { jobIds: string[
 }
 export async function revokePrintLink(raceId: string): Promise<PrintLinkState> {
   return parsed(await adminWrite(raceId, "DELETE", {}), printLinkStateSchema);
+}
+
+/** ADR-0231, tillägg: arrangören tar bort en sparad tryckprofil. */
+export async function deleteSavedPrintProfile(raceId: string, profileId: string): Promise<void> {
+  const response = await adminFetch(`${adminUrl(raceId)}/profiles/${encodeURIComponent(profileId)}`, { method: "DELETE" }, fetchUntilReached);
+  if (!response.ok) throw await failed(response);
 }
 
 /** Länkens adress på den här servern: nyckeln i fragmentet, som webbläsaren aldrig skickar till servern. */
@@ -83,4 +90,15 @@ export async function downloadPrinterPdf(key: PrintLinkKey, jobId: string): Prom
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** «Spara» (`overwrite` = den öppnade profilen) och «Spara som…» (null). */
+export async function saveSavedProfile(key: PrintLinkKey, name: string, overwrite: string | null)
+  : Promise<{ profiles: PrintLinkSavedProfile[]; saved: PrintLinkSavedProfile }> {
+  const value = await parsed(await write(key, "/api/print-link/profiles", "POST", { formatVersion: 1, name, overwrite }), printLinkProfilesSchema);
+  if (!value.saved) throw new PrintLinkHttpError(500);
+  return { profiles: value.profiles, saved: value.saved };
+}
+export async function openSavedProfile(key: PrintLinkKey, profileId: string): Promise<PrintLinkOpenedProfile> {
+  return parsed(await write(key, `/api/print-link/profiles/${encodeURIComponent(profileId)}/open`, "POST", { formatVersion: 1 }), printLinkOpenedProfileSchema);
 }

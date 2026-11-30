@@ -39,7 +39,7 @@ import { loadStartDrawSetupAsAdmin, previewStartDrawAsAdmin, commitStartDrawAsAd
   deleteCourseSettingNoteAsAdmin, deleteCourseSettingNoteReplyAsAdmin,
   listCourseSettingInspectionsAsAdmin, setCourseSettingInspectionAsAdmin, readForkLetterFactsAsAdmin,
   listPrintJobsAsAdmin, createPrintJobAsAdmin, readPrintJobPdfAsAdmin, deletePrintJobAsAdmin, readPrintLinkAsAdmin, createPrintLinkAsAdmin,
-  revokePrintLinkAsAdmin,
+  revokePrintLinkAsAdmin, deletePrintLinkSavedProfileAsAdmin,
   listRacePrintFiles, readRacePrintFile, removeRacePrintFile, saveRacePrintFile,
   uploadPaperImageAsAdmin, readPaperImageAsAdmin, listPaperLibraryAsAdmin, savePaperLibraryAsAdmin, deletePaperLibraryAsAdmin,
   listCourseSettingSuggestionsAsAdmin, createCourseSettingSuggestionAsAdmin, decideCourseSettingSuggestionAsAdmin, type CourseSettingPrincipal,
@@ -155,6 +155,7 @@ export const raceAdministratorServices = { conflictCandidate: readStartCheckinCo
   printJobs: listPrintJobsAsAdmin, printJobCreate: createPrintJobAsAdmin, printJobPdf: readPrintJobPdfAsAdmin, printJobDelete: deletePrintJobAsAdmin,
   // ADR-0231: tryckarens länk (läget, ny länk och avstängning).
   printLink: readPrintLinkAsAdmin, printLinkCreate: createPrintLinkAsAdmin, printLinkRevoke: revokePrintLinkAsAdmin,
+  printLinkProfileDelete: deletePrintLinkSavedProfileAsAdmin,
   // Ägaren 2026-11-10: utskrifternas PDF:er sparade i träningen.
   printFiles: listRacePrintFiles, printFile: readRacePrintFile, printFileSave: saveRacePrintFile, printFileRemove: removeRacePrintFile,
   // ADR-0197: papperets bilder och mallbibliotek.
@@ -235,7 +236,7 @@ export type RaceAdministratorAction = { kind: "conflict-candidate"; entryId: str
   { kind: "course-setting-note"; noteId: string } | { kind: "course-setting-note-reply-item"; noteId: string; replyId: string } |
   { kind: "course-setting-map-link" } |
   { kind: "course-setting-suggestion-decision"; suggestionId: string } | { kind: "course-setting-events" } | { kind: "course-setting-inspections" } | { kind: "course-setting-fork-letters" } |
-  { kind: "course-setting-print-jobs" } | { kind: "course-setting-print-link" } | { kind: "course-setting-print-job"; jobId: string } | { kind: "course-setting-print-job-pdf"; jobId: string } |
+  { kind: "course-setting-print-jobs" } | { kind: "course-setting-print-link" } | { kind: "course-setting-print-link-profile"; profileId: string } | { kind: "course-setting-print-job"; jobId: string } | { kind: "course-setting-print-job-pdf"; jobId: string } |
   { kind: "course-setting-print-files" } | { kind: "course-setting-print-file"; fileId: string } |
   { kind: "course-setting-paper-images" } | { kind: "course-setting-paper-image"; sha256: string } | { kind: "course-setting-paper-library" } |
   { kind: "course-setting-paper-library-item"; templateId: string } |

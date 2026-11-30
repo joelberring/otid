@@ -1,7 +1,11 @@
 import {
-  createPrintLinkJob, listPrintLinkJobs, readPrintLinkJobPdf, readPrintLinkMapFile, readPrintLinkView, savePrintLinkProfile
+  createPrintLinkJob, listPrintLinkJobs, openPrintLinkSavedProfile, readPrintLinkJobPdf, readPrintLinkMapFile, readPrintLinkView, savePrintLinkProfile,
+  savePrintLinkSavedProfile
 } from "@o-tid/application";
-import { printLinkErrorResponseSchema, printLinkJobSchema, printLinkJobsSchema, printLinkViewSchema, type PrintLinkErrorCode } from "@o-tid/contracts";
+import {
+  printLinkErrorResponseSchema, printLinkJobSchema, printLinkJobsSchema, printLinkOpenedProfileSchema, printLinkProfilesSchema, printLinkViewSchema,
+  type PrintLinkErrorCode
+} from "@o-tid/contracts";
 import type { Database } from "@o-tid/database";
 import { bufferView, ifNoneMatchSha256, matchesIfNoneMatch } from "./http-etag";
 import {
@@ -24,7 +28,7 @@ export const PRINT_LINK_CODE_HEADER = "x-otid-print-code";
 type Environment = Partial<Pick<NodeJS.ProcessEnv, "NODE_ENV" | "O_TID_PUBLIC_ORIGIN">>;
 
 export const printLinkServices = { view: readPrintLinkView, mapFile: readPrintLinkMapFile, profile: savePrintLinkProfile, jobs: listPrintLinkJobs,
-  createJob: createPrintLinkJob, pdf: readPrintLinkJobPdf };
+  createJob: createPrintLinkJob, pdf: readPrintLinkJobPdf, saveSaved: savePrintLinkSavedProfile, openSaved: openPrintLinkSavedProfile };
 export type PrintLinkServices = typeof printLinkServices;
 
 function failure(status: 400 | 401 | 403 | 404 | 409 | 429 | 500, error: PrintLinkErrorCode): Response {
@@ -131,5 +135,38 @@ export async function printLinkPdfRoute(db: Database, request: Request, jobId: s
     if (result.status !== "ok") return linkFailure(result.status);
     return new Response(new Uint8Array(result.pdf.buffer as ArrayBuffer, result.pdf.byteOffset, result.pdf.byteLength), { headers: { ...privateHeaders,
       "content-type": "application/pdf", "content-length": String(result.pdf.byteLength), "content-disposition": `attachment; filename="${result.fileName}"` } });
+  });
+}
+
+/** ADR-0231, tillägg: «Spara» och «Spara som…» (POST); färgerna tas ur länken. 409 NAME_TAKEN när namnet finns hos ägaren. */
+export async function printLinkSavedProfilesRoute(db: Database, request: Request, environment: Environment = process.env,
+  services: PrintLinkServices = printLinkServices): Promise<Response> {
+  const read = await writeBody(request, environment, 4 * 1024);
+  if (read instanceof Response) return read;
+  return guarded("saved-profile", async () => {
+    const result = await services.saveSaved(db, { ...credentials(request), request: read.body });
+    switch (result.status) {
+      case "ok": return Response.json(printLinkProfilesSchema.parse({ formatVersion: 1, profiles: result.profiles, saved: result.saved }), { headers: privateHeaders });
+      case "invalid-request": return failure(400, "INVALID_REQUEST");
+      case "not-found": return failure(404, "NOT_FOUND");
+      case "name-taken": return failure(409, "NAME_TAKEN");
+      default: return linkFailure(result.status);
+    }
+  });
+}
+
+/** ADR-0231, tillägg: «Öppna profil…» (POST) – profilen på den här kartans färger; färger som saknas redovisas. */
+export async function printLinkOpenProfileRoute(db: Database, request: Request, profileId: string, environment: Environment = process.env,
+  services: PrintLinkServices = printLinkServices): Promise<Response> {
+  const read = await writeBody(request, environment, 1024);
+  if (read instanceof Response) return read;
+  return guarded("open-profile", async () => {
+    const result = await services.openSaved(db, { ...credentials(request), profileId });
+    switch (result.status) {
+      case "ok": return Response.json(printLinkOpenedProfileSchema.parse(result.response), { headers: privateHeaders });
+      case "invalid-request": return failure(400, "INVALID_REQUEST");
+      case "not-found": return failure(404, "NOT_FOUND");
+      default: return linkFailure(result.status);
+    }
   });
 }

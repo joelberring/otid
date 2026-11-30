@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PrintJob, PrintLinkJob, PrintLinkState } from "@o-tid/contracts";
-import { validatePrintProfile, type PrintProfile } from "@o-tid/course-setting";
+import { applyPrinterChanges, isSavedPrinterColors, matchSavedPrinterColors, validatePrintProfile, type PrintProfile } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import { downloadText } from "../../lib/course-setting-api";
 import { fetchPrintJobs, printJobPdfUrl } from "../../lib/course-setting-print-jobs";
-import { createPrintLink, fetchPrintLinkState, PrintLinkHttpError, printLinkUrl, revokePrintLink } from "../../lib/print-link-api";
+import {
+  createPrintLink, deleteSavedPrintProfile, fetchPrintLinkState, PrintLinkHttpError, printLinkUrl, revokePrintLink
+} from "../../lib/print-link-api";
 import { linkColors } from "../../lib/print-link-colors";
 import { useTexts } from "../language-provider";
 import { Button, CopyButton, DateInput, Notice } from "../ui";
@@ -39,9 +41,9 @@ function JobLine({ raceId, job }: { raceId: string; job: PrintLinkJob }) {
  * mottagaren och sista dagen; länken och koden visas en gång med kopiera-knappar och «Öppna e-post». Sedan visas läget,
  * tryckarens ändringar och PDF:er, «Använd tryckarens färger i tävlingen», «Skapa ny länk» och «Stäng av länken».
  */
-export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, reloadKey, existingProfileIds, onUseProfile }: {
+export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, reloadKey, activeProfile, existingProfileIds, onUseProfile }: {
   raceId: string; raceName: string; colors: readonly MapColor[]; usage: ReadonlyMap<number, ColorUsage>; mapReady: boolean; reloadKey: number;
-  existingProfileIds: readonly string[]; onUseProfile: (profile: PrintProfile) => Promise<boolean>;
+  activeProfile: PrintProfile; existingProfileIds: readonly string[]; onUseProfile: (profile: PrintProfile) => Promise<boolean>;
 }) {
   const all = useTexts(printLinkSv, printLinkEn);
   const text = all.share;
@@ -91,14 +93,32 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, relo
     {message ? <Notice tone="error">{message.text}</Notice> : <p role="status" className={styles.muted}>{text.loading}</p>}</section>;
   const link = state.link;
   const profile = link?.profile ? validatePrintProfile(link.profile) : undefined;
+  const freeId = (stem: string) => {
+    let id = stem;
+    for (let n = 2; existingProfileIds.includes(id); n += 1) id = `${stem}-${n}`;
+    return id;
+  };
   const useColors = () => {
     if (!profile || !window.confirm(text.useConfirm)) return;
     void run(async () => {
-      let id = "tryckaren";
-      for (let n = 2; existingProfileIds.includes(id); n += 1) id = `tryckaren-${n}`;
-      const ok = await onUseProfile({ ...profile, id, name: text.profileName, basedOn: profile.basedOn ?? profile.id });
+      const ok = await onUseProfile({ ...profile, id: freeId("tryckaren"), name: text.profileName, basedOn: profile.basedOn ?? profile.id });
       setMessage(ok ? { tone: "ok", text: text.used } : { tone: "error", text: text.failed });
     });
+  };
+  /** En sparad tryckprofil på tävlingens profil och kartans färger (samma matchning som när tryckaren öppnar den). */
+  const useSaved = (saved: PrintLinkState["profiles"][number]) => {
+    const data: unknown = saved.data;
+    if (!isSavedPrinterColors(data) || !window.confirm(text.useConfirm)) return;
+    void run(async () => {
+      const { changes, skipped } = matchSavedPrinterColors(data, linkColors(colors, usage));
+      const next = applyPrinterChanges(activeProfile, changes);
+      const ok = await onUseProfile({ ...next, id: freeId("tryckprofil"), name: saved.name.slice(0, 80), basedOn: activeProfile.basedOn ?? activeProfile.id });
+      setMessage(ok ? { tone: "ok", text: text.savedUsed(saved.name, skipped.length) } : { tone: "error", text: text.failed });
+    });
+  };
+  const removeSaved = (saved: PrintLinkState["profiles"][number]) => {
+    if (!window.confirm(text.savedDeleteConfirm(saved.name))) return;
+    void run(async () => { await deleteSavedPrintProfile(raceId, saved.id); await reload(); });
   };
   return <section className={styles.panel} aria-labelledby="print-link-title" data-testid="print-link-panel">
     {head}
@@ -152,6 +172,15 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, relo
         <Button variant="quiet" onClick={() => setForm(false)}>{text.cancel}</Button>
       </div>
     </form>}
+    {state.profiles.length > 0 && <div className={styles.saved} data-testid="print-link-saved">
+      <h4>{text.savedHeading}</h4>
+      <ul className={styles.jobs}>{state.profiles.map(saved => <li key={saved.id} data-testid="print-link-saved-row">
+        <span>{saved.name}</span>
+        <span className={styles.muted}>{all.pdf.created(saved.updatedAt)}{saved.via ? ` · ${text.savedVia(saved.via)}` : ""}</span>
+        <Button disabled={busy || !mapReady} onClick={() => useSaved(saved)}>{text.savedUse}</Button>
+        <Button variant="danger" disabled={busy} onClick={() => removeSaved(saved)}>{text.savedDelete}</Button>
+      </li>)}</ul>
+    </div>}
     {message && <Notice tone={message.tone === "ok" ? "ok" : "error"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}
   </section>;
 }

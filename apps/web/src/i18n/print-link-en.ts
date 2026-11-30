@@ -37,7 +37,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     neverOpened: "Not opened yet.",
     changes: (colors: number, course: boolean) => colors === 0 && !course ? "No changed colours yet."
       : `The printer has changed ${[colors > 0 ? count(colors, "colour", "colours") : "", course ? "the course colour" : ""].filter(Boolean).join(" and ")}.`,
-    items: "Prints",
+    items: "In the link",
     jobsHeading: "The printer's PDFs",
     download: "Download",
     downloadColors: "Download the printer's colours",
@@ -52,6 +52,12 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     revoked: "The link is turned off.",
     failed: "That did not work. Try again.",
     differ: "The prints have different colour profiles. Choose prints with the same colours.",
+    savedHeading: "Saved print profiles",
+    savedUse: "Use in the race",
+    savedDelete: "Remove",
+    savedDeleteConfirm: (name: string) => `Remove the profile ${name}? The printer cannot open it again.`,
+    savedVia: (name: string) => `from the link to ${name}`,
+    savedUsed: (name: string, skipped: number) => `${name} is now the race's colours.${skipped > 0 ? ` ${count(skipped, "colour", "colours")} in the profile are not in the map.` : ""}`,
     loading: "Loading …"
   },
   status: { QUEUED: "Queued", RUNNING: "Creating", DONE: "Ready", FAILED: "Error", EXPIRED: "Removed" },
@@ -106,6 +112,26 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     alt: "Map detail in the chosen colours"
+  },
+  profiles: {
+    label: "Profile",
+    none: "No saved profile opened.",
+    current: (name: string) => `Profile: ${name}`,
+    help: "Save your colours as a profile and open it again next time, also for another map.",
+    open: "Open profile…",
+    save: "Save",
+    saveAs: "Save as…",
+    saveAsTitle: "Save as profile",
+    nameLabel: "Name",
+    openTitle: "Open profile",
+    empty: "No saved profiles yet.",
+    cancel: "Cancel",
+    opened: (name: string) => `The profile ${name} is open.`,
+    skipped: (n: number, names: string) => `${count(n, "colour", "colours")} in the profile are not in this map: ${names}.`,
+    saved: (name: string) => `Saved as ${name}.`,
+    nameTaken: "A profile with that name already exists.",
+    failed: "That did not work. Try again.",
+    updated: (iso: string) => time(iso)
   },
   pdf: {
     heading: "PDFs",

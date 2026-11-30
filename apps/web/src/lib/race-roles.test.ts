@@ -73,6 +73,7 @@ const COURSE_SETTING: Record<string, Record<string, CourseSettingRequirement>> =
   "admin/races/[raceId]/administrator/course-setting/print-jobs/[jobId]/pdf": { GET: "ADMIN" },
   // ADR-0231: tryckarens länk, bara admin.
   "admin/races/[raceId]/administrator/course-setting/print-link": { GET: "ADMIN", POST: "ADMIN", DELETE: "ADMIN" },
+  "admin/races/[raceId]/administrator/course-setting/print-link/profiles/[profileId]": { DELETE: "ADMIN" },
   // Ägaren 2026-11-10: sparade utskrifter.
   "admin/races/[raceId]/administrator/course-setting/print-files": { GET: "COMMENT", POST: "EDIT" },
   "admin/races/[raceId]/administrator/course-setting/print-files/[fileId]": { GET: "COMMENT", DELETE: "EDIT" },
@@ -128,7 +129,8 @@ vi.mock("@o-tid/application", async (importOriginal) => ({
   requireCourseSettingAccess: authenticateCourseSetting, readMapLinkView: invalidLink("view"), readMapLinkMapFile: invalidLink("map"),
   replyViaMapLink: invalidLink("reply"), setVerdictViaMapLink: invalidLink("verdict"),
   readPrintLinkView: invalidLink("print-view"), readPrintLinkMapFile: invalidLink("print-map"), savePrintLinkProfile: invalidLink("print-profile"),
-  listPrintLinkJobs: invalidLink("print-jobs"), createPrintLinkJob: invalidLink("print-job"), readPrintLinkJobPdf: invalidLink("print-pdf")
+  listPrintLinkJobs: invalidLink("print-jobs"), createPrintLinkJob: invalidLink("print-job"), readPrintLinkJobPdf: invalidLink("print-pdf"),
+  savePrintLinkSavedProfile: invalidLink("print-saved"), openPrintLinkSavedProfile: invalidLink("print-open")
 }));
 
 const api = fileURLToPath(new URL("../app/api/", import.meta.url));
@@ -304,7 +306,7 @@ describe("routes med kartritarens länk (ADR-0214)", () => {
  */
 const PRINT_LINK_ROUTES: Record<string, readonly string[]> = {
   "print-link": ["GET"], "print-link/map": ["GET"], "print-link/profile": ["PUT"], "print-link/jobs": ["GET", "POST"],
-  "print-link/jobs/[jobId]/pdf": ["GET"]
+  "print-link/jobs/[jobId]/pdf": ["GET"], "print-link/profiles": ["POST"], "print-link/profiles/[profileId]/open": ["POST"]
 };
 
 describe("routes med tryckarens länk (ADR-0231)", () => {
@@ -322,8 +324,8 @@ describe("routes med tryckarens länk (ADR-0231)", () => {
     for (const route of printRoutes) {
       const handlers = await import(route.file) as Record<string, (request: Request, context: unknown) => Promise<Response>>;
       expect(METHODS.filter(name => typeof handlers[name] === "function"), route.path).toEqual(PRINT_LINK_ROUTES[route.path]);
-      const url = `${origin}/api/${route.path.replace("[jobId]", uuid)}`;
-      const params = Promise.resolve({ jobId: uuid });
+      const url = `${origin}/api/${route.path.replace("[jobId]", uuid).replace("[profileId]", uuid)}`;
+      const params = Promise.resolve({ jobId: uuid, profileId: uuid });
       for (const method of PRINT_LINK_ROUTES[route.path]!) {
         linkCalls.length = 0;
         if (method === "GET") {

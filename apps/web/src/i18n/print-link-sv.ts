@@ -37,7 +37,7 @@ export const printLinkSv = {
     neverOpened: "Inte öppnad än.",
     changes: (colors: number, course: boolean) => colors === 0 && !course ? "Inga ändrade färger än."
       : `Tryckaren har ändrat ${[colors > 0 ? plural(colors, "färg", "färger") : "", course ? "banans färg" : ""].filter(Boolean).join(" och ")}.`,
-    items: "Utskrifter",
+    items: "I länken",
     jobsHeading: "Tryckarens PDF:er",
     download: "Ladda ner",
     downloadColors: "Ladda ner tryckarens färger",
@@ -52,6 +52,12 @@ export const printLinkSv = {
     revoked: "Länken är avstängd.",
     failed: "Det gick inte. Försök igen.",
     differ: "Utskrifterna har olika färgprofiler. Välj utskrifter med samma färger.",
+    savedHeading: "Sparade tryckprofiler",
+    savedUse: "Använd i tävlingen",
+    savedDelete: "Ta bort",
+    savedDeleteConfirm: (name: string) => `Ta bort profilen ${name}? Tryckaren kan inte öppna den igen.`,
+    savedVia: (name: string) => `från länken till ${name}`,
+    savedUsed: (name: string, skipped: number) => `${name} är nu tävlingens färger.${skipped > 0 ? ` ${plural(skipped, "färg", "färger")} i profilen finns inte i kartan.` : ""}`,
     loading: "Läser in …"
   },
   status: { QUEUED: "I kö", RUNNING: "Skapas", DONE: "Klar", FAILED: "Fel", EXPIRED: "Borttagen" },
@@ -106,6 +112,26 @@ export const printLinkSv = {
     zoomIn: "Zooma in",
     zoomOut: "Zooma ut",
     alt: "Kartutsnitt i de valda färgerna"
+  },
+  profiles: {
+    label: "Profil",
+    none: "Ingen sparad profil öppnad.",
+    current: (name: string) => `Profil: ${name}`,
+    help: "Spara dina färger som en profil och öppna den igen nästa gång, också för en annan karta.",
+    open: "Öppna profil…",
+    save: "Spara",
+    saveAs: "Spara som…",
+    saveAsTitle: "Spara som profil",
+    nameLabel: "Namn",
+    openTitle: "Öppna profil",
+    empty: "Inga sparade profiler än.",
+    cancel: "Avbryt",
+    opened: (name: string) => `Profilen ${name} är öppnad.`,
+    skipped: (count: number, names: string) => `${plural(count, "färg", "färger")} i profilen finns inte i den här kartan: ${names}.`,
+    saved: (name: string) => `Sparat som ${name}.`,
+    nameTaken: "Det finns redan en profil med det namnet.",
+    failed: "Det gick inte. Försök igen.",
+    updated: (iso: string) => time(iso)
   },
   pdf: {
     heading: "PDF:er",

@@ -20,3 +20,4 @@
 .jobs li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .muted { color: var(--muted); font-size: var(--text-sm); }
 @media print { .panel { display: none !important; } }
+.saved { display: grid; gap: 4px; }

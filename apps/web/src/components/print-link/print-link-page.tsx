@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import type { PrintLinkJob, PrintLinkView } from "@o-tid/contracts";
+import type { PrintLinkJob, PrintLinkSavedProfile, PrintLinkView } from "@o-tid/contracts";
 import { validatePrintProfile, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import {
-  createPrinterPdf, downloadPrinterPdf, fetchPrintLinkJobs, fetchPrintLinkView, PrintLinkHttpError, savePrinterChanges, type PrintLinkKey
+  createPrinterPdf, downloadPrinterPdf, fetchPrintLinkJobs, fetchPrintLinkView, openSavedProfile, PrintLinkHttpError, savePrinterChanges,
+  saveSavedProfile, type PrintLinkKey
 } from "../../lib/print-link-api";
 import { previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange } from "../../lib/print-link-colors";
 import { LanguageSwitch } from "../language-switch";
@@ -14,6 +15,7 @@ import { useLanguage, useTexts } from "../language-provider";
 import { Button, Notice, Tabs, WorkHead } from "../ui";
 import { PrinterPdfs } from "./print-link-pdfs";
 import { PrinterPreview } from "./print-link-preview";
+import { PrinterProfiles } from "./print-link-profiles";
 import { PrinterColorTable } from "./print-link-table";
 import styles from "./print-link-page.module.css";
 
@@ -57,6 +59,9 @@ export function PrintLinkPage() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfMessage, setPdfMessage] = useState<string>();
   const [step, setStep] = useState<Step>("colors");
+  const [profiles, setProfiles] = useState<PrintLinkSavedProfile[]>([]);
+  const [opened, setOpened] = useState<PrintLinkSavedProfile>();
+  const [profileMessage, setProfileMessage] = useState<{ tone: "ok" | "error" | "attention"; text: string }>();
   const pending = useRef<PrinterChanges | undefined>(undefined);
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
 
@@ -74,7 +79,7 @@ export function PrintLinkPage() {
     try {
       const loaded = await fetchPrintLinkView(wanted);
       storeCode(wanted.token, wanted.code);
-      setKey(wanted); setView(loaded); setChanges(loaded.changes); setJobs(loaded.jobs); setCodeWrong(false); setPhase("ready");
+      setKey(wanted); setView(loaded); setChanges(loaded.changes); setJobs(loaded.jobs); setProfiles(loaded.profiles); setCodeWrong(false); setPhase("ready");
     } catch (error) { if (!failedWith(error, wanted)) setPhase("failed"); }
   }, [failedWith]);
 
@@ -134,6 +139,33 @@ export function PrintLinkPage() {
       if (!failedWith(error, key)) setPdfMessage(error instanceof PrintLinkHttpError && error.code === "BUSY" ? all.pdf.busy : all.pdf.failed);
     } finally { setPdfBusy(false); }
   }
+  /** «Öppna profil…»: en väntande ändring sparas inte (profilen ersätter den); servern lägger profilen på kartans färger. */
+  async function openProfile(profile: PrintLinkSavedProfile) {
+    if (!key) return;
+    pending.current = undefined;
+    await saving.current;
+    setProfileMessage(undefined);
+    try {
+      const result = await openSavedProfile(key, profile.id);
+      setChanges(result.changes); setOpened(profile); setSave("saved");
+      setProfileMessage(result.skipped.length > 0 ? { tone: "attention", text: `${all.profiles.opened(profile.name)} ${all.profiles.skipped(result.skipped.length,
+        result.skipped.join(", "))}` } : { tone: "ok", text: all.profiles.opened(profile.name) });
+    } catch (error) { if (!failedWith(error, key)) setProfileMessage({ tone: "error", text: all.profiles.failed }); }
+  }
+  /** «Spara» och «Spara som…»: tabellens färger sparas först, sedan profilen (servern läser färgerna ur länken). */
+  async function saveProfile(name: string, overwrite: string | null) {
+    if (!key) return;
+    setProfileMessage(undefined);
+    try {
+      if (!await flush()) { setProfileMessage({ tone: "error", text: all.table.saveFailed }); return; }
+      const result = await saveSavedProfile(key, name, overwrite);
+      setProfiles(result.profiles); setOpened(result.saved);
+      setProfileMessage({ tone: "ok", text: all.profiles.saved(result.saved.name) });
+    } catch (error) {
+      if (!failedWith(error, key)) setProfileMessage({ tone: "error",
+        text: error instanceof PrintLinkHttpError && error.code === "NAME_TAKEN" ? all.profiles.nameTaken : all.profiles.failed });
+    }
+  }
   async function download(job: string) {
     if (!key) return;
     try { await downloadPrinterPdf(key, job); } catch (error) { if (!failedWith(error, key)) setPdfMessage(all.pdf.failed); }
@@ -178,10 +210,14 @@ export function PrintLinkPage() {
       </header>
       <Tabs tabs={steps} active={step} onChange={setStep} label={text.steps} idPrefix="print-link-" />
       <div className={styles.work} role="tabpanel" id="print-link-panel-colors" aria-labelledby="print-link-tab-colors">
+        <div className={styles.main}>
+        <PrinterProfiles profiles={profiles} opened={opened} message={profileMessage} onOpen={profile => void openProfile(profile)}
+          onSave={(name, overwrite) => void saveProfile(name, overwrite)} />
         <PrinterColorTable course={{ before: base.course.cmyk, cmyk: changes.course ?? base.course.cmyk, changed: courseChanged }} rows={rows}
           onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
           onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
           onResetAll={() => change({ course: null, colors: [] })} />
+        </div>
         <div className={styles.side}>
           <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} />
           <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={item => void createPdf(item)}

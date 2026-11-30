@@ -65,3 +65,18 @@
 @media (max-width: 640px) {
   .body { padding: 12px 12px 24px; }
 }
+
+/* Profilerna (som OCAD:s färgdialog). */
+.main { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.profiles { display: grid; gap: 6px; }
+.profiles p { margin: 0; }
+.profileRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.profileRow > button { flex: none; }
+.profileName { flex: 1 1 12em; font-weight: 600; }
+.dialog { width: min(30em, calc(100vw - 32px)); padding: 0; border: 1.5px solid var(--ink); }
+.dialogBody { display: grid; gap: 12px; padding: 20px; }
+.dialogBody h2 { margin: 0; font-size: var(--text-section); }
+.profileList { display: grid; margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow: auto; }
+.profileChoice { display: flex; width: 100%; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 4px; border: 0;
+  border-bottom: 1px solid var(--line); background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.profileChoice:hover, .profileChoice:focus-visible { background: var(--subtle); }

@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate, schema } from "@o-tid/database";
-import { readPpen } from "@o-tid/course-setting";
+import { printableSymbols, readPpen } from "@o-tid/course-setting";
+import { readMapFile } from "@o-tid/map-file";
 import { FONT_FILE_NAMES, FONT_VARIANTS, type FontFiles } from "@o-tid/print-pdf";
 import { createOrganizerEvent } from "../../src/organizer-events";
 import { registerUserAccount } from "../../src/user-account";
@@ -117,6 +118,10 @@ function pdfText(pdf: Uint8Array): string {
 }
 
 const lastDay = "2027-12-08";
+let SYMBOLS: ReturnType<typeof printableSymbols> = [];
+beforeAll(async () => {
+  SYMBOLS = printableSymbols(readMapFile(new Uint8Array(await readFile(new URL("maps/kartfil.ocd", fixtures))), "kartfil.ocd"));
+});
 const ip = (n = 1) => `198.51.100.${n}`;
 
 describe("ADR-0231: tryckarens länk", () => {
@@ -158,7 +163,7 @@ describe("ADR-0231: tryckarens länk", () => {
     expect(await readPrintLinkView(db, { token: "kort", code, clientKey: ip(2) })).toEqual({ status: "invalid" });
     const view = await readPrintLinkView(db, { token, code, clientKey: ip(2) });
     if (view.status !== "ok") throw new Error("Vyn lästes inte");
-    expect(view.response).toMatchObject({ raceName: "Stockholm by Night · Etapp 1", colors: COLORS, changes: { course: null, colors: [] }, map: { sha256: "1".repeat(64) } });
+    expect(view.response).toMatchObject({ raceName: "Stockholm by Night · Etapp 1", colors: COLORS, changes: { course: null, colors: [], symbols: [] }, map: { sha256: "1".repeat(64) } });
     expect(view.response.items).toHaveLength(1);
     expect(JSON.stringify(view.response)).not.toContain("courses");
     for (let attempt = 1; attempt < PRINT_LINK_MAX_FAILED_CODES; attempt += 1) {
@@ -201,7 +206,7 @@ describe("ADR-0231: tryckarens länk", () => {
     ]) expect(await savePrintLinkProfile(db, { ...key, request }), JSON.stringify(request)).toEqual({ status: "invalid-request" });
     expect((await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: { c: 30, m: 100, y: 0, k: 0 }, colors: [green] } })).status).toBe("ok");
     const view = await readPrintLinkView(db, key);
-    expect(view.status === "ok" && view.response.changes).toEqual({ course: { c: 30, m: 100, y: 0, k: 0 }, colors: [green] });
+    expect(view.status === "ok" && view.response.changes).toEqual({ course: { c: 30, m: 100, y: 0, k: 0 }, colors: [green], symbols: [] });
     const state = await readPrintLinkAsAdmin(db, owner);
     expect(state.status === "ok" && state.response.link).toMatchObject({ changedColors: 1, courseChanged: true });
     const { rows: [entry] } = await pool.query<{ after: { colors: Record<string, unknown> } }>(
@@ -282,8 +287,8 @@ describe("ADR-0231: tryckarens länk", () => {
     const view2 = await readPrintLinkView(db, key2);
     expect(view2.status === "ok" && view2.response.profiles.map(row => row.id)).toEqual([saved.saved.id]);
     const opened = await openPrintLinkSavedProfile(db, { ...key2, profileId: saved.saved.id });
-    expect(opened).toEqual({ status: "ok", response: { formatVersion: 1, skipped: ["Grön"],
-      changes: { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [{ ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 10 }] } } });
+    expect(opened).toEqual({ status: "ok", response: { formatVersion: 1, skipped: ["Grön"], skippedSymbols: [],
+      changes: { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [{ ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 10 }], symbols: [] } } });
     const after = await readPrintLinkView(db, key2);
     expect(after.status === "ok" && after.response.changes.colors).toEqual([{ ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 10 }]);
 
@@ -326,5 +331,52 @@ describe("ADR-0231: tryckarens länk", () => {
     expect(row).toEqual({ club_id: clubId, account_id: null });
     const other = await readPrintLinkAsAdmin(db, two);
     expect(other.status === "ok" && other.response.profiles.map(profile => profile.name)).toEqual(["Klubbens"]);
+  });
+
+  it("symbolernas mått: bara kartans symboler med sina ändringsbara mått inom gränserna; PDF-jobbet får dem; profilen tar med dem", { timeout: 120_000 }, async () => {
+    const ada = await organiser();
+    const owner = await race(ada);
+    const job = await doneJob(owner);
+    const marsh = SYMBOLS.find(symbol => symbol.name === "Sankmark")!;
+    expect(marsh.dimensions).toMatchObject({ hatchWidth: 0.1, hatchSpacing: 0.3 });
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job], recipient: "", lastDay, colors: COLORS, symbols: SYMBOLS } });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: created.response.token, code: created.response.code, clientKey: ip(11) };
+    const view = await readPrintLinkView(db, key);
+    expect(view.status === "ok" && view.response.symbols.map(symbol => symbol.code)).toEqual(SYMBOLS.map(symbol => symbol.code));
+    const row = { code: marsh.code, name: "Sankmark", hatchWidth: 0.08, hatchSpacing: 0.33 };
+    const save = (symbols: unknown[]) => savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [], symbols } });
+    for (const bad of [
+      [{ ...row, code: "999.0" }], [{ ...row, name: "Myr" }], [{ ...row, lineWidth: 0.2 }], [{ code: marsh.code, name: "Sankmark", hatchWidth: 0.3 }],
+      [{ ...row, hatchSpacing: 25 }], [{ ...row, hatchWidth: 0.0801 }], [{ code: marsh.code, name: "Sankmark" }], [row, row], [{ ...row, color: 1 }]
+    ]) expect(await save(bad), JSON.stringify(bad)).toEqual({ status: "invalid-request" });
+    expect((await save([row])).status).toBe("ok");
+    const state = await readPrintLinkAsAdmin(db, owner);
+    expect(state.status === "ok" && (state.response.link?.profile as { symbols?: unknown }).symbols).toEqual([row]);
+    const { rows: [entry] } = await pool.query<{ after: { colors: Record<string, unknown> } }>(
+      "select after from audit_event where race_id = $1 and action = 'PRINT_LINK_COLORS'", [owner.raceId]);
+    expect(entry!.after.colors).toEqual({ [`${marsh.code} hatchWidth`]: { before: null, after: "0.08" }, [`${marsh.code} hatchSpacing`]: { before: null, after: "0.33" } });
+
+    // PDF-jobbet får måtten i profilen, och PDF:en blir en annan än arrangörens.
+    const pdfJob = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: job } });
+    if (pdfJob.status !== "ok") throw new Error("Inget jobb");
+    const { rows: [stored] } = await pool.query<{ request: { profile: { symbols: unknown } } }>("select request from course_setting_print_job where id = $1", [pdfJob.job.id]);
+    expect(stored!.request.profile.symbols).toEqual([row]);
+    expect(await work()).toBe("DONE");
+    const mine = await readPrintLinkJobPdf(db, { ...key, jobId: pdfJob.job.id });
+    const theirs = await readPrintJobPdfAsAdmin(db, { ...owner, jobId: job });
+    if (mine.status !== "ok" || theirs.status !== "ok") throw new Error("PDF saknas");
+    expect(pdfText(mine.pdf).replace(/\/CreationDate[^\n]*/g, "")).not.toEqual(pdfText(theirs.pdf).replace(/\/CreationDate[^\n]*/g, ""));
+
+    // Sparad profil med måtten, öppnad i en annan tävling hos samma ägare (matchning på nummer och namn).
+    const saved = await savePrintLinkSavedProfile(db, { ...key, request: { formatVersion: 1, name: "Sankraster 0,08/0,33", overwrite: null } });
+    if (saved.status !== "ok") throw new Error("Sparades inte");
+    const second = await race(ada);
+    const other = SYMBOLS.filter(symbol => symbol.name !== "Höjdkurva");
+    const link2 = await createPrintLinkAsAdmin(db, { ...second, request: { formatVersion: 1, jobIds: [await doneJob(second)], recipient: "", lastDay, colors: COLORS,
+      symbols: other } });
+    if (link2.status !== "ok") throw new Error("Länk 2");
+    const opened = await openPrintLinkSavedProfile(db, { token: link2.response.token, code: link2.response.code, clientKey: ip(12), profileId: saved.saved.id });
+    expect(opened.status === "ok" && opened.response).toMatchObject({ skippedSymbols: [], changes: { symbols: [row] } });
   });
 });

@@ -40,6 +40,8 @@ export const courseSettingPrintLinks = pgTable("course_setting_print_link", {
   lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
   items: jsonb("items").$type<Record<string, unknown>[]>().notNull(),
   colors: jsonb("colors").$type<Record<string, unknown>[]>().notNull(),
+  /** Kartans symboler som används, med måtten i filen (`PrintableSymbol`), för symbolfliken. */
+  symbols: jsonb("symbols").$type<Record<string, unknown>[]>().notNull().default([]),
   baseProfile: jsonb("base_profile").$type<Record<string, unknown>>().notNull(),
   profile: jsonb("profile").$type<Record<string, unknown>>(),
   profileUpdatedAt: timestamp("profile_updated_at", { withTimezone: true })

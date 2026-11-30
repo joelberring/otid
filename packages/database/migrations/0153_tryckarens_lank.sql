@@ -1,6 +1,7 @@
 -- ADR-0231: tryckarens länk (tryckläget, steg 1). Arrangören skickar en ögonblicksbild av klara tryckjobb till den som trycker;
 -- han öppnar den utan konto med nyckeln (32 slumpade byte, bara sha256 sparas) och en kod på sex siffror (bara hashen sparas),
--- ändrar bara färgerna (CMYK och ljushet per kartfärg och banans färg) och skapar egna PDF:er av ögonblicksbilden.
+-- ändrar bara färgerna (CMYK och ljushet per kartfärg och banans färg) och kartsymbolernas mått (`symbols`: kartans symboler
+-- med måtten i filen, som arrangörens webbläsare läste dem) och skapar egna PDF:er av ögonblicksbilden.
 --
 -- Bara tillägg: en ny tabell, en kolumn som får vara tom i course_setting_print_job och ett nytt värde i journalens aktörer.
 -- Ingen IP-adress eller webbläsare sparas, bara när länken senast öppnades.
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS course_setting_print_link (
   last_opened_at timestamp with time zone,
   items jsonb NOT NULL,
   colors jsonb NOT NULL,
+  symbols jsonb NOT NULL DEFAULT '[]',
   base_profile jsonb NOT NULL,
   profile jsonb,
   profile_updated_at timestamp with time zone,

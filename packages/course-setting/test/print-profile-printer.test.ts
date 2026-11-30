@@ -14,8 +14,8 @@ describe("ADR-0231: tryckarens ändringar av profilen", () => {
       const next = applyPrinterChanges(base, changes);
       expect(printerChangesAllowed(base, next)).toBe(true);
       expect(() => validatePrintProfile(next)).not.toThrow();
-      expect(printerChangesOf(base, next)).toEqual(changes);
-      expect(printerChangesOf(base, base)).toEqual({ course: null, colors: [] });
+      expect(printerChangesOf(base, next)).toEqual({ ...changes, symbols: [] });
+      expect(printerChangesOf(base, base)).toEqual({ course: null, colors: [], symbols: [] });
     }
   });
 
@@ -64,8 +64,8 @@ describe("ADR-0231 tillägg: sparade tryckprofiler och kroken för symbolerna", 
   it("matchar på nummer och namn, annars namn; resten redovisas", () => {
     expect(matchSavedPrinterColors(saved, colors)).toEqual({
       changes: { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [{ ocadId: 4, cmyk: { c: 70, m: 0, y: 90, k: 0 }, lighten: 0 },
-        { ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 5 }] },
-      skipped: ["Blå", "Brun"] });
+        { ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 5 }], symbols: [] },
+      skipped: ["Blå", "Brun"], skippedSymbols: [] });
     expect(savedPrinterColors({ course: null, colors: [{ ocadId: 4, cmyk: { c: 1, m: 2, y: 3, k: 4 }, lighten: 0 }] }, colors))
       .toEqual({ course: null, colors: [{ ocadId: 4, name: "Grön 100%", cmyk: { c: 1, m: 2, y: 3, k: 4 }, lighten: 0 }] });
     expect(isSavedPrinterColors(saved)).toBe(true);
@@ -73,12 +73,22 @@ describe("ADR-0231 tillägg: sparade tryckprofiler och kroken för symbolerna", 
     expect(isSavedPrinterColors({ ...saved, colors: [{ ...saved.colors[0], cmyk: { c: 200, m: 0, y: 0, k: 0 } }] })).toBe(false);
   });
 
-  it("symbolerna: tomt eller saknas är tillåtet, annat bara med symbolernas regel", () => {
-    const next = { ...applyPrinterChanges(office, changes), symbols: [{ code: "101", lineWidth: 0.2 }] } as PrintProfile;
-    expect(printerChangesAllowed(office, next)).toBe(false);
-    expect(printerChangesAllowed(office, next, () => true)).toBe(true);
-    expect(printerChangesAllowed(office, { ...applyPrinterChanges(office, changes), symbols: [] } as PrintProfile)).toBe(true);
-    expect(isSavedPrinterColors({ ...saved, symbols: [{ code: "101" }] })).toBe(false);
-    expect(isSavedPrinterColors({ ...saved, symbols: [{ code: "101" }] }, () => true)).toBe(true);
+  it("symbolerna: måtten inom gränserna släpps igenom, annat nekas; sparas och matchas på nummer och namn", () => {
+    const sank = { code: "308.0", name: "Sankmark", hatchWidth: 0.08, hatchSpacing: 0.33 };
+    const next = applyPrinterChanges(office, { ...changes, symbols: [sank] });
+    expect(next.symbols).toEqual([sank]);
+    expect(printerChangesAllowed(office, next)).toBe(true);
+    expect(printerChangesOf(office, next)?.symbols).toEqual([sank]);
+    for (const bad of [{ ...sank, hatchSpacing: 0.05 }, { ...sank, lineWidth: 9 }, { ...sank, colour: 1 }, { code: "308.0", name: "Sankmark" }]) {
+      expect(printerChangesAllowed(office, { ...next, symbols: [bad] } as PrintProfile), JSON.stringify(bad)).toBe(false);
+    }
+    const withBase = { ...office, symbols: [{ code: "101.0", name: "Höjdkurva", lineWidth: 0.12 }] };
+    expect(printerChangesAllowed(withBase, { ...withBase, symbols: [{ code: "101", name: "Kurva", lineWidth: 0.12 }] })).toBe(false);
+    const saved2 = { ...saved, symbols: [sank, { code: "310.0", name: "Otydlig sankmark", structureLineWidth: 0.1 }] };
+    expect(isSavedPrinterColors(saved2)).toBe(true);
+    expect(isSavedPrinterColors({ ...saved, symbols: [{ code: "308", name: "Sankmark" }] })).toBe(false);
+    const matched = matchSavedPrinterColors(saved2, colors, [{ code: "308", name: "Sankmark" }, { code: "310", name: "Annat namn" }]);
+    expect(matched.changes.symbols).toEqual([{ ...sank, code: "308" }]);
+    expect(matched.skippedSymbols).toEqual(["310.0 Otydlig sankmark"]);
   });
 });

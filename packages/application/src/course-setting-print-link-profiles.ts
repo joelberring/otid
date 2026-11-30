@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import {
-  printLinkOpenedProfileSchema, printLinkSaveProfileRequestSchema, type PrintLinkColor, type PrintLinkOpenedProfile, type PrintLinkSavedProfile
+  printLinkOpenedProfileSchema, printLinkSaveProfileRequestSchema, type PrintLinkColor, type PrintLinkOpenedProfile, type PrintLinkSavedProfile,
+  type PrintLinkSymbol
 } from "@o-tid/contracts";
 import { isSavedPrinterColors, matchSavedPrinterColors, savedPrinterColors } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
@@ -13,7 +14,7 @@ import type { RaceSessionProof } from "./race-session";
 /**
  * ADR-0231, tillägg samma dag: tryckarens sparade profiler (som OCAD:s färgdialog: «Öppna profil…», «Spara», «Spara som…»).
  * Tryckaren sparar länkens ändringar (servern läser dem ur länken, inte ur anropet) under ett namn hos länkens ägare och öppnar en
- * profil på den här kartans färger (servern matchar och prövar som vid en vanlig ändring). Arrangören (ADMIN) ser och tar bort.
+ * profil på den här kartans färger och symboler (servern matchar och prövar som vid en vanlig ändring). Arrangören (ADMIN) ser och tar bort.
  */
 const profiles = schema.printLinkProfiles;
 const uuidPattern = /^[0-9a-f-]{36}$/;
@@ -59,9 +60,10 @@ export async function openPrintLinkSavedProfile(db: Database, input: PrintLinkIn
     const [row] = await tx.select({ data: profiles.data, name: profiles.name }).from(profiles).where(and(eq(profiles.id, input.profileId), ownedBy(owner)));
     if (!row) return { status: "not-found" as const };
     if (!isSavedPrinterColors(row.data)) return { status: "invalid-request" as const };
-    const { changes, skipped } = matchSavedPrinterColors(row.data, link.colors as unknown as PrintLinkColor[]);
+    const { changes, skipped, skippedSymbols } = matchSavedPrinterColors(row.data, link.colors as unknown as PrintLinkColor[],
+      link.symbols as unknown as PrintLinkSymbol[]);
     if (await storePrinterChanges(tx, link, changes, now, `profile:${input.profileId}`) !== "ok") return { status: "invalid-request" as const };
-    return { status: "ok" as const, response: printLinkOpenedProfileSchema.parse({ formatVersion: 1, changes, skipped }) };
+    return { status: "ok" as const, response: printLinkOpenedProfileSchema.parse({ formatVersion: 1, changes, skipped, skippedSymbols }) };
   });
 }
 

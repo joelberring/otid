@@ -31,10 +31,31 @@ export const printLinkJobSchema = z.object({
 }).strict();
 export type PrintLinkJob = z.infer<typeof printLinkJobSchema>;
 
-/** Tryckarens ändringar: banans färg (null = arrangörens) och kartfärgerna (CMYK som den ska tryckas och ljushet −100…100). */
+const mm = z.number().finite().min(0).max(1000);
+const symbolField = z.enum(["lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"]);
+/** En symbols ändrade mått (mm, `PrintSymbolOverride`); gränserna prövas av `printSymbolOverridesAllowed` i servern. */
+const symbolOverrideSchema = z.object({ code: z.string().min(1).max(32), name: z.string().max(200), lineWidth: mm.optional(), hatchWidth: mm.optional(),
+  hatchSpacing: mm.optional(), structureWidth: mm.optional(), structureHeight: mm.optional(), structureLineWidth: mm.optional(), borderWidth: mm.optional() })
+  .strict();
+/** En symbol i kartan (`PrintableSymbol`): nummer, namn, typ, färger, antal och måtten i filen. */
+export const printLinkSymbolSchema = z.object({
+  code: z.string().min(1).max(32), name: z.string().max(200), kind: z.enum(["POINT", "LINE", "AREA", "TEXT"]),
+  colors: z.array(z.object({ id: z.number().int(), name: z.string().max(200) }).strict()).max(50), count: z.number().int().nonnegative(),
+  dimensions: z.object({ kind: z.enum(["POINT", "LINE", "AREA", "TEXT"]), lineWidth: mm.optional(), hatchWidth: mm.optional(), hatchSpacing: mm.optional(),
+    hatchAngles: z.array(z.number().finite()).max(20).optional(), structureWidth: mm.optional(), structureHeight: mm.optional(),
+    structureLineWidth: mm.optional(), structureAngle: z.number().finite().optional(), structureShifted: z.boolean().optional(), borderWidth: mm.optional(),
+    editable: z.array(symbolField).max(7) }).strict()
+}).strict();
+export type PrintLinkSymbol = z.infer<typeof printLinkSymbolSchema>;
+
+/**
+ * Tryckarens ändringar: banans färg (null = arrangörens), kartfärgerna (CMYK som den ska tryckas och ljushet −100…100) och
+ * symbolernas mått.
+ */
 export const printerChangesSchema = z.object({
   course: cmyk100Schema.nullable(),
-  colors: z.array(z.object({ ocadId, cmyk: cmyk100Schema, lighten: z.number().finite().min(-100).max(100) }).strict()).max(500)
+  colors: z.array(z.object({ ocadId, cmyk: cmyk100Schema, lighten: z.number().finite().min(-100).max(100) }).strict()).max(500),
+  symbols: z.array(symbolOverrideSchema).max(300).optional()
 }).strict();
 
 /** ADR-0231, tillägg: en sparad tryckprofil (ägaren är arrangemangets klubb eller kontot som skapade länken). */
@@ -52,7 +73,9 @@ export const printLinkCreateRequestSchema = z.object({
   recipient: z.string().trim().max(200),
   /** Länken gäller till och med den dagen i tävlingens tidszon. */
   lastDay: z.iso.date(),
-  colors: z.array(printLinkColorSchema).max(500)
+  colors: z.array(printLinkColorSchema).max(500),
+  /** Kartans symboler som används (Workerns `printableSymbols`). */
+  symbols: z.array(printLinkSymbolSchema).max(2000).optional()
 }).strict();
 
 export const printLinkInfoSchema = z.object({
@@ -84,6 +107,7 @@ export const printLinkViewSchema = z.object({
   formatVersion: z.literal(1), raceName: z.string().max(400), expiresAt: instant,
   items: z.array(printLinkItemSchema).max(PRINT_LINK_MAX_ITEMS),
   colors: z.array(printLinkColorSchema).max(500),
+  symbols: z.array(printLinkSymbolSchema).max(2000),
   /** Arrangörens profil (före tryckarens ändringar), för färgerna «Före». */
   baseProfile: z.record(z.string(), z.unknown()),
   changes: printerChangesSchema, profileUpdatedAt: instant.nullable(),
@@ -102,8 +126,8 @@ export const printLinkSaveProfileRequestSchema = z.object({ formatVersion: z.lit
 export const printLinkProfilesSchema = z.object({ formatVersion: z.literal(1), profiles: z.array(printLinkSavedProfileSchema).max(200),
   saved: printLinkSavedProfileSchema.optional() }).strict();
 /** «Öppna profil…»: ändringarna på den här kartan och namnen på färgerna som inte finns i den. */
-export const printLinkOpenedProfileSchema = z.object({ formatVersion: z.literal(1), changes: printerChangesSchema, skipped: z.array(z.string().max(200)).max(500) })
-  .strict();
+export const printLinkOpenedProfileSchema = z.object({ formatVersion: z.literal(1), changes: printerChangesSchema, skipped: z.array(z.string().max(200)).max(500),
+  skippedSymbols: z.array(z.string().max(240)).max(300) }).strict();
 export type PrintLinkOpenedProfile = z.infer<typeof printLinkOpenedProfileSchema>;
 
 export const printLinkJobsSchema = z.object({ formatVersion: z.literal(1), jobs: z.array(printLinkJobSchema).max(50) }).strict();

@@ -3,12 +3,12 @@ import { randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto
 import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import {
   printLinkCreatedSchema, printLinkCreateRequestSchema, printLinkJobRequestSchema, printLinkJobSchema,
-  printLinkProfileRequestSchema, printLinkStateSchema, printLinkViewSchema, type PrintLinkColor,
+  printLinkProfileRequestSchema, printLinkStateSchema, printLinkViewSchema, type PrintLinkColor, type PrintLinkSymbol,
   type PrintLinkCreated, type PrintLinkItem, type PrintLinkJob, type PrintLinkState, type PrintLinkView
 } from "@o-tid/contracts";
 import {
-  applyPrinterChanges, NO_PRINTER_CHANGES, printerChangesAllowed, printerChangesOf, validatePrintProfile, type CourseSettingDocument,
-  type PrinterChanges, type PrintProfile
+  applyPrinterChanges, NO_PRINTER_CHANGES, printerChangesAllowed, printerChangesOf, symbolCodeKey, validatePrintProfile, type CourseSettingDocument,
+  type PrinterChanges, type PrintProfile, type PrintSymbolOverride
 } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import { isMapLinkToken, localRaceDate, mapLinkExpiresAt, mapLinkOpenJournaled, mapLinkStatus, raceTitle } from "@o-tid/domain";
@@ -163,6 +163,7 @@ export async function createPrintLinkAsAdmin(db: Database, input: RaceSessionPro
       request: row.request, document: row.document }));
     await tx.insert(links).values({ id, raceId, tokenHash, codeHash: codeHash(id, code), recipient: request.recipient, createdBy: actorId,
       createdAt: now, expiresAt, items: items as unknown as Record<string, unknown>[], colors: request.colors as unknown as Record<string, unknown>[],
+      symbols: (request.symbols ?? []) as unknown as Record<string, unknown>[],
       baseProfile: base as unknown as Record<string, unknown> });
     await audit(tx, raceId, id, "PRINT_LINK_CREATED", { kind: "USER_ACCOUNT", id: actorId }, { expiresAt: expiresAt.toISOString(),
       jobs: request.jobIds, colors: request.colors.length, profile: base.id, replacedLinks: replaced }, now);
@@ -241,6 +242,7 @@ export async function readPrintLinkView(db: Database, input: PrintLinkInput, now
     const dates = await raceDates(tx, link.raceId, now);
     return { status: "ok" as const, response: printLinkViewSchema.parse({ formatVersion: 1, raceName: dates?.name ?? "",
       expiresAt: link.expiresAt.toISOString(), items: shownItems(link), colors: link.colors as unknown as PrintLinkColor[],
+      symbols: link.symbols as unknown as PrintLinkSymbol[],
       baseProfile: link.baseProfile, changes: changesOf(link), profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
       map: await mapOf(tx, link.raceId), jobs: await linkJobs(tx, link.id),
       profiles: (await ownerProfiles(tx, await profileOwner(tx, link.raceId, link.createdBy))).map(({ id, name, updatedAt }) => ({ id, name, updatedAt })) }) };
@@ -281,6 +283,7 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   const known = new Set((link.colors as unknown as PrintLinkColor[]).map(color => color.ocadId));
   const ids = changes.colors.map(color => color.ocadId);
   if (new Set(ids).size !== ids.length || ids.some(id => !known.has(id))) return "invalid-request";
+  if (!symbolsFit(link.symbols as unknown as PrintLinkSymbol[], changes.symbols ?? [])) return "invalid-request";
   const base = baseOf(link);
   const empty = changes.course === null && changes.colors.length === 0;
   const next = applyPrinterChanges(base, changes);
@@ -294,7 +297,17 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   }
   const courseBefore = before.course ? changedText(before.course) : null, courseAfter = changes.course ? changedText(changes.course) : null;
   if (courseBefore !== courseAfter) diff.course = { before: courseBefore, after: courseAfter };
-  await tx.update(links).set({ profile: empty ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
+  // Symbolernas mått: före och efter per mått ("308.0 hatchWidth").
+  const measure = (rows: readonly PrintSymbolOverride[] | undefined, code: string, field: string) =>
+    (rows?.find(row => symbolCodeKey(row.code) === symbolCodeKey(code)) as Record<string, unknown> | undefined)?.[field];
+  for (const row of [...(before.symbols ?? []), ...(changes.symbols ?? [])]) {
+    for (const field of SYMBOL_FIELDS) {
+      const old = measure(before.symbols, row.code, field), now2 = measure(changes.symbols, row.code, field);
+      if (old !== now2) diff[`${row.code} ${field}`] = { before: old === undefined ? null : String(old), after: now2 === undefined ? null : String(now2) };
+    }
+  }
+  const empty2 = empty && (changes.symbols?.length ?? 0) === 0;
+  await tx.update(links).set({ profile: empty2 ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
   if (Object.keys(diff).length > 0) {
     await audit(tx, link.raceId, link.id, "PRINT_LINK_COLORS", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id },
       { colors: diff, ...(via ? { via } : {}) }, now);
@@ -302,12 +315,33 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   return "ok";
 }
 
+const SYMBOL_FIELDS = ["lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"] as const;
+
+/**
+ * Symbolernas mått passar länkens karta: symbolen finns med samma namn, bara dess ändringsbara mått, och rastrets avstånd större
+ * än linjebredden också när bara det ena ändrats (kartans värde för det andra). Gränserna prövas av `printerChangesAllowed`.
+ */
+function symbolsFit(symbols: readonly PrintLinkSymbol[], rows: readonly PrintSymbolOverride[]): boolean {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const key = symbolCodeKey(row.code);
+    const symbol = symbols.find(item => symbolCodeKey(item.code) === key);
+    if (!symbol || symbol.name !== row.name || seen.has(key)) return false;
+    seen.add(key);
+    const values = row as unknown as Record<string, unknown>;
+    if (SYMBOL_FIELDS.some(field => values[field] !== undefined && !symbol.dimensions.editable.includes(field))) return false;
+    const width = row.hatchWidth ?? symbol.dimensions.hatchWidth, spacing = row.hatchSpacing ?? symbol.dimensions.hatchSpacing;
+    if ((row.hatchWidth !== undefined || row.hatchSpacing !== undefined) && width !== undefined && spacing !== undefined && spacing <= width) return false;
+  }
+  return true;
+}
+
 /** Tryckarens färger (sparas automatiskt). Bara ändringarna läses: CMYK och ljushet per kartfärg och banans CMYK. */
 export async function savePrintLinkProfile(db: Database, input: PrintLinkInput & { request: unknown }, now = new Date())
   : Promise<PrintLinkFailure | { status: "invalid-request" } | { status: "ok"; profileUpdatedAt: string }> {
   const parsed = printLinkProfileRequestSchema.safeParse(input.request);
   if (!parsed.success) return { status: "invalid-request" };
-  const changes = { course: parsed.data.course, colors: parsed.data.colors };
+  const changes = { course: parsed.data.course, colors: parsed.data.colors, symbols: parsed.data.symbols ?? [] };
   return withLink(db, input, now, async (tx, link) => await storePrinterChanges(tx, link, changes, now) === "ok"
     ? { status: "ok" as const, profileUpdatedAt: now.toISOString() } : { status: "invalid-request" as const });
 }

@@ -286,6 +286,14 @@ export async function anonymizeEntries(tx: DbExecutor, raceId: string, entryIds:
     || coalesce(label, '')) as text from course_setting_print_job where race_id = ${raceId}`)).rows;
   const mentioned = jobs.filter(job => entryIds === "all" || tokens!.some(token => job.text.includes(token.toLowerCase())));
   if (mentioned.length > 0) await tx.execute(sql`delete from course_setting_print_job where id = any(${`{${mentioned.map(job => job.id).join(",")}}`}::uuid[])`);
+  // ADR-0231: tryckarens länk har en kopia av jobben (förfrågan och dokument); en länk som nämner deltagaren tas bort med sina PDF:er.
+  const printLinks = (await tx.execute<{ id: string; text: string }>(sql`select id, lower(items::text) as text from course_setting_print_link
+    where race_id = ${raceId}`)).rows.filter(link => entryIds === "all" || tokens!.some(token => link.text.includes(token.toLowerCase())));
+  if (printLinks.length > 0) {
+    const linkIds = `{${printLinks.map(link => link.id).join(",")}}`;
+    await tx.execute(sql`delete from course_setting_print_job where print_link_id = any(${linkIds}::uuid[])`);
+    await tx.execute(sql`delete from course_setting_print_link where id = any(${linkIds}::uuid[])`);
+  }
 
   const catalog = await loadBackupCatalog(tx, RACE_BACKUP_TABLES.map(table => table.name));
   let rows = 0;

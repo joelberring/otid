@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { userAccounts } from "./accounts";
 import { races } from "./core";
 import { bytea } from "./types";
@@ -17,6 +18,31 @@ export const mapPrints = pgTable("map_print", {
   primaryKey({ columns: [table.raceId, table.list] }),
   check("map_print_list_check", sql`${table.list} IN ('BUNDLE', 'BACKS')`)
 ]);
+
+/**
+ * ADR-0231 (migration 0153): tryckarens länk. Bara nyckelns och kodens sha256 sparas; högst en länk som inte är avstängd per
+ * tävling. `items` är ögonblicksbilden av arrangörens klara tryckjobb (förfrågan, dokument och version), `colors` kartans
+ * färger i OCAD:s ordning, `baseProfile` arrangörens profil och `profile` tryckarens kopia (null = inga ändringar).
+ */
+export const courseSettingPrintLinks = pgTable("course_setting_print_link", {
+  id: uuid("id").primaryKey(),
+  raceId: uuid("race_id").notNull().references(() => races.id),
+  tokenHash: text("token_hash").notNull(),
+  codeHash: text("code_hash").notNull(),
+  failedCodes: integer("failed_codes").notNull().default(0),
+  recipient: text("recipient").notNull().default(""),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedBy: uuid("revoked_by"),
+  lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+  items: jsonb("items").$type<Record<string, unknown>[]>().notNull(),
+  colors: jsonb("colors").$type<Record<string, unknown>[]>().notNull(),
+  baseProfile: jsonb("base_profile").$type<Record<string, unknown>>().notNull(),
+  profile: jsonb("profile").$type<Record<string, unknown>>(),
+  profileUpdatedAt: timestamp("profile_updated_at", { withTimezone: true })
+});
 
 /**
  * Steg 65 (ADR-0184): PDF för tryck som jobb i en kö. `document` är banläggningen när jobbet skapades; `pdf` finns bara
@@ -44,7 +70,9 @@ export const courseSettingPrintJobs = pgTable("course_setting_print_job", {
   byteLength: integer("byte_length"),
   pages: integer("pages"),
   sha256: text("sha256"),
-  report: jsonb("report").$type<{ plates: string[]; overprint: boolean; notes: string[]; mapForms: number; milliseconds: number }>()
+  report: jsonb("report").$type<{ plates: string[]; overprint: boolean; notes: string[]; mapForms: number; milliseconds: number }>(),
+  /** ADR-0231: jobbet skapades med tryckarens länk (null = arrangörens). */
+  printLinkId: uuid("print_link_id").references((): AnyPgColumn => courseSettingPrintLinks.id)
 }, (table) => [unique("course_setting_print_job_request_unique").on(table.raceId, table.requestId)]);
 
 /**

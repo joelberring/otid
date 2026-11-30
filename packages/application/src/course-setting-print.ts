@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   printJobRequestSchema, printJobSchema, printJobsSchema, type PrintJob, type PrintJobProblem, type PrintJobRequest, type PrintJobs
 } from "@o-tid/contracts";
@@ -79,7 +79,9 @@ function labelFor(document: CourseSettingDocument, request: PrintJobRequest): st
 /** Jobben för tävlingen, nyaste först (högst 30), med plats i kön för väntande. */
 export async function listPrintJobsAsAdmin(db: Database, input: ReadProof, now = new Date()): Promise<Failure | { status: "ok"; response: PrintJobs }> {
   return courseSettingRead(db, input, now, async (tx, raceId) => {
-    const rows = await tx.select(listColumns).from(schema.courseSettingPrintJobs).where(eq(schema.courseSettingPrintJobs.raceId, raceId))
+    // ADR-0231: tryckarens PDF:er syns i panelen «Skicka till tryck», inte här.
+    const rows = await tx.select(listColumns).from(schema.courseSettingPrintJobs)
+      .where(and(eq(schema.courseSettingPrintJobs.raceId, raceId), isNull(schema.courseSettingPrintJobs.printLinkId)))
       .orderBy(desc(schema.courseSettingPrintJobs.createdAt)).limit(30);
     const queued = await tx.select({ id: schema.courseSettingPrintJobs.id }).from(schema.courseSettingPrintJobs)
       .where(eq(schema.courseSettingPrintJobs.status, "QUEUED")).orderBy(asc(schema.courseSettingPrintJobs.createdAt)).limit(1000);
@@ -114,7 +116,8 @@ export async function createPrintJobAsAdmin(db: Database, input: RaceSessionProo
       .filter(Boolean);
     if (missing.length > 0) return problem("PREFLIGHT_BLOCKED", `Profilen kräver ${missing.join(" och ")}, som PDF:en inte kan ge än (inte verifierat).`);
     const [active] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.courseSettingPrintJobs)
-      .where(and(eq(schema.courseSettingPrintJobs.raceId, raceId), inArray(schema.courseSettingPrintJobs.status, ["QUEUED", "RUNNING"])));
+      .where(and(eq(schema.courseSettingPrintJobs.raceId, raceId), inArray(schema.courseSettingPrintJobs.status, ["QUEUED", "RUNNING"]),
+        isNull(schema.courseSettingPrintJobs.printLinkId)));
     if ((active?.n ?? 0) >= PRINT_JOB_LIMITS.activePerRace) {
       return problem("TOO_MANY_JOBS", `Högst ${PRINT_JOB_LIMITS.activePerRace} PDF:er åt gången per tävling; vänta tills ett jobb är klart.`);
     }
@@ -271,14 +274,17 @@ export async function runPrintJob(db: Database, job: ClaimedPrintJob, options: P
   }
 }
 
-/** Rensar gamla PDF:er (efter `keepDays`, och fler än `keepPerRace` per tävling) och gamla rader (efter `historyDays`). */
+/**
+ * Rensar gamla PDF:er (efter `keepDays`, och fler än `keepPerRace` per tävling) och gamla rader (efter `historyDays`). ADR-0231:
+ * arrangörens och tryckarens PDF:er räknas var för sig, så att tryckarens inte tömmer arrangörens.
+ */
 export async function cleanupPrintJobs(db: Database, now = new Date()): Promise<{ expired: number; deleted: number }> {
   const before = new Date(now.getTime() - PRINT_JOB_LIMITS.keepDays * DAY_MS);
   const old = await db.update(schema.courseSettingPrintJobs).set({ status: "EXPIRED", pdf: null })
     .where(and(eq(schema.courseSettingPrintJobs.status, "DONE"), lt(schema.courseSettingPrintJobs.finishedAt, before))).returning({ id: schema.courseSettingPrintJobs.id });
   const extra = await db.execute<{ id: string }>(sql`
     update course_setting_print_job set status = 'EXPIRED', pdf = null
-    where id in (select id from (select id, row_number() over (partition by race_id order by finished_at desc, id) as n
+    where id in (select id from (select id, row_number() over (partition by race_id, (print_link_id is null) order by finished_at desc, id) as n
       from course_setting_print_job where status = 'DONE') ranked where n > ${PRINT_JOB_LIMITS.keepPerRace})
     returning id`);
   const deleted = await db.delete(schema.courseSettingPrintJobs)

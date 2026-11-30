@@ -84,6 +84,8 @@ export const auditActorKindEnum = pgEnum("audit_actor_kind", [
   ,"START_LIST_PUBLICATION_ACCESS_CREDENTIAL"
   // ADR-0214: kartritarens länk (svar och besked utan konto; aktörens id är länkens id).
   ,"COURSE_SETTING_MAP_LINK"
+  // ADR-0231: tryckarens länk (färgerna och PDF:erna utan konto; aktörens id är länkens id).
+  ,"COURSE_SETTING_PRINT_LINK"
 ]);
 export const resultFinalizationScopeEnum = pgEnum("result_finalization_scope", ["CLASS", "RACE"]);
 

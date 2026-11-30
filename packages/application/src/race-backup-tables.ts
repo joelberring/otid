@@ -135,6 +135,8 @@ export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
  * - `race_club_archive_auto` (migration 0113): rutan "Lägg i klubbarkivet när träningen är klar" och spärren hör till
  *   klubbarkivet; en återställd tävling får förvalet igen.
  * - `course_setting_map_link` (ADR-0214): länken till kartritaren gäller tävlingen som den var; kartritarens svar följer med.
+ * - `course_setting_print_link` (ADR-0231): tryckarens länk och hans färger gäller tävlingen som den var (och har en kopia av
+ *   tryckjobben, som inte heller följer med).
  * - `map_project_job` (migration 0101): AI-kopplingens tillfälliga kartjobb (rensas efter en timme).
  * - `club_plan_session` (ADR-0221): klubbens terminsplan pekar på tävlingen som skapades ur planen; planen hör till klubben.
  * - `race_map_project_link` (migration 0117): vilket kartprojekt kartfilen kom ur; projektet följer inte med, kartfilen gör det.
@@ -149,7 +151,7 @@ export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
 export const RACE_BACKUP_EXCLUDED_TABLES: readonly string[] = [
   "race_copy_request", "public_result_update_event", "course_setting_print_job", "user_account_event_creation_request",
   "race_restore_request", "race_person_invitation", "race_organiser", "race_club_archive", "race_club_archive_auto", "course_setting_map_link",
-  "map_project_job", "club_plan_session", "race_map_project_link", "bingo_race", "bingo_runner",
+  "course_setting_print_link", "map_project_job", "club_plan_session", "race_map_project_link", "bingo_race", "bingo_runner",
   "mastermind_race", "mastermind_game", "account_race_visit"
 ];
 

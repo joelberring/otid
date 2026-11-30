@@ -31,7 +31,7 @@ const KEEP_DAYS = 180;
 const MAP_TABLES = ["map_content", "map_content_part", "race_map", "race_map_source", "training_group_map", "training_group_map_source",
   "club_archive_course_file", "participant_route"];
 const IMAGE_TABLES = ["club_map_version_check", "club_archive_entry_thumbnail", "course_setting_paper_image", "party_logo", "course_setting_note"];
-const PRINT_TABLES = ["course_setting_print_job"];
+const PRINT_TABLES = ["course_setting_print_job", "course_setting_print_link"];
 
 const names = (tables: readonly string[]) => sql.join(tables.map(table => sql`${table}`), sql`, `);
 

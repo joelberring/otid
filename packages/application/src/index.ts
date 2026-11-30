@@ -147,6 +147,10 @@ export {
   createMapLinkAsAdmin, MAP_LINK_REQUESTS_PER_IP_HOUR, MAP_LINK_REQUESTS_PER_TOKEN_HOUR, newMapLinkToken, readMapLinkAsAdmin, readMapLinkMapFile,
   readMapLinkView, replyViaMapLink, revokeMapLinkAsAdmin, setVerdictViaMapLink, type MapLinkFailure, type MapLinkInput, type MapLinkLimits
 } from "./course-setting-map-link";
+export {
+  createPrintLinkAsAdmin, createPrintLinkJob, listPrintLinkJobs, PRINT_LINK_JOBS_PER_DAY, PRINT_LINK_MAX_FAILED_CODES, readPrintLinkAsAdmin,
+  readPrintLinkJobPdf, readPrintLinkMapFile, readPrintLinkView, revokePrintLinkAsAdmin, savePrintLinkProfile, type PrintLinkInput
+} from "./course-setting-print-link";
 export { listCourseSettingInspectionsAsAdmin, setCourseSettingInspectionAsAdmin } from "./course-setting-inspections";
 export { readForkLetterFactsAsAdmin } from "./course-setting-fork-letters";
 export {

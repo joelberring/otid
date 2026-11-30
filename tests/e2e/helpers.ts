@@ -434,7 +434,8 @@ export async function openStep(page: Page, name: SectionName): Promise<void> {
       await bar.locator('[data-tab="more"]').click();
       await page.getByTestId("race-more").locator(`a[data-item="${key}"]`).click();
       await expect(page.getByTestId("race-more")).toBeHidden();
-      await expect(bar.locator('[data-tab="more"]')).toHaveAttribute("data-active", "true");
+      // Översynen 2026-11-29 (B12): läget följer sidan, så en del ur det andra läget blir en egen flik; annars är Mer markerad.
+      await expect(bar.locator(`[data-tab="${key}"][aria-current="page"], [data-tab="more"][data-active="true"]`)).toHaveCount(1);
     }
     return;
   }

@@ -10,7 +10,7 @@ import { useLanguage, useTexts } from "../language-provider";
 import { AccountMenu } from "../account-menu";
 import { HelpButton } from "../help/help-panel";
 import { AppIcon, BackIcon } from "./app-icons";
-import { useRaceNav } from "./race-nav";
+import { readMode, useRaceNav } from "./race-nav";
 import { RACE_ICONS, RaceNarrowBar, RaceSheet } from "./race-sheet";
 import styles from "./race-tab-bar.module.css";
 
@@ -87,7 +87,8 @@ export function RaceTabBar() {
     first.current = false;
     if (initial && raceNavPlacement(pathname) === "workspace" && !new URLSearchParams(window.location.search).get("del")) {
       const raceDay = raceNavigation(nav.context, "RACE_DAY").tabs.find(item => item.section)?.section;
-      if (nav.mode === "RACE_DAY" && raceDay && active !== activeRaceNavKey(pathname, raceDay) && window.matchMedia("(max-width: 640px)").matches) {
+      // Läget läses ur lagringen: vid omladdning är `nav.mode` under hydreringen ännu det automatiska, och ett valt Förbereda ska hålla.
+      if ((readMode(nav.context.raceId) ?? nav.mode) === "RACE_DAY" && raceDay && active !== activeRaceNavKey(pathname, raceDay) && window.matchMedia("(max-width: 640px)").matches) {
         nav.workspace.current?.navigate(raceDay);
       }
       return;

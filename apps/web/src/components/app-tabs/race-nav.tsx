@@ -36,7 +36,7 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); window.removeEventListener("storage", listener); };
 }
 /** Utan sessionStorage (privat läge, avstängd lagring) gäller det automatiska läget; valet håller då bara på sidan. */
-function readMode(raceId: string): RaceMode | null {
+export function readMode(raceId: string): RaceMode | null {
   try { return parseRaceMode(window.sessionStorage.getItem(raceModeStorageKey(raceId))) ?? null; }
   catch { return null; }
 }

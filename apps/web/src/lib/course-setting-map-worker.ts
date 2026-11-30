@@ -1,6 +1,9 @@
 /// <reference lib="webworker" />
-import { computeNumberObstacles, detailCircleGaps, drawTrainingMap, suggestAt, symbolCatalog, type DescriptionSuggestion } from "@o-tid/course-setting";
+import {
+  computeNumberObstacles, detailCircleGaps, drawTrainingMap, printableSymbols, suggestAt, symbolCatalog, type DescriptionSuggestion
+} from "@o-tid/course-setting";
 import { colorUsage, MapFileError, readMapFile, type ParsedMap } from "@o-tid/map-file";
+import { PrintedMapCache } from "./printed-map-cache";
 import { MAX_RENDER_SIDE, type MapRenderRequest, type MapRenderResponse } from "./course-setting-map-protocol";
 
 /**
@@ -14,6 +17,8 @@ const post = (message: MapRenderResponse, transfer: Transferable[] = []) => self
 let map: ParsedMap | undefined;
 let queued: Extract<MapRenderRequest, { type: "render" }> | undefined;
 let drawing = false;
+/** Tryckläget steg 2: kartan med profilens symbolmått, bara för att rita (ringklipp och förslag har `map`). */
+const printedMaps = new PrintedMapCache();
 
 async function render(request: Extract<MapRenderRequest, { type: "render" }>) {
   if (!map) return;
@@ -24,7 +29,7 @@ async function render(request: Extract<MapRenderRequest, { type: "render" }>) {
   if (!context) { post({ type: "error", code: "NO_CANVAS" }); return; }
   // Träningsläget (ADR-0192): passen med klippning och filter; utan pass som vanligt.
   // ADR-0218: bara objekten som når in i bilden planeras och ritas (rumsligt index, byggt en gång per karta).
-  drawTrainingMap(context, map, { pxPerMm: request.pxPerMm, origin: request.origin, cull: true, ...(request.colorAdjust ? { colorAdjust: request.colorAdjust } : {}),
+  drawTrainingMap(context, printedMaps.get(map, request.symbols), { pxPerMm: request.pxPerMm, origin: request.origin, cull: true, ...(request.colorAdjust ? { colorAdjust: request.colorAdjust } : {}),
     ...(request.onlyColors ? { onlyColors: new Set(request.onlyColors) } : {}), ...(request.background === false ? { background: false } : {}) }, request.passes);
   if (request.asPng) {
     const blob = await canvas.convertToBlob({ type: "image/png" });
@@ -72,6 +77,10 @@ self.onmessage = (event: MessageEvent<MapRenderRequest>) => {
   }
   if (request.type === "symbols") {
     post({ type: "symbols", id: request.id, symbols: map ? symbolCatalog(map) : [] });
+    return;
+  }
+  if (request.type === "printableSymbols") {
+    post({ type: "printableSymbols", id: request.id, symbols: map ? printableSymbols(map) : [] });
     return;
   }
   if (request.type === "suggest") {

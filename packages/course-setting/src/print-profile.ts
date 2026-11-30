@@ -9,6 +9,7 @@ import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { decisionFor, type ColorDecision } from "./color-match";
 import { referencePreflight } from "./color-preflight-reference";
 import { BL_FOREST_2026_11_02, BL_SPRINT_2026_11_02, referenceRow, type ReferenceColor, type ReferenceTable } from "./print-reference";
+import { validatePrintSymbolOverrides, type PrintSymbolOverride } from "./print-symbols";
 import { CourseSettingEditError } from "./types";
 
 export const PRINT_PROFILE_SCHEMA_VERSION = 1;
@@ -80,6 +81,8 @@ export interface PrintProfile {
   /** Kartans färger vid utskrift; den första raden som matchar en färg gäller. */
   readonly mapColors: readonly MapColorSetting[];
   readonly rules: readonly PreflightRule[];
+  /** Tryckläget steg 2: kartsymbolernas mått vid utskrift (bara ritningen, aldrig utläggningen; `print-symbols.ts`). */
+  readonly symbols?: readonly PrintSymbolOverride[] | undefined;
   /** Vad trycket kräver (blockerar i rapporten tills steg 65 kan det). */
   readonly requirements: { readonly pdfX: boolean; readonly icc: boolean; readonly trueOverprint: boolean };
 }
@@ -246,6 +249,7 @@ export function validatePrintProfile(value: unknown): PrintProfile {
   if (profile.pressNorm !== undefined && profile.pressNorm !== "ISOM" && profile.pressNorm !== "ISSPROM") throw invalid("normen är ISOM eller ISSPROM");
   if (profile.numbersOnTop !== undefined && typeof profile.numbersOnTop !== "boolean") throw invalid("nummer överst anges som ja eller nej");
   if (profile.reference !== undefined) checkReference(profile.reference);
+  if (profile.symbols !== undefined) validatePrintSymbolOverrides(profile.symbols);
   if (profile.colorDecisions !== undefined) {
     if (!Array.isArray(profile.colorDecisions) || profile.colorDecisions.length > 500) throw invalid("besluten är inte en lista");
     for (const decision of profile.colorDecisions as readonly ColorDecision[]) {

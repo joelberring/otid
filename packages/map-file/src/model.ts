@@ -160,6 +160,11 @@ export interface LineSymbol extends SymbolBase {
   readonly end?: { readonly elements: readonly PointElement[] } | undefined;
   /** OCAD `TRectSym` (symboltyp 7): objekt med denna symbol behåller `ObjType = 7` vid revidering. */
   readonly rectangle?: true | undefined;
+  /**
+   * Plats i `strokes` för huvudlinjen (OCAD «Line width», Mappers `line_width`), när symbolen har en. Övriga streck är
+   * ramlinje, dubbellinjens fyllning och kantlinjer. Används av utskriftens symbolmått (`withSymbolDimensions`).
+   */
+  readonly mainStroke?: number | undefined;
 }
 
 /** Linjemönster (raster) i en yta. Mått i mm, vinkel i grader moturs från x-axeln. */
@@ -180,9 +185,16 @@ export interface AreaSymbol extends SymbolBase {
     readonly dy: number;
     readonly angle?: number | undefined;
     readonly irregular?: { readonly jitterX: number; readonly jitterY: number; readonly minDist?: number | undefined } | undefined;
+    /**
+     * OCAD:s förskjutna rader (`StructMode = 2`): rutan är då två rader hög (`dy` = 2 × OCAD:s strukturhöjd) och elementen
+     * ligger två gånger, den andra gången en halv ruta åt sidan och en rad ned.
+     */
+    readonly shifted?: true | undefined;
   } | undefined;
   /** Kantlinje som ritas längs ytans ytterkant. */
   readonly border?: readonly StrokeStyle[] | undefined;
+  /** OCAD: kantlinjens egen linjesymbol (id), vars streck `border` är en kopia av. */
+  readonly borderSymbol?: string | undefined;
   /** Eventuella punktsymboler från kantlinjens linjesymbol (OCAD `BorderSym`). */
   readonly borderDecorations?: Pick<LineSymbol, "repeated" | "between" | "corner" | "start" | "end"> | undefined;
 }

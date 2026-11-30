@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILT_IN_PRINT_PROFILES, mapColorAdjust, MAP_OWN_PRINT_PROFILE_ID, type CourseSettingDocument, type MapColorAdjust, type MapRect, type Sheet
+  BUILT_IN_PRINT_PROFILES, mapColorAdjust, MAP_OWN_PRINT_PROFILE_ID, type CourseSettingDocument, type MapColorAdjust, type MapRect, type PrintSymbolOverride,
+  type Sheet
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor, MapGeoreference } from "@o-tid/map-file";
 import { MapRenderSession } from "../../lib/course-setting-map-protocol";
@@ -108,9 +109,12 @@ export function usePrintColors(document: CourseSettingDocument | null | undefine
   // Normens färgordning (ADR-0211 beslut 3): hela kartan, banans undre lila, kartans färger över banan en gång till (Darken), övre lila.
   const pressLayers = useMemo(() => pressLayersFor(profile, map.colors, map.usage, map.mapScale), [profile, map.colors, map.usage, map.mapScale]);
   const pressNorm = pressNormOf(profile, map.mapScale, map.usage);
+  // Tryckläget steg 2: symbolmåtten ritas i Workern och ingår i bildernas nyckel (bara när profilen har några).
+  const symbols = profile.symbols;
   const colorsKey = useMemo(() => JSON.stringify(adjust)
-    + (pressLayers ? `|${pressLayers.overBands.map(band => `${band.kind}:${band.ids.join(",")}`).join(";")}` : ""), [adjust, pressLayers]);
-  return { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, courseColor: cssOfCmyk(profile.course.cmyk) };
+    + (pressLayers ? `|${pressLayers.overBands.map(band => `${band.kind}:${band.ids.join(",")}`).join(";")}` : "")
+    + (symbols && symbols.length > 0 ? `|symbols:${JSON.stringify(symbols)}` : ""), [adjust, pressLayers, symbols]);
+  return { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, symbols, courseColor: cssOfCmyk(profile.course.cmyk) };
 }
 
 /**
@@ -122,6 +126,8 @@ export function usePrintColors(document: CourseSettingDocument | null | undefine
 export async function renderMissingSheetImages(input: {
   readonly sheets: readonly { readonly sheet: Sheet }[];
   readonly adjust: Readonly<Record<number, MapColorAdjust>>;
+  /** Symbolmåtten i profilen (tryckläget steg 2); saknas eller tom = kartfilens mått. Ska ingå i `colorsKey`. */
+  readonly symbols?: readonly PrintSymbolOverride[] | undefined;
   readonly colorsKey: string;
   readonly pressLayers: ReturnType<typeof usePrintColors>["pressLayers"];
   readonly started: Set<string>;
@@ -131,14 +137,15 @@ export async function renderMissingSheetImages(input: {
   readonly onUrl: (url: string) => void;
   readonly onFrame: (entries: Readonly<Record<string, string>>) => void;
 }): Promise<void> {
-  const { sheets, adjust, colorsKey, pressLayers, started, renderImage, isCancelled, isSameSession, onUrl, onFrame } = input;
+  const { sheets, adjust, symbols, colorsKey, pressLayers, started, renderImage, isCancelled, isSameSession, onUrl, onFrame } = input;
   for (const { sheet } of sheets) for (const frame of sheet.frames) {
     const key = frameImageKey(frame, colorsKey);
     if (isCancelled()) return;
     if (started.has(key)) continue;
     started.add(key);
     try {
-      const request = { ...mapRenderRequest(frame), ...(Object.keys(adjust).length > 0 ? { colorAdjust: adjust } : {}) };
+      const request = { ...mapRenderRequest(frame), ...(Object.keys(adjust).length > 0 ? { colorAdjust: adjust } : {}),
+        ...(symbols && symbols.length > 0 ? { symbols } : {}) };
       // Normens ordning: hela kartan underst och varje OVER-band i exakt rank-ordning (INK med Darken, WHITE som slår ut).
       const url = await renderImage(request, 0);
       onUrl(url);
@@ -165,7 +172,7 @@ export async function renderMissingSheetImages(input: {
 /** Kartbilderna per utsnitt och färger (samma utsnitt, skala och profil ritas en gång). */
 export function useSheetImages(map: PrintMap, sheets: readonly { readonly sheet: Sheet }[], colors: ReturnType<typeof usePrintColors>): Readonly<Record<string, string>> {
   const { session, renderImage } = map;
-  const { adjust, colorsKey, pressLayers } = colors;
+  const { adjust, colorsKey, pressLayers, symbols } = colors;
   const [images, setImages] = useState<Readonly<Record<string, string>>>({});
   const urls = useRef<string[]>([]);
   const started = useRef(new Set<string>());
@@ -179,14 +186,14 @@ export function useSheetImages(map: PrintMap, sheets: readonly { readonly sheet:
     if (!session) return;
     let cancelled = false;
     void renderMissingSheetImages({
-      sheets, adjust, colorsKey, pressLayers, started: started.current, renderImage,
+      sheets, adjust, symbols, colorsKey, pressLayers, started: started.current, renderImage,
       isCancelled: () => cancelled || sessionRef.current !== session,
       isSameSession: () => sessionRef.current === session,
       onUrl: url => { urls.current.push(url); },
       onFrame: entries => setImages(current => ({ ...current, ...entries }))
     });
     return () => { cancelled = true; };
-  }, [session, sheets, adjust, colorsKey, renderImage, pressLayers]);
+  }, [session, sheets, adjust, symbols, colorsKey, renderImage, pressLayers]);
   useEffect(() => () => { for (const url of urls.current) if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, []);
   return images;
 }

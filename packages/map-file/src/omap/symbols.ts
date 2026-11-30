@@ -90,7 +90,7 @@ function joinOf(node: XmlNode | undefined): StrokeStyle["join"] {
   }
 }
 
-function lineSymbol(line: XmlNode | undefined): Pick<LineSymbol, "strokes" | "repeated" | "corner" | "start" | "end"> {
+function lineSymbol(line: XmlNode | undefined): Pick<LineSymbol, "strokes" | "repeated" | "corner" | "start" | "end" | "mainStroke"> {
   const strokes: StrokeStyle[] = [];
   const width = num(line, "line_width", 0) * UM;
   const main = color(line, "color");
@@ -138,6 +138,7 @@ function lineSymbol(line: XmlNode | undefined): Pick<LineSymbol, "strokes" | "re
   const end = part("end_symbol");
   return {
     strokes,
+    ...(main !== null && width > 0 ? { mainStroke: 0 } : {}),
     repeated: midSymbols(line, part("mid_symbol")),
     corner: dash.length > 0
       ? { elements: dash, stretch: attr(line, "scale_dash_symbol") !== "false", skipEnds: bool(line, "suppress_dash_symbol_at_ends") }

@@ -86,7 +86,7 @@ export function readOcdSymbols(bytes: Bytes, first: number, warnings: WarningCol
             ...(line.end ? { end: line.end } : {})
           }
         : undefined;
-      symbols.set(id, { ...area, border: line.strokes, ...(borderDecorations ? { borderDecorations } : {}) });
+      symbols.set(id, { ...area, border: line.strokes, borderSymbol: line.id, ...(borderDecorations ? { borderDecorations } : {}) });
     }
   }
   return symbols;
@@ -134,7 +134,7 @@ function convert(
     case SYMBOL_TYPE.rectangle: {
       const width = bytes.i16(at + RECTANGLE.width) * UNIT;
       const strokes: StrokeStyle[] = width > 0 ? [{ color: bytes.u16(at + RECTANGLE.color), width, join: "miter" }] : [];
-      return { ...base, kind: "LINE", strokes, rectangle: true };
+      return { ...base, kind: "LINE", strokes, rectangle: true, ...(strokes.length > 0 ? { mainStroke: 0 } : {}) };
     }
     default: return null;
   }
@@ -193,7 +193,7 @@ function styleOf(style: number): Pick<StrokeStyle, "cap" | "join"> {
 
 function lineSymbol(
   bytes: Bytes, at: number, end: number, variant: OcdVariant, warnings: WarningCollector
-): Pick<LineSymbol, "strokes" | "repeated" | "between" | "corner" | "start" | "end"> {
+): Pick<LineSymbol, "strokes" | "repeated" | "between" | "corner" | "start" | "end" | "mainStroke"> {
   const strokes: StrokeStyle[] = [];
   const style = styleOf(bytes.u16(at + LINE.style));
   const framingColor = bytes.i16(at + LINE.framingColor);
@@ -271,7 +271,8 @@ function lineSymbol(
     strokes.push({ color: lineColor, width, ...style, dash, ...(dashSpec ? { dashSpec } : {}) });
   }
 
-  return { strokes, ...lineDecorations(bytes, at, end, variant, warnings) };
+  const mainStroke = lineColor >= 0 && width > 0 ? strokes.length - 1 : undefined;
+  return { strokes, ...(mainStroke !== undefined ? { mainStroke } : {}), ...lineDecorations(bytes, at, end, variant, warnings) };
 }
 
 /**
@@ -366,7 +367,7 @@ function areaSymbol(
     if (elements.length > 0 && dx > 0 && dy > 0) {
       pattern = structureMode === 1
         ? { elements, dx, dy, angle, ...(irregular ? { irregular } : {}) }
-        : { elements: [...elements, ...elements.map(element => moveElement(element, dx / 2, -dy))], dx, dy: 2 * dy, angle, ...(irregular ? { irregular } : {}) };
+        : { elements: [...elements, ...elements.map(element => moveElement(element, dx / 2, -dy))], dx, dy: 2 * dy, angle, ...(irregular ? { irregular } : {}), shifted: true };
     }
   }
   return { fill, hatches, pattern };

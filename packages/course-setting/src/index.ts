@@ -86,6 +86,7 @@ export {
 export * from "./print-profile";
 export * from "./print-profile-printer";
 export * from "./print-reference";
+export * from "./print-symbols";
 export * from "./color-match";
 export { UNCONFIRMED_RULE } from "./color-preflight-reference";
 export * from "./press-order";

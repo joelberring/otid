@@ -3,7 +3,7 @@ import {
   BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, colorPreflight, excludedVariantCodes, layoutScaleOf, printDetailGaps, printNumberObstacles, printSheetGroups, sourceMapColors, validateSheetLayout,
   validatePrintProfile, type CourseSettingDocument, type PaperLinks, type SheetLayout, type MapRect, type PrintProfile, type Sheet, type SheetItem
 } from "@o-tid/course-setting";
-import { colorUsage, readMapFile } from "@o-tid/map-file";
+import { colorUsage, readMapFile, withSymbolDimensions } from "@o-tid/map-file";
 import { PDF_CAPABILITIES, writeSheetsPdf, type FontFiles, type WritePdfResult } from "@o-tid/print-pdf";
 
 /**
@@ -108,7 +108,19 @@ export async function renderPrintJob(input: RenderPrintJobInput): Promise<WriteP
   if (skipped.length > 0) preflight.push(`Bortvalda varianter skrivs inte ut: ${skipped.slice(0, 20).join(", ")}${skipped.length > 20 ? " …" : ""}.`);
   if (sheets.length === 0) throw new PrintJobError(skipped.length > 0 ? "Inget att skriva ut: alla valda varianter är bortvalda." : "Inget att skriva ut.");
   if (sheets.length > input.maxPages) throw new PrintJobError(`PDF:en skulle få ${sheets.length} sidor; högst ${input.maxPages} går i ett jobb.`);
-  const result = await writeSheetsPdf({ sheets, map, profile, mode: request.kind, fonts: input.fonts,
+  // Tryckläget steg 2: symbolmåtten gäller bara ritningen. Utläggningen ovan (ringklipp, hinder för numren) har originalkartan.
+  const printed = map ? withSymbolDimensions(map, profile.symbols) : null;
+  if (printed) preflight.push(...symbolNotes(printed.report));
+  const result = await writeSheetsPdf({ sheets, map: printed?.map ?? null, profile, mode: request.kind, fonts: input.fonts,
     descriptionStandard: document.event.descriptionStandard, title: input.title, now: input.now, paperImages: input.paperImages });
   return { ...result, preflight };
+}
+
+/** Symbolmått i profilen som inte kunde användas, som rader i förhandskontrollens lista. */
+function symbolNotes(report: ReturnType<typeof withSymbolDimensions>["report"]): string[] {
+  const notes: string[] = [];
+  if (report.unknown.length > 0) notes.push(`Symbolmått: symbolerna ${report.unknown.join(", ")} finns inte i kartan.`);
+  for (const item of report.renamed) notes.push(`Symbolmått: ${item.code} heter «${item.actual}» i kartan (profilen: «${item.expected}»); måtten gäller ändå.`);
+  for (const item of report.ignored) notes.push(`Symbolmått: ${item.code} ${item.field} används inte: ${item.reason}.`);
+  return notes;
 }

@@ -23,11 +23,31 @@ export const PULLAUTIN_SETTINGS = {
   openshare: [0.2, 0.9], denseshare: [0.02, 0.3], knollshare: [0.5, 1], rock: [0, 2],
   // Ägaren 2026-11-13 (sprintkartor): belagd yta ur laserns intensitet (`belagt.dxf`); 0 tas inte med (förval), 1 tas med.
   paved: [0, 1],
-  // Etapp G4B: O-Tids egen motor (`otidgeo`): fysikalisk höjdutjämning, Taubin-pass, minsta kurvring/avstånd, formlinjeregler,
-  // vegetationsutjämning och valfri 2 m översiktsbild (`overview`: 1 = på, förval i otidgeo; 0 = av).
-  smooth_m: [0.35, 5], taubin: [0, 6], min_loop_area: [5, 300], min_clearance: [0, 4],
+  // Etapp G4B: O-Tids egen motor (`otidgeo`): minsta kurvring/avstånd, formlinjeregler, vegetationsutjämning och valfri 2 m
+  // översiktsbild (`overview`: 1 = på, förval i otidgeo; 0 = av). Ägaren 2026-11-30 (rena kurvor med detaljerna där det
+  // händer): `profile` är kurvprofilen 0–4 (mycket detaljerad … mycket generaliserad) och `form_rise` hur hög en nos, svacka
+  // eller kulle ska vara (m) för att synas i kurvorna. `smooth_m` och `taubin` finns inte längre (äldre jobb läses ändå).
+  profile: [0, 4], form_rise: [0.2, 3], min_loop_area: [5, 300], min_clearance: [0, 4],
   formline_gap: [2, 20], formline_max_slope: [6, 35], veg_smooth: [0, 3], overview: [0, 1]
 } as const satisfies Record<string, readonly [number, number]>;
+
+/** otidgeos kurvprofiler i ordning (`settings.profile` 0–4). */
+export const OTIDGEO_PROFILES = ["very-detailed", "detailed", "normal", "generalized", "very-generalized"] as const;
+export type OtidgeoProfile = typeof OTIDGEO_PROFILES[number];
+
+/** `smooth_m` i jobb från före 2026-11-30, för att «Kör om» ska hitta profilen (skog, sprint). */
+const LEGACY_OTIDGEO_SMOOTH: Readonly<Record<string, OtidgeoProfile>> = {
+  "0.62": "very-detailed", "0.76": "detailed", "1.42": "generalized", "2.1": "very-generalized",
+  "0.45": "very-detailed", "0.56": "detailed", "1.05": "generalized", "1.55": "very-generalized"
+};
+
+/** Kurvprofilen för ett otidgeo-jobb: `settings.profile`, annars ur äldre `smooth_m`, annars Normal. */
+export function otidgeoProfileOf(settings: Readonly<Record<string, number | undefined>>): OtidgeoProfile {
+  const index = settings.profile;
+  if (typeof index === "number" && Number.isFinite(index)) return OTIDGEO_PROFILES[Math.max(0, Math.min(4, Math.round(index)))]!;
+  const legacy = typeof settings.smooth_m === "number" ? LEGACY_OTIDGEO_SMOOTH[String(settings.smooth_m)] : undefined;
+  return legacy ?? "normal";
+}
 
 const settingsSchema = z.record(z.string(), z.number().finite()).superRefine((value, context) => {
   for (const [key, number] of Object.entries(value)) {
@@ -198,7 +218,8 @@ export const geoWorkerFinishSchema = z.discriminatedUnion("status", [
  * skickar den i `x-otid-geo-version`; en äldre arbetare får inga jobb, och en server som O-Tid startat raderas. Höjs när
  * `scripts/geo-worker.ts` får något som jobben räknar med (samma tal står där; ett test håller dem lika).
  */
-export const GEO_WORKER_VERSION = 47;
+// 48 (2026-11-30): otidgeo med rena kurvor och formerna där det händer (`settings.profile`, `form_rise`).
+export const GEO_WORKER_VERSION = 48;
 
 /** PLAN.md M6: hur länge zip-filen med rå laserdata och dess länk finns (7 dygn, det längsta en försignerad länk får gälla). */
 export const RAW_LASER_DAYS = 7;

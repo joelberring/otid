@@ -1,4 +1,4 @@
-import type { GeoJobEngine } from "@o-tid/contracts";
+import { OTIDGEO_PROFILES, otidgeoProfileOf, type GeoJobEngine, type OtidgeoProfile } from "@o-tid/contracts";
 
 /**
  * Ägaren 2026-11-11 & Etapp G4B: enkla val för O-Tids egen motor (`otidgeo`) och Karttapullautin (`pullautin`), samt
@@ -8,7 +8,8 @@ import type { GeoJobEngine } from "@o-tid/contracts";
  * - `greenscale` har samma riktning för båda motorerna (större ger mindre grönt; geo-arbetaren inverterar till `otidgeo --green-scale`).
  * - `openshare` (högre ger mindre gult), `knollshare` (högre ger färre knollar) och `undergrowth` (lägre ger mer undervegetation)
  *   har samma riktning men motorernas egna förval (`otidgeo` 0,63 / 0,058 vs `pullautin` 0,5 / 0,35).
- * - Kurvprofilerna (`CONTOUR_STYLES`) har fem steg från «Mycket detaljerad» till «Mycket generaliserad», anpassade efter motor och sprint/skog.
+ * - Kurvprofilerna (`CONTOUR_STYLES`) har fem steg från «Mycket detaljerad» till «Mycket generaliserad». I otidgeo styr de
+ *   vilka former (näsor, svackor, kullar) som räknas, inte hur hackiga linjerna blir (ägaren 2026-11-30).
  */
 export const LASER_CHOICES = ["cliffs", "knolls", "open", "green", "undergrowth", "rock"] as const;
 export type LaserChoice = typeof LASER_CHOICES[number];
@@ -35,8 +36,11 @@ export function vegSmoothOf(settings: Readonly<Record<string, number>>): VegSmoo
   return "normal";
 }
 
-/** Inställningarna för vald kurvprofil, motor och ekvidistans (`sprint` = ekvidistans ≤ 3 m). */
-export function contourStyleSettings(style: ContourStyle, engine: GeoJobEngine = "otidgeo", sprint = false): Readonly<Record<string, number>> {
+/**
+ * Inställningarna för vald kurvprofil och motor. För otidgeo är det bara profilens nummer (`profile`); motorn anpassar
+ * själv profilen till sprint efter ekvidistansen.
+ */
+export function contourStyleSettings(style: ContourStyle, engine: GeoJobEngine = "otidgeo"): Readonly<Record<string, number>> {
   if (style === "normal") return {};
   if (engine === "pullautin") {
     switch (style) {
@@ -47,26 +51,22 @@ export function contourStyleSettings(style: ContourStyle, engine: GeoJobEngine =
       case "veryGeneralized": return { smoothing: 2, curviness: 0.7, knolls: 0.85 };
     }
   }
-  switch (style) {
-    case "veryDetailed": return sprint
-      ? { smooth_m: 0.45, taubin: 1, curviness: 0.34, min_loop_area: 8, min_clearance: 0.5, formline_gap: 2.1, formline_max_slope: 20 }
-      : { smooth_m: 0.62, taubin: 1, curviness: 0.34, min_loop_area: 15, min_clearance: 0.85, formline_gap: 3, formline_max_slope: 20.5 };
-    case "detailed": return sprint
-      ? { smooth_m: 0.56, taubin: 1, curviness: 0.29, min_loop_area: 11, min_clearance: 0.68, formline_gap: 2.6, formline_max_slope: 18.5 }
-      : { smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 3.5, formline_max_slope: 19 };
-    case "generalized": return sprint
-      ? { smooth_m: 1.05, taubin: 3, curviness: 0.14, min_loop_area: 24, min_clearance: 1.2, formline_gap: 4.4, formline_max_slope: 14 }
-      : { smooth_m: 1.42, taubin: 3, curviness: 0.14, min_loop_area: 58, min_clearance: 1.95, formline_gap: 5.5, formline_max_slope: 14.5 };
-    case "veryGeneralized": return sprint
-      ? { smooth_m: 1.55, taubin: 4, curviness: 0.08, min_loop_area: 40, min_clearance: 1.5, formline_gap: 5.8, formline_max_slope: 11 }
-      : { smooth_m: 2.1, taubin: 4, curviness: 0.08, min_loop_area: 100, min_clearance: 2.4, formline_gap: 7.6, formline_max_slope: 11.5 };
-  }
+  // otidgeo (ägaren 2026-11-30): profilen styr vilka former som räknas; motorn har resten (tools/otidgeo/src/types.rs).
+  return { profile: OTIDGEO_PROFILES.indexOf(OTIDGEO_PROFILE_OF_STYLE[style]) };
 }
 
+const OTIDGEO_PROFILE_OF_STYLE: Readonly<Record<ContourStyle, OtidgeoProfile>> = {
+  veryDetailed: "very-detailed", detailed: "detailed", normal: "normal", generalized: "generalized", veryGeneralized: "very-generalized"
+};
+
 /** Kurvprofilen ur ett körts jobbs inställningar (för «Kör om»). */
-export function contourStyleOf(settings: Readonly<Record<string, number>>, engine: GeoJobEngine = "otidgeo", sprint = false): ContourStyle {
+export function contourStyleOf(settings: Readonly<Record<string, number>>, engine: GeoJobEngine = "otidgeo"): ContourStyle {
+  if (engine === "otidgeo") {
+    const profile = otidgeoProfileOf(settings);
+    return (Object.keys(OTIDGEO_PROFILE_OF_STYLE) as ContourStyle[]).find(style => OTIDGEO_PROFILE_OF_STYLE[style] === profile) ?? "normal";
+  }
   for (const style of ["veryDetailed", "detailed", "generalized", "veryGeneralized"] as const) {
-    const expected = Object.entries(contourStyleSettings(style, engine, sprint));
+    const expected = Object.entries(contourStyleSettings(style, engine));
     if (expected.length > 0 && expected.every(([key, value]) => settings[key] === value)) return style;
   }
   return "normal";
@@ -125,7 +125,7 @@ export function choiceSettings(choices: LaserChoices, typed: Readonly<Record<str
   const sprint = options.sprint ?? false;
   const presets = presetsFor(engine);
   const settings: Record<string, number> = {
-    ...contourStyleSettings(options.contours ?? "normal", engine, sprint)
+    ...contourStyleSettings(options.contours ?? "normal", engine)
   };
   for (const choice of LASER_CHOICES) {
     const level = choices[choice];

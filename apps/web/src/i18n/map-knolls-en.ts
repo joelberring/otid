@@ -99,7 +99,7 @@ export const mapClearContoursEn: Texts<typeof mapClearContoursSv> = {
     : `Small form line rings: ${level} of 10${isDefault ? " (default)" : ""} – removed below ${squareMeters} m²`,
   levelHelp: "0 is off and 10 is the most. The defaults follow the terrain: in flat terrain with small forms more form lines and rings are kept. Above the default the form lines are removed in order of the shape of the ground between the contours: first where the ground is flat below, then on an even slope, and the hill forms last. A contour is never moved to ground more than 1.25 m higher or lower (a quarter of the contour interval, as the standard allows).",
   run: "Show as draft",
-  done: (smoothed: string, formlines: string, rings: number) => `${smoothed} m of contour is smoothed, ${formlines} m of form line and ${rings === 1 ? "1 small ring" : `${rings} small rings`} are removed.`,
+  done: (smoothed: string, formlines: string, rings: number) => `${smoothed === "0" ? "" : `${smoothed} m of contour is smoothed, `}${formlines} m of form line and ${rings === 1 ? "1 small ring" : `${rings} small rings`} are removed.`,
   untouched: "Nothing changes.",
   failed: "The ground height could not be read.",
   showBefore: "Show the laser contours (before)",

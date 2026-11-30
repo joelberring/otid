@@ -245,11 +245,22 @@ pub struct EngineConfig {
     pub index_every: i32,
     pub level_offset: f64,
     pub scale: u32,
-    pub smooth_m: f64,
-    /// Optional explicit flat-ground smoothing sigma (m); when `None`, smoothly derived from `smooth_m`.
-    pub flat_smooth_m: Option<f64>,
-    pub taubin_passes: usize,
-    pub curviness: f64,
+    /// Grundytans utjämning (Gauss-σ, m): ger lugna kurvor där inget händer.
+    pub form_base_m: f64,
+    /// Formytans utjämning (Gauss-σ, m): formerna utan stenar, rötter och laserbrus.
+    pub form_detail_m: f64,
+    /// Minsta relativa höjd (m) för att en nos, svacka eller kulle ska synas i kurvorna.
+    pub form_min_rise_m: f64,
+    /// Minsta yta (m²) för en sådan form.
+    pub form_min_area_m2: f64,
+    /// Minsta djup (m) för en sluten sänka (0 = sänkor räknas inte för sig).
+    pub pit_min_depth_m: f64,
+    /// Hur mycket av formen som tas med (1 = som i terrängen, över 1 = förstärkt).
+    pub form_gain: f64,
+    /// Utjämning längs kurvan (Gauss-σ i meter längs linjen).
+    pub line_smooth_m: f64,
+    /// Högst så här mycket (m) får en tydlig liten kulle lyftas (grop sänkas) för att få sin ring.
+    pub knoll_lift_m: f64,
     pub min_loop_area_m2: f64,
     pub min_clearance_m: f64,
     pub simplify_m: f64,
@@ -292,10 +303,14 @@ impl EngineConfig {
             index_every: 5,
             level_offset: 0.0,
             scale: if sprint { 4_000 } else { 15_000 },
-            smooth_m: if sprint { 0.68 } else { 0.92 },
-            flat_smooth_m: None,
-            taubin_passes: 2,
-            curviness: 0.24,
+            form_base_m: if sprint { 3.0 } else { 6.0 },
+            form_detail_m: if sprint { 0.9 } else { 1.5 },
+            form_min_rise_m: if sprint { 0.5 } else { 0.8 },
+            form_min_area_m2: if sprint { 30.0 } else { 80.0 },
+            pit_min_depth_m: if sprint { 0.4 } else { 0.6 },
+            form_gain: 1.2,
+            knoll_lift_m: if sprint { 0.3 } else { 0.6 },
+            line_smooth_m: if sprint { 0.9 } else { 1.5 },
             min_loop_area_m2: if sprint { 14.0 } else { 30.0 },
             min_clearance_m: if sprint { 0.85 } else { 1.45 },
             simplify_m: if sprint { 0.15 } else { 0.16 },
@@ -332,71 +347,37 @@ impl EngineConfig {
         cfg
     }
 
-    /// Effective Gaussian smoothing sigma (m) used on calm flat ground (`< 2.5°`).
-    /// Auto-derives monotonically from `smooth_m` unless overridden via `--flat-smooth-m`.
-    #[inline]
-    pub fn effective_flat_smooth_m(&self) -> f64 {
-        if let Some(f) = self.flat_smooth_m {
-            return f.max(self.smooth_m);
-        }
-        let sprint = self.interval <= 3.0;
-        let ratio = if sprint { 2.75 } else { 2.95 };
-        let cap = if sprint { 3.4 } else { 4.8 };
-        (self.smooth_m * ratio).min(cap).max(self.smooth_m)
-    }
-
     /// Applies one of the 5 calibrated terrain-adaptive contour/detail profiles
     /// (monotonically ordered on both `101` contours and `103` formlines).
     pub fn apply_profile(&mut self, profile: ContourProfile) {
         let sprint = self.interval <= 3.0;
         self.profile = profile;
-        match profile {
-            ContourProfile::VeryDetailed => {
-                self.smooth_m = if sprint { 0.45 } else { 0.62 };
-                self.taubin_passes = 1;
-                self.curviness = 0.34;
-                self.min_loop_area_m2 = if sprint { 8.0 } else { 15.0 };
-                self.min_clearance_m = if sprint { 0.50 } else { 0.85 };
-                self.simplify_m = if sprint { 0.10 } else { 0.11 };
-                self.veg_smooth = 0.65;
-            }
-            ContourProfile::Detailed => {
-                self.smooth_m = if sprint { 0.56 } else { 0.76 };
-                self.taubin_passes = 1;
-                self.curviness = 0.29;
-                self.min_loop_area_m2 = if sprint { 11.0 } else { 22.0 };
-                self.min_clearance_m = if sprint { 0.68 } else { 1.15 };
-                self.simplify_m = if sprint { 0.12 } else { 0.14 };
-                self.veg_smooth = 0.65;
-            }
-            ContourProfile::Normal => {
-                self.smooth_m = if sprint { 0.68 } else { 0.92 };
-                self.taubin_passes = 2;
-                self.curviness = 0.24;
-                self.min_loop_area_m2 = if sprint { 14.0 } else { 30.0 };
-                self.min_clearance_m = if sprint { 0.85 } else { 1.45 };
-                self.simplify_m = if sprint { 0.15 } else { 0.16 };
-                self.veg_smooth = 1.05;
-            }
-            ContourProfile::Generalized => {
-                self.smooth_m = if sprint { 1.05 } else { 1.42 };
-                self.taubin_passes = 3;
-                self.curviness = 0.14;
-                self.min_loop_area_m2 = if sprint { 24.0 } else { 58.0 };
-                self.min_clearance_m = if sprint { 1.20 } else { 1.95 };
-                self.simplify_m = 0.24;
-                self.veg_smooth = 1.35;
-            }
-            ContourProfile::VeryGeneralized => {
-                self.smooth_m = if sprint { 1.55 } else { 2.10 };
-                self.taubin_passes = 4;
-                self.curviness = 0.08;
-                self.min_loop_area_m2 = if sprint { 40.0 } else { 100.0 };
-                self.min_clearance_m = if sprint { 1.50 } else { 2.40 };
-                self.simplify_m = 0.32;
-                self.veg_smooth = 1.60;
-            }
-        }
+        // Profilen styr vilka former som räknas (relativ höjd, yta, sänkornas djup), inte hur hackig
+        // linjen blir: grundytan och linjeutjämningen är nästan lika i alla profiler.
+        // Formerna förstärks något (`gain`), som kartritaren gör: en kulle vars topp når nästan upp till
+        // en kurvnivå får sin ring, och en svacka blir bred nog att synas. Höjdvakten (en fjärdedel av
+        // ekvidistansen) gäller fortfarande. Kalibrerat på Högdalen, Tyresta, Gömmaren, Lida och Djurgården.
+        // (base, rise, area, pit, gain, lift, line, loop, clearance, simplify, veg) för skog; sprint skalas nedan.
+        let (base, rise, area, pit, gain, lift, line, min_loop, clear, simplify, veg) = match profile {
+            ContourProfile::VeryDetailed => (6.0, 0.5, 40.0, 0.4, 1.3, 0.8, 1.2, 15.0, 0.85, 0.12, 0.65),
+            ContourProfile::Detailed => (6.0, 0.65, 60.0, 0.5, 1.25, 0.7, 1.4, 22.0, 1.15, 0.14, 0.65),
+            ContourProfile::Normal => (6.0, 0.8, 80.0, 0.6, 1.2, 0.6, 1.5, 30.0, 1.45, 0.16, 1.05),
+            ContourProfile::Generalized => (6.5, 1.05, 120.0, 0.8, 1.1, 0.4, 1.8, 58.0, 1.95, 0.2, 1.35),
+            ContourProfile::VeryGeneralized => (7.0, 1.35, 200.0, 1.0, 1.0, 0.0, 2.2, 100.0, 2.40, 0.24, 1.60),
+        };
+        let (k_len, k_rise, k_area) = if sprint { (0.5, 0.6, 0.4) } else { (1.0, 1.0, 1.0) };
+        self.form_base_m = base * k_len;
+        self.form_detail_m = if sprint { 0.9 } else { 1.5 };
+        self.form_min_rise_m = rise * k_rise;
+        self.form_min_area_m2 = area * k_area;
+        self.pit_min_depth_m = pit * k_rise;
+        self.form_gain = gain;
+        self.knoll_lift_m = lift * k_rise;
+        self.line_smooth_m = line * if sprint { 0.6 } else { 1.0 };
+        self.min_loop_area_m2 = min_loop * if sprint { 0.5 } else { 1.0 };
+        self.min_clearance_m = clear * if sprint { 0.6 } else { 1.0 };
+        self.simplify_m = simplify * if sprint { 0.5 } else { 1.0 };
+        self.veg_smooth = veg;
         self.apply_formline_mode(self.formline_mode);
     }
 

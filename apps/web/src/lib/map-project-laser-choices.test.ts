@@ -19,18 +19,15 @@ describe("enkla val och kurvprofiler för O-Tid-motorn och Karttapullautin", () 
   it("5 kurvprofiler för otidgeo (5 m och sprint) samt pullautin med exakt återställning i Kör om", () => {
     expect(CONTOUR_STYLES).toEqual(["veryDetailed", "detailed", "normal", "generalized", "veryGeneralized"]);
 
-    // otidgeo 5 m (synkade med tools/otidgeo/src/types.rs)
-    expect(contourStyleSettings("veryDetailed", "otidgeo", false)).toEqual({ smooth_m: 0.62, taubin: 1, curviness: 0.34, min_loop_area: 15, min_clearance: 0.85, formline_gap: 3, formline_max_slope: 20.5 });
-    expect(contourStyleSettings("detailed", "otidgeo", false)).toEqual({ smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 3.5, formline_max_slope: 19 });
-    expect(contourStyleSettings("normal", "otidgeo", false)).toEqual({});
-    expect(contourStyleSettings("generalized", "otidgeo", false)).toEqual({ smooth_m: 1.42, taubin: 3, curviness: 0.14, min_loop_area: 58, min_clearance: 1.95, formline_gap: 5.5, formline_max_slope: 14.5 });
-    expect(contourStyleSettings("veryGeneralized", "otidgeo", false)).toEqual({ smooth_m: 2.1, taubin: 4, curviness: 0.08, min_loop_area: 100, min_clearance: 2.4, formline_gap: 7.6, formline_max_slope: 11.5 });
-
-    // otidgeo sprint (<= 3 m)
-    expect(contourStyleSettings("veryDetailed", "otidgeo", true)).toEqual({ smooth_m: 0.45, taubin: 1, curviness: 0.34, min_loop_area: 8, min_clearance: 0.5, formline_gap: 2.1, formline_max_slope: 20 });
-    expect(contourStyleSettings("detailed", "otidgeo", true)).toEqual({ smooth_m: 0.56, taubin: 1, curviness: 0.29, min_loop_area: 11, min_clearance: 0.68, formline_gap: 2.6, formline_max_slope: 18.5 });
-    expect(contourStyleSettings("generalized", "otidgeo", true)).toEqual({ smooth_m: 1.05, taubin: 3, curviness: 0.14, min_loop_area: 24, min_clearance: 1.2, formline_gap: 4.4, formline_max_slope: 14 });
-    expect(contourStyleSettings("veryGeneralized", "otidgeo", true)).toEqual({ smooth_m: 1.55, taubin: 4, curviness: 0.08, min_loop_area: 40, min_clearance: 1.5, formline_gap: 5.8, formline_max_slope: 11 });
+    // otidgeo (ägaren 2026-11-30): bara profilens nummer; motorn anpassar till sprint själv (tools/otidgeo/src/types.rs).
+    expect(contourStyleSettings("veryDetailed", "otidgeo")).toEqual({ profile: 0 });
+    expect(contourStyleSettings("detailed", "otidgeo")).toEqual({ profile: 1 });
+    expect(contourStyleSettings("normal", "otidgeo")).toEqual({});
+    expect(contourStyleSettings("generalized", "otidgeo")).toEqual({ profile: 3 });
+    expect(contourStyleSettings("veryGeneralized", "otidgeo")).toEqual({ profile: 4 });
+    // Äldre otidgeo-jobb (före 2026-11-30) hittar sin profil ur smooth_m i «Kör om».
+    expect(contourStyleOf({ smooth_m: 0.76, taubin: 1, curviness: 0.29 }, "otidgeo")).toBe("detailed");
+    expect(contourStyleOf({ smooth_m: 1.55 }, "otidgeo")).toBe("veryGeneralized");
 
     // pullautin
     expect(contourStyleSettings("veryDetailed", "pullautin")).toEqual({ smoothing: 0.3, curviness: 1.5 });
@@ -40,8 +37,7 @@ describe("enkla val och kurvprofiler för O-Tid-motorn och Karttapullautin", () 
     expect(contourStyleSettings("veryGeneralized", "pullautin")).toEqual({ smoothing: 2, curviness: 0.7, knolls: 0.85 });
 
     for (const style of CONTOUR_STYLES) {
-      expect(contourStyleOf(contourStyleSettings(style, "otidgeo", false), "otidgeo", false)).toBe(style);
-      expect(contourStyleOf(contourStyleSettings(style, "otidgeo", true), "otidgeo", true)).toBe(style);
+      expect(contourStyleOf(contourStyleSettings(style, "otidgeo"), "otidgeo")).toBe(style);
       expect(contourStyleOf(contourStyleSettings(style, "pullautin"), "pullautin")).toBe(style);
     }
   });
@@ -56,8 +52,8 @@ describe("enkla val och kurvprofiler för O-Tid-motorn och Karttapullautin", () 
     expect(vegSmoothOf({ veg_smooth: 0.4 })).toBe("normal");
 
     const otidNoOverview = choiceSettings(DEFAULT_CHOICES, {}, "few", false, false, { engine: "otidgeo", contours: "detailed", vegSmooth: "calm", overview: false });
-    expect(otidNoOverview.settings).toEqual({ smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 3.5, formline_max_slope: 19, veg_smooth: 1.6, overview: 0 });
-    expect(typedOf(otidNoOverview.settings, DEFAULT_CHOICES, ["smooth_m", "taubin", "curviness", "min_loop_area", "min_clearance", "formline_gap", "formline_max_slope", "veg_smooth"],
+    expect(otidNoOverview.settings).toEqual({ profile: 1, veg_smooth: 1.6, overview: 0 });
+    expect(typedOf(otidNoOverview.settings, DEFAULT_CHOICES, ["form_rise", "min_loop_area", "min_clearance", "formline_gap", "formline_max_slope", "veg_smooth"],
       { engine: "otidgeo", contours: "detailed", vegSmooth: "calm", overview: false })).toEqual({});
 
     // overview: false ger inte overview: 0 för pullautin (bildmotorn hoppas ändå över).

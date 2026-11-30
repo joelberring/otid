@@ -100,7 +100,9 @@ export const mapClearContoursSv = {
     : `Små ringar av hjälpkurva: ${level} av 10${isDefault ? " (förval)" : ""} – tas bort under ${squareMeters} m²`,
   levelHelp: "0 är av och 10 är mest. Förvalen följer terrängen: i flack terräng med små former får fler hjälpkurvor och ringar stå kvar. Över förvalet tas hjälpkurvorna bort i ordning efter markens form mellan höjdkurvorna: först där marken är flack nedtill, sedan i jämn lutning, och höjdformerna sist. En kurva flyttas aldrig till mark som ligger mer än 1,25 m högre eller lägre (en fjärdedel av ekvidistansen, som normen tillåter).",
   run: "Visa som utkast",
-  done: (smoothed: string, formlines: string, rings: number) => `${smoothed} m kurva jämnas ut, ${formlines} m hjälpkurva och ${rings === 1 ? "1 liten ring" : `${rings} små ringar`} tas bort.`,
+  // Ägaren 2026-11-30: «0 m kurva jämnas ut» lät som ett fel. O-Tids motor har redan generaliserat kurvorna, så utan
+  // utjämning här nämns den inte.
+  done: (smoothed: string, formlines: string, rings: number) => `${smoothed === "0" ? "" : `${smoothed} m kurva jämnas ut, `}${formlines} m hjälpkurva och ${rings === 1 ? "1 liten ring" : `${rings} små ringar`} tas bort.`,
   untouched: "Ingenting ändras.",
   failed: "Markens höjd kunde inte läsas.",
   showBefore: "Visa laserns kurvor (före)",

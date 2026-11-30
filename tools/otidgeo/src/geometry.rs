@@ -1,5 +1,4 @@
-//! Polyline geometry utilities: shoelace area, depression probing, Taubin &
-//! flat-slope smoothing, RDP simplification, self-intersection tests, and
+//! Polyline geometry utilities: shoelace area, depression probing, smoothing along the line, RDP simplification, self-intersection tests, and
 //! local vertex-level neighbor-contour collision guarding.
 
 use crate::dem::PreparedDem;
@@ -137,229 +136,118 @@ pub fn closed_loop_raw_prominence(pts: &[[f64; 2]], elev: f64, is_dep: bool, dem
     best
 }
 
-/// Slope- and curvature-adaptive area-preserving Taubin smoothing (`lambda > 0`, `mu < 0`) with
-/// strict elevation clamping. Smooths 1 m Marching Squares grid stair-steps and gentle-slope
-/// micro-wiggles cleanly while strongly preserving genuine rocky noses, sharp corners, incised
-/// re-entrants, and small hilltop silhouettes via multi-vertex span/chord prominence gating.
-pub fn taubin_smooth(
-    pts: &[[f64; 2]],
-    closed: bool,
-    dem: &PreparedDem,
-    level: f64,
-    max_rise: f64,
-    rounds: usize,
-) -> Vec<[f64; 2]> {
-    let n = pts.len();
-    if n < 4 {
+/// Prover om linjen med jämnt avstånd `step_m` (slutna linjer utan upprepad slutpunkt).
+pub fn resample_uniform(pts: &[[f64; 2]], closed: bool, step_m: f64) -> Vec<[f64; 2]> {
+    let mut path = pts.to_vec();
+    if closed && pts.len() >= 3 {
+        path.push(pts[0]);
+    }
+    let total = polyline_length(&path, false);
+    if path.len() < 2 || total < 1e-9 {
         return pts.to_vec();
     }
-    let small_ring = closed && n <= 40;
-    let min_span = 3usize.min(n / 3).max(1);
-    let max_span = 8usize.min(n / 3).max(min_span);
-    let target_chord = 3.2f64;
-
-    let weights: Vec<f64> = (0..n)
-        .map(|i| {
-            let [x, y] = pts[i];
-            let slope = dem.sample_slope(x, y).unwrap_or(8.0);
-            let conv16 = dem.sample_convex_16m(x, y).unwrap_or(0.0);
-            let t = ((8.5 - f64::from(slope)) / 5.0).clamp(0.0, 1.0);
-            let mut w = 0.72 + 0.28 * t;
-
-            // Multi-vertex chord/span prominence over ±3..±8 vertices (>= ~3.2 m legs):
-            // 1-cell grid zigzags and gentle-slope micro-wiggles have small chord sagitta (< 0.75 m)
-            // and smooth cleanly, while genuine rocky noses/re-entrants (>= 3-4 m) stay crisp.
-            let mut p_prev = if closed {
-                pts[(i + n - min_span) % n]
-            } else {
-                pts[i.saturating_sub(min_span)]
-            };
-            let mut l1 = (x - p_prev[0]).hypot(y - p_prev[1]);
-            for s in (min_span + 1)..=max_span {
-                if l1 >= target_chord {
-                    break;
-                }
-                let cand = if closed {
-                    pts[(i + n - s) % n]
-                } else if i >= s {
-                    pts[i - s]
-                } else {
-                    break;
-                };
-                p_prev = cand;
-                l1 = (x - p_prev[0]).hypot(y - p_prev[1]);
-            }
-
-            let mut p_next = if closed {
-                pts[(i + min_span) % n]
-            } else {
-                pts[(i + min_span).min(n - 1)]
-            };
-            let mut l2 = (p_next[0] - x).hypot(p_next[1] - y);
-            for s in (min_span + 1)..=max_span {
-                if l2 >= target_chord {
-                    break;
-                }
-                let cand = if closed {
-                    pts[(i + s) % n]
-                } else if i + s < n {
-                    pts[i + s]
-                } else {
-                    break;
-                };
-                p_next = cand;
-                l2 = (p_next[0] - x).hypot(p_next[1] - y);
-            }
-
-            let l_min = l1.min(l2);
-            let corner_damp = if l_min > 1.8 {
-                let v1x = x - p_prev[0];
-                let v1y = y - p_prev[1];
-                let v2x = p_next[0] - x;
-                let v2y = p_next[1] - y;
-                let cos = ((v1x * v2x + v1y * v2y) / (l1 * l2)).clamp(-1.0, 1.0);
-                let ang_deg = cos.acos().to_degrees();
-                let chord_x = p_next[0] - p_prev[0];
-                let chord_y = p_next[1] - p_prev[1];
-                let chord_l2 = chord_x * chord_x + chord_y * chord_y;
-                let proj = if chord_l2 > 1e-12 {
-                    (((x - p_prev[0]) * chord_x + (y - p_prev[1]) * chord_y) / chord_l2).clamp(0.0, 1.0)
-                } else {
-                    0.5
-                };
-                let perp = (x - (p_prev[0] + proj * chord_x)).hypot(y - (p_prev[1] + proj * chord_y));
-                let ua = ((ang_deg - 24.0) / 34.0).clamp(0.0, 1.0);
-                let ang_gate = ua * ua * (3.0 - 2.0 * ua);
-                let up = ((perp - 0.75) / 0.90).clamp(0.0, 1.0);
-                let ul = ((l_min - 1.8) / 1.4).clamp(0.0, 1.0);
-                let prom_gate = (up * up * (3.0 - 2.0 * up)) * (ul * ul * (3.0 - 2.0 * ul));
-                1.0 - 0.85 * ang_gate * prom_gate
-            } else {
-                1.0
-            };
-
-            if small_ring {
-                w = w.min(0.65);
-            }
-            if conv16.abs() > 0.45 {
-                w = w.min(0.30);
-            }
-            w * corner_damp
-        })
-        .collect();
-
-    let mut cur = pts.to_vec();
-    let mut next = cur.clone();
-    let steps = [0.46f64, -0.47f64];
-
-    for _ in 0..rounds {
-        for &factor in &steps {
-            for i in 0..n {
-                if !closed && (i == 0 || i + 1 == n) {
-                    next[i] = cur[i];
-                    continue;
-                }
-                let prev = cur[(i + n - 1) % n];
-                let succ = cur[(i + 1) % n];
-                let mid_x = 0.5 * (prev[0] + succ[0]);
-                let mid_y = 0.5 * (prev[1] + succ[1]);
-                let f = factor * weights[i];
-                let dx = f * (mid_x - cur[i][0]);
-                let dy = f * (mid_y - cur[i][1]);
-                let cand = [cur[i][0] + dx, cur[i][1] + dy];
-                let ok = dem
-                    .sample_raw(cand[0], cand[1])
-                    .is_some_and(|z| (f64::from(z) - level).abs() <= max_rise);
-                if ok {
-                    next[i] = cand;
-                } else if factor < 0.0 {
-                    // Half-step fallback on inflate prevents asymmetric shrink-without-restore rounding on noses.
-                    let half = [cur[i][0] + 0.5 * dx, cur[i][1] + 0.5 * dy];
-                    let ok_half = dem
-                        .sample_raw(half[0], half[1])
-                        .is_some_and(|z| (f64::from(z) - level).abs() <= max_rise);
-                    next[i] = if ok_half { half } else { cur[i] };
-                } else {
-                    next[i] = cur[i];
-                }
-            }
-            std::mem::swap(&mut cur, &mut next);
+    let count = (total / step_m).round().max(if closed { 3.0 } else { 1.0 }) as usize;
+    let mut out = Vec::with_capacity(count + 1);
+    let mut idx = 1usize;
+    let mut before = 0.0;
+    let last = if closed { count } else { count + 1 };
+    for k in 0..last {
+        let target = (total * k as f64 / count as f64).min(total);
+        let mut span = (path[idx][0] - path[idx - 1][0]).hypot(path[idx][1] - path[idx - 1][1]);
+        while idx + 1 < path.len() && before + span < target {
+            before += span;
+            idx += 1;
+            span = (path[idx][0] - path[idx - 1][0]).hypot(path[idx][1] - path[idx - 1][1]);
         }
+        let t = if span > 1e-9 { ((target - before) / span).clamp(0.0, 1.0) } else { 0.0 };
+        let (a, b) = (path[idx - 1], path[idx]);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
     }
-    cur
+    out
 }
 
-/// Slope-adaptive Gaussian smoothing along the curve ONLY on flat ground (`< 3.6 deg`),
-/// clamped to `max_rise` so neighboring contours never merge. Leaves hilly noses, ridges, and
-/// incised re-entrants untouched.
-pub fn calm_flat_curve(
-    pts: &[[f64; 2]],
+/// Gauss längs linjen (σ i punkter), med kanten speglad för öppna linjer och ändpunkterna fasta.
+fn gauss_along(pts: &[[f64; 2]], closed: bool, sigma_pts: f64) -> Vec<[f64; 2]> {
+    let n = pts.len() as isize;
+    let radius = (sigma_pts * 3.0).ceil() as isize;
+    let kernel: Vec<f64> = (-radius..=radius).map(|k| (-((k * k) as f64) / (2.0 * sigma_pts * sigma_pts)).exp()).collect();
+    let mut out = vec![[0.0; 2]; pts.len()];
+    for i in 0..n {
+        let (mut sx, mut sy, mut sw) = (0.0, 0.0, 0.0);
+        for (ki, &kw) in kernel.iter().enumerate() {
+            let mut j = i + ki as isize - radius;
+            if closed {
+                j = j.rem_euclid(n);
+            } else {
+                // Spegling runt ändpunkten håller linjen rak mot kanten.
+                if j < 0 { j = -j; }
+                if j >= n { j = 2 * (n - 1) - j; }
+                j = j.clamp(0, n - 1);
+            }
+            sx += pts[j as usize][0] * kw;
+            sy += pts[j as usize][1] * kw;
+            sw += kw;
+        }
+        out[i as usize] = [sx / sw, sy / sw];
+    }
+    if !closed && n >= 2 {
+        out[0] = pts[0];
+        out[(n - 1) as usize] = pts[(n - 1) as usize];
+    }
+    out
+}
+
+/// Utjämnar en kurva längs linjen (Gauss med σ i meter) och returnerar `(utjämnad, rå)`, där den
+/// råa är samma linje omprovad med samma antal punkter (för vakten mot korsningar).
+///
+/// Höjdvakten: en punkt som hamnar på mark mer än `max_rise` från kurvans nivå (i `raw_z`)
+/// dras tillbaka mot den råa punkten. Korsar linjen sig själv prövas halva utjämningen och
+/// sist den råa linjen.
+pub fn smooth_line(
+    raw: &[[f64; 2]],
     closed: bool,
     dem: &PreparedDem,
     level: f64,
     max_rise: f64,
-) -> Vec<[f64; 2]> {
-    let n = pts.len();
-    if n < 7 {
-        return pts.to_vec();
+    sigma_m: f64,
+) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
+    let step = (dem.world.cell * 0.5).clamp(0.25, 1.0);
+    let perim = polyline_length(raw, closed);
+    let base = resample_uniform(raw, closed, step);
+    if sigma_m <= 0.0 || base.len() < 4 {
+        return (base.clone(), base);
     }
-    let mut out = pts.to_vec();
-    for i in 0..n {
-        if !closed && (i < 2 || i + 2 >= n) {
+    // Små ringar krymper av utjämningen; σ högst en tolftedel av omkretsen.
+    let sigma = sigma_m.min(perim / 12.0);
+    for factor in [1.0, 0.5] {
+        let mut sm = gauss_along(&base, closed, sigma * factor / step);
+        clamp_to_level(&mut sm, &base, dem, level, max_rise);
+        if !has_self_intersection(&sm, closed) {
+            return (sm, base);
+        }
+    }
+    (base.clone(), base)
+}
+
+/// Drar punkter som hamnat för långt från nivån tillbaka mot den råa linjen (halvering).
+fn clamp_to_level(sm: &mut [[f64; 2]], raw: &[[f64; 2]], dem: &PreparedDem, level: f64, max_rise: f64) {
+    for (s, r) in sm.iter_mut().zip(raw.iter()) {
+        let ok = |p: [f64; 2]| dem.sample_raw(p[0], p[1]).is_none_or(|z| (f64::from(z) - level).abs() <= max_rise);
+        if ok(*s) {
             continue;
         }
-        let p = pts[i];
-        let local_slp = dem.sample_slope(p[0], p[1]).unwrap_or(15.0);
-        let med_slp = dem.sample_mean_slope_16m(p[0], p[1]).unwrap_or(local_slp);
-        let eff_slp = local_slp.max(0.80 * med_slp);
-        if eff_slp >= 3.6 {
-            continue;
-        }
-        let mut alpha = ((3.6 - f64::from(eff_slp)) / 2.2).clamp(0.0, 1.0);
-        if let Some(conv16) = dem.sample_convex_16m(p[0], p[1]) {
-            if conv16.abs() > 0.30 {
-                let m = ((f64::from(conv16.abs()) - 0.30) / 0.45).clamp(0.0, 1.0);
-                alpha *= 1.0 - 0.88 * m;
-            }
-        }
-        if alpha < 0.05 {
-            continue;
-        }
-        let reach = 6usize;
-        let sigma = 2.6 * alpha + 0.5;
-        let mut sx = 0.0;
-        let mut sy = 0.0;
-        let mut sw = 0.0;
-        for k in -(reach as isize)..=(reach as isize) {
-            let idx = if closed {
-                ((i as isize + k).rem_euclid(n as isize)) as usize
-            } else {
-                (i as isize + k).clamp(0, n as isize - 1) as usize
-            };
-            let w = (-0.5 * (k as f64 / sigma).powi(2)).exp();
-            sx += w * pts[idx][0];
-            sy += w * pts[idx][1];
-            sw += w;
-        }
-        let tx = p[0] + (sx / sw - p[0]) * alpha;
-        let ty = p[1] + (sy / sw - p[1]) * alpha;
-        let mut chosen = p;
-        let mut t = 1.0;
-        while t >= 0.25 {
-            let cx = p[0] + (tx - p[0]) * t;
-            let cy = p[1] + (ty - p[1]) * t;
-            if dem
-                .sample_raw(cx, cy)
-                .is_some_and(|z| (f64::from(z) - level).abs() <= max_rise)
-            {
-                chosen = [cx, cy];
+        let mut t = 0.5;
+        let mut chosen = *r;
+        for _ in 0..4 {
+            let p = [r[0] + (s[0] - r[0]) * t, r[1] + (s[1] - r[1]) * t];
+            if ok(p) {
+                chosen = p;
                 break;
             }
             t *= 0.5;
         }
-        out[i] = chosen;
+        *s = chosen;
     }
-    out
 }
 
 /// Ramer-Douglas-Peucker simplification for open or closed polylines.
@@ -567,39 +455,7 @@ pub fn point_in_ring(pt: [f64; 2], ring: &[[f64; 2]]) -> bool {
     inside
 }
 
-/// Smooths a raw contour chain 1-to-1 (preserving vertex count) without self-intersections.
-/// `taubin_passes == 0` preserves the exact unsmoothed Marching Squares geometry.
-pub fn smooth_curve_safe(
-    raw: &[[f64; 2]],
-    closed: bool,
-    dem: &PreparedDem,
-    level: f64,
-    max_rise: f64,
-    taubin_passes: usize,
-) -> Vec<[f64; 2]> {
-    if taubin_passes == 0 {
-        return raw.to_vec();
-    }
-    let s1 = taubin_smooth(raw, closed, dem, level, max_rise, taubin_passes);
-    if taubin_passes >= 2 {
-        let s2 = calm_flat_curve(&s1, closed, dem, level, max_rise);
-        if !has_self_intersection(&s2, closed) {
-            return s2;
-        }
-    }
-    if !has_self_intersection(&s1, closed) {
-        return s1;
-    }
-    if taubin_passes > 1 {
-        let s0 = taubin_smooth(raw, closed, dem, level, max_rise, (taubin_passes / 2).max(1));
-        if !has_self_intersection(&s0, closed) {
-            return s0;
-        }
-    }
-    raw.to_vec()
-}
-
-/// Smooths + simplifies a single polyline while guaranteeing 0 self-intersections.
+/// Utjämnar och förenklar en linje utan att den korsar sig själv. Returnerar `(linje, rå)`.
 pub fn smooth_and_simplify_safe(
     raw: &[[f64; 2]],
     closed: bool,
@@ -607,22 +463,20 @@ pub fn smooth_and_simplify_safe(
     level: f64,
     max_rise: f64,
     tol: f64,
-    taubin_passes: usize,
+    sigma_m: f64,
 ) -> Vec<[f64; 2]> {
-    let sm = smooth_curve_safe(raw, closed, dem, level, max_rise, taubin_passes);
-    let simp = rdp_simplify(&sm, closed, tol);
+    let (sm, base) = smooth_line(raw, closed, dem, level, max_rise, sigma_m);
+    for t in [tol, tol * 0.45] {
+        let simp = rdp_simplify(&sm, closed, t);
+        if !has_self_intersection(&simp, closed) {
+            return simp;
+        }
+    }
+    let simp = rdp_simplify(&base, closed, tol * 0.3);
     if !has_self_intersection(&simp, closed) {
         return simp;
     }
-    let simp1 = rdp_simplify(&sm, closed, tol * 0.45);
-    if !has_self_intersection(&simp1, closed) {
-        return simp1;
-    }
-    let simp2 = rdp_simplify(raw, closed, tol * 0.3);
-    if !has_self_intersection(&simp2, closed) {
-        return simp2;
-    }
-    raw.to_vec()
+    base
 }
 
 /// Fast, smooth-preserving RDP simplification + strict crossing guard across all contours.

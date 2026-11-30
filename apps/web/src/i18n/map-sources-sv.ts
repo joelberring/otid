@@ -190,7 +190,7 @@ export const mapSourcesSv = {
       pullautin: "Värdena skrivs i Karttapullautins pullauta.ini (namnet står inom parentes). Lämna ett fält tomt för Karttapullautins förval. Prova på ett litet delområde först och jämför."
     } as Record<string, string>,
     settingLabels: {
-      smooth_m: "Höjdutjämning (meter)", taubin: "Kurvutjämning (Taubin-pass)", min_loop_area: "Minsta kurvring (m²)", min_clearance: "Minsta avstånd mellan kurvor (m)",
+      form_rise: "Minsta form (meter)", min_loop_area: "Minsta kurvring (m²)", min_clearance: "Minsta avstånd mellan kurvor (m)",
       formline_gap: "Minsta lucka för stödkurva (m)", formline_max_slope: "Maxlutning för stödkurva (°)", veg_smooth: "Vegetationsutjämning",
       smoothing: "Kurvornas utjämning", curviness: "Kurvornas formrikedom", knolls: "Knollar", formlinesteepness: "Formlinjer efter lutning",
       cliff1: "Branter, tröskel 1", cliff2: "Branter, tröskel 2", cliffsteepfactor: "Branter, lutningsfaktor",
@@ -208,11 +208,9 @@ export const mapSourcesSv = {
       topweight: "Förval 0,8. Lägre värde gör att grönt under täta kronor inte räknas upp.", greenscale: "Förval 1. Större värde ger mindre grönt."
     } as Record<string, string>,
     otidgeoSettingHints: {
-      smooth_m: "Förval 0,92 m (0,68 m sprint). Lägre behåller småformer, högre slätar ut markmodellen.",
-      taubin: "Förval 2 pass (0–6). 0 behåller rå kurvgeometri, fler pass ger rundare kurvor utan krympning.",
+      form_rise: "Förval 0,8 m (Normal; 0,5 m Mycket detaljerad, 1,35 m Mycket generaliserad). Hur hög en nos, svacka eller kulle ska vara för att synas i kurvorna. Lägre ger fler detaljer, linjerna blir lika rena.",
       min_loop_area: "Förval 30 m² (14 m² sprint). Mindre slutna ringar filtreras bort eller blir punkthöjder.",
       min_clearance: "Förval 1,45 m (0,85 m sprint). Minsta avstånd mellan grannkurvor i trånga partier.",
-      curviness: "Förval 0,24 (0–0,8 i motorn). Högre förstärker små ryggar och sänkor.",
       formline_gap: "Förval 4,0 m (3,1 m sprint). Minsta avstånd mellan huvudkurvor för att en stödkurva ska ritas.",
       formline_max_slope: "Förval 17,5° (17,0° sprint). Brantare slänter hålls rena från inklämda stödkurvor.",
       veg_smooth: "Förval 1,05 (0,65 detaljerad, 1,6 lugna ytor). Styr hur mycket grönt och öppet jämnas ihop.",

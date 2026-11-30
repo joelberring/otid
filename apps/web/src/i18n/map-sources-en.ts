@@ -110,7 +110,7 @@ export const mapSourcesLaserEn: Texts<Sources["laser"]> = {
       pullautin: "The values are written to Karttapullautin's pullauta.ini (the name is in brackets). Leave a field empty for Karttapullautin's default. Try a small sub-area first and compare."
     },
     settingLabels: {
-      smooth_m: "Elevation smoothing (metres)", taubin: "Contour smoothing (Taubin passes)", min_loop_area: "Minimum contour loop (m²)", min_clearance: "Minimum contour clearance (m)",
+      form_rise: "Smallest landform (metres)", min_loop_area: "Minimum contour loop (m²)", min_clearance: "Minimum contour clearance (m)",
       formline_gap: "Minimum gap for form line (m)", formline_max_slope: "Maximum slope for form line (°)", veg_smooth: "Vegetation smoothing",
       smoothing: "Contour smoothing", curviness: "Contour curviness", knolls: "Knolls", formlinesteepness: "Form lines by steepness",
       cliff1: "Cliffs, threshold 1", cliff2: "Cliffs, threshold 2", cliffsteepfactor: "Cliffs, steepness factor",
@@ -127,11 +127,9 @@ export const mapSourcesLaserEn: Texts<Sources["laser"]> = {
       topweight: "Default 0.8. A lower value means that green under dense crowns is not counted up.", greenscale: "Default 1. A larger value gives less green."
     },
     otidgeoSettingHints: {
-      smooth_m: "Default 0.92 m (0.68 m sprint). Lower keeps micro-relief, higher smooths the terrain model.",
-      taubin: "Default 2 passes (0–6). 0 keeps raw contour geometry, more passes give rounder curves without shrinking.",
+      form_rise: "Default 0.8 m (Normal; 0.5 m Very detailed, 1.35 m Very generalised). How high a spur, re-entrant or knoll must be to show in the contours. Lower gives more detail; the lines stay equally clean.",
       min_loop_area: "Default 30 m² (14 m² sprint). Smaller closed rings are removed or promoted to knolls.",
       min_clearance: "Default 1.45 m (0.85 m sprint). Minimum distance between adjacent contours in tight terrain.",
-      curviness: "Default 0.24 (0–0.8 in the engine). Higher accentuates small spurs and re-entrants.",
       formline_gap: "Default 4.0 m (3.1 m sprint). Minimum spacing between main contours for a form line to be drawn.",
       formline_max_slope: "Default 17.5° (17.0° sprint). Steeper slopes stay clean without squeezed form lines.",
       veg_smooth: "Default 1.05 (0.65 detailed, 1.6 calm areas). Controls how strongly green and open areas are smoothed.",

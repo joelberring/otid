@@ -12,6 +12,7 @@ mod contours;
 mod dem;
 mod dxf;
 mod formlines;
+mod forms;
 mod geometry;
 mod knolls;
 mod lidar;
@@ -270,7 +271,7 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
     use crate::contours::{is_index_level, qualifies_closed_index_ring, qualifies_open_index_line};
-    use crate::geometry::{has_self_intersection, segments_intersect, signed_area, smooth_curve_safe};
+    use crate::geometry::{has_self_intersection, segments_intersect, signed_area, smooth_line};
     use crate::types::{ContourProfile, DemGrid, EngineConfig, FormlineMode, VegFeatures, WorldTransform};
     use crate::vegetation::{LAB_FOREST, LAB_GREEN_406, LAB_NONE, LAB_OPEN};
     use std::path::{Path, PathBuf};
@@ -334,14 +335,16 @@ mod tests {
 
     #[test]
     fn profiles_and_flag_override_precedence_work() {
+        // (namn, profil, grundyta, minsta form, förstärkning, lyft, minsta ring, avstånd, förenkling, veg, hjälpkurvans glapp, maxlutning)
         let cases = [
-            ("very-detailed", ContourProfile::VeryDetailed, 0.62, 1, 0.34, 15.0, 0.85, 0.11, 0.65, 3.0, 20.5),
-            ("detailed", ContourProfile::Detailed, 0.76, 1, 0.29, 22.0, 1.15, 0.14, 0.65, 3.5, 19.0),
-            ("normal", ContourProfile::Normal, 0.92, 2, 0.24, 30.0, 1.45, 0.16, 1.05, 4.0, 17.5),
-            ("generalized", ContourProfile::Generalized, 1.42, 3, 0.14, 58.0, 1.95, 0.24, 1.35, 5.5, 14.5),
-            ("very-generalized", ContourProfile::VeryGeneralized, 2.10, 4, 0.08, 100.0, 2.40, 0.32, 1.60, 7.6, 11.5),
+            ("very-detailed", ContourProfile::VeryDetailed, 6.0, 0.5, 1.3, 0.8, 15.0, 0.85, 0.12, 0.65, 3.0, 20.5),
+            ("detailed", ContourProfile::Detailed, 6.0, 0.65, 1.25, 0.7, 22.0, 1.15, 0.14, 0.65, 3.5, 19.0),
+            ("normal", ContourProfile::Normal, 6.0, 0.8, 1.2, 0.6, 30.0, 1.45, 0.16, 1.05, 4.0, 17.5),
+            ("generalized", ContourProfile::Generalized, 6.5, 1.05, 1.1, 0.4, 58.0, 1.95, 0.2, 1.35, 5.5, 14.5),
+            ("very-generalized", ContourProfile::VeryGeneralized, 7.0, 1.35, 1.0, 0.0, 100.0, 2.40, 0.24, 1.60, 7.6, 11.5),
         ];
-        for (name, prof, sm, tb, cv, area, clr, simp, vs, fgap, fmax) in cases {
+        let mut prev_rise = 0.0;
+        for (name, prof, base, rise, gain, lift, area, clr, simp, vs, fgap, fmax) in cases {
             let args: Vec<String> = vec![
                 "run", "--input", "a.laz", "--out", "/tmp/o", "--profile", name,
             ]
@@ -350,9 +353,12 @@ mod tests {
             .collect();
             let c = parse_args(&args).unwrap().config;
             assert_eq!(c.profile, prof);
-            assert!((c.smooth_m - sm).abs() < 1e-9, "{name} smooth_m");
-            assert_eq!(c.taubin_passes, tb, "{name} taubin");
-            assert!((c.curviness - cv).abs() < 1e-9, "{name} curviness");
+            assert!((c.form_base_m - base).abs() < 1e-9, "{name} form_base_m");
+            assert!((c.form_min_rise_m - rise).abs() < 1e-9, "{name} form_min_rise_m");
+            assert!((c.form_gain - gain).abs() < 1e-9, "{name} form_gain");
+            assert!((c.knoll_lift_m - lift).abs() < 1e-9, "{name} knoll_lift_m");
+            assert!(c.form_min_rise_m > prev_rise, "{name}: minsta form ska växa mot grövre profiler");
+            prev_rise = c.form_min_rise_m;
             assert!((c.min_loop_area_m2 - area).abs() < 1e-9, "{name} min_loop_area");
             assert!((c.min_clearance_m - clr).abs() < 1e-9, "{name} min_clearance");
             assert!((c.simplify_m - simp).abs() < 1e-9, "{name} simplify");
@@ -388,7 +394,7 @@ mod tests {
         // Individual flags specified BEFORE `--profile` must still override the profile!
         let args: Vec<String> = vec![
             "run", "--input", "a.laz", "--out", "/tmp/o",
-            "--smooth-m", "0.9", "--taubin-passes", "0", "--open-share", "0.55",
+            "--form-min-rise-m", "0.9", "--line-smooth-m", "0", "--open-share", "0.55",
             "--veg-smooth", "0.4", "--knoll-min-rise", "1.1",
             "--profile", "very-generalized", "--interval", "2.5",
         ]
@@ -398,29 +404,28 @@ mod tests {
         let c = parse_args(&args).unwrap().config;
         assert_eq!(c.profile, ContourProfile::VeryGeneralized);
         assert!((c.interval - 2.5).abs() < 1e-9);
-        assert!((c.smooth_m - 0.9).abs() < 1e-9);
-        assert_eq!(c.taubin_passes, 0);
+        assert!((c.form_min_rise_m - 0.9).abs() < 1e-9);
+        assert!(c.line_smooth_m.abs() < 1e-9);
         assert!((c.open_min_ground_share - 0.55).abs() < 1e-9);
         assert!((c.veg_smooth - 0.4).abs() < 1e-9);
         assert!((c.knoll_min_rise_m - 1.1).abs() < 1e-9);
         // Non-overridden sprint profile fields came from very-generalized @ 2.5m.
-        assert!((c.min_loop_area_m2 - 40.0).abs() < 1e-9);
+        assert!((c.min_loop_area_m2 - 50.0).abs() < 1e-9);
         assert!((c.formline_min_gap_m - 5.8).abs() < 1e-9);
     }
 
     #[test]
-    fn taubin_zero_preserves_raw_marching_squares_geometry() {
+    fn line_smoothing_zero_keeps_the_traced_line() {
         let dem = synthetic_dem(100, 100);
-        let mut cfg = EngineConfig::defaults_for_interval(5.0);
-        cfg.taubin_passes = 0;
-        cfg.simplify_m = 0.0;
+        let cfg = EngineConfig::defaults_for_interval(5.0);
         let prepared = prepare_dem(&dem, &cfg);
         let raw = crate::contours::trace_level(&prepared, 55.0);
         assert!(!raw.is_empty());
-        let sm0 = smooth_curve_safe(&raw[0].points, raw[0].closed, &prepared, 55.0, 1.25, 0);
-        assert_eq!(sm0, raw[0].points, "taubin_passes=0 must return exact Marching Squares points");
-        let sm2 = smooth_curve_safe(&raw[0].points, raw[0].closed, &prepared, 55.0, 1.25, 2);
-        assert_ne!(sm2, raw[0].points, "taubin_passes=2 should smooth the curve");
+        let (sm0, base0) = smooth_line(&raw[0].points, raw[0].closed, &prepared, 55.0, 1.25, 0.0);
+        assert_eq!(sm0, base0, "utan utjämning ska linjen vara den omprovade råa");
+        let (sm2, base2) = smooth_line(&raw[0].points, raw[0].closed, &prepared, 55.0, 1.25, 1.5);
+        assert_eq!(sm2.len(), base2.len(), "rå och utjämnad linje ska ha lika många punkter (vakten mot korsningar)");
+        assert_ne!(sm2, base2, "utjämningen ska flytta linjen");
     }
 
     #[test]
@@ -520,7 +525,7 @@ mod tests {
     }
 
     #[test]
-    fn two_scale_dem_calms_flat_ripples_while_keeping_hilly_peaks_crisp() {
+    fn form_surface_calms_flat_ripples_while_keeping_a_readable_nose() {
         let (w, h) = (160, 120);
         let mut z = vec![50.0f32; w * h];
         for r in 0..h {
@@ -546,35 +551,26 @@ mod tests {
         };
         let cfg = EngineConfig::defaults_for_interval(5.0);
         let prepared = prepare_dem(&dem, &cfg);
-        let mut cfg_uniform = cfg.clone();
-        cfg_uniform.flat_smooth_m = Some(cfg.smooth_m);
-        let prepared_uniform = prepare_dem(&dem, &cfg_uniform);
 
-        // Flat ground ripples should be calmed far more strongly than uniform detail smoothing.
+        // Små krusningar på flack mark (0,12 m) syns inte i skogen och ska bort ur kurvytan.
         let mut flat_max_dev = 0.0f32;
-        let mut unif_max_dev = 0.0f32;
         for r in 25..95 {
             for c in 20..55 {
                 flat_max_dev = flat_max_dev.max((prepared.contour_z[r * w + c] - 50.0).abs());
-                unif_max_dev = unif_max_dev.max((prepared_uniform.contour_z[r * w + c] - 50.0).abs());
             }
         }
-        assert!(
-            flat_max_dev < 0.04 && flat_max_dev < unif_max_dev * 0.25,
-            "Flat ripples must be calmed strongly by z_flat: adaptive={flat_max_dev:.3} vs uniform={unif_max_dev:.3}"
-        );
+        assert!(flat_max_dev < 0.04, "Krusningarna på flack mark ska jämnas ut: {flat_max_dev:.3}");
+        assert!(prepared.form_weight[60 * w + 40] < 0.05, "Flack mark är ingen form");
 
-        // Hilly peak at (115, 60) should remain just as crisp as uniform z_detail.
-        let peak_z = prepared.contour_z[60 * w + 115];
-        let peak_unif = prepared_uniform.contour_z[60 * w + 115];
-        assert!(
-            peak_z > 67.5 && (peak_z - peak_unif).abs() < 0.10,
-            "Hilly peak must remain crisp via z_crisp + DoG: adaptive={peak_z:.2} vs uniform={peak_unif:.2}"
-        );
+        // Nosen (2,5 m hög, ca 5 m bred) är en form som en löpare ser: den räknas och står kvar.
+        assert!(prepared.form_weight[60 * w + 102] > 0.9, "Nosen ska räknas som en form");
+        let base = crate::dem::gaussian_blur_f32(&dem.z, w, h, 6.0);
+        let gained = prepared.contour_z[60 * w + 102] - base[60 * w + 102];
+        assert!(gained > 0.5, "Nosen ska stå kvar i kurvytan (över grundytan): {gained:.2} m");
     }
 
     #[test]
-    fn taubin_preserves_sharp_rocky_nose_while_smoothing_straight_stairsteps() {
+    fn line_smoothing_keeps_a_nose_and_removes_stairsteps() {
         let (w, h) = (100, 100);
         let mut z = vec![0.0f32; w * h];
         for r in 0..h {
@@ -605,19 +601,27 @@ mod tests {
         for i in 1..=10 {
             pts.push([500_035.0, 6_500_050.0 - i as f64 * 1.5]);
         }
-        let smoothed = crate::geometry::taubin_smooth(&pts, false, &prepared, 50.0, 1.25, 2);
-        let nose_shift = (smoothed[nose_idx][0] - pts[nose_idx][0]).hypot(smoothed[nose_idx][1] - pts[nose_idx][1]);
+        let (smoothed, base) = smooth_line(&pts, false, &prepared, 50.0, 1.25, cfg.line_smooth_m);
+        // Hörnet ligger efter 15 m längs linjen; leta upp punkten närmast hörnet i den omprovade linjen.
+        let corner = [500_035.0, 6_500_050.0];
+        let (ci, _) = base
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (i, (p[0] - corner[0]).hypot(p[1] - corner[1])))
+            .fold((0, f64::MAX), |a, b| if b.1 < a.1 { b } else { a });
+        let nose_shift = (smoothed[ci][0] - corner[0]).hypot(smoothed[ci][1] - corner[1]);
+        assert!(nose_shift < 1.0, "Nosen ska stå kvar som ett hörn (inom 1 m), flyttades {nose_shift:.2} m");
+        // Trappstegen på den raka delen (±0,25 m) ska jämnas ut.
+        let leg = |line: &[[f64; 2]]| -> f64 {
+            let v: Vec<f64> = line.iter().filter(|p| p[0] > 500_022.0 && p[0] < 500_030.0).map(|p| (p[1] - 6_500_050.0).abs()).collect();
+            v.iter().sum::<f64>() / v.len() as f64
+        };
+        let (raw_jitter, sm_jitter) = (leg(&base), leg(&smoothed));
         assert!(
-            nose_shift < 0.18,
-            "Sharp rocky corner/nose must not round strongly under Taubin, shifted {nose_shift:.3} m"
+            sm_jitter < raw_jitter * 0.5,
+            "Trappstegen ska jämnas ut: rå={raw_jitter:.3}, utjämnad={sm_jitter:.3}"
         );
-        // 1-cell stairstep jitter on the straight leg must smooth meaningfully.
-        let raw_jitter: f64 = pts[2..8].iter().map(|p| (p[1] - 6_500_050.0).abs()).sum::<f64>() / 6.0;
-        let sm_jitter: f64 = smoothed[2..8].iter().map(|p| (p[1] - 6_500_050.0).abs()).sum::<f64>() / 6.0;
-        assert!(
-            sm_jitter < raw_jitter * 0.65,
-            "Straight-leg stairstep jitter must smooth cleanly: raw={raw_jitter:.3}, smoothed={sm_jitter:.3}"
-        );
+        let _ = nose_idx;
     }
 
     #[test]
@@ -662,7 +666,7 @@ mod tests {
     #[test]
     fn smooth_planar_slope_suppresses_103_while_local_form_survives() {
         let (w, h) = (160, 140);
-        // 1. Pure featureless 9° forest planar slope -> 0 formlines.
+        // 1. Jämna sluttningar utan form -> inga hjälpkurvor.
         let make_plane = |deg: f64| -> DemGrid {
             let slope = deg.to_radians().tan();
             let mut z = vec![0.0f32; w * h];
@@ -694,17 +698,15 @@ mod tests {
             );
         }
 
-        // Gentle 6° forest slope (< selective_slope 9.0°) stays permissive so gentle forest hills aren't over-pruned.
+        // Också en svag 6°-sluttning utan form får inga hjälpkurvor: höjdkurvorna visar den redan
+        // (ägaren 2026-11-14: hjälpkurvor bara där de verkligen behövs; formvikten i forms.rs).
         {
             let dem = make_plane(6.0);
             let cfg = EngineConfig::defaults_for_interval(5.0);
             let prepared = prepare_dem(&dem, &cfg);
             let (contours, _) = extract_contours(&prepared, &cfg);
             let formlines = extract_formlines(&prepared, &contours, &cfg);
-            assert!(
-                !formlines.is_empty(),
-                "Gentle 6° forest slope (< selective_slope 9.0°) should remain permissive"
-            );
+            assert!(formlines.is_empty(), "En jämn 6°-sluttning ska inte få hjälpkurvor, fick {}", formlines.len());
         }
 
         // 2. Same 10.5° forest slope WITH a distinct spur/nose (x=48) and incised re-entrant (x=112) -> both kept!
@@ -1053,7 +1055,9 @@ mod tests {
 
     #[test]
     fn runs_end_to_end_on_hogdalen_bench_map_if_present() {
-        let bench = Path::new("/Users/joelberring/.gemini/antigravity/brain/fe442499-93dc-4cb1-a229-aa9961fb51a1/scratch/bench/hogdalen");
+        // Bänken (Neons provkartor, `hogdalen/hojd.png` m.fl.) ligger utanför repot: `OTIDGEO_BENCH_DIR=<mapp> cargo test`.
+        let Some(root) = std::env::var_os("OTIDGEO_BENCH_DIR") else { return };
+        let bench = Path::new(&root).join("hogdalen");
         if !bench.join("hojd.png").exists() {
             return;
         }

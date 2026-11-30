@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { encodePng } from "../../../scripts/geo-moisture.ts";
 import {
-  formlineModeOf, inferOtidgeoProfile, otidgeoRastersArgs, otidgeoRunArgs, otidgeoVegArgs, pullautinPlan,
+  formlineModeOf, otidgeoProfileOf, otidgeoRastersArgs, otidgeoRunArgs, otidgeoVegArgs, pullautinPlan,
   resolveEngine, summaryFromRasters, vegetationFromClassPng
 } from "../../../scripts/geo-otidgeo.ts";
 import { SEMI_ALPHA } from "../../../scripts/geo-vegetation.ts";
@@ -17,66 +17,43 @@ import { parseDxf } from "../src/vector-parse";
 const ROOT = join(import.meta.dirname, "../../..");
 
 describe("otidgeo CLI-mappning och dubbelmotorplan (Etapp G4B)", () => {
-  it("mappar alla 5 kurvprofiler (skog 5 m och sprint 2,5 m) med --profile och rätt flaggor", () => {
+  it("skickar kurvprofilen (settings.profile 0–4) som --profile, och äldre jobbs profil ur smooth_m (ägaren 2026-11-30)", () => {
     const profiles = [
-      { name: "veryDetailed-5m", profile: "very-detailed",
-        settings: { contour_interval: 5, smooth_m: 0.62, taubin: 1, curviness: 0.34, min_loop_area: 15, min_clearance: 0.85, formline_gap: 3, formline_max_slope: 20.5 },
-        expect: ["--interval", "5", "--profile", "very-detailed", "--smooth-m", "0.62", "--taubin-passes", "1", "--curviness", "0.34", "--min-loop-area-m2", "15", "--min-clearance-m", "0.85", "--formline-min-gap-m", "3", "--formline-max-slope-deg", "20.5"] },
-      { name: "detailed-5m", profile: "detailed",
-        settings: { contour_interval: 5, smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 3.5, formline_max_slope: 19 },
-        expect: ["--interval", "5", "--profile", "detailed", "--smooth-m", "0.76", "--taubin-passes", "1", "--curviness", "0.29", "--min-loop-area-m2", "22", "--min-clearance-m", "1.15", "--formline-min-gap-m", "3.5", "--formline-max-slope-deg", "19"] },
-      { name: "normal-5m", profile: undefined,
-        settings: { contour_interval: 5 },
-        expect: ["--interval", "5"] },
-      { name: "generalized-5m", profile: "generalized",
-        settings: { contour_interval: 5, smooth_m: 1.42, taubin: 3, curviness: 0.14, min_loop_area: 58, min_clearance: 1.95, formline_gap: 5.5, formline_max_slope: 14.5 },
-        expect: ["--interval", "5", "--profile", "generalized", "--smooth-m", "1.42", "--taubin-passes", "3", "--curviness", "0.14", "--min-loop-area-m2", "58", "--min-clearance-m", "1.95", "--formline-min-gap-m", "5.5", "--formline-max-slope-deg", "14.5"] },
-      { name: "veryGeneralized-5m", profile: "very-generalized",
-        settings: { contour_interval: 5, smooth_m: 2.1, taubin: 4, curviness: 0.08, min_loop_area: 100, min_clearance: 2.4, formline_gap: 7.6, formline_max_slope: 11.5 },
-        expect: ["--interval", "5", "--profile", "very-generalized", "--smooth-m", "2.1", "--taubin-passes", "4", "--curviness", "0.08", "--min-loop-area-m2", "100", "--min-clearance-m", "2.4", "--formline-min-gap-m", "7.6", "--formline-max-slope-deg", "11.5"] },
-      { name: "veryDetailed-sprint", profile: "very-detailed",
-        settings: { contour_interval: 2.5, smooth_m: 0.45, taubin: 1, curviness: 0.34, min_loop_area: 8, min_clearance: 0.5, formline_gap: 2.1, formline_max_slope: 20 },
-        expect: ["--interval", "2.5", "--profile", "very-detailed", "--smooth-m", "0.45", "--taubin-passes", "1", "--curviness", "0.34", "--min-loop-area-m2", "8", "--min-clearance-m", "0.5", "--formline-min-gap-m", "2.1", "--formline-max-slope-deg", "20"] },
-      { name: "veryGeneralized-sprint", profile: "very-generalized",
-        settings: { contour_interval: 2.5, smooth_m: 1.55, taubin: 4, curviness: 0.08, min_loop_area: 40, min_clearance: 1.5, formline_gap: 5.8, formline_max_slope: 11 },
-        expect: ["--interval", "2.5", "--profile", "very-generalized", "--smooth-m", "1.55", "--taubin-passes", "4", "--curviness", "0.08", "--min-loop-area-m2", "40", "--min-clearance-m", "1.5", "--formline-min-gap-m", "5.8", "--formline-max-slope-deg", "11"] }
-    ];
+      { settings: { contour_interval: 5, profile: 0 }, profile: "very-detailed" },
+      { settings: { contour_interval: 5, profile: 1 }, profile: "detailed" },
+      { settings: { contour_interval: 5 }, profile: "normal" },
+      { settings: { contour_interval: 5, profile: 3, form_rise: 0.9 }, profile: "generalized" },
+      { settings: { contour_interval: 2.5, profile: 4 }, profile: "very-generalized" },
+      // Äldre jobb (före 2026-11-30): profilen ur smooth_m; smooth_m, taubin och curviness skickas inte längre.
+      { settings: { contour_interval: 5, smooth_m: 0.76, taubin: 1, curviness: 0.29 }, profile: "detailed" },
+      { settings: { contour_interval: 2.5, smooth_m: 1.55, taubin: 4, curviness: 0.08 }, profile: "very-generalized" }
+    ] as const;
     for (const profile of profiles) {
-      expect(inferOtidgeoProfile(profile.settings)).toBe(profile.profile);
+      expect(otidgeoProfileOf(profile.settings)).toBe(profile.profile);
       const args = otidgeoRunArgs(["in/ruta00.las", "in/ruta01.las"], "out-otidgeo", {
         settings: profile.settings, clip: { minX: 664_780, minY: 6_576_500, maxX: 665_080, maxY: 6_576_800 }
       });
       expect(args.slice(0, 7)).toEqual(["run", "--input", "in/ruta00.las", "--input", "in/ruta01.las", "--out", "out-otidgeo"]);
-      if (profile.profile === undefined) expect(args).not.toContain("--profile");
-      for (let i = 0; i < profile.expect.length; i += 2) {
-        const idx = args.indexOf(profile.expect[i]!);
-        expect(idx, `${profile.name}: ${profile.expect[i]}`).toBeGreaterThan(0);
-        expect(args[idx + 1]).toBe(profile.expect[i + 1]);
-      }
+      expect(args[args.indexOf("--profile") + 1]).toBe(profile.profile);
+      expect(args).not.toContain("--smooth-m");
+      expect(args).not.toContain("--taubin-passes");
+      expect(args).not.toContain("--curviness");
       expect(args).toContain("--overview");
-      expect(args).toContain("--clip");
       expect(args[args.indexOf("--clip") + 1]).toBe("664780,6576500,665080,6576800");
     }
+    const withRise = otidgeoRunArgs(["in/r.las"], "out", { settings: { contour_interval: 5, profile: 3, form_rise: 0.9 } });
+    expect(withRise[withRise.indexOf("--form-min-rise-m") + 1]).toBe("0.9");
+    // Handskrivna värden kommer efter --profile och går därför före profilens förval.
+    expect(withRise.indexOf("--form-min-rise-m")).toBeGreaterThan(withRise.indexOf("--profile"));
   });
 
-  it("låter --formline-mode sparse/dense skala profilens hjälpkurveförval, och skalanpassar sprint-veg och brantregler", () => {
-    // Matchad profil + formline=1 (sparse): hoppa över profilens egna formline_gap/max_slope så Pass 3 skalar från --profile.
-    const sparseDetailed = otidgeoRunArgs(["in/r.las"], "out", {
-      settings: { contour_interval: 5, formline: 1, smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 3.5, formline_max_slope: 19 }
+  it("skickar handskrivna hjälpkurvevärden, och skalanpassar sprint-veg och brantregler", () => {
+    const dense = otidgeoRunArgs(["in/r.las"], "out", {
+      settings: { contour_interval: 5, formline: 3, profile: 1, formline_gap: 6.5 }
     });
-    expect(sparseDetailed).toContain("--profile");
-    expect(sparseDetailed[sparseDetailed.indexOf("--profile") + 1]).toBe("detailed");
-    expect(sparseDetailed).toContain("--formline-mode");
-    expect(sparseDetailed[sparseDetailed.indexOf("--formline-mode") + 1]).toBe("sparse");
-    expect(sparseDetailed).not.toContain("--formline-min-gap-m");
-    expect(sparseDetailed).not.toContain("--formline-max-slope-deg");
-
-    // Handskrivet avvikande formline_gap skickas däremot vidare även ihop med dense.
-    const customDense = otidgeoRunArgs(["in/r.las"], "out", {
-      settings: { contour_interval: 5, formline: 3, smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 6.5, formline_max_slope: 19 }
-    });
-    expect(customDense[customDense.indexOf("--formline-min-gap-m") + 1]).toBe("6.5");
-    expect(customDense).not.toContain("--formline-max-slope-deg");
+    expect(dense[dense.indexOf("--formline-mode") + 1]).toBe("dense");
+    expect(dense[dense.indexOf("--formline-min-gap-m") + 1]).toBe("6.5");
+    expect(dense).not.toContain("--formline-max-slope-deg");
 
     // Sprint (ekvidistans <= 3 m): webbens standard 300 m² skickas inte som --min-veg-area-m2 (otidgeos sprint-förval gäller),
     // medan uttryckligt eget värde (t.ex. 120) skickas vidare, och `otidgeo veg` skickar med --interval.
@@ -111,7 +88,7 @@ describe("otidgeo CLI-mappning och dubbelmotorplan (Etapp G4B)", () => {
       vegetation: { minAreaM2: 150 }
     });
     expect(args).toEqual([
-      "run", "--input", "in/ruta00.las", "--out", "out-otidgeo",
+      "run", "--input", "in/ruta00.las", "--out", "out-otidgeo", "--profile", "normal",
       "--formline-mode", "dense", "--formline-min-gap-m", "4.5", "--formline-max-slope-deg", "22",
       "--veg-smooth", "0.65", "--green-scale", "0.6667", "--open-share", "0.72",
       "--canopy-weight", "0.4", "--undergrowth-thresh", "0.04", "--min-veg-area-m2", "150",

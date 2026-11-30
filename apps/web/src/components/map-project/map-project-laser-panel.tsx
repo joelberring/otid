@@ -26,9 +26,9 @@ import { LaserServerStatus } from "./map-project-laser-shared";
 import { LASER_ACTIVE as ACTIVE, type LaserArea as Area, type useMapProjectLaser } from "./use-map-project-laser";
 import styles from "./map-project-editor.module.css";
 
-/** Fysikaliska finjusteringsfält för O-Tids egen motor (`otidgeo`). */
+/** Finjusteringsfält för O-Tids egen motor (`otidgeo`); kurvprofilen väljs ovanför. */
 export const OTIDGEO_MORE_SETTINGS = [
-  "smooth_m", "taubin", "min_loop_area", "min_clearance", "curviness", "formline_gap", "formline_max_slope",
+  "form_rise", "min_loop_area", "min_clearance", "formline_gap", "formline_max_slope",
   "veg_smooth", "greenscale", "topweight", "undergrowth"
 ] as const satisfies readonly (keyof typeof PULLAUTIN_SETTINGS)[];
 
@@ -138,7 +138,7 @@ export function MapProjectLaserPanel({ view, laser, importer, georeference, boun
     const jobInterval = settings.contour_interval ?? 5;
     const jobSprint = jobInterval <= 3;
     const picked = choicesOf(settings, jobEngine);
-    const pickedContours = contourStyleOf(settings, jobEngine, jobSprint);
+    const pickedContours = contourStyleOf(settings, jobEngine);
     const pickedVegSmooth = vegSmoothOf(settings);
     const pickedOverview = settings.overview !== 0;
     const jobMoreKeys = jobEngine === "otidgeo" ? OTIDGEO_MORE_SETTINGS : PULLAUTIN_MORE_SETTINGS;

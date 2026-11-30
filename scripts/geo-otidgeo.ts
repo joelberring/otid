@@ -39,50 +39,24 @@ export async function hasExecutable(path: string): Promise<boolean> {
 export const FORMLINE_MODES = ["off", "sparse", "normal", "dense"] as const;
 export type FormlineModeName = typeof FORMLINE_MODES[number];
 
+/** otidgeos kurvprofiler i ordning (`settings.profile` 0–4); samma som i `packages/contracts/src/geo-jobs.ts`. */
 export const OTIDGEO_PROFILES = ["very-detailed", "detailed", "normal", "generalized", "very-generalized"] as const;
 export type OtidgeoProfileName = typeof OTIDGEO_PROFILES[number];
 
-interface OtidgeoProfileSpec {
-  readonly smooth_m: number;
-  readonly taubin: number;
-  readonly curviness: number;
-  readonly min_loop_area: number;
-  readonly min_clearance: number;
-  readonly formline_gap: number;
-  readonly formline_max_slope: number;
-}
-
-/**
- * De 4 icke-normala kurvprofilerna i `tools/otidgeo/src/types.rs` (synkade med `contourStyleSettings` i webben), så att
- * `otidgeoRunArgs` kan skicka `--profile <namn>` och hålla inre profilfält (t.ex. `simplify_m`, `formline_min_slope_deg`)
- * i full synk.
- */
-const OTIDGEO_PROFILE_SPECS: Readonly<Record<"forest" | "sprint", Readonly<Record<Exclude<OtidgeoProfileName, "normal">, OtidgeoProfileSpec>>>> = {
-  forest: {
-    "very-detailed": { smooth_m: 0.62, taubin: 1, curviness: 0.34, min_loop_area: 15, min_clearance: 0.85, formline_gap: 3, formline_max_slope: 20.5 },
-    "detailed": { smooth_m: 0.76, taubin: 1, curviness: 0.29, min_loop_area: 22, min_clearance: 1.15, formline_gap: 3.5, formline_max_slope: 19 },
-    "generalized": { smooth_m: 1.42, taubin: 3, curviness: 0.14, min_loop_area: 58, min_clearance: 1.95, formline_gap: 5.5, formline_max_slope: 14.5 },
-    "very-generalized": { smooth_m: 2.1, taubin: 4, curviness: 0.08, min_loop_area: 100, min_clearance: 2.4, formline_gap: 7.6, formline_max_slope: 11.5 }
-  },
-  sprint: {
-    "very-detailed": { smooth_m: 0.45, taubin: 1, curviness: 0.34, min_loop_area: 8, min_clearance: 0.5, formline_gap: 2.1, formline_max_slope: 20 },
-    "detailed": { smooth_m: 0.56, taubin: 1, curviness: 0.29, min_loop_area: 11, min_clearance: 0.68, formline_gap: 2.6, formline_max_slope: 18.5 },
-    "generalized": { smooth_m: 1.05, taubin: 3, curviness: 0.14, min_loop_area: 24, min_clearance: 1.2, formline_gap: 4.4, formline_max_slope: 14 },
-    "very-generalized": { smooth_m: 1.55, taubin: 4, curviness: 0.08, min_loop_area: 40, min_clearance: 1.5, formline_gap: 5.8, formline_max_slope: 11 }
-  }
+/** `smooth_m` i jobb från före 2026-11-30 (skog, sprint), så att köade och omkörda äldre jobb behåller profilen. */
+const LEGACY_SMOOTH: Readonly<Record<string, OtidgeoProfileName>> = {
+  "0.62": "very-detailed", "0.76": "detailed", "1.42": "generalized", "2.1": "very-generalized",
+  "0.45": "very-detailed", "0.56": "detailed", "1.05": "generalized", "1.55": "very-generalized"
 };
 
-/** Känner igen vilken av de 4 icke-normala kurvprofilerna som jobbets inställningar motsvarar (för `--profile`). */
-export function inferOtidgeoProfile(settings: Readonly<Record<string, number>>): Exclude<OtidgeoProfileName, "normal"> | undefined {
-  const table = isNum(settings.contour_interval) && settings.contour_interval <= 3 ? OTIDGEO_PROFILE_SPECS.sprint : OTIDGEO_PROFILE_SPECS.forest;
-  for (const name of ["very-detailed", "detailed", "generalized", "very-generalized"] as const) {
-    const spec = table[name];
-    if (settings.smooth_m === spec.smooth_m && settings.taubin === spec.taubin && settings.curviness === spec.curviness
-      && settings.min_loop_area === spec.min_loop_area && settings.min_clearance === spec.min_clearance) {
-      return name;
-    }
-  }
-  return undefined;
+/**
+ * Kurvprofilen för jobbet (`settings.profile`, annars äldre `smooth_m`, annars Normal). Geo-arbetaren läser inte
+ * `packages/contracts` (avbildningen har bara skripten), därför finns samma regel som `otidgeoProfileOf` där.
+ */
+export function otidgeoProfileOf(settings: Readonly<Record<string, number | undefined>>): OtidgeoProfileName {
+  const index = settings.profile;
+  if (isNum(index)) return OTIDGEO_PROFILES[Math.max(0, Math.min(4, Math.round(index)))]!;
+  return (isNum(settings.smooth_m) ? LEGACY_SMOOTH[String(settings.smooth_m)] : undefined) ?? "normal";
 }
 
 /** Mappar `settings.formline` (`0..3`) till `otidgeo --formline-mode`. */
@@ -110,29 +84,20 @@ export interface OtidgeoJobOptions {
 export function otidgeoRunArgs(inputs: readonly string[], outDir: string, job: OtidgeoJobOptions): string[] {
   const s = job.settings;
   const sprint = isNum(s.contour_interval) && s.contour_interval <= 3;
-  const profile = inferOtidgeoProfile(s);
-  const profileSpec = profile ? OTIDGEO_PROFILE_SPECS[sprint ? "sprint" : "forest"][profile] : undefined;
   const args: string[] = ["run"];
   for (const input of inputs) args.push("--input", input);
   args.push("--out", outDir);
   if (isNum(s.contour_interval)) args.push("--interval", String(s.contour_interval));
-  if (profile) args.push("--profile", profile);
-  if (isNum(s.smooth_m)) args.push("--smooth-m", String(s.smooth_m));
-  if (isNum(s.taubin)) args.push("--taubin-passes", String(Math.round(s.taubin)));
-  if (isNum(s.curviness)) args.push("--curviness", String(s.curviness));
+  // Profilen först; handskrivna värden efter den går före (otidgeos regel). Äldre jobb utan `profile` får sin profil ur
+  // `smooth_m` (`otidgeoProfileOf`); deras `smooth_m`, `taubin` och `curviness` skickas inte längre.
+  args.push("--profile", otidgeoProfileOf(s));
+  if (isNum(s.form_rise)) args.push("--form-min-rise-m", String(s.form_rise));
   if (isNum(s.min_loop_area)) args.push("--min-loop-area-m2", String(s.min_loop_area));
   if (isNum(s.min_clearance)) args.push("--min-clearance-m", String(s.min_clearance));
   const fl = formlineModeOf(s.formline);
   if (fl) args.push("--formline-mode", fl);
-  // När `--profile` känns igen och `--formline-mode` är `sparse` eller `dense` låter vi otidgeos Pass 3 skala
-  // profilens hjälpkurveförval, såvida inte användaren skrivit in ett avvikande handvärde.
-  const scaledFormlineMode = fl === "sparse" || fl === "dense";
-  if (isNum(s.formline_gap) && !(profileSpec && scaledFormlineMode && s.formline_gap === profileSpec.formline_gap)) {
-    args.push("--formline-min-gap-m", String(s.formline_gap));
-  }
-  if (isNum(s.formline_max_slope) && !(profileSpec && scaledFormlineMode && s.formline_max_slope === profileSpec.formline_max_slope)) {
-    args.push("--formline-max-slope-deg", String(s.formline_max_slope));
-  }
+  if (isNum(s.formline_gap)) args.push("--formline-min-gap-m", String(s.formline_gap));
+  if (isNum(s.formline_max_slope)) args.push("--formline-max-slope-deg", String(s.formline_max_slope));
   if (isNum(s.veg_smooth)) args.push("--veg-smooth", String(s.veg_smooth));
   if (isNum(s.greenscale) && s.greenscale > 0) args.push("--green-scale", String(round4(1 / s.greenscale)));
   if (isNum(s.openshare)) args.push("--open-share", String(s.openshare));

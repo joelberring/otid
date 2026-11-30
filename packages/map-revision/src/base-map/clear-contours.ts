@@ -38,8 +38,10 @@ export interface ClearSettings { readonly smooth: number; readonly formlines: nu
  */
 export const DEFAULT_CLEAR: ClearSettings = { smooth: 5, formlines: 4, rings: 5 };
 /**
- * Förvalet för O-Tids egen motor (`otidgeo`): terrängadaptiv utjämning och hjälpkurveurval är redan gjorda efter vald
- * profil, så `clearContours` lämnas avstängt tills användaren själv drar i reglagen.
+ * Förvalet för O-Tids egen motor (`otidgeo`): motorn har redan generaliserat kurvorna (ren grundyta, formerna där det
+ * händer, hjälpkurvor bara på formerna; geo-arbetare 48, 2026-11-30), så `clearContours` lämnas avstängt tills
+ * användaren själv drar i reglagen. Mätt 2026-11-30 på fem kartor: Normal ger hälften så krokiga kurvor som förut med
+ * samma träff mot kartritarens (`claude/otidgeo-hogdalen-matning-2026-11-30.md` i projektet).
  */
 export const OTIDGEO_DEFAULT_CLEAR: ClearSettings = { smooth: 0, formlines: 0, rings: 0 };
 export type BaseMapEngine = "otidgeo" | "pullautin";

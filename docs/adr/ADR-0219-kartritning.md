@@ -780,3 +780,24 @@ de som försöker göra en karta utan fungerande api-koppling». Bara gränssnit
 - **Efter första kartan:** när grundkartan är inlagd säger guiden «Rita färdigt» (välj en symbol under Symboler och rita; ändra
   ett objekt med Redigera) med en knapp till Symboler; Nästa steg och hjälpen säger samma sak. En ny hjälpartikel «Redigera en karta
   som redan finns» (`ritlaget-redigera`).
+
+## Tillägg 2026-11-30: otidgeo ritar som en kartritare (geo-arbetare 48, ingen migration)
+
+Ägaren: Detaljerad och Normal var för kantiga och Generaliserad för utsmetad; otidgeo ska ge rena kurvor med de viktiga detaljerna
+där det händer något, som en kartritare och efter vad en löpare ser i fart. Orsaken var att motorn bara hade en knapp, hur mycket hela
+höjdmodellen jämnades ut, och i brant terräng nästan ingen utjämning alls (σ 0,3–0,5 m plus en förstärkning under metern).
+
+1. **Kurvytan** (`tools/otidgeo/src/forms.rs`) byggs av en ren grundyta (Gauss σ 6 m i skog, 3 m i sprint) och en formyta (σ 1,5 m /
+   0,9 m). En form (nos, svacka, kulle, rygg) räknas om den är tillräckligt hög mot omgivningen (dubbla grundytans σ) och stor; slutna
+   sänkor räknas för sig. Där en form räknas blandas formytan in mjukt, annars gäller grundytan.
+2. **Kartritarens frihet:** formerna förstärks något (1,0–1,3), och en tydlig, rund liten kulle vars topp slutar högst 0,4–0,8 m
+   under en nivå lyfts så att den får sin ring. Höjdvakten (högst en fjärdedel av ekvidistansen från markhöjden) gäller som förut.
+3. **Linjen** jämnas ut längs kurvan med en längd i meter i stället för Taubin, och hjälpkurvor läggs bara i formernas kärna.
+4. **Profilerna** styr vilka former som räknas (minsta form 0,5–1,35 m), inte hur hackig linjen blir. Jobbet bär profilen som
+   `settings.profile` (0–4) och ett handskrivet `form_rise`; `smooth_m`, `taubin` och otidgeos `curviness` tas bort ur kontraktet.
+   Äldre jobb får sin profil ur `smooth_m` både i «Kör om» och i geo-arbetaren.
+5. **Mätningen** görs på Neons bänk (Högdalen, Tyresta, Gömmaren, Lida, Djurgården, med kartritarens kurvor som 2 m-raster) med
+   krokighet (grader per 15 m) och träff mot kartritaren med höjdtolerans, inte bara träff inom 3–6 m: det måttet straffade inte hacken.
+   Normal: hälften så krokiga kurvor som förut, med samma träff; Detaljerad träffar lika bra eller bättre.
+6. **Spärren** `OTID_GEO_OTIDGEO=off` (tillägget i `docs/drift.md`) ligger kvar på servern tills ägaren har provat en riktig körning.
+

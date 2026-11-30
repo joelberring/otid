@@ -49,12 +49,14 @@ describe("geo-arbetarens hjälpare (Etapp G2A)", () => {
   it("iniWith stöder contoursonly=1, formline=3 -> formline=2 + formlinesteepness=0.25 och filtrerar otidgeo-nycklar", () => {
     const base = "output_dxf=1\ncontoursonly=0\nformline=2\nformlinesteepness=0.37\n";
     const out = iniWith(base, {
-      formline: 3, smooth_m: 1.0, taubin: 1, min_loop_area: 20, min_clearance: 1.0,
+      formline: 3, profile: 1, form_rise: 0.6, smooth_m: 1.0, taubin: 1, min_loop_area: 20, min_clearance: 1.0,
       formline_gap: 5, formline_max_slope: 20, veg_smooth: 0.65, overview: 0
     }, false, false, 2, false, true);
     expect(out).toContain("contoursonly=1");
     expect(out).toContain("formline=2");
     expect(out).toContain("formlinesteepness=0.25");
+    expect(out).not.toContain("profile=");
+    expect(out).not.toContain("form_rise=");
     expect(out).not.toContain("smooth_m=");
     expect(out).not.toContain("taubin=");
     expect(out).not.toContain("min_loop_area=");

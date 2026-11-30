@@ -149,27 +149,36 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, String> {
                 config.scale = parse_f64(flag, args.get(k + 1))?.round().max(500.0) as u32;
                 k += 2;
             }
-            "--smooth-m" => {
-                config.smooth_m = parse_f64(flag, args.get(k + 1))?.max(0.0);
+            "--form-base-m" => {
+                config.form_base_m = parse_f64(flag, args.get(k + 1))?.clamp(1.0, 20.0);
                 k += 2;
             }
-            "--flat-smooth-m" => {
-                config.flat_smooth_m = Some(parse_f64(flag, args.get(k + 1))?.max(0.0));
+            "--form-detail-m" => {
+                config.form_detail_m = parse_f64(flag, args.get(k + 1))?.clamp(0.5, 5.0);
                 k += 2;
             }
-            "--taubin-passes" => {
-                let raw = args.get(k + 1).ok_or("Missing value for --taubin-passes")?;
-                let n = raw
-                    .parse::<usize>()
-                    .map_err(|_| format!("Invalid integer for --taubin-passes: {raw} (expected 0..=6)"))?;
-                if n > 6 {
-                    return Err(format!("--taubin-passes must be in 0..=6, got {n}"));
-                }
-                config.taubin_passes = n;
+            "--form-min-rise-m" => {
+                config.form_min_rise_m = parse_f64(flag, args.get(k + 1))?.clamp(0.1, 5.0);
                 k += 2;
             }
-            "--curviness" => {
-                config.curviness = parse_f64(flag, args.get(k + 1))?.clamp(0.0, 0.8);
+            "--form-min-area-m2" => {
+                config.form_min_area_m2 = parse_f64(flag, args.get(k + 1))?.clamp(5.0, 5000.0);
+                k += 2;
+            }
+            "--pit-min-depth-m" => {
+                config.pit_min_depth_m = parse_f64(flag, args.get(k + 1))?.clamp(0.0, 5.0);
+                k += 2;
+            }
+            "--form-gain" => {
+                config.form_gain = parse_f64(flag, args.get(k + 1))?.clamp(0.0, 2.0);
+                k += 2;
+            }
+            "--knoll-lift-m" => {
+                config.knoll_lift_m = parse_f64(flag, args.get(k + 1))?.clamp(0.0, 1.2);
+                k += 2;
+            }
+            "--line-smooth-m" => {
+                config.line_smooth_m = parse_f64(flag, args.get(k + 1))?.clamp(0.0, 10.0);
                 k += 2;
             }
             "--min-loop-area-m2" => {
@@ -458,5 +467,5 @@ fn parse_rasters_args(args: &[String]) -> Result<RastersConfig, String> {
 }
 
 pub fn usage() -> String {
-    "Usage:\n  otidgeo run --input <file.laz|.las> [--input ...] --out <dir> [options]\n  otidgeo veg --input <file.laz|.las> [--input ...] --out <dir> [veg options]\n  otidgeo rasters --ground <mark.bin> [--ground ...] --out <dir> [raster options]\n  otidgeo bench-map --dir <map_dir> --out <dir> [options]\n\nProfiles (individual flags always override profile):\n  --profile very-detailed|detailed|normal|generalized|very-generalized (default normal)\n\nKey contour & knoll options:\n  --interval <m> (default 5.0; 2.5 for sprint)   --level-offset <m> (0.0)\n  --smooth-m <m> (0.92 / 0.68 hilly sigma)       --flat-smooth-m <m> (auto 2.71 / 1.87)\n  --taubin-passes <0..6> (2)                     --curviness <0..0.8> (0.24)\n  --min-loop-area-m2 <m2> (30 / 14)              --min-clearance-m <m> (1.45 / 0.85)\n  --simplify-m <m> (0.16 / 0.15)                 --knoll-min-rise <m> (0.95 / 0.75)\n  --knoll-share <0.3..1> (0.80)                  --knoll-spacing <m> (13 / 9)\n  --knoll-max-foot-m2 <m2> (135 / 80)            --formline-mode off|sparse|normal|dense\n  --formline-min-gap-m <m> (4.0 / 3.1)           --formline-min-slope-deg <deg> (2.55 / 2.85)\n  --formline-max-slope-deg <deg> (17.5 / 17.0)   --formline-min-length-m <m> (9.5 / 8.5)\n  --formline-min-loop-area-m2 <m2> (28 / 16)\n\nKey vegetation options:\n  --veg-smooth <0..3> (1.05; 0.65 detailed)      --open-share <0..1> (0.63)\n  --open-max-height-m <m> (1.5)                  --green-scale <mult> (1.0)\n  --canopy-weight <f> (0.34)                     --undergrowth-thresh <f> (0.058)\n  --green-low-thresh <f>                         --green-med-thresh <f>\n  --green-high-thresh <f>                        --steep-cutoff-deg <deg> (35.0)\n  --min-veg-area-m2 <m2> (300)                   --bbox|--clip <minx,miny,maxx,maxy> --overview\n\nRaster acceleration options (`otidgeo rasters`):\n  --ground <mark.bin> (repeatable)               --water <vatten.bin> (repeatable)\n  --points <punkter.bin> (repeatable)            --veg-png <vegetationsklasser.png>\n  --gap-fill-rounds <N> (default 4)              --height-rasters --point-images --water-geojson\n  --moisture [--channel-ha 1] [--wet-meters 0.25] [--moist-meters 0.4] [--channel-line-ha 5]\n  --cliffs [--cliff-min-drop 1.3] [--cliff-impassable-drop 4.5] [--cliff-impassable-length 20] [--cliff-tags]\n  --ditches-tracks                               --rock [--rock-mode 0|1|2] [--knolls] [--knoll-share 0.85]".into()
+    "Usage:\n  otidgeo run --input <file.laz|.las> [--input ...] --out <dir> [options]\n  otidgeo veg --input <file.laz|.las> [--input ...] --out <dir> [veg options]\n  otidgeo rasters --ground <mark.bin> [--ground ...] --out <dir> [raster options]\n  otidgeo bench-map --dir <map_dir> --out <dir> [options]\n\nProfiles (individual flags always override profile):\n  --profile very-detailed|detailed|normal|generalized|very-generalized (default normal)\n\nKey contour & knoll options:\n  --interval <m> (default 5.0; 2.5 for sprint)   --level-offset <m> (0.0)\n  --form-base-m <m> (6 / 3 calm base sigma)      --form-detail-m <m> (1.5 / 0.9 form sigma)\n  --form-min-rise-m <m> (0.8 / 0.48)             --form-min-area-m2 <m2> (80 / 32)\n  --pit-min-depth-m <m> (0.6 / 0.36)             --form-gain <0..2> (1.0)\n  --line-smooth-m <m> (1.5 / 0.9 along the line)\n  --min-loop-area-m2 <m2> (30 / 15)              --min-clearance-m <m> (1.45 / 0.87)\n  --knoll-lift-m <m> (0.6 / 0.36)                --simplify-m <m> (0.16 / 0.08)                 --knoll-min-rise <m> (0.95 / 0.75)\n  --knoll-share <0.3..1> (0.80)                  --knoll-spacing <m> (13 / 9)\n  --knoll-max-foot-m2 <m2> (135 / 80)            --formline-mode off|sparse|normal|dense\n  --formline-min-gap-m <m> (4.0 / 3.1)           --formline-min-slope-deg <deg> (2.55 / 2.85)\n  --formline-max-slope-deg <deg> (17.5 / 17.0)   --formline-min-length-m <m> (9.5 / 8.5)\n  --formline-min-loop-area-m2 <m2> (28 / 16)\n\nKey vegetation options:\n  --veg-smooth <0..3> (1.05; 0.65 detailed)      --open-share <0..1> (0.63)\n  --open-max-height-m <m> (1.5)                  --green-scale <mult> (1.0)\n  --canopy-weight <f> (0.34)                     --undergrowth-thresh <f> (0.058)\n  --green-low-thresh <f>                         --green-med-thresh <f>\n  --green-high-thresh <f>                        --steep-cutoff-deg <deg> (35.0)\n  --min-veg-area-m2 <m2> (300)                   --bbox|--clip <minx,miny,maxx,maxy> --overview\n\nRaster acceleration options (`otidgeo rasters`):\n  --ground <mark.bin> (repeatable)               --water <vatten.bin> (repeatable)\n  --points <punkter.bin> (repeatable)            --veg-png <vegetationsklasser.png>\n  --gap-fill-rounds <N> (default 4)              --height-rasters --point-images --water-geojson\n  --moisture [--channel-ha 1] [--wet-meters 0.25] [--moist-meters 0.4] [--channel-line-ha 5]\n  --cliffs [--cliff-min-drop 1.3] [--cliff-impassable-drop 4.5] [--cliff-impassable-length 20] [--cliff-tags]\n  --ditches-tracks                               --rock [--rock-mode 0|1|2] [--knolls] [--knoll-share 0.85]".into()
 }

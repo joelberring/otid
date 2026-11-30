@@ -387,11 +387,11 @@ describe("ADR-0219: AI-kopplingens laserverktyg", () => {
     // 1. Förval utan engine → otidgeo + nya inställningar.
     const otidRes = await mcp(owner.accountId, call("start_laser_job", {
       project_id: projectId, clip: testClip,
-      settings: { formline: 3, smooth_m: 1.0, taubin: 1, min_loop_area: 20, min_clearance: 1.0, veg_smooth: 0.65, overview: 0 }
+      settings: { formline: 3, profile: 1, form_rise: 0.6, min_loop_area: 20, min_clearance: 1.0, veg_smooth: 0.65, overview: 0 }
     }), runtime);
     expect(failed(otidRes)).toBe(false);
     const otidJob = jsonOf(otidRes);
-    expect(otidJob).toMatchObject({ engine: "otidgeo", settings: { formline: 3, smooth_m: 1.0, taubin: 1, veg_smooth: 0.65, overview: 0 } });
+    expect(otidJob).toMatchObject({ engine: "otidgeo", settings: { formline: 3, profile: 1, form_rise: 0.6, veg_smooth: 0.65, overview: 0 } });
     const otidClaim = await claimGeoJob(db, "geo-g4b-mcp");
     expect(otidClaim?.engine).toBe("otidgeo");
     await finishGeoJob(db, otidClaim!.jobId, "geo-g4b-mcp", { status: "DONE" });

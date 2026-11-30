@@ -132,7 +132,7 @@ export function cliffRulesForJob(job: { readonly settings: Readonly<Record<strin
   };
 }
 /** Arbetarens version (samma som `GEO_WORKER_VERSION` i contracts; servern ger inga jobb till en äldre). */
-export const WORKER_VERSION = 47;
+export const WORKER_VERSION = 48;
 
 async function sendFailure(name: string, response: Response): Promise<string> {
   const error = (await response.json().catch(() => undefined) as { error?: string } | undefined)?.error;
@@ -164,7 +164,7 @@ export function iniWith(
 ): string {
   const OWN = new Set([
     "greenscale", "openshare", "denseshare", "knollshare", "rock", "paved",
-    "smooth_m", "taubin", "min_loop_area", "min_clearance", "formline_gap", "formline_max_slope", "veg_smooth", "overview"
+    "profile", "form_rise", "smooth_m", "taubin", "min_loop_area", "min_clearance", "formline_gap", "formline_max_slope", "veg_smooth", "overview"
   ]);
   const greenscale = settings.greenscale;
   const pullautin: Record<string, number> = Object.fromEntries(Object.entries(settings).filter(([key]) => !OWN.has(key)));

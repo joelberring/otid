@@ -4,7 +4,7 @@
 use crate::dem::PreparedDem;
 use crate::geometry::{
     closed_loop_raw_prominence, guard_and_simplify_all, is_depression_ring, polyline_length,
-    signed_area, smooth_curve_safe,
+    signed_area, smooth_line,
 };
 use crate::knolls::promote_small_loop_to_knoll;
 use crate::types::{ContourLayer, ContourLine, EngineConfig, KnollPoint};
@@ -285,7 +285,7 @@ pub fn extract_contours(dem: &PreparedDem, config: &EngineConfig) -> (Vec<Contou
 
     let max_rise = 0.25 * iv;
     let min_open_len = if iv <= 3.0 { 4.0 } else { 6.0 };
-    let taubin_passes = config.taubin_passes;
+    let line_sigma = config.line_smooth_m;
 
     let per_level: Vec<(Vec<(ContourLine, Vec<[f64; 2]>)>, Vec<KnollPoint>)> = levels
         .par_iter()
@@ -314,7 +314,11 @@ pub fn extract_contours(dem: &PreparedDem, config: &EngineConfig) -> (Vec<Contou
                     let max_ghost_area = if iv <= 3.0 { 1200.0 } else { 2500.0 };
                     // Suppress flat-ground ghost loops (< 2.6°) lacking real vertical prominence,
                     // while preserving genuine small hills/pits protruding above/below flat ground.
-                    if flat_slp < 2.6 && area < max_ghost_area {
+                    // En ring runt en form som kurvytan har räknat (formvikt nära 1) är ingen spökring,
+                    // också när den har lyfts till nivån (kartritarens ring, forms.rs). Mycket små ringar
+                    // prövas ändå: där är en kullsymbol tydligare än en ring.
+                    let is_form = area >= 3.0 * config.min_loop_area_m2 && dem.sample_form_weight(cx, cy).unwrap_or(0.0) > 0.9;
+                    if flat_slp < 2.6 && area < max_ghost_area && !is_form {
                         let prom = closed_loop_raw_prominence(&ch.points, elev, is_dep, dem);
                         let min_prom = if flat_slp < 1.6 {
                             if iv <= 3.0 { 0.62 } else { 0.85 }
@@ -327,7 +331,7 @@ pub fn extract_contours(dem: &PreparedDem, config: &EngineConfig) -> (Vec<Contou
                             continue;
                         }
                     }
-                    let smoothed = smooth_curve_safe(&ch.points, true, dem, elev, max_rise, taubin_passes);
+                    let (smoothed, raw) = smooth_line(&ch.points, true, dem, elev, max_rise, line_sigma);
                     let perim = polyline_length(&smoothed, true);
                     let index_ring = is_index && qualifies_closed_index_ring(perim, area, is_dep, iv);
                     let layer = if is_intermed {
@@ -342,14 +346,14 @@ pub fn extract_contours(dem: &PreparedDem, config: &EngineConfig) -> (Vec<Contou
                     };
                     out_lines.push((
                         ContourLine { layer, elevation: elev, closed: true, points: smoothed },
-                        ch.points,
+                        raw,
                     ));
                 } else {
                     let raw_len = polyline_length(&ch.points, false);
                     if raw_len < min_open_len {
                         continue;
                     }
-                    let smoothed = smooth_curve_safe(&ch.points, false, dem, elev, max_rise, taubin_passes);
+                    let (smoothed, raw) = smooth_line(&ch.points, false, dem, elev, max_rise, line_sigma);
                     let touches_edge = ch
                         .points
                         .first()
@@ -368,7 +372,7 @@ pub fn extract_contours(dem: &PreparedDem, config: &EngineConfig) -> (Vec<Contou
                     };
                     out_lines.push((
                         ContourLine { layer, elevation: elev, closed: false, points: smoothed },
-                        ch.points,
+                        raw,
                     ));
                 }
             }

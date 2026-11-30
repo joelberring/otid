@@ -1302,6 +1302,26 @@ ur laserjobbets filer:
 - [x] U4 fältutskrift: PDF i blad med överlapp och rutnät, 1:4 000–1:10 000, A4/A3.
 - [ ] Kvar: prova i webbläsaren och i OCAD med kartritaren; mäta släntkanterna och dikena mot Högdalen; visa underlagen i kartan.
 
+## [ ] Steg K5b – otidgeo: rena kurvor med detaljerna där det händer (ägaren 2026-11-30)
+
+Ägaren: «Detaljerad och Normal är för kantig och Generaliserad för utsmetad … måste klara av att göra rena kurvor men få med
+viktiga detaljer där det händer saker (sänkor, näsor, detaljerad terräng). Tänk på riktiga kartritare och vad orienterare kan
+se i skogen i fart.» Analys, mätning och plan i projektdokumenten `claude/otidgeo-analys-2026-11-30.md`,
+`claude/otidgeo-hogdalen-matning-2026-11-30.md` och `claude/plan-otidgeo-lasbara-kurvor-2026-11-30.md`. ADR-0219 tillägg 2026-11-30.
+
+- [x] Spärr på servern: `OTID_GEO_OTIDGEO=off` kör alla laserjobb med Karttapullautin (förval i `docker-compose.prod.yml`).
+- [x] Kurvytan (`tools/otidgeo/src/forms.rs`): ren grundyta (σ 6 m) och formyta (σ 1,5 m); en form räknas efter relativ höjd mot
+  omgivningen och yta, slutna sänkor för sig; mjuk blandning, förstärkning (1,0–1,3) och kartritarens ring för tydliga små kullar
+  vars topp slutar strax under en nivå (lyft högst 0,8 m, runda former). Ersätter «crisp»-ytan, DoG och den flacka utjämningen.
+- [x] Linjen: utjämning längs kurvan i meter i stället för Taubin; rå och utjämnad linje har lika många punkter (vakten mot korsningar).
+- [x] Hjälpkurvor bara i formernas kärna (formvikt ≥ 0,95).
+- [x] Profilerna styr formtrösklarna, inte utjämningen; `settings.profile` 0–4 och `form_rise` ersätter `smooth_m`, `taubin` och
+  otidgeos `curviness`; äldre jobb får profilen ur `smooth_m`. Geo-arbetare 48.
+- [x] Mätt på Högdalen, Tyresta, Gömmaren, Lida och Djurgården (Neons bänk, kartritarens kurvor som facit): Detaljerad träffar som
+  förut eller bättre, med 40–55 % lägre krokighet.
+- [ ] Kvar: ägaren uppdaterar servern, häver spärren för ett prov (`OTID_GEO_OTIDGEO=on`), kör om Utö norra och tittar; formmasken
+  som underlag i kartan; prov på en riktig laserkörning (bänken bygger på `hojd.png`, inte punkterna); sprintkartorna.
+
 ## [ ] Steg K8 – Ritlägets gränssnitt (ägaren 2026-11-10)
 
 Kartan ska få platsen, och det ska gå fort att rita. Hela förslaget står i projektdokumenten `claude/plan-ritlage-granssnitt.md`

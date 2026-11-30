@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  GEO_JOB_ENGINES, GEO_WORKER_VERSION, geoJobCreateRequestSchema, MCP_TRAINING_RASTERS, mcpToolInputSchemas, PULLAUTIN_SETTINGS,
+  GEO_JOB_ENGINES, GEO_WORKER_VERSION, geoJobCreateRequestSchema, MCP_TRAINING_RASTERS, mcpToolInputSchemas, otidgeoProfileOf, PULLAUTIN_SETTINGS,
   type GeoJobEngine, type GeoJobView
 } from "../src";
 
@@ -72,12 +72,16 @@ describe("Etapp G1C: MCP laser- och rasterkontrakt", () => {
     expect(base.engine).toBeUndefined();
   });
 
-  it("Etapp G4B/G5/v47: dubbelmotor (otidgeo/pullautin), nya detaljreglage och GEO_WORKER_VERSION = 47", () => {
+  it("Etapp G4B/G5/v48: dubbelmotor (otidgeo/pullautin), kurvprofil och minsta form, GEO_WORKER_VERSION = 48", () => {
     expect(GEO_JOB_ENGINES).toEqual(["otidgeo", "pullautin"]);
-    expect(GEO_WORKER_VERSION).toBe(47);
+    expect(GEO_WORKER_VERSION).toBe(48);
     expect(PULLAUTIN_SETTINGS.formline).toEqual([0, 3]);
-    expect(PULLAUTIN_SETTINGS.smooth_m).toEqual([0.35, 5]);
-    expect(PULLAUTIN_SETTINGS.taubin).toEqual([0, 6]);
+    expect(PULLAUTIN_SETTINGS.profile).toEqual([0, 4]);
+    expect(PULLAUTIN_SETTINGS.form_rise).toEqual([0.2, 3]);
+    expect("smooth_m" in PULLAUTIN_SETTINGS).toBe(false);
+    expect(otidgeoProfileOf({ profile: 1 })).toBe("detailed");
+    expect(otidgeoProfileOf({ smooth_m: 1.42 })).toBe("generalized");
+    expect(otidgeoProfileOf({})).toBe("normal");
     expect(PULLAUTIN_SETTINGS.min_loop_area).toEqual([5, 300]);
     expect(PULLAUTIN_SETTINGS.min_clearance).toEqual([0, 4]);
     expect(PULLAUTIN_SETTINGS.formline_gap).toEqual([2, 20]);
@@ -99,9 +103,9 @@ describe("Etapp G1C: MCP laser- och rasterkontrakt", () => {
 
     // Alla nya reglage inom gränserna godtas; utanför gränserna avvisas.
     expect(geoJobCreateRequestSchema.safeParse(req({
-      settings: { formline: 3, smooth_m: 1.65, taubin: 2, min_loop_area: 40, min_clearance: 1.7, formline_gap: 7.8, formline_max_slope: 16.5, veg_smooth: 0.65, overview: 0 }
+      settings: { formline: 3, profile: 3, form_rise: 1.1, min_loop_area: 40, min_clearance: 1.7, formline_gap: 7.8, formline_max_slope: 16.5, veg_smooth: 0.65, overview: 0 }
     })).success).toBe(true);
-    for (const bad of [{ formline: 4 }, { smooth_m: 0.3 }, { smooth_m: 5.5 }, { taubin: 7 }, { min_loop_area: 4 }, { min_loop_area: 301 },
+    for (const bad of [{ formline: 4 }, { profile: 5 }, { form_rise: 0.1 }, { smooth_m: 1 }, { taubin: 2 }, { min_loop_area: 4 }, { min_loop_area: 301 },
       { min_clearance: 4.5 }, { formline_gap: 1.5 }, { formline_max_slope: 5 }, { formline_max_slope: 36 }, { veg_smooth: 3.1 }, { overview: 2 }]) {
       expect(geoJobCreateRequestSchema.safeParse(req({ settings: bad })).success, JSON.stringify(bad)).toBe(false);
     }

@@ -15,6 +15,10 @@ use crate::geometry::{
 use crate::types::{ContourLayer, ContourLine, ContourProfile, EngineConfig, FormlineMode};
 use rayon::prelude::*;
 
+/// Lägsta formvikt (0–1) där en hjälpkurva får ligga: bara i formens kärna. Högdalen 2026-11-30:
+/// Normal ger då 14,5 km hjälpkurvor (förut 22,4); kartritaren har ungefär 12 km på samma yta.
+const FORM_GATE: f32 = 0.95;
+
 /// Builds a fast 2D Euclidean-approximation distance grid (meters) to all supplied polylines
 /// using rasterization + 2-pass Chamfer (3-4) distance transform (`O(W*H)`).
 pub(crate) fn build_line_distance_grid(dem: &PreparedDem, lines: &[ContourLine]) -> Vec<f32> {
@@ -232,7 +236,7 @@ pub fn extract_formlines(
     let max_slope = config.formline_max_slope_deg as f32;
     let min_len = config.formline_min_length_m;
     let min_cut_len = if sprint { 8.0f64 } else { 12.0f64 };
-    let taubin_passes = config.taubin_passes;
+    let line_sigma = config.line_smooth_m;
 
     // Monotonic ridge / small-hill boost parameters (preserve real small hills & distinct noses).
     let boost_loop_area_m2 = match config.formline_mode {
@@ -329,6 +333,13 @@ pub fn extract_formlines(
                     let conv16 = dem.sample_convex_16m(x, y).unwrap_or(0.0);
                     let conv60 = dem.sample_convex(x, y).unwrap_or(0.0);
                     med_slopes[i] = med_slp;
+
+                    // 0. Hjälpkurvor bara där terrängen har en form (formvikten från kurvytan): en jämn
+                    // sluttning visas av höjdkurvorna, och en hjälpkurva där är bara plotter.
+                    if dem.sample_form_weight(x, y).unwrap_or(0.0) < FORM_GATE {
+                        drop[i] = true;
+                        continue;
+                    }
 
                     // 1. Suppress wandering ghost formlines on flat ground (0-2.5°), including flat park lawns
                     // immediately adjacent to steep hills. Flat drops are ALWAYS hard cuts (never bridged).
@@ -508,7 +519,7 @@ pub fn extract_formlines(
                                 elev,
                                 max_rise,
                                 config.simplify_m,
-                                taubin_passes,
+                                line_sigma,
                             );
                             out.push(ContourLine {
                                 layer: ContourLayer::Formline,
@@ -535,7 +546,7 @@ pub fn extract_formlines(
                         elev,
                         max_rise,
                         config.simplify_m * 0.7,
-                        taubin_passes,
+                        line_sigma,
                     );
                     let samples = resample(&smoothed, true, sample_step);
                     let m = samples.len().saturating_sub(1);
@@ -653,7 +664,7 @@ pub fn extract_formlines(
                     elev,
                     max_rise,
                     config.simplify_m * 0.7,
-                    taubin_passes,
+                    line_sigma,
                 );
                 let samples = resample(&smoothed, false, sample_step);
                 if samples.len() < 3 {

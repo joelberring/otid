@@ -1,0 +1,59 @@
+# ADR-0231: Tryckarens länk (tryckläget, steg 1)
+
+Status: beslutad 2026-11-30 (ägarens beslut samma dag; tillägget om sparade tryckprofiler samma kväll). Bygger på ADR-0214
+(kartritarens länk, förlagan), ADR-0183/0184 (utskriftsprofilen och PDF-kön) och ADR-0188 beslut 6 (inget avslöjar om något
+finns). Migration 0153. AGENTS.md förbjuder nya koder och credentials utan beslut: det här är det beslutet.
+
+**Bakgrund.** Den som trycker kartorna (förbundets kansli, som trycker Stockholm by Night 9 dec) ska utan konto, via en länk i
+ett mejl och en kort kod, komma till en mycket pedagogisk vy där han bara kan ändra färgerna och sedan skapa PDF:erna själv.
+Han får inte röra layout, skala, loggor eller banor. Ägaren vill inte skicka via Purple Pen. Färgtabellen ska kännas igen från
+OCAD (Karta → Färger).
+
+**Beslut.**
+1. **Egen kopia.** «Skicka till tryck» (utskriftssidan, bara ägare och administratörer, inte en gäst) tar en ögonblicksbild av
+   valda klara tryckjobb (förfrågan, dokument och version), kartans färger i OCAD:s ordning och arrangörens profil för jobben
+   (räknad på servern, `printProfileFor`; jobb med olika profiler kan inte skickas tillsammans). Tryckaren ändrar bara en kopia
+   av profilen. Arrangörens dokument och PDF:er påverkas inte; arrangören kan ta tryckarens färger till tävlingen («Använd
+   tryckarens färger i tävlingen», som en importerad profil med `PUT_PRINT_PROFILE`) eller ladda ner dem som JSON.
+2. **Nyckel och kod.** Nyckeln är 32 slumpade byte (base64url) och står i adressens fragment (`/tryck#<nyckel>`), som webbläsaren
+   aldrig skickar till servern eller i Referer. Koden är sex siffror. Bara deras sha256 sparas (`course_setting_print_link`), och
+   båda visas en gång. Koden skickas helst separat (texten säger det). Sidan skickar båda i huvudena `x-otid-print-link` och
+   `x-otid-print-code`. Fel kod räknas på länken; efter tio fel är länken låst (arrangören skapar en ny).
+3. **En länk per tävling** som inte är avstängd; en ny stänger den förra. Länken gäller till och med en dag i tävlingens
+   tidszon (förval dagen före tävlingen). «Stäng av länken» gäller från nästa anrop.
+4. **Bara färgerna.** Tryckaren skickar bara sina ändringar: CMYK (0–100, en decimal) och ljushet (−100…100) per kartfärg som
+   finns i länkens tabell, och banans CMYK. Servern bygger profilen (`applyPrinterChanges`: en rad per färg först i `mapColors`)
+   och prövar den med `printerChangesAllowed` (allt annat – dold, dekorfärg, lager, norm, processfärger, BL-tabell och beslut,
+   regler och krav, id och namn – oförändrat) och `validatePrintProfile`. Prövningen görs igen när en PDF skapas.
+5. **PDF:erna.** «Skapa PDF» lägger arrangörens förfrågan och dokument ur ögonblicksbilden med tryckarens profil i samma kö
+   (`course_setting_print_job.print_link_id`). En åt gången och högst 30 per dygn per länk; de räknas inte mot arrangörens tre
+   aktiva, syns inte i arrangörens lista (de syns i panelen) och rensas för sig (`keepPerRace` per tävling och slag). Tryckaren
+   hämtar bara länkens egna PDF:er (med huvudena, som fil).
+6. **Säkerhet.** Ogiltig, okänd, avstängd, utgången och låst länk ger samma svar (404 LINK_INVALID); fel kod 401 CODE_INVALID.
+   Varje anrop räknas i spärren per IP-adress (600 i timmen) och per länk (1 200 i timmen). Skrivningar kräver exakt Origin,
+   JSON och länkens huvud och avvisar `Sec-Fetch-Site: cross-site`. Svaren cachas inte; sidan indexeras inte och skickar ingen
+   Referer. Journalen (aktören `COURSE_SETTING_PRINT_LINK`, länkens id) får skapad, avstängd, öppnad (högst en gång i timmen),
+   låst, färger (före och efter per färg), PDF skapad och sparade profiler. Ingen IP-adress sparas med länken.
+7. **Drift.** `/tryck` och `/api/print-link/*` står inte bland Caddys publika sökvägar och går till tävlingens instans; Caddy
+   ändras inte. Utskriftsarbetarens roll läser `course_setting_print_job` som förut (den nya kolumnen kräver inget).
+8. **Kopia, säkerhetskopia och anonymisering.** Länken följer inte med (ögonblicksbilden kan ha löparnas namn). Anonymiseringen tar
+   bort en länk som nämner deltagaren, med dess PDF:er.
+9. **Sparade tryckprofiler (tillägg samma kväll).** Tryckaren sparar sina ändringar under ett namn («Spara», «Spara som…») och
+   öppnar dem igen («Öppna profil…»), som i OCAD:s färgdialog. Färgerna tas ur länken, inte ur anropet. Ägaren är arrangemangets
+   klubb (arrangörsklubben i `race_organiser` kopplad till en klubb via `club_setting`) om det finns en, annars kontot som skapade
+   länken (`print_link_profile`, exakt en ägare, unikt namn per ägare). Nya länkar från samma ägare ser profilerna. Att öppna en
+   profil matchar färgerna på nummer och namn, annars namn; färger som saknas hoppas över och redovisas. Servern gör matchningen
+   och prövar resultatet som i beslut 4. Arrangören (ADMIN) ser profilerna under «Sparade tryckprofiler» med «Använd i tävlingen»
+   och «Ta bort».
+10. **Kroken för steg 2.** `printerChangesAllowed` och den sparade profilen tar ett fält `symbols` (kartsymbolernas mått) som tills
+    vidare bara får saknas eller vara tomt; regeln för det kommer med symbolerna (parametern `symbolsAllowed`). Tryckarens vy har
+    stegen som flikar, så att «2 Symboler och linjer» kan läggas till.
+
+**Hot och skydd.** Länken i ett vidarebefordrat mejl: koden krävs också och skickas separat; länken kan stängas av och går ut.
+Gissning av koden: tio fel låser länken, spärren per IP. En annan sajt som försöker skriva: huvudena kräver en förfrågan som
+webbläsaren frågar om först, och Origin prövas. Försök att ändra annat än färgerna: servern läser bara färgändringarna och prövar
+profilen. Läsning av annat än länkens PDF:er och kartfil: allt slås upp via länkens id; kartfilen lämnas inte ut om den är
+nedladdningsspärrad (då visas bara färgrutorna).
+
+**Konsekvenser.** Migration 0153 bara med tillägg: tabellerna `course_setting_print_link` och `print_link_profile`, kolumnen
+`course_setting_print_job.print_link_id` (får vara tom) och aktören i `audit_actor_kind`. Spärrens nya scope står i koden.

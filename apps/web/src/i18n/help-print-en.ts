@@ -224,6 +224,28 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
     ]
   },
   {
+    id: "skicka-till-tryck",
+    title: "Send to printer",
+    views: ["CS_PRINT_PAGE", "CS_PRINT"],
+    body: [
+      "The printer can get a link and a code. They can only change the colours and create their own PDFs of the prints you choose – not the map, the courses or the layout.",
+      { steps: [
+        "First create a PDF for print (see [PDF for print and mirrored map](#pdf-tryck)) and wait until it is ready.",
+        "Press ”Send to printer” at the bottom under ”Print”. Tick the prints, write the recipient and choose the last day.",
+        "Press ”Create link and code”. The link and the code are shown only that time: ”Copy the link”, ”Open e-mail” and ”Copy the code”.",
+        "Send the code another way than the link, for example in a text message."
+      ] },
+      "The printer sees a colour table as in OCAD and changes CMYK and lightness per colour and the course colour. The changes are saved at once and apply only to the printer's PDFs.",
+      "The printer can save the colours as a profile and open it again, also for another map. The profiles belong to the organising club (otherwise to you) and are listed under ”Saved print profiles”.",
+      [
+        "”Use the printer's colours in the race”: your own PDFs get the same colours.",
+        "”Use in the race” on a saved profile does the same with that profile.",
+        "”Turn off the link” applies at once. ”Create a new link” turns off the previous one.",
+        "After ten wrong codes the link is locked. Then create a new one."
+      ]
+    ]
+  },
+  {
     id: "lopar-kartor",
     title: "One map per runner: variables, back and check",
     views: ["CS_PRINT_PAGE"],

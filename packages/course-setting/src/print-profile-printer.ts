@@ -82,9 +82,8 @@ export function printerChangesAllowed(base: PrintProfile, next: PrintProfile, sy
   const { course: nextCourse, mapColors: nextRows, symbols: nextSymbols, ...nextRest } = next as PrintProfile & { symbols?: unknown };
   if (!same(baseRest, nextRest)) return false;
   if (!same(baseSymbols, nextSymbols) && !symbolsAllowed(nextSymbols)) return false;
-  const { cmyk: _baseCmyk, ...baseCourseRest } = baseCourse;
-  const { cmyk: nextCmyk, ...nextCourseRest } = nextCourse;
-  if (!isCmyk(nextCmyk) || !same(baseCourseRest, nextCourseRest)) return false;
+  // `same` hoppar över nycklar som är undefined: bara CMYK får skilja i banans färg.
+  if (!isCmyk(nextCourse.cmyk) || !same({ ...baseCourse, cmyk: undefined }, { ...nextCourse, cmyk: undefined })) return false;
   const extra = nextRows.length - baseRows.length;
   if (extra < 0 || !same(nextRows.slice(extra), baseRows)) return false;
   const ids = new Set<number>();

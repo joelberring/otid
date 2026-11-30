@@ -227,6 +227,28 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
     ]
   },
   {
+    id: "skicka-till-tryck",
+    title: "Skicka till tryck",
+    views: ["CS_PRINT_PAGE", "CS_PRINT"],
+    body: [
+      "Den som trycker kan få en länk och en kod. Hen kan bara ändra färgerna och skapa egna PDF:er av de utskrifter du väljer – inte kartan, banorna eller layouten.",
+      { steps: [
+        "Skapa först en PDF för tryck (se [PDF för tryck och spegelvänd karta](#pdf-tryck)) och vänta tills den är klar.",
+        "Tryck på ”Skicka till tryck” längst ned under ”Skriv ut”. Kryssa i utskrifterna, skriv mottagaren och välj sista dag.",
+        "Tryck på ”Skapa länk och kod”. Länken och koden visas bara den gången: ”Kopiera länken”, ”Öppna e-post” och ”Kopiera koden”.",
+        "Skicka koden på annat sätt än länken, till exempel i ett sms."
+      ] },
+      "Tryckaren ser en färgtabell som i OCAD och ändrar CMYK och ljushet per färg och banans färg. Ändringarna sparas direkt och gäller bara tryckarens PDF:er.",
+      "Tryckaren kan spara färgerna som en profil och öppna den igen, också för en annan karta. Profilerna hör till arrangörsklubben (annars till dig) och står under ”Sparade tryckprofiler”.",
+      [
+        "”Använd tryckarens färger i tävlingen”: dina egna PDF:er får samma färger.",
+        "”Använd i tävlingen” på en sparad profil gör samma sak med den profilen.",
+        "”Stäng av länken” gäller direkt. ”Skapa ny länk” stänger den förra.",
+        "Efter tio fel koder är länken låst. Skapa då en ny."
+      ]
+    ]
+  },
+  {
     id: "lopar-kartor",
     title: "En karta per löpare: variabler, baksida och kontroll",
     views: ["CS_PRINT_PAGE"],

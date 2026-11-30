@@ -72,6 +72,7 @@ const RAW_META: readonly (readonly [id: string, sv: string, en: string, views: r
   ["papperets-mallar", "Mall för papperet och klippning av kartan", "Paper template and cropping the map", ["CS_PRINT_PAGE"]],
   ["bl-farger", "Färger för tryck", "Colours for print", ["CS_PRINT_PAGE", "CS_PRINT"]],
   ["pdf-tryck", "PDF för tryck och spegelvänd karta", "PDF for print and mirrored map", ["CS_PRINT_PAGE", "CS_PRINT"]],
+  ["skicka-till-tryck", "Skicka till tryck", "Send to printer", ["CS_PRINT_PAGE", "CS_PRINT"]],
   ["lopar-kartor", "En karta per löpare: variabler, baksida och kontroll", "One map per runner: variables, back and check", ["CS_PRINT_PAGE"]],
   ["kartbyten", "Kartbyten: delar, dubbelsidigt och överlapp", "Map exchanges: parts, double-sided and overlap", ["CS_PRINT_PAGE", "CS_PRINT"]],
   ["vagval-strackan", "Vägval i banläggningen", "Route choice in course setting", ["CS_SELECTED", "CS_COURSES"]],

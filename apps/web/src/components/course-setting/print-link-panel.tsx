@@ -12,6 +12,7 @@ import {
   createPrintLink, deleteSavedPrintProfile, fetchPrintLinkState, PrintLinkHttpError, printLinkUrl, revokePrintLink
 } from "../../lib/print-link-api";
 import { linkColors } from "../../lib/print-link-colors";
+import { HelpLink } from "../help/help-panel";
 import { useTexts } from "../language-provider";
 import { Button, CopyButton, DateInput, Notice } from "../ui";
 import styles from "./print-link-panel.module.css";
@@ -87,7 +88,7 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, relo
     setState(next); setSecrets({ url: printLinkUrl(token), code }); setForm(false);
   });
   const copied = (ok: boolean) => setMessage(ok ? { tone: "ok", text: text.copied } : { tone: "error", text: text.copyFailed });
-  const head = <><h3 id="print-link-title">{text.heading}</h3><p className={styles.muted}>{text.intro}</p></>;
+  const head = <><h3 id="print-link-title">{text.heading} <HelpLink article="skicka-till-tryck" view={["CS_PRINT_PAGE", "CS_PRINT"]} /></h3><p className={styles.muted}>{text.intro}</p></>;
 
   if (!state) return <section className={styles.panel} aria-labelledby="print-link-title" data-testid="print-link-panel">{head}
     {message ? <Notice tone="error">{message.text}</Notice> : <p role="status" className={styles.muted}>{text.loading}</p>}</section>;

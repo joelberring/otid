@@ -307,7 +307,7 @@ export async function savePrintLinkProfile(db: Database, input: PrintLinkInput &
   : Promise<PrintLinkFailure | { status: "invalid-request" } | { status: "ok"; profileUpdatedAt: string }> {
   const parsed = printLinkProfileRequestSchema.safeParse(input.request);
   if (!parsed.success) return { status: "invalid-request" };
-  const { formatVersion: _version, ...changes } = parsed.data;
+  const changes = { course: parsed.data.course, colors: parsed.data.colors };
   return withLink(db, input, now, async (tx, link) => await storePrinterChanges(tx, link, changes, now) === "ok"
     ? { status: "ok" as const, profileUpdatedAt: now.toISOString() } : { status: "invalid-request" as const });
 }

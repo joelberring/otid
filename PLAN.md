@@ -1630,6 +1630,20 @@ ringen finns bara i loggan och i banans steg. Delstegen nedan ersätter den för
 
 Prov i varje delsteg: 390 × 844 och 360 × 640 px, 700, 900, 1100 och 1280 px, 130 % textstorlek och engelska.
 
+## [ ] Steg T – Tryckläget: tryckarens länk (ägaren 2026-11-30, ADR-0231)
+
+Den som trycker kartorna får en länk och en kod utan konto och en pedagogisk vy som känns igen från OCAD. Han ändrar bara det
+som hör till trycket och skapar PDF:erna själv; layout, skala, loggor och banor rörs inte.
+
+- [x] T1 – Färgerna (2026-11-30): «Skicka till tryck» på utskriftssidan (ögonblicksbild av klara tryckjobb, länk och kod en gång,
+  «Öppna e-post», läget, tryckarens PDF:er, «Använd tryckarens färger i tävlingen», stäng av). Tryckarens sida `/tryck#<nyckel>`:
+  koden, färgtabellen som i OCAD (Nr, före, efter, namn, C M Y K, ljushet; banans violett först), förhandsvisning före/efter,
+  sparas automatiskt, «Skapa PDF» och «Ladda ner». Sparade tryckprofiler (klubbens eller kontots): «Öppna profil…», «Spara»,
+  «Spara som…»; arrangörens lista med «Använd i tävlingen» och «Ta bort». Migration 0153.
+- [ ] T2 – Linjer och symboler: flik «2 Symboler och linjer» med kartsymbolers mått (fältet `symbols`, motorn byggs i grenen
+  `symbolmatt`), banans linjetjocklek som bara verkar vid ritningen (`courseLineScale`), pappersjustering som profilfält, PDF med
+  bara fram- eller baksidor, e-post från servern.
+
 ## Efter målet (inte nu)
 
 Ordningen bestäms av ägaren efter piloten. Kandidater: inloggning med Google

@@ -61,7 +61,7 @@ async function printer(browser: Browser, width: number, language?: "en"): Promis
 
 test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar en PDF", async ({ browser }) => {
   test.setTimeout(600_000);
-  const owner = await registerAccount(browser, `${unique("tryck")}@example.com`, "Ada Arrangör");
+  const owner = await registerAccount(browser, `tryck-${unique()}@example.com`, "Ada Arrangör");
   const raceId = await createRace(owner, "Stockholm by Night", daysFromToday(9));
   await setUp(owner, raceId);
 

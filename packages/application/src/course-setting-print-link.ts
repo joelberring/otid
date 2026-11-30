@@ -319,9 +319,10 @@ export async function createPrintLinkJob(db: Database, input: PrintLinkInput & {
     const [existing] = await tx.select({ ...jobColumns, printLinkId: jobs.printLinkId }).from(jobs)
       .where(and(eq(jobs.raceId, link.raceId), eq(jobs.requestId, request.requestId)));
     if (existing) {
-      if (existing.printLinkId !== link.id) return { status: "conflict" as const };
-      return { status: "ok" as const, created: false, job: printLinkJobSchema.parse({ ...existing, printLinkId: undefined,
-        createdAt: existing.createdAt.toISOString(), finishedAt: existing.finishedAt?.toISOString() ?? null }) };
+      const { printLinkId, ...shown } = existing;
+      if (printLinkId !== link.id) return { status: "conflict" as const };
+      return { status: "ok" as const, created: false, job: printLinkJobSchema.parse({ ...shown,
+        createdAt: shown.createdAt.toISOString(), finishedAt: shown.finishedAt?.toISOString() ?? null }) };
     }
     const [active] = await tx.select({ n: sql<number>`count(*)::int` }).from(jobs)
       .where(and(eq(jobs.printLinkId, link.id), inArray(jobs.status, ["QUEUED", "RUNNING"])));

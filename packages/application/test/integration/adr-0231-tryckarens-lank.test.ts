@@ -1,0 +1,250 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDatabase, migrate, schema } from "@o-tid/database";
+import { readPpen } from "@o-tid/course-setting";
+import { FONT_FILE_NAMES, FONT_VARIANTS, type FontFiles } from "@o-tid/print-pdf";
+import { createOrganizerEvent } from "../../src/organizer-events";
+import { registerUserAccount } from "../../src/user-account";
+import { importCourseSettingAsAdmin } from "../../src/course-setting";
+import { claimPrintJob, createPrintJobAsAdmin, listPrintJobsAsAdmin, readPrintJobPdfAsAdmin, runPrintJob } from "../../src/course-setting-print";
+import {
+  createPrintLinkAsAdmin, createPrintLinkJob, PRINT_LINK_MAX_FAILED_CODES, readPrintLinkAsAdmin, readPrintLinkJobPdf, readPrintLinkMapFile,
+  readPrintLinkView, revokePrintLinkAsAdmin, savePrintLinkProfile
+} from "../../src/course-setting-print-link";
+import { accountOnRace, grantRacePerson, registerTestAccount } from "./accounts";
+
+/**
+ * ADR-0231: tryckarens länk. Bara admin skapar (inte den som får ändra banläggningen); nyckeln och koden lämnas ut en gång och
+ * bara hasharna sparas; fel kod räknas och låser länken; ogiltig, avstängd, utgången och låst länk svarar likadant; tryckaren
+ * ändrar bara färgerna (servern bygger profilen och nekar allt annat); hans PDF är arrangörens förfrågan och dokument med hans
+ * färger, en åt gången, bara hans egna kan hämtas, och de syns inte i arrangörens lista. Journalen får posterna.
+ */
+const base = process.env.TEST_DATABASE_URL;
+if (!base) throw new Error("Testet kräver TEST_DATABASE_URL till en PostgreSQL-roll med CREATEDB");
+const admin = createDatabase(base);
+const databaseName = `otid_tryckarlank_${randomUUID().replaceAll("-", "")}`;
+const url = new URL(base);
+url.pathname = `/${databaseName}`;
+const { db, pool } = createDatabase(url.href);
+const fixtures = new URL("../../../../fixtures/", import.meta.url);
+const fontDir = new URL("../../../print-pdf/fonts/", import.meta.url);
+let fonts: FontFiles;
+
+beforeAll(async () => {
+  await admin.pool.query(`CREATE DATABASE "${databaseName}"`);
+  await migrate(db, { migrationsFolder: new URL("../../../database/migrations", import.meta.url).pathname });
+  fonts = Object.fromEntries(await Promise.all(FONT_VARIANTS.map(async variant =>
+    [variant, new Uint8Array(await readFile(new URL(FONT_FILE_NAMES[variant], fontDir)))]))) as unknown as FontFiles;
+}, 60_000);
+afterAll(async () => {
+  await pool.end();
+  if (!/^otid_tryckarlank_[a-f0-9]{32}$/.test(databaseName)) throw new Error("Ogiltig testdatabas för rensning");
+  await admin.pool.query(`DROP DATABASE "${databaseName}"`);
+  await admin.pool.end();
+});
+
+type Proof = { raceId: string; sessionToken: string; csrfCookie: string; csrfHeader: string };
+const COLORS = [
+  { ocadId: 1, name: "Svart", cmyk: { c: 0, m: 0, y: 0, k: 100 } }, { ocadId: 2, name: "Blå", cmyk: { c: 100, m: 0, y: 0, k: 0 } },
+  { ocadId: 3, name: "Brun", cmyk: { c: 0, m: 56, y: 100, k: 18 } }, { ocadId: 4, name: "Grön", cmyk: { c: 76, m: 0, y: 91, k: 0 } },
+  { ocadId: 5, name: "Gul", cmyk: { c: 0, m: 27, y: 79, k: 0 } }
+];
+
+async function race(): Promise<Proof> {
+  const suffix = randomUUID().slice(0, 8);
+  const account = await registerUserAccount(db, { formatVersion: 1, email: `tryckare.${suffix}@test.o-tid.se`, displayName: "Ada Arrangör",
+    password: "hemligt-lösen" });
+  if (account.status !== "authenticated") throw new Error("Kontot kunde inte skapas");
+  const accountProof = { sessionToken: account.sessionToken, csrfCookie: account.csrfToken, csrfHeader: account.csrfToken };
+  const created = await createOrganizerEvent(db, { ...accountProof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
+    readBody: async () => ({ formatVersion: 1, eventName: "Stockholm by Night", raceName: "Etapp 1", raceDate: "2027-12-09", timeZone: "Europe/Stockholm" }) });
+  if (created.status !== "created") throw new Error("Tävlingen kunde inte skapas");
+  const raceId = created.response.raceId;
+  const entered = await accountOnRace(db, { ...accountProof, raceId });
+  if (entered.status !== "authenticated") throw new Error("Kom inte in i tävlingen");
+  const proof = { raceId, sessionToken: entered.sessionToken, csrfCookie: entered.csrfToken, csrfHeader: entered.csrfToken };
+  const ppen = await readFile(new URL("course-setting/kartfil.ppen", fixtures), "utf8");
+  const imported = await importCourseSettingAsAdmin(db, { ...proof, request: { formatVersion: 1, expectedVersion: 0, document: readPpen(ppen).document,
+    fileName: "kartfil.ppen", ppen } });
+  if (imported.status !== "ok") throw new Error("Inläsningen misslyckades");
+  const file = await readFile(new URL("maps/kartfil.ocd", fixtures));
+  await db.insert(schema.raceMapSources).values({ raceId, fileName: "kartfil.ocd", format: "OCD", version: "OCAD 2018.0", file, sha256: "1".repeat(64),
+    byteLength: file.byteLength, scale: 10000, bounds: { minX: -10, minY: -10, maxX: 110, maxY: 90 }, georeference: null,
+    render: { originX: -10, originY: 90, pxPerMm: 1 }, summary: { objectCount: 11, warnings: [], simplifications: [] }, uploadedAt: new Date() });
+  return proof;
+}
+
+/** Ett klart jobb hos arrangören (arbetaren kör det). */
+async function doneJob(proof: Proof, profileId = "as-file"): Promise<string> {
+  const setting = (await pool.query<{ document: { courses: { id: string }[] } }>("select document from course_setting where race_id = $1", [proof.raceId])).rows[0]!;
+  const created = await createPrintJobAsAdmin(db, { ...proof, request: { formatVersion: 1, requestId: randomUUID(), kind: "PRESS", profileId,
+    layout: { kind: "PAGES", header: true }, perRunner: false, duplex: false, items: [{ course: setting.document.courses[0]!.id }], warningsConfirmed: true } });
+  if (created.status !== "ok") throw new Error(`Jobbet skapades inte: ${JSON.stringify(created)}`);
+  const outcome = await work();
+  if (outcome !== "DONE") throw new Error(`Jobbet blev ${outcome}`);
+  return created.job.id;
+}
+async function work(): Promise<string> {
+  const job = await claimPrintJob(db, "test");
+  if (!job) throw new Error("Inget jobb i kön");
+  return runPrintJob(db, job, { fonts, worker: "test" });
+}
+/** PDF:ens innehåll med strömmarna uppackade. */
+function pdfText(pdf: Uint8Array): string {
+  const raw = Buffer.from(pdf);
+  const parts = [raw.toString("latin1")];
+  let at = 0;
+  for (;;) {
+    const start = raw.indexOf("stream", at);
+    if (start < 0) break;
+    const from = start + (raw[start + 6] === 0x0d ? 8 : 7);
+    const end = raw.indexOf("endstream", from);
+    if (end < 0) break;
+    try { parts.push(inflateSync(raw.subarray(from, end)).toString("latin1")); } catch { /* inte komprimerad */ }
+    at = end + 9;
+  }
+  return parts.join("\n");
+}
+
+const lastDay = "2027-12-08";
+const ip = (n = 1) => `198.51.100.${n}`;
+
+describe("ADR-0231: tryckarens länk", () => {
+  it("skapas av admin med nyckel och kod en gång; bara hasharna sparas; den som får ändra och en främling får inte", async () => {
+    const owner = await race();
+    const job = await doneJob(owner);
+    const editor = await registerTestAccount(db);
+    expect((await grantRacePerson(db, owner, owner.raceId, editor.email, "COURSE_EDIT" as never)).status).toBe("granted");
+    const request = { formatVersion: 1, jobIds: [job], recipient: "BL Idrottsservice", lastDay, colors: COLORS };
+    expect((await createPrintLinkAsAdmin(db, { raceId: owner.raceId, ...editor.proof, request })).status).toBe("forbidden");
+    const stranger = await registerTestAccount(db);
+    expect((await createPrintLinkAsAdmin(db, { raceId: owner.raceId, ...stranger.proof, request })).status).toMatch(/forbidden|unauthorized/);
+    expect((await createPrintLinkAsAdmin(db, { ...owner, request: { ...request, lastDay: "2020-01-01" } })).status).toBe("invalid-request");
+    expect((await createPrintLinkAsAdmin(db, { ...owner, request: { ...request, jobIds: [randomUUID()] } })).status).toBe("not-found");
+    expect((await createPrintLinkAsAdmin(db, { ...owner, request: { ...request, extra: 1 } })).status).toBe("invalid-request");
+
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    expect(created.response.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(created.response.code).toMatch(/^\d{6}$/);
+    expect(created.response.link).toMatchObject({ status: "ACTIVE", recipient: "BL Idrottsservice", changedColors: 0, profile: null });
+    const read = await readPrintLinkAsAdmin(db, owner);
+    expect(JSON.stringify(read)).not.toContain(created.response.token);
+    expect(JSON.stringify(read)).not.toContain(`"${created.response.code}"`);
+    const { rows: [row] } = await pool.query<{ token_hash: string; code_hash: string }>("select * from course_setting_print_link where race_id = $1", [owner.raceId]);
+    expect(row!.token_hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(JSON.stringify(row)).not.toContain(created.response.token);
+    const { rows: journal } = await pool.query<{ action: string }>("select action from audit_event where race_id = $1 and entity_type = 'course_setting_print_link'", [owner.raceId]);
+    expect(journal.map(entry => entry.action)).toContain("PRINT_LINK_CREATED");
+  });
+
+  it("koden: fel kod räknas och låser länken; ogiltig, avstängd och låst länk svarar likadant", async () => {
+    const owner = await race();
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [await doneJob(owner)], recipient: "", lastDay, colors: COLORS } });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    const { token, code } = created.response;
+    const wrong = code === "000000" ? "111111" : "000000";
+    expect(await readPrintLinkView(db, { token: "A".repeat(43), code, clientKey: ip(2) })).toEqual({ status: "invalid" });
+    expect(await readPrintLinkView(db, { token: "kort", code, clientKey: ip(2) })).toEqual({ status: "invalid" });
+    const view = await readPrintLinkView(db, { token, code, clientKey: ip(2) });
+    if (view.status !== "ok") throw new Error("Vyn lästes inte");
+    expect(view.response).toMatchObject({ raceName: "Stockholm by Night · Etapp 1", colors: COLORS, changes: { course: null, colors: [] }, map: { sha256: "1".repeat(64) } });
+    expect(view.response.items).toHaveLength(1);
+    expect(JSON.stringify(view.response)).not.toContain("courses");
+    for (let attempt = 1; attempt < PRINT_LINK_MAX_FAILED_CODES; attempt += 1) {
+      expect(await readPrintLinkView(db, { token, code: wrong, clientKey: ip(2) })).toEqual({ status: "code" });
+    }
+    expect(await readPrintLinkView(db, { token, code: "inte en kod", clientKey: ip(2) })).toEqual({ status: "invalid" });
+    expect(await readPrintLinkView(db, { token, code, clientKey: ip(2) })).toEqual({ status: "invalid" });
+    expect((await readPrintLinkAsAdmin(db, owner)).status === "ok" && (await readPrintLinkAsAdmin(db, owner) as { response: { link: { status: string } } }).response.link.status)
+      .toBe("LOCKED");
+    const { rows } = await pool.query<{ action: string }>("select action from audit_event where race_id = $1 and action like 'PRINT_LINK_%' order by created_at", [owner.raceId]);
+    expect(rows.map(entry => entry.action)).toEqual(expect.arrayContaining(["PRINT_LINK_OPENED", "PRINT_LINK_LOCKED"]));
+
+    // En ny länk stänger den förra; avstängd och utgången svarar som okänd.
+    const again = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: (view.response.items.map(item => item.id)), recipient: "", lastDay, colors: COLORS } });
+    if (again.status !== "ok") throw new Error("Ny länk skapades inte");
+    expect((await readPrintLinkView(db, { ...again.response, clientKey: ip(3) })).status).toBe("ok");
+    expect((await revokePrintLinkAsAdmin(db, owner)).status).toBe("ok");
+    expect(await readPrintLinkView(db, { ...again.response, clientKey: ip(3) })).toEqual({ status: "invalid" });
+    const third = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: view.response.items.map(item => item.id), recipient: "", lastDay, colors: COLORS } });
+    if (third.status !== "ok") throw new Error("Tredje länken skapades inte");
+    expect(await readPrintLinkView(db, { ...third.response, clientKey: ip(3) }, new Date("2027-12-09T00:00:01+01:00"))).toEqual({ status: "invalid" });
+    // Spärren per IP.
+    expect(await readPrintLinkView(db, { ...third.response, clientKey: ip(4), limits: { perIp: 1, perToken: 100 } })).toMatchObject({ status: "ok" });
+    expect(await readPrintLinkView(db, { ...third.response, clientKey: ip(4), limits: { perIp: 1, perToken: 100 } })).toEqual({ status: "rate-limited" });
+  });
+
+  it("färgerna: bara CMYK och ljushet för kartans färger och banans färg; journalen får före och efter", async () => {
+    const owner = await race();
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [await doneJob(owner)], recipient: "", lastDay, colors: COLORS } });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: created.response.token, code: created.response.code, clientKey: ip(5) };
+    const green = { ocadId: 4, cmyk: { c: 12.3, m: 45.6, y: 78.9, k: 1.2 }, lighten: 0 };
+    for (const request of [
+      { formatVersion: 1, course: null, colors: [{ ...green, ocadId: 99 }] },
+      { formatVersion: 1, course: null, colors: [green, green] },
+      { formatVersion: 1, course: null, colors: [{ ...green, hidden: true }] },
+      { formatVersion: 1, course: null, colors: [{ ...green, cmyk: { ...green.cmyk, c: 120 } }] },
+      { formatVersion: 1, course: null, colors: [], profile: { processColors: true } },
+      { formatVersion: 1, course: { c: 1, m: 2, y: 3, k: 4, spot: "x" }, colors: [] }
+    ]) expect(await savePrintLinkProfile(db, { ...key, request }), JSON.stringify(request)).toEqual({ status: "invalid-request" });
+    expect((await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: { c: 30, m: 100, y: 0, k: 0 }, colors: [green] } })).status).toBe("ok");
+    const view = await readPrintLinkView(db, key);
+    expect(view.status === "ok" && view.response.changes).toEqual({ course: { c: 30, m: 100, y: 0, k: 0 }, colors: [green] });
+    const state = await readPrintLinkAsAdmin(db, owner);
+    expect(state.status === "ok" && state.response.link).toMatchObject({ changedColors: 1, courseChanged: true });
+    const { rows: [entry] } = await pool.query<{ after: { colors: Record<string, unknown> } }>(
+      "select after from audit_event where race_id = $1 and action = 'PRINT_LINK_COLORS'", [owner.raceId]);
+    expect(entry!.after.colors).toEqual({ 4: { before: null, after: "12.3/45.6/78.9/1.2" }, course: { before: null, after: "30/100/0/0" } });
+    // Alla ändringar borttagna = ingen egen profil.
+    expect((await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [] } })).status).toBe("ok");
+    expect(((await readPrintLinkAsAdmin(db, owner)) as { response: { link: { profile: unknown } } }).response.link.profile).toBeNull();
+  });
+
+  it("PDF:en: arrangörens förfrågan med tryckarens färger, en åt gången, bara egna, inte i arrangörens lista", { timeout: 120_000 }, async () => {
+    const owner = await race();
+    const job = await doneJob(owner);
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job], recipient: "", lastDay, colors: COLORS } });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: created.response.token, code: created.response.code, clientKey: ip(6) };
+    const map = await readPrintLinkMapFile(db, key);
+    expect(map.status).toBe("ok");
+    await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [{ ocadId: 4, cmyk: { c: 12.3, m: 45.6, y: 78.9, k: 1.2 }, lighten: 0 }] } });
+    expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: randomUUID() } })).toEqual({ status: "not-found" });
+    const requestId = randomUUID();
+    const first = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId, item: job } });
+    if (first.status !== "ok") throw new Error(`Inget jobb: ${JSON.stringify(first)}`);
+    expect(first.job.label).toMatch(/^Tryckaren: /);
+    expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId, item: job } })).toMatchObject({ status: "ok", created: false, job: { id: first.job.id } });
+    expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: job } })).toEqual({ status: "busy" });
+    // Arrangörens tre aktiva räknas utan tryckarens; hans jobb syns inte i arrangörens lista.
+    const listed = await listPrintJobsAsAdmin(db, owner);
+    expect(listed.status === "ok" && listed.response.jobs.map(row => row.id)).toEqual([job]);
+    expect(await work()).toBe("DONE");
+    const pdf = await readPrintLinkJobPdf(db, { ...key, jobId: first.job.id });
+    if (pdf.status !== "ok") throw new Error("Ingen PDF");
+    const changed = pdfText(pdf.pdf);
+    expect(changed).toMatch(/0\.123 0\.456 0\.789 0\.012/);
+    const original = await readPrintJobPdfAsAdmin(db, { ...owner, jobId: job });
+    if (original.status !== "ok") throw new Error("Arrangörens PDF saknas");
+    expect(pdfText(original.pdf)).not.toMatch(/0\.123 0\.456 0\.789 0\.012/);
+    // Arrangören kan hämta tryckarens PDF; tryckaren kan inte hämta arrangörens.
+    expect((await readPrintJobPdfAsAdmin(db, { ...owner, jobId: first.job.id })).status).toBe("ok");
+    expect(await readPrintLinkJobPdf(db, { ...key, jobId: job })).toEqual({ status: "not-found" });
+    const { rows } = await pool.query<{ request: { profile: { mapColors: unknown[] }; warningsConfirmed: boolean }; print_link_id: string }>(
+      "select request, print_link_id from course_setting_print_job where id = $1", [first.job.id]);
+    expect(rows[0]!.print_link_id).toBeTruthy();
+    expect(rows[0]!.request.profile.mapColors[0]).toEqual({ match: { ocadIds: [4] }, cmyk: { c: 12.3, m: 45.6, y: 78.9, k: 1.2 }, lighten: 0 });
+  });
+
+  it("utskrifter med olika profiler kan inte skickas tillsammans", { timeout: 60_000 }, async () => {
+    const owner = await race();
+    const one = await doneJob(owner, "as-file");
+    const two = await doneJob(owner, "office");
+    expect((await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [one, two], recipient: "", lastDay, colors: COLORS } })).status)
+      .toBe("conflict");
+  });
+});

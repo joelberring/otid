@@ -1,4 +1,6 @@
-import type { CircleArc, DescriptionSuggestion, DetailCircle, NumberObstaclesData, SuggestOptions, SymbolCatalogEntry, TrainingMapPass } from "@o-tid/course-setting";
+import type {
+  CircleArc, DescriptionSuggestion, DetailCircle, NumberObstaclesData, PrintableSymbol, PrintSymbolOverride, SuggestOptions, SymbolCatalogEntry, TrainingMapPass
+} from "@o-tid/course-setting";
 import type { ColorAdjust, ColorUsage, MapColor, MapGeoreference, Point } from "@o-tid/map-file";
 import type { Bounds } from "./course-setting-viewport";
 
@@ -24,7 +26,11 @@ export type MapRenderRequest =
       /** Kartprojektets skisslager (ägaren 2026-11-15): symboler som är dolda i kartfilen men ritas; bara kartprojektets Worker. */
       readonly shownSymbols?: readonly string[] | undefined;
       /** Förhandsvisning/utskrift: koda bilden som PNG-Blob i Workern (`convertToBlob`) i stället för på huvudtråden. */
-      readonly asPng?: boolean | undefined }
+      readonly asPng?: boolean | undefined;
+      /** Tryckläget steg 2: symbolernas mått enligt utskriftsprofilen (bara ritningen; ringklipp och förslag har kartfilens mått). */
+      readonly symbols?: readonly PrintSymbolOverride[] | undefined }
+  /** Tryckläget steg 2: kartans symboler med nuvarande mått (`printableSymbols`), för symbolmåtten i utskriftsprofilen. */
+  | { readonly type: "printableSymbols"; readonly id: number }
   /** Träningsläget: kartans symboler med grupp och antal (symbolfiltrets val per symbol). */
   | { readonly type: "symbols"; readonly id: number }
   /** Ringklipp (ADR-0180 beslut 10): detaljgapen för ringarna, räknade på kartfilen som redan är inläst. */
@@ -53,6 +59,8 @@ export type MapRenderResponse =
   /** Tomt när kartan inte är inläst; `failed` när uträkningen misslyckades (editorn säger det). */
   | { readonly type: "suggestions"; readonly id: number; readonly suggestions: SuggestionsByControl; readonly failed?: boolean }
   | { readonly type: "symbols"; readonly id: number; readonly symbols: readonly SymbolCatalogEntry[] }
+  /** Tomt när kartan inte är inläst. */
+  | { readonly type: "printableSymbols"; readonly id: number; readonly symbols: readonly PrintableSymbol[] }
   | { readonly type: "error"; readonly code: MapRenderErrorCode };
 
 /** Bildens största sida i pixlar (webbläsarnas gräns för en canvas med marginal). */
@@ -70,6 +78,8 @@ export class MapRenderSession {
   private onSuggestions: ((suggestions: SuggestionsByControl, failed: boolean) => void) | undefined;
   private latestSymbols = 0;
   private onSymbols: ((symbols: readonly SymbolCatalogEntry[]) => void) | undefined;
+  private latestPrintable = 0;
+  private onPrintable: ((symbols: readonly PrintableSymbol[]) => void) | undefined;
 
   constructor(createWorker: () => Worker, private readonly onLoaded: (bounds: Bounds, scale: number, georeference: MapGeoreference | null,
     colors: readonly MapColor[], usage: ReadonlyMap<number, ColorUsage>) => void,
@@ -82,6 +92,7 @@ export class MapRenderSession {
       else if (message.type === "detailGaps") { if (message.id === this.latestGaps) this.onGaps?.(message.gaps, message.failed === true, message.obstacles ?? {}); }
       else if (message.type === "suggestions") { if (message.id === this.latestSuggest) this.onSuggestions?.(message.suggestions, message.failed === true); }
       else if (message.type === "symbols") { if (message.id === this.latestSymbols) this.onSymbols?.(message.symbols); }
+      else if (message.type === "printableSymbols") { if (message.id === this.latestPrintable) this.onPrintable?.(message.symbols); }
       else if (message.type === "renderedPng") { if (message.id === this.latest && this.onRenderedPng) this.onRenderedPng(message.id, message.blob); }
       else if (message.id === this.latest && this.onRendered) this.onRendered(message.id, message.bitmap);
       else message.bitmap.close();
@@ -131,5 +142,12 @@ export class MapRenderSession {
     this.worker.postMessage({ type: "symbols", id } satisfies MapRenderRequest);
   }
 
-  close() { this.onSymbols = undefined; this.onRendered = undefined; this.onRenderedPng = undefined; this.onGaps = undefined; this.onSuggestions = undefined; this.worker.terminate(); }
+  /** Kartans symboler med mått för utskriftsprofilens symbolmått; bara svaret på den senaste beställningen används. */
+  printableSymbols(onSymbols: (symbols: readonly PrintableSymbol[]) => void): void {
+    const id = ++this.latestPrintable;
+    this.onPrintable = onSymbols;
+    this.worker.postMessage({ type: "printableSymbols", id } satisfies MapRenderRequest);
+  }
+
+  close() { this.onPrintable = undefined; this.onSymbols = undefined; this.onRendered = undefined; this.onRenderedPng = undefined; this.onGaps = undefined; this.onSuggestions = undefined; this.worker.terminate(); }
 }

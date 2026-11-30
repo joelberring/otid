@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ColorUsage } from "@o-tid/map-file";
 import { MapRenderSession, type MapRenderRequest, type MapRenderResponse } from "../../lib/course-setting-map-protocol";
-import { renderPrintView, startPrintMapSession } from "./use-print-map";
+import type { PrintableSymbol, Sheet } from "@o-tid/course-setting";
+import { renderMissingSheetImages, renderPrintView, startPrintMapSession } from "./use-print-map";
 
 describe("use-print-map: worker-PNG och parallell workeruppstart", () => {
   afterEach(() => { vi.restoreAllMocks(); });
@@ -88,5 +89,32 @@ describe("use-print-map: worker-PNG och parallell workeruppstart", () => {
     await Promise.resolve();
     expect(load2).not.toHaveBeenCalled();
     expect(onFailed2).not.toHaveBeenCalled();
+  });
+
+  it("tryckläget steg 2: symbolmåtten följer med beställningen och kartans symboler hämtas ur Workern", async () => {
+    const frame = { mapArea: { minX: 0, minY: 0, maxX: 100, maxY: 80 }, clip: { width: 100, height: 80 }, transform: { scale: 1 } };
+    const symbols = [{ code: "308.0", name: "Sankmark", hatchWidth: 0.08, hatchSpacing: 0.33 }];
+    const requests: unknown[] = [];
+    const run = (withSymbols: boolean) => renderMissingSheetImages({
+      sheets: [{ sheet: { frames: [frame] } as unknown as Sheet }], adjust: {}, ...(withSymbols ? { symbols } : {}), colorsKey: withSymbols ? "c|s" : "c",
+      pressLayers: undefined, started: new Set(), renderImage: request => { requests.push(request); return Promise.resolve("blob:x"); },
+      isCancelled: () => false, isSameSession: () => true, onUrl: () => undefined, onFrame: () => undefined
+    });
+    await run(false);
+    await run(true);
+    expect(requests[0]).not.toHaveProperty("symbols");
+    expect(requests[1]).toMatchObject({ symbols });
+
+    const posted: MapRenderRequest[] = [];
+    const fake = { postMessage: (message: MapRenderRequest) => posted.push(message), terminate: () => undefined } as unknown as Worker;
+    const session = new MapRenderSession(() => fake, () => undefined, () => undefined);
+    const received: (readonly PrintableSymbol[])[] = [];
+    session.printableSymbols(list => received.push(list));
+    session.printableSymbols(list => received.push(list));
+    expect(posted).toEqual([{ type: "printableSymbols", id: 1 }, { type: "printableSymbols", id: 2 }]);
+    const list = [{ code: "308.0", name: "Sankmark", kind: "AREA", colors: [], count: 1, dimensions: { kind: "AREA", hatchWidth: 0.1, hatchSpacing: 0.3, editable: ["hatchWidth", "hatchSpacing"] } }] as const;
+    fake.onmessage!({ data: { type: "printableSymbols", id: 1, symbols: [] } satisfies MapRenderResponse } as MessageEvent);
+    fake.onmessage!({ data: { type: "printableSymbols", id: 2, symbols: list } satisfies MapRenderResponse } as MessageEvent);
+    expect(received).toEqual([list]);
   });
 });

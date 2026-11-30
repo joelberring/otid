@@ -54,9 +54,10 @@ OCAD (Karta → Färger).
     listan som OCAD:s symbolfönster och en redigeringsruta per typ; förhandsvisningen och PDF:en ritar måtten, banans utläggning
     räknas alltid på originalkartan. Sparade profiler tar med måtten och matchar dem på nummer och namn. Mönstrets höjd vid förskjutna
     rader är radavståndet (OCAD «Height») också i en Mapper-fil, där samma mönster är två mönster med dubbla radavståndet
-    (`shiftedRows`, granskningen 2026-11-30), så att ett sparat mått betyder samma sak i båda formaten. Två osäkerheter tills de
-    jämförts med förbundets OCAD: (a) de svenska benämningarna är förslag; (b) rastrets avstånd ritas mitt till mitt, som O-Tid
-    redan ritar filens eget värde. Punktsymboler, text, streck och mellanrum och dubbellinjer ändrades inte i första versionen (se 11).
+    (`shiftedRows`, granskningen 2026-11-30), så att ett sparat mått betyder samma sak i båda formaten. En osäkerhet tills den
+    jämförts med förbundets OCAD: de svenska benämningarna är förslag. Rastrets avstånd (granskningen 2026-11-30): OCAD 9 och senare
+    sparar «Distance» mitt till mitt och OCAD 8 mellanrummet (Mappers OcdFileImport: `line_spacing = hatch_dist`, för version ≤ 8
+    `+= line_width`); O-Tid läser nu så och ritar mitt till mitt. Punktsymboler, text, streck och mellanrum och dubbellinjer ändrades inte i första versionen (se 11).
 
 11. **Steg 2b (tillägg 2026-11-30, `PLAN.md` T2b).** Tryckaren ändrar också, sparat i samma profil och giltigt i förhandsvisningen
     och PDF:en, utan att kartfilen eller banans utläggning ändras (utläggningen räknas alltid på originalkartan):

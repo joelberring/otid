@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { blProposalEn } from "../../i18n/course-setting-look-en";
+import { printColorsEn } from "../../i18n/course-setting-print-more-en";
 import { useTexts } from "../language-provider";
-import type { MapColorAdjust, PressNorm, PrintProfile, PrintSymbolOverride, SheetFrame } from "@o-tid/course-setting";
-import type { MapColor } from "@o-tid/map-file";
-import { blProposalSv } from "../../i18n/course-setting-bl-proposal-sv";
-import { afterViews, compareDpi, compareFrame, cssOfCmyk, layerStack, type Layer, type ProposalState } from "../../lib/course-setting-bl-proposal";
+import { withPaper, type MapColorAdjust, type PrintProfile, type PrintSymbolOverride, type SheetFrame } from "@o-tid/course-setting";
+import { printColorsSv } from "../../i18n/course-setting-print-colors-sv";
+import { compareDpi, compareFrame, cssOfCmyk } from "../../lib/course-setting-bl-proposal";
 import type { SymbolLookup } from "../../lib/course-setting-description-draw";
 import { mapRenderRequest } from "../../lib/course-setting-print";
+import type { PressLayers } from "../../lib/course-setting-press-layers";
 import { FrameView, type OverBandImage } from "./course-setting-sheet";
-import styles from "./course-setting-bl-proposal.module.css";
+import styles from "./course-setting-bl-compare.module.css";
 
 /** Jämförelsen står överst i förslaget och ritas före kartbitarna (2) och arken (0). */
 const COMPARE_PRIORITY = 3;
@@ -31,18 +31,20 @@ const PURPLE_PEN = { c: 20, m: 100, y: 0, k: 0 };
 
 /**
  * Hela kartan före och efter på ett utsnitt av den riktiga kartan (första arkets ram): före = kartfilens färger med banan
- * överst, efter = BL:s färger med banan i BL:s ordning (kartan under banan, BENEATH/LOWER, bandade OVER-bilder och UPPER).
+ * överst, efter = färgerna som trycks (`adjust`, samma som förhandsvisningen och PDF:en) med banan i ordningen som gäller
+ * (kartan under banan, BENEATH/LOWER, bandade OVER-bilder och UPPER).
  */
-export function BlCompare({ frame: sheetFrame, profile, state, colors, symbols, render, norm }: {
-  frame: SheetFrame; profile: PrintProfile; state: ProposalState; colors: readonly MapColor[]; symbols: SymbolLookup; render: RenderImage; norm: PressNorm;
+export function BlCompare({ frame: sheetFrame, profile, adjust, layers, symbols, render }: {
+  frame: SheetFrame; profile: PrintProfile; adjust: Readonly<Record<number, MapColorAdjust>>; layers: PressLayers | undefined; symbols: SymbolLookup;
+  render: RenderImage;
 }) {
-  const text = useTexts(blProposalSv, blProposalEn);
+  const text = useTexts(printColorsSv, printColorsEn);
   // Samma utsnitt efter varje sparning (dokumentet läses om): nyckeln håller bilderna kvar.
   const frameKey = JSON.stringify([sheetFrame.mapArea, sheetFrame.clip, sheetFrame.transform, sheetFrame.figures.length,
     sheetFrame.mirror, sheetFrame.whiteAreas, sheetFrame.markingClip]);
   const frame = useMemo(() => compareFrame(sheetFrame), [frameKey]);
   const view = useMemo(() => mapRenderRequest(frame, compareDpi(frame.clip)), [frame]);
-  const after = useMemo(() => afterViews(profile, state, colors, norm), [profile, state, colors, norm]);
+  const after = useMemo(() => ({ adjust, overBands: layers?.overBands ?? [] }), [adjust, layers]);
   const afterKey = JSON.stringify(after);
   const [before, setBefore] = useState<string>();
   const [images, setImages] = useState<{ key: string; under: string; bands: readonly OverBandImage[] }>();
@@ -69,7 +71,7 @@ export function BlCompare({ frame: sheetFrame, profile, state, colors, symbols, 
   }, [view, after, afterKey, render]);
   const { clip } = frame;
   const viewBox = `${clip.x} ${clip.y} ${clip.width} ${clip.height}`;
-  const afterLayers = after.overBands.length > 0 ? { norm, numbersOnTop: profile.numbersOnTop ?? false } : undefined;
+  const afterLayers = layers && layers.overBands.length > 0 ? { norm: layers.norm, numbersOnTop: layers.numbersOnTop } : undefined;
   const ready = before && images;
   return <section className={styles.compare} aria-labelledby="bl-compare">
     <h3 id="bl-compare">{text.compare}</h3>
@@ -82,7 +84,7 @@ export function BlCompare({ frame: sheetFrame, profile, state, colors, symbols, 
       {images && <div className={styles.after} style={{ clipPath: `inset(0 0 0 ${split}%)` }} data-testid="bl-compare-after">
         <svg viewBox={viewBox} preserveAspectRatio="none" aria-hidden="true">
           <FrameView id="bl-after" frame={frame} symbols={symbols} image={images.under} overBandImages={images.bands} layers={afterLayers}
-            courseColor={cssOfCmyk(profile.course.cmyk)} markTestIds={false} />
+            courseColor={cssOfCmyk(withPaper(profile.course.cmyk, profile.paper))} markTestIds={false} />
         </svg>
       </div>}
       {images && <span className={styles.divider} style={{ left: `${split}%` }} title={text.compareDivider} aria-hidden="true" />}
@@ -92,54 +94,3 @@ export function BlCompare({ frame: sheetFrame, profile, state, colors, symbols, 
       data-testid="bl-compare-slider" />
   </section>;
 }
-
-function LayerList({ title, layers, wrong }: { title: string; layers: readonly Layer[]; wrong: ReadonlySet<string> }) {
-  const text = useTexts(blProposalSv, blProposalEn);
-  if (layers.length === 0) return null;
-  return <>
-    <li className={styles.group}>{title}</li>
-    {layers.map((layer, index) => <li key={layer.ocadId !== undefined ? `${layer.ocadId}-${index}` : `${index}-${layer.name}`}
-      data-wrong={wrong.has(layer.name) ? "yes" : undefined}>
-      <span className={styles.band} style={{ background: layer.css }} aria-hidden="true" />{layer.name}
-      {wrong.has(layer.name) && <span className={styles.wrong}>{text.layerWrongSide}</span>}</li>)}
-  </>;
-}
-
-/**
- * Ordningen som en enkel bild: lagren uppifrån (det som ritas sist överst) och en liten figur med en ring som korsas av
- * en höjdkurva och en blå sjö, så som trycket blir.
- */
-export function BlLayers({ profile, state, norm }: { profile: PrintProfile; state: ProposalState; norm: PressNorm }) {
-  const text = useTexts(blProposalSv, blProposalEn);
-  const stack = useMemo(() => layerStack(profile, state, norm), [profile, state, norm]);
-  const find = (layers: readonly Layer[], row: string, fallback: string) => layers.find(layer => layer.row === row)?.css ?? fallback;
-  const all = [...stack.over, ...stack.under];
-  const brown = find(all, "brown-contours", find(all, "brown", "rgb(183, 92, 34)"));
-  const lake = find(all, "blue-50", find(all, "blue-70", "rgb(135, 196, 236)"));
-  const ground = find(all, "yellow-100", find(all, "yellow", "rgb(253, 191, 37)"));
-  const ring = <circle cx="90" cy="60" r="26" fill="none" stroke={stack.course.css} strokeWidth="6" />;
-  const contour = <path d="M0 60 C40 48 70 72 180 58" fill="none" stroke={brown} strokeWidth="5" />;
-  const wrong = new Set(stack.conflicts);
-  const help = text.layersHelp(cmykLabel(profile), norm, Boolean(profile.numbersOnTop));
-  return <section aria-labelledby="bl-layers" data-testid="bl-layers" data-on-top={stack.onTop ? "yes" : "no"}>
-    <h3 id="bl-layers">{text.layers}</h3>
-    <p className={styles.muted}>{help}</p>
-    {stack.onTop && <p className={styles.muted}>{text.layersOnTop}</p>}
-    <div className={styles.layers}>
-      <ol className={styles.stack} aria-label={text.layers}>
-        <LayerList title={text.layerOver} layers={stack.over} wrong={wrong} />
-        <li className={styles.course} data-testid="bl-layer-course"><span className={styles.band} style={{ background: stack.course.css }} aria-hidden="true" />
-          {text.layerCourse}: {stack.course.name}</li>
-        <LayerList title={text.layerUnder} layers={stack.under} wrong={wrong} />
-      </ol>
-      <svg className={styles.figure} viewBox="0 0 180 120" role="img" aria-label={stack.onTop ? text.layersOnTop : help}>
-        <rect width="180" height="120" fill={ground} />
-        <rect x="100" y="70" width="80" height="50" fill={lake} />
-        {stack.onTop ? <>{contour}{ring}</> : <>{ring}{contour}</>}
-      </svg>
-    </div>
-    {stack.conflicts.length > 0 && <p className={styles.muted}>{text.layerConflicts(stack.conflicts.join(", "))}</p>}
-  </section>;
-}
-
-const cmykLabel = (profile: PrintProfile) => [profile.course.cmyk.c, profile.course.cmyk.m, profile.course.cmyk.y, profile.course.cmyk.k].join("/");

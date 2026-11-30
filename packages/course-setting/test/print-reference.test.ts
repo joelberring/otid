@@ -206,13 +206,13 @@ describe("förslaget: kartans färger mot BL:s rader", () => {
     const colors = forestMap();
     const none = colorPreflight(forest, colors, PDF_PRINT_CAPABILITIES);
     expect(none.findings[0]?.severity).toBe("WARNING");
-    expect(none.findings[0]?.text).toMatch(/inte godkänt/);
+    expect(none.findings[0]?.text).toMatch(/inte ifylld/);
     expect(none.unconfirmed).toContain("Svart");
     expect(none.unconfirmed).not.toContain("Alla färgseparationer");
     expect(none.findings.find(finding => finding.rule === "registration")?.severity).toBe("INFO");
     const proposals = proposeColorMatches(BL_FOREST_2026_11_02, colors);
     const partly = colorPreflight({ ...forest, colorDecisions: acceptSafe([], proposals) }, colors, PDF_PRINT_CAPABILITIES);
-    expect(partly.findings.some(finding => finding.severity === "WARNING" && /inte bekräftade/.test(finding.text) && finding.text.includes("Blå 100%"))).toBe(true);
+    expect(partly.findings.some(finding => finding.severity === "WARNING" && /saknar BL-rad/.test(finding.text) && finding.text.includes("Blå 100%"))).toBe(true);
     expect(partly.canPrint).toBe(true);
     order = 0;
     const used = [color(1, "Alla färger", [100, 100, 100, 100], use(["999"], ["LINE"], 3))];

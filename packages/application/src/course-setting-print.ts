@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   printJobRequestSchema, printJobSchema, printJobsSchema, type PrintJob, type PrintJobProblem, type PrintJobRequest, type PrintJobs
 } from "@o-tid/contracts";
-import { paperImageHashes, printedTitle, validPaperLinks, type CourseSettingDocument } from "@o-tid/course-setting";
+import { paperImageHashes, printedTitle, printProfileColorKey, validPaperLinks, type CourseSettingDocument, type PrintProfile } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import { courseSettingRead, courseSettingWrite, loadPaperLinks, loadRaceTitle, loadRow, type Failure, type ReadProof } from "./course-setting";
 import { sheetLayoutFor, PrintJobError, printProfileFor, renderPrintJob } from "./course-setting-print-render";
@@ -56,11 +56,32 @@ const listColumns = {
 };
 type ListRow = Pick<Row, keyof typeof listColumns>;
 
-function dto(row: ListRow, position: number | null): PrintJob {
+/** Det i jobbets förfrågan och dokument som bestämmer profilen (`printProfileFor`), utan att läsa hela dokumentet. */
+const profileColumns = {
+  kind: schema.courseSettingPrintJobs.kind,
+  requestProfile: sql<unknown>`${schema.courseSettingPrintJobs.request}->'profile'`,
+  profileId: sql<string | null>`${schema.courseSettingPrintJobs.request}->>'profileId'`,
+  savedProfiles: sql<unknown>`${schema.courseSettingPrintJobs.document}->'event'->'printProfiles'`
+};
+
+/** ADR-0215, tillägg 2026-11-30: färgernas nyckel för profilen jobbet gjordes med; undefined om profilen inte går att läsa. */
+function jobProfileKey(row: { kind: PrintJob["kind"]; requestProfile: unknown; profileId: string | null; savedProfiles: unknown }): string | undefined {
+  try {
+    const printProfiles = Array.isArray(row.savedProfiles) ? row.savedProfiles as PrintProfile[] : [];
+    const document = { event: { printProfiles } } as unknown as CourseSettingDocument;
+    return printProfileColorKey(printProfileFor(document, { kind: row.kind, profileId: row.profileId ?? "",
+      ...(row.requestProfile !== null && row.requestProfile !== undefined ? { profile: row.requestProfile as PrintJobRequest["profile"] } : {}) }));
+  } catch {
+    // En profil som inte längre går att läsa (äldre format): jobbet räknas inte som gjort med äldre färger.
+    return undefined;
+  }
+}
+
+function dto(row: ListRow, position: number | null, profileKey?: string): PrintJob {
   return printJobSchema.parse({ id: row.id, kind: row.kind, status: row.status, label: row.label, documentVersion: row.documentVersion,
     createdAt: row.createdAt.toISOString(), startedAt: row.startedAt?.toISOString() ?? null, finishedAt: row.finishedAt?.toISOString() ?? null,
     pages: row.pages, byteLength: row.byteLength, error: row.error, plates: row.report?.plates ?? [], overprint: row.report?.overprint ?? false,
-    notes: row.report?.notes ?? [], position });
+    notes: row.report?.notes ?? [], position, ...(profileKey ? { profileKey } : {}) });
 }
 
 const KIND_LABEL = { PRESS: "Tryckeri", PROCESS: "Tryckeri (kartan i CMYK)", OFFICE: "Kontorsskrivare" } as const;
@@ -80,13 +101,13 @@ function labelFor(document: CourseSettingDocument, request: PrintJobRequest): st
 export async function listPrintJobsAsAdmin(db: Database, input: ReadProof, now = new Date()): Promise<Failure | { status: "ok"; response: PrintJobs }> {
   return courseSettingRead(db, input, now, async (tx, raceId) => {
     // ADR-0231: tryckarens PDF:er syns i panelen «Skicka till tryck», inte här.
-    const rows = await tx.select(listColumns).from(schema.courseSettingPrintJobs)
+    const rows = await tx.select({ ...listColumns, ...profileColumns }).from(schema.courseSettingPrintJobs)
       .where(and(eq(schema.courseSettingPrintJobs.raceId, raceId), isNull(schema.courseSettingPrintJobs.printLinkId)))
       .orderBy(desc(schema.courseSettingPrintJobs.createdAt)).limit(30);
     const queued = await tx.select({ id: schema.courseSettingPrintJobs.id }).from(schema.courseSettingPrintJobs)
       .where(eq(schema.courseSettingPrintJobs.status, "QUEUED")).orderBy(asc(schema.courseSettingPrintJobs.createdAt)).limit(1000);
     const position = new Map(queued.map((row, index) => [row.id, index + 1]));
-    return { status: "ok" as const, response: printJobsSchema.parse({ formatVersion: 1, raceId, jobs: rows.map(row => dto(row, position.get(row.id) ?? null)),
+    return { status: "ok" as const, response: printJobsSchema.parse({ formatVersion: 1, raceId, jobs: rows.map(row => dto(row, position.get(row.id) ?? null, row.status === "DONE" ? jobProfileKey(row) : undefined)),
       keepDays: PRINT_JOB_LIMITS.keepDays, maxBytes: PRINT_JOB_LIMITS.maxBytes }) };
   }, "ADMIN");
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Cmyk100 } from "@o-tid/course-setting";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
@@ -48,9 +48,12 @@ export interface CourseRow { readonly before: Cmyk100; readonly beforeShown: Cmy
  * ADR-0231: färgtabellen som i OCAD (Karta → Färger): Nr, färgrutor före och efter, Namn, C M Y K och ljushet. Första raden är
  * banans violett; sedan kartans färger, överst i kartan först. Ändrade rader är markerade och har «Återställ».
  */
-export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll }: {
+export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll, extra, help, testId = "print-link-colors", readOnly = false }: {
   course: CourseRow; rows: readonly PrinterColorRow[];
   onCourse: (cmyk: Cmyk100 | null) => void; onColor: (row: PrinterColorRow, cmyk: Cmyk100 | null, lighten?: number) => void; onResetAll: () => void;
+  /** ADR-0215 (2026-11-30): arrangörens tabell har en kolumn till (BL-rad) och en egen hjälptext. */
+  extra?: { readonly header: string; readonly course: ReactNode; readonly cell: (row: PrinterColorRow) => ReactNode } | undefined;
+  help?: string | undefined; testId?: string | undefined; readOnly?: boolean | undefined;
 }) {
   const text = useTexts(printLinkSv.table, printLinkEn.table);
   const language = useLanguage();
@@ -58,12 +61,14 @@ export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll 
   const anyChanged = course.changed || rows.some(row => row.changed);
   const set = (cmyk: Cmyk100, channel: Channel, value: number): Cmyk100 => ({ ...cmyk, [channel]: value });
   return <div className={styles.tableArea}>
-    <Table className={styles.colors} data-testid="print-link-colors">
+    <fieldset className={styles.tableFields} disabled={readOnly}>
+    <Table className={styles.colors} data-testid={testId}>
       <thead><tr>
         <th scope="col" className={numeric}>{text.number}</th><th scope="col">{text.before}</th><th scope="col">{text.after}</th>
         <th scope="col">{text.name}</th>
         {CHANNELS.map(channel => <th key={channel} scope="col" className={numeric}>{channel.toUpperCase()}</th>)}
         <th scope="col" className={numeric} title={text.lightenHelp}>{text.lighten}</th>
+        {extra && <th scope="col">{extra.header}</th>}
         <th scope="col"><span className={styles.hiddenText}>{text.reset}</span></th>
       </tr></thead>
       <tbody>
@@ -76,6 +81,7 @@ export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll 
             <PercentField value={course.cmyk[channel]} label={text.field(text.course, channel.toUpperCase())}
               onChange={value => onCourse(set(course.cmyk, channel, value))} /></td>)}
           <td className={numeric}><span className={styles.muted}>–</span></td>
+          {extra && <td>{extra.course}</td>}
           <td>{course.changed && <Button variant="quiet" onClick={() => onCourse(null)}>{text.reset}</Button>}</td>
         </tr>
         {rows.map(row => <tr key={row.ocadId} data-changed={row.changed || undefined} data-testid="print-link-color-row" data-ocad={row.ocadId}>
@@ -89,13 +95,15 @@ export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll 
               onChange={value => onColor(row, set(row.cmyk, channel, value), row.lighten)} /></td>)}
           <td className={numeric}><PercentField value={row.lighten} signed label={text.field(row.name, text.lighten)}
             onChange={value => onColor(row, row.cmyk, value)} /></td>
+          {extra && <td>{extra.cell(row)}</td>}
           <td>{row.changed && <Button variant="quiet" onClick={() => onColor(row, null)}>{text.reset}</Button>}</td>
         </tr>)}
       </tbody>
     </Table>
+    </fieldset>
     <div className={styles.tableFoot}>
-      <p className={styles.muted}>{text.help}</p>
-      {anyChanged && <Button onClick={onResetAll} data-testid="print-link-reset-all">{text.resetAll}</Button>}
+      <p className={styles.muted}>{help ?? text.help}</p>
+      {anyChanged && !readOnly && <Button onClick={onResetAll} data-testid="print-link-reset-all">{text.resetAll}</Button>}
     </div>
   </div>;
 }

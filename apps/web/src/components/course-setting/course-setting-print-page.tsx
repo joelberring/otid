@@ -10,9 +10,9 @@ import { printWhatEn } from "../../i18n/course-setting-layout-en";
 import { trainingEn } from "../../i18n/course-setting-training-en";
 import { useTexts } from "../language-provider";
 import { layoutEn } from "../../i18n/course-setting-layout-en";
-import type { CourseSettingEditsRequest, CourseSettingState, MapBundleResponse } from "@o-tid/contracts";
+import type { CourseSettingEditsRequest, CourseSettingState, MapBundleResponse, PrintJobs } from "@o-tid/contracts";
 import {
-  exchangeAfterPart, expandPartItems, expandTrainingItems, isFlip, BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, descriptionSymbols, printSheetGroups, layoutEntries,
+  exchangeAfterPart, expandPartItems, expandTrainingItems, isFlip, BUILT_IN_SHEET_LAYOUTS, descriptionSymbols, printSheetGroups, layoutEntries,
   sheetLayoutOfLayout, MAIN_LAYOUT, isForkedCourse, type CourseSettingDocument, type CourseSettingEdit, type DescriptionSymbol, type MapRect, type Sheet, type SheetItem
 } from "@o-tid/course-setting";
 import { coursePrintSv } from "../../i18n/course-setting-print-sv";
@@ -40,7 +40,7 @@ import { usePrintColors, usePrintMap, useSheetImages } from "./use-print-map";
 import { PrintWhat, type ClassBackMode } from "./course-setting-print-what";
 import { pressNormOf } from "../../lib/course-setting-press-layers";
 import { Button, Notice } from "../ui";
-import { BlProposalPanel } from "./course-setting-bl-proposal";
+import { BlCompare } from "./course-setting-bl-compare";
 import { PrintColors } from "./course-setting-print-colors";
 import { printOutputSv } from "../../i18n/course-setting-print-overview-sv";
 import { RacePrintFiles } from "../race-print-files";
@@ -207,7 +207,9 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
 
   // Utskriftsprofilen: vald här, annars tävlingens, annars kartans egna färger i normens ordning (ADR-0215 beslut 1).
   const printColors = usePrintColors(document, profileId, map);
-  const { savedProfiles, profile, pressLayers, pressNorm, colorsKey, courseColor, courseLine } = printColors;
+  const { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, courseColor, courseLine } = printColors;
+  // ADR-0215 (2026-11-30): PDF-jobben, så att statusraden kan säga vilka som gjordes med äldre färger.
+  const [printJobs, setPrintJobs] = useState<PrintJobs["jobs"]>([]);
   function chooseProfile(wanted: string) {
     // En BL-profil som redan godkänts för tävlingen: välj kopian med besluten.
     const id = savedProfiles.find(item => item.basedOn === wanted && item.reference)?.id ?? wanted;
@@ -340,18 +342,17 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
       .map(course => ({ type: "SET_FORK_LETTER_LOCK", course: course.id, locked: true, reason: "PRINT", at }));
     if (edits.length > 0) void saveShown(edits);
   };
-  const blPanel = { profile, builtIn: BUILT_IN_PRINT_PROFILES, colors, usage, readOnly: !canEdit, frame: sheets[0]?.sheet.frames[0], symbols, render: renderImage,
-    norm: pressNorm, onSave: saveProfile };
+  const compareFrame = sheets[0]?.sheet.frames[0];
   return <main className={styles.page}>
     <style>{pageStyles(sheets.map(item => item.sheet))}</style>
     {head}
     <div className={styles.controls}>
       <h1>{text.page.title}</h1>
-      {/* ADR-0215: färgerna som en statusrad med två lägen; hela flödet (ADR-0211 beslut 6) under Avancerat. */}
+      {/* ADR-0215, tillägg 2026-11-30: statusraden, «Fyll i från» och tabellen som tryckarens. */}
       <PrintColors saved={savedProfiles} profile={profile} colors={colors} usage={usage} norm={pressNorm} detectedNorm={pressNormOf({}, mapScale, usage)}
-        layers={pressLayers} readOnly={!canEdit} onSelect={chooseProfile} onSave={saveProfile}
-        cards={profile.reference && hasMap ? <BlProposalPanel key={profile.basedOn ?? profile.id} {...blPanel} /> : undefined}
-        doubtful={profile.reference && hasMap ? <BlProposalPanel key={`${profile.basedOn ?? profile.id}-tveksamma`} {...blPanel} variant="DOUBTFUL" /> : undefined} />
+        readOnly={!canEdit} onSelect={chooseProfile} onSave={saveProfile} jobs={printJobs}
+        compare={compareFrame && hasMap ? <BlCompare frame={compareFrame} profile={profile} adjust={adjust} layers={pressLayers} symbols={symbols}
+          render={renderImage} /> : undefined} />
       {/* ADR-0211 beslut 7: vad som skrivs ut och de två sätten att skriva ut, bredvid varandra. */}
       <section className={styles.panel} aria-labelledby="print-output" data-testid="print-output">
         <h2 id="print-output">{outputText.heading} <HelpLink article="utskrift" view={["CS_PRINT_PAGE", "CS_PRINT"]} /></h2>
@@ -408,7 +409,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
               duplex: mode === "RUNNERS" ? duplex : classDuplex ? true : partsDuplex,
               ...((mode === "RUNNERS" || classDuplex) && !mainTemplate ? { ownPage: true } : {}),
               pieces: mode === "COURSES" && pieces,
-              ...(bundles ? { date: bundles.raceDate } : {}) }} onSaved={() => setSavedPrints(key => key + 1)} />
+              ...(bundles ? { date: bundles.raceDate } : {}) }} onSaved={() => setSavedPrints(key => key + 1)} onJobs={setPrintJobs} />
         </div>
         <RacePrintFiles raceId={raceId} canEdit={canEdit} reloadKey={savedPrints} />
         {isAdmin && <PrintLinkPanel raceId={raceId} raceName={raceTitle ?? ""} colors={colors} usage={usage} reloadKey={savedPrints}

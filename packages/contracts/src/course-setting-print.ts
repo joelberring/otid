@@ -80,7 +80,9 @@ export const printJobSchema = z.object({
   /** Plåtarna (dekorfärgerna) i PDF:en, om övertryck används och notiser om förenklingar. */
   plates: z.array(text(200)).max(200), overprint: z.boolean(), notes: z.array(text(2000)).max(200),
   /** Plats i kön (1 = nästa) för väntande jobb. */
-  position: z.number().int().positive().nullable()
+  position: z.number().int().positive().nullable(),
+  /** ADR-0215, tillägg 2026-11-30: nyckeln för färgerna jobbet gjordes med (`printProfileColorKey`); saknas om den inte kan räknas. */
+  profileKey: z.string().max(64).optional()
 }).strict();
 export type PrintJob = z.infer<typeof printJobSchema>;
 

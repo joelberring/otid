@@ -1,0 +1,10 @@
+/* Hela kartan före och efter i "Färger för tryck" (ADR-0215, tillägg 2026-11-30). */
+.muted { color: var(--muted); font-size: var(--text-sm); }
+.compare { display: grid; gap: 6px; }
+.stage { position: relative; width: 100%; max-width: 40rem; border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+.stage img, .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.after { position: absolute; inset: 0; }
+/* Gränsen mellan före och efter: en tydlig linje med vit kant, så att den syns på alla kartfärger. */
+.divider { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink); box-shadow: 0 0 0 1px var(--surface); pointer-events: none; }
+.slider { width: 100%; max-width: 40rem; }
+.stageLabels { display: flex; justify-content: space-between; max-width: 40rem; font-size: var(--text-sm); font-weight: 700; }

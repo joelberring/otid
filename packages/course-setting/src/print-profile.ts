@@ -137,7 +137,7 @@ export function referencePrintProfile(table: ReferenceTable, name: string): Prin
   if (!course?.cmyk) throw new Error(`Tabellen ${table.family} saknar banans färg`);
   return {
     schemaVersion: 1, id: `${table.family}-${table.version}`, name,
-    description: `${table.title}, kontrollerad ${table.sourceDate}${table.effectiveFrom ? `, gäller från ${table.effectiveFrom}` : ""}. Godkänn förslaget för kartans färger innan PDF:en skapas.`,
+    description: `${table.title}, kontrollerad ${table.sourceDate}${table.effectiveFrom ? `, gäller från ${table.effectiveFrom}` : ""}. Fyll i från BL under Färger för tryck innan PDF:en skapas.`,
     source: `${table.title} (${table.sourceDate})`, sourceUrl: table.sourceUrl, sourceDate: table.sourceDate,
     course: { cmyk: course.cmyk, spotName: course.name, overprint: false, process: true },
     mapColors: [], rules: [], requirements: NO_REQUIREMENTS,

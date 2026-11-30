@@ -1,10 +1,11 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { applyEdit, BUILT_IN_PRINT_PROFILES, emptyDocument, layoutCoursePage, sheetOfPage, type CourseSettingDocument, type CourseSettingEdit, type SheetFrame } from "@o-tid/course-setting";
+import { applyEdit, BUILT_IN_PRINT_PROFILES, emptyDocument, mapColorAdjust, layoutCoursePage, sheetOfPage, type CourseSettingDocument, type CourseSettingEdit, type SheetFrame } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
-import { compareFrame, proposalState } from "../../lib/course-setting-bl-proposal";
-import { BlCompare, BlLayers } from "./course-setting-bl-compare";
+import { compareFrame } from "../../lib/course-setting-bl-proposal";
+import { pressLayersFor } from "../../lib/course-setting-press-layers";
+import { BlCompare } from "./course-setting-bl-compare";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -39,27 +40,17 @@ function sampleFrame(): SheetFrame {
   };
 }
 
-describe("BlCompare och BlLayers (Etapp 1C)", () => {
+describe("BlCompare (Etapp 1C)", () => {
   it("BlCompare respekterar whiteAreas, markingClip och spegling (compareFrame speglar mapArea)", () => {
     const frame = sampleFrame();
     const cropped = compareFrame(frame, 10);
     // Ursprunglig axel = (0 + 100) / 2 = 50; speglat mapArea behåller samma bredd och speglas kring axeln.
     expect(cropped.mapArea.maxX - cropped.mapArea.minX).toBeCloseTo(cropped.clip.width / cropped.transform.scale, 3);
-    const state = proposalState(forest, colors, usage)!;
-    const html = renderToStaticMarkup(<BlCompare frame={frame} profile={forest} state={state} colors={colors} symbols={new Map()}
-      render={() => new Promise(() => undefined)} norm="ISOM" />);
+    const html = renderToStaticMarkup(<BlCompare frame={frame} profile={forest} adjust={mapColorAdjust(forest, colors)}
+      layers={pressLayersFor(forest, colors, usage, 10000)} symbols={new Map()} render={() => new Promise(() => undefined)} />);
     expect(html).toContain('data-testid="bl-compare-before"');
     expect(html).toContain('id="bl-beforem"');
     expect(html).toContain('id="bl-beforew0"');
     expect(html).toContain('data-marking-clip=""');
-  });
-
-  it("BlLayers visar konsekvent text för numbersOnTop och hanterar dubblettnamn med unika nycklar", () => {
-    const state = proposalState(forest, colors, usage)!;
-    const defaultHtml = renderToStaticMarkup(<BlLayers profile={forest} state={state} norm="ISOM" />);
-    expect(defaultHtml).toContain("ringar, linjer, nummer, start och mål");
-    expect(defaultHtml).not.toContain("nummer och markeringar ligger överst");
-    const topHtml = renderToStaticMarkup(<BlLayers profile={{ ...forest, numbersOnTop: true }} state={state} norm="ISOM" />);
-    expect(topHtml).toContain("nummer och markeringar ligger överst");
   });
 });

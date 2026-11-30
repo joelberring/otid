@@ -80,7 +80,10 @@ describe("withSymbolDimensions (tryckläget steg 2)", () => {
     const map = readMapFile(newMapFile({ symbolSet: "ISOM2017-2", scale: 15000, refPoint: KUNGSHATT }), "ny.omap");
     const indistinct = byCode(map, "310") as AreaSymbol;
     const now = symbolDimensions(map.symbols, indistinct);
-    expect(now.editable).toEqual(["structureWidth", "structureHeight"]);
+    expect(now.editable).toEqual(["structureWidth", "structureHeight", "structureLineWidth"]);
+    expect(now.structureLineWidth).toBeCloseTo(0.12);
+    const thin = withSymbolDimensions(map, [{ code: "310", structureLineWidth: 0.08, structureHeight: 0.33 }]).map;
+    expect(symbolDimensions(thin.symbols, thin.symbols.get(indistinct.id)!)).toMatchObject({ structureLineWidth: 0.08, structureHeight: 0.33, structureWidth: now.structureWidth });
     const { map: printed } = withSymbolDimensions(map, [{ code: "310", structureWidth: now.structureWidth! * 2, structureHeight: now.structureHeight! * 2 }]);
     const after = printed.symbols.get(indistinct.id) as AreaSymbol;
     expect(after.pattern!.dx).toBeCloseTo(indistinct.pattern!.dx * 2);

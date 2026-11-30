@@ -30,13 +30,18 @@ export interface SymbolDimensionValues {
    * avståndet mellan två rader, som i OCAD (modellens ruta är två rader).
    */
   readonly structureHeight?: number | undefined;
+  /**
+   * Yta med mönster: linjebredden i mönstrets linjeelement (t.ex. strecken i otydlig sankmark; OCAD: elementets «Line width»
+   * i strukturen, Mapper: punktsymbolens linje). Alla linjeelement får bredden; cirklar och prickar behåller sina mått.
+   */
+  readonly structureLineWidth?: number | undefined;
   /** Yta: kantlinjens bredd (OCAD: kantlinjens linjesymbol, Mapper: den kombinerade symbolens linjedel). */
   readonly borderWidth?: number | undefined;
 }
 
 export type SymbolDimensionField = keyof SymbolDimensionValues;
 export const SYMBOL_DIMENSION_FIELDS: readonly SymbolDimensionField[] = [
-  "lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "borderWidth"
+  "lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"
 ];
 
 /** En symbols ändrade mått: symbolnumret som i filen, namnet som kontroll och bara måtten som ändrats. */
@@ -123,6 +128,8 @@ export function symbolDimensions(symbols: Symbols, symbol: MapSymbol): SymbolDim
       values.structureAngle = area.pattern.angle ?? 0;
       if (area.pattern.shifted) values.structureShifted = true;
       editable.push("structureWidth", "structureHeight");
+      const line = area.pattern.elements.find(element => element.kind === "line");
+      if (line?.kind === "line") { values.structureLineWidth = line.width; editable.push("structureLineWidth"); }
     }
     const index = borderIndex(symbols, area);
     if (index !== undefined) { values.borderWidth = area.border![index]!.width; editable.push("borderWidth"); }
@@ -171,19 +178,21 @@ function withAreaDimensions(symbols: Symbols, area: AreaSymbol, change: SymbolDi
       } else next = { ...next, hatches };
     }
   }
-  if (change.structureWidth !== undefined || change.structureHeight !== undefined) {
+  if (change.structureWidth !== undefined || change.structureHeight !== undefined || change.structureLineWidth !== undefined) {
     const pattern = area.pattern;
+    const lineWidth = change.structureLineWidth;
     if (!pattern) {
-      if (change.structureWidth !== undefined) ignore("structureWidth", "ytan har inget mönster");
-      if (change.structureHeight !== undefined) ignore("structureHeight", "ytan har inget mönster");
+      for (const field of ["structureWidth", "structureHeight", "structureLineWidth"] as const) if (change[field] !== undefined) ignore(field, "ytan har inget mönster");
     } else {
+      if (lineWidth !== undefined && !pattern.elements.some(element => element.kind === "line")) ignore("structureLineWidth", "mönstret har inga linjer");
       const dx = change.structureWidth ?? pattern.dx;
       const dy = change.structureHeight !== undefined ? (pattern.shifted ? 2 * change.structureHeight : change.structureHeight) : pattern.dy;
       const rx = dx / pattern.dx, ry = dy / pattern.dy;
       // Elementens lägen i rutan följer med (förskjutna rader, Mappers förskjutna mönster); elementen själva behåller storleken.
       const elements = pattern.elements.map(element => {
         const center = centerOf(element);
-        return moveElement(element, center.x * (rx - 1), center.y * (ry - 1));
+        const placed = moveElement(element, center.x * (rx - 1), center.y * (ry - 1));
+        return placed.kind === "line" && lineWidth !== undefined ? { ...placed, width: lineWidth } : placed;
       });
       const irregular = pattern.irregular && { ...pattern.irregular, jitterX: pattern.irregular.jitterX * rx, jitterY: pattern.irregular.jitterY * ry };
       next = { ...next, pattern: { ...pattern, elements, dx, dy, ...(irregular ? { irregular } : {}) } };
@@ -241,7 +250,7 @@ export function withSymbolDimensions(map: ParsedMap, changes: readonly SymbolDim
     for (const target of targets) {
       const kind = drawnKind(symbols, target);
       const fieldsFor: readonly SymbolDimensionField[] = kind === "LINE" ? ["lineWidth"]
-        : kind === "AREA" ? ["hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "borderWidth"] : [];
+        : kind === "AREA" ? ["hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"] : [];
       for (const field of SYMBOL_DIMENSION_FIELDS) {
         if (values[field] !== undefined && !fieldsFor.includes(field)) ignore(field, kind === "POINT" ? "punktsymbolers mått ändras inte" : `gäller inte en symbol av typen ${kind}`);
       }

@@ -13,7 +13,7 @@ import { CourseSettingEditError } from "./types";
 /**
  * En symbols ändrade mått i profilen: symbolnumret som i kartfilen ("310.0"), namnet som kontroll och bara måtten som
  * ändrats (mm). Fälten: `lineWidth` (linje), `hatchWidth`/`hatchSpacing` (yta med raster), `structureWidth`/`structureHeight`
- * (yta med mönster), `borderWidth` (ytans kantlinje).
+ * (yta med mönster), `structureLineWidth` (mönstrets linjer), `borderWidth` (ytans kantlinje).
  */
 export type PrintSymbolOverride = SymbolDimensionChange & { readonly name: string };
 
@@ -23,7 +23,7 @@ export const MAX_PRINT_SYMBOL_OVERRIDES = 300;
 export const PRINT_SYMBOL_WIDTH_MM = { min: 0.01, max: 5 } as const;
 export const PRINT_SYMBOL_DISTANCE_MM = { min: 0.01, max: 20 } as const;
 
-const WIDTHS: ReadonlySet<SymbolDimensionField> = new Set(["lineWidth", "hatchWidth", "borderWidth"]);
+const WIDTHS: ReadonlySet<SymbolDimensionField> = new Set(["lineWidth", "hatchWidth", "structureLineWidth", "borderWidth"]);
 const ALLOWED_KEYS = new Set<string>(["code", "name", ...SYMBOL_DIMENSION_FIELDS]);
 
 const invalid = (message: string) => new CourseSettingEditError("INVALID", `Utskriftsprofilen: symbolmåtten: ${message}`);

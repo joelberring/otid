@@ -92,7 +92,7 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await page.getByTestId("print-link-code-input").fill(code);
   await page.getByRole("button", { name: "Öppna" }).click();
   await expect(page.getByRole("heading", { name: /Stockholm by Night/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Du kan ändra färgerna. Kartan, banorna och layouten ändras inte.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Du kan ändra färgerna och kartsymbolernas mått. Kartan, banorna och layouten ändras inte.", { exact: false })).toBeVisible();
   const rows = page.getByTestId("print-link-color-row");
   await expect(rows).toHaveCount(5);
   await expect(page.getByTestId("print-link-course-row")).toContainText("Banan (violett)");
@@ -161,7 +161,7 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await english.goto(url);
   await english.getByTestId("print-link-code-input").fill(code);
   await english.getByRole("button", { name: "Open" }).click();
-  await expect(english.getByText("You can change the colours.", { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(english.getByText("You can change the colours and the map symbols", { exact: false })).toBeVisible({ timeout: 30_000 });
   await expect(english.getByTestId("print-link-preview").getByRole("img")).toBeVisible({ timeout: 60_000 });
   await reviewScreenshots(english, "tryckare-en", [1440, 1100, 390]);
   await english.getByRole("tab", { name: "2 Symbols" }).click();

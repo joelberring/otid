@@ -45,9 +45,16 @@ OCAD (Karta → Färger).
    profil matchar färgerna på nummer och namn, annars namn; färger som saknas hoppas över och redovisas. Servern gör matchningen
    och prövar resultatet som i beslut 4. Arrangören (ADMIN) ser profilerna under «Sparade tryckprofiler» med «Använd i tävlingen»
    och «Ta bort».
-10. **Kroken för steg 2.** `printerChangesAllowed` och den sparade profilen tar ett fält `symbols` (kartsymbolernas mått) som tills
-    vidare bara får saknas eller vara tomt; regeln för det kommer med symbolerna (parametern `symbolsAllowed`). Tryckarens vy har
-    stegen som flikar, så att «2 Symboler och linjer» kan läggas till.
+10. **Symbolernas mått (samma kväll, grenen `symbolmatt`, kontraktet i `print-symbols.ts`).** Tryckaren ändrar också kartsymbolernas
+    mått vid utskrift (profilens `symbols`: linjebredd, rastrets linjebredd och avstånd, mönstrets bredd, höjd och linjebredd,
+    kantlinjens bredd; mm på kartan som i OCAD:s symbolredigerare). Arrangörens webbläsare skickar kartans symboler med måtten i
+    filen när länken skapas (`course_setting_print_link.symbols`, Workerns `printableSymbols`). Servern prövar att symbolen finns
+    med samma namn, att bara dess ändringsbara mått ändras, att rastrets avstånd är större än linjebredden också mot kartans värde,
+    och `printSymbolOverridesAllowed` (gränserna 0,01–5 och 0,01–20 mm, tre decimaler). Fliken «2 Symboler» i tryckarens vy har
+    listan som OCAD:s symbolfönster och en redigeringsruta per typ; förhandsvisningen och PDF:en ritar måtten, banans utläggning
+    räknas alltid på originalkartan. Sparade profiler tar med måtten och matchar dem på nummer och namn. Två osäkerheter tills de
+    jämförts med förbundets OCAD: (a) de svenska benämningarna är förslag; (b) rastrets avstånd ritas mitt till mitt, som O-Tid
+    redan ritar filens eget värde. Punktsymboler, text, streck och mellanrum och dubbellinjer ändras inte.
 
 **Hot och skydd.** Länken i ett vidarebefordrat mejl: koden krävs också och skickas separat; länken kan stängas av och går ut.
 Gissning av koden: tio fel låser länken, spärren per IP. En annan sajt som försöker skriva: huvudena kräver en förfrågan som

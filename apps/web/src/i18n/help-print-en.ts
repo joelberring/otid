@@ -236,6 +236,7 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
         "Send the code another way than the link, for example in a text message."
       ] },
       "The printer sees a colour table as in OCAD and changes CMYK and lightness per colour and the course colour. The changes are saved at once and apply only to the printer's PDFs.",
+      "Under ”2 Symbols” the printer changes the map symbols' dimensions in millimetres on the map, as in OCAD's symbol editor: line width, the hatch's line width and distance, the structure's width, height and line width and the border line's width. The map file and the placement of the courses do not change. The labels are suggestions until compared with the federation's OCAD, and the hatch distance is drawn centre to centre, as O-Tid draws the map file's own value.",
       "The printer can save the colours as a profile and open it again, also for another map. The profiles belong to the organising club (otherwise to you) and are listed under ”Saved print profiles”.",
       [
         "”Use the printer's colours in the race”: your own PDFs get the same colours.",

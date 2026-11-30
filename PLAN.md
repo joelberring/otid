@@ -1633,16 +1633,19 @@ Prov i varje delsteg: 390 × 844 och 360 × 640 px, 700, 900, 1100 och 1280 px, 
 ## [ ] Steg T – Tryckläget: tryckarens länk (ägaren 2026-11-30, ADR-0231)
 
 Den som trycker kartorna får en länk och en kod utan konto och en pedagogisk vy som känns igen från OCAD. Han ändrar bara det
-som hör till trycket och skapar PDF:erna själv; layout, skala, loggor och banor rörs inte.
+som hör till trycket (färgerna och kartsymbolernas mått) och skapar PDF:erna själv; layout, skala, loggor och banor rörs inte.
 
 - [x] T1 – Färgerna (2026-11-30): «Skicka till tryck» på utskriftssidan (ögonblicksbild av klara tryckjobb, länk och kod en gång,
   «Öppna e-post», läget, tryckarens PDF:er, «Använd tryckarens färger i tävlingen», stäng av). Tryckarens sida `/tryck#<nyckel>`:
   koden, färgtabellen som i OCAD (Nr, före, efter, namn, C M Y K, ljushet; banans violett först), förhandsvisning före/efter,
   sparas automatiskt, «Skapa PDF» och «Ladda ner». Sparade tryckprofiler (klubbens eller kontots): «Öppna profil…», «Spara»,
   «Spara som…»; arrangörens lista med «Använd i tävlingen» och «Ta bort». Migration 0153.
-- [ ] T2 – Linjer och symboler: flik «2 Symboler och linjer» med kartsymbolers mått (fältet `symbols`, motorn byggs i grenen
-  `symbolmatt`), banans linjetjocklek som bara verkar vid ritningen (`courseLineScale`), pappersjustering som profilfält, PDF med
-  bara fram- eller baksidor, e-post från servern.
+- [x] T2a – Symbolernas mått (2026-11-30): fliken «2 Symboler» (motorn ur grenen `symbolmatt`, `print-symbols.ts`): lista som
+  OCAD:s symbolfönster, redigeringsruta per typ, förhandsvisning och PDF med måtten, i de sparade profilerna. Benämningarna och
+  rastrets avstånd (mitt till mitt) ska bekräftas mot förbundets OCAD.
+- [ ] T2b – Det som återstår: punktsymboler, streck och mellanrum, dubbellinjer; banans linjetjocklek som bara verkar vid
+  ritningen (`courseLineScale`); pappersjustering som profilfält; PDF med bara fram- eller baksidor; provbit av symbolen i listan
+  och hopp till ett ställe i kartan där symbolen finns; e-post från servern.
 
 ## Efter målet (inte nu)
 

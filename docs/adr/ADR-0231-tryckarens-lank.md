@@ -52,7 +52,9 @@ OCAD (Karta → Färger).
     med samma namn, att bara dess ändringsbara mått ändras, att rastrets avstånd är större än linjebredden också mot kartans värde,
     och `printSymbolOverridesAllowed` (gränserna 0,01–5 och 0,01–20 mm, tre decimaler). Fliken «2 Symboler» i tryckarens vy har
     listan som OCAD:s symbolfönster och en redigeringsruta per typ; förhandsvisningen och PDF:en ritar måtten, banans utläggning
-    räknas alltid på originalkartan. Sparade profiler tar med måtten och matchar dem på nummer och namn. Två osäkerheter tills de
+    räknas alltid på originalkartan. Sparade profiler tar med måtten och matchar dem på nummer och namn. Mönstrets höjd vid förskjutna
+    rader är radavståndet (OCAD «Height») också i en Mapper-fil, där samma mönster är två mönster med dubbla radavståndet
+    (`shiftedRows`, granskningen 2026-11-30), så att ett sparat mått betyder samma sak i båda formaten. Två osäkerheter tills de
     jämförts med förbundets OCAD: (a) de svenska benämningarna är förslag; (b) rastrets avstånd ritas mitt till mitt, som O-Tid
     redan ritar filens eget värde. Punktsymboler, text, streck och mellanrum och dubbellinjer ändrades inte i första versionen (se 11).
 

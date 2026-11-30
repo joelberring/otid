@@ -182,7 +182,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     },
     textSize: (value: string) => `Text height: ${value} mm.`,
     angle: "Angle",
-    shifted: "Shifted rows",
+    shifted: "Shifted rows (the height is the distance between two rows, as in OCAD)",
     inMap: (value: string) => `in the map: ${value}`,
     onPaper: (scale: number, value: string) => `on paper at 1:${scale.toLocaleString("en-GB")}: ${value} mm`,
     scaleHelp: (map: number, print: number, factor: number) => `The map is at 1:${map.toLocaleString("en-GB")} and is printed at 1:${print.toLocaleString("en-GB")}. `

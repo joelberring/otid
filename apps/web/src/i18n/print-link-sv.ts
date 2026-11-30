@@ -182,7 +182,7 @@ export const printLinkSv = {
     },
     textSize: (value: string) => `Teckenhöjd: ${value} mm.`,
     angle: "Vinkel",
-    shifted: "Förskjutna rader",
+    shifted: "Förskjutna rader (höjden är avståndet mellan två rader, som i OCAD)",
     inMap: (value: string) => `i kartan: ${value}`,
     onPaper: (scale: number, value: string) => `på papperet i 1:${scale.toLocaleString("sv-SE")}: ${value} mm`,
     scaleHelp: (map: number, print: number, factor: number) => `Kartan är i 1:${map.toLocaleString("sv-SE")} och skrivs ut i 1:${print.toLocaleString("sv-SE")}. `

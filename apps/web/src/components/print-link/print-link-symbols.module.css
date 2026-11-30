@@ -37,3 +37,6 @@
   .field > .note { grid-column: 1; }
 }
 .paper { display: block; color: var(--ink); }
+.why { margin: 0; padding: 8px 10px; border-left: 4px solid var(--line-strong); background: var(--subtle); }
+.element { display: grid; gap: 6px; padding: 6px 0 4px; border-top: 1px dashed var(--line); }
+.elementName { margin: 0; font-weight: 600; }

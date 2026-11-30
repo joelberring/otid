@@ -112,10 +112,10 @@ export function doubleLineOf(line: LineSymbol): DoubleLine | undefined {
   return { left: lefts[0]?.index, right: rights[0]?.index, fill: fill?.index, width };
 }
 
-/** Ramlinjen (OCAD «Ram»): ett streck utan förskjutning som inte är huvudlinjen eller dubbellinjens fyllning. Bara läsning. */
+/** Ramlinjen (OCAD «Ram»): platsen för strecket utan förskjutning som inte är huvudlinjen eller dubbellinjens fyllning. */
 export function framingOf(line: LineSymbol, double: DoubleLine | undefined): number | undefined {
   const index = line.strokes.findIndex((stroke, at) => at !== line.mainStroke && at !== double?.fill && !stroke.offset);
-  return index >= 0 ? line.strokes[index]!.width : undefined;
+  return index >= 0 ? index : undefined;
 }
 
 /** Streckningen: OCAD:s tal (huvudlängd med gruppens mellanrum, mellanrum, ändlängd) som `dash`-listan ritar. */
@@ -137,6 +137,7 @@ export interface LineChange {
   readonly doubleLeftWidth?: number | undefined;
   readonly doubleRightWidth?: number | undefined;
   readonly symbolSpacing?: number | undefined;
+  readonly framingWidth?: number | undefined;
   readonly elements?: readonly SymbolElementChange[] | undefined;
 }
 type LineField = Exclude<keyof LineChange, "elements">;
@@ -195,6 +196,11 @@ export function withLineChanges(line: LineSymbol, change: LineChange, ignore: (f
         return stroke;
       });
     }
+  }
+  if (change.framingWidth !== undefined) {
+    const framing = framingOf(line, doubleLineOf(line));
+    if (framing === undefined) ignore("framingWidth", "linjen har ingen ram");
+    else strokes = strokes.map((stroke, at) => at === framing ? { ...stroke, width: change.framingWidth! } : stroke);
   }
   if (change.symbolSpacing !== undefined) {
     if (!repeated) ignore("symbolSpacing", "linjen har inga symboler längs linjen");

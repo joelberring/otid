@@ -24,7 +24,13 @@ export interface FigureContext {
   /** Bilder per figur (`data` som nyckel) som PDF-objekt (`/Im0 …`) med sin storlek i bildpunkter. */
   readonly image: (mediaType: string, data: string) => { name: string; width: number; height: number } | undefined;
   readonly notes: Set<string>;
+  /** Tryckläget steg 2b: banans linjer och ringar ritas med den här faktorn på linjebredden (profilens `courseLineScale`). */
+  readonly courseLineScale?: number | undefined;
 }
+
+/** Linjebredden för en figur: banans linjer och ringar (COURSE, COURSE_LOWER) med profilens faktor, annat som det är. */
+const drawnWidth = (context: FigureContext, primitive: { readonly color?: string | undefined }, width: number) =>
+  context.courseLineScale !== undefined && (primitive.color === "COURSE" || primitive.color === "COURSE_LOWER") ? width * context.courseLineScale : width;
 
 function polyline(m: Matrix, points: readonly Pt[], closed: boolean): string {
   const parts = points.map((point, index) => { const [x, y] = apply(m, point); return `${num(x)} ${num(y)} ${index === 0 ? "m" : "l"}`; });
@@ -189,14 +195,14 @@ export function figureOps(context: FigureContext, m: Matrix, figures: readonly O
       case "circle": {
         const r = primitive.diameter / 2;
         content.stroke(paint);
-        content.lineStyle(primitive.lineWidth * s, 0, 1);
+        content.lineStyle(drawnWidth(context, primitive, primitive.lineWidth) * s, 0, 1);
         const parts = circleArcs(primitive.gaps).map(([start, end]) => arcPath(m, primitive.center, r, start, end, true) + (end - start >= 360 ? " h" : ""));
         content.op(`${parts.join(" ")} S`);
         break;
       }
       case "polyline":
         content.stroke(paint);
-        content.lineStyle(primitive.width * s, primitive.cap === "round" ? 1 : 0, 1, (primitive.dash ?? []).map(value => value * s));
+        content.lineStyle(drawnWidth(context, primitive, primitive.width) * s, primitive.cap === "round" ? 1 : 0, 1, (primitive.dash ?? []).map(value => value * s));
         content.op(`${polyline(m, primitive.points, primitive.closed === true)} S`);
         break;
       case "polygon": {

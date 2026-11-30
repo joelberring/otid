@@ -50,7 +50,7 @@ describe("symbolmått i utskriftsprofilen (tryckläget steg 2)", () => {
       expect(marsh).toMatchObject({ kind: "AREA", count: 1, dimensions: { hatchWidth: 0.1, hatchSpacing: 0.3, hatchAngles: [0], editable: ["hatchWidth", "hatchSpacing"] } });
       expect(marsh.colors).toHaveLength(1);
       expect(list.find(item => item.name === "Höjdkurva")).toMatchObject({ kind: "LINE", count: 2, dimensions: { lineWidth: 0.14, editable: ["lineWidth"] } });
-      expect(list.find(item => item.name === "Sten")).toMatchObject({ kind: "POINT", dimensions: { editable: [] } });
+      expect(list.find(item => item.name === "Sten")).toMatchObject({ kind: "POINT", dimensions: { editable: ["scale"], scale: 100, elements: [{ kind: "dot", editable: ["diameter"] }] } });
     });
   }
 });

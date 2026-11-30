@@ -7,10 +7,11 @@ import {
   type PrintLinkCreated, type PrintLinkItem, type PrintLinkJob, type PrintLinkState, type PrintLinkView
 } from "@o-tid/contracts";
 import {
-  applyPrinterChanges, layoutScaleOf, NO_PRINTER_CHANGES, printScaleOf, printerChangesAllowed, printerChangesOf, symbolCodeKey, validatePrintProfile, type CourseSettingDocument,
-  type PrinterChanges, type PrintProfile, type PrintSymbolOverride
+  applyPrinterChanges, fitPrintSymbolOverride, layoutScaleOf, NO_PRINTER_CHANGES, paperSizesFor, printScaleOf, printerChangesAllowed, printerChangesOf, symbolCodeKey,
+  validatePrintProfile, type CourseSettingDocument, type PrinterChanges, type PrintProfile, type PrintSymbolOverride
 } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
+import { SYMBOL_DIMENSION_FIELDS } from "@o-tid/map-file";
 import { isMapLinkToken, localRaceDate, mapLinkExpiresAt, mapLinkOpenJournaled, mapLinkStatus, raceTitle } from "@o-tid/domain";
 import { consumeAccountRequestAllowance } from "./account-throttle";
 import { courseSettingRead, courseSettingWrite, type Failure, type ReadProof, type Transaction } from "./course-setting";
@@ -72,16 +73,25 @@ function linkStatus(link: LinkRow, now: Date): "ACTIVE" | "EXPIRED" | "LOCKED" |
 }
 
 const itemsOf = (link: LinkRow) => link.items as unknown as StoredItem[];
-const shownItems = (link: LinkRow): PrintLinkItem[] => itemsOf(link).map(item => ({ id: item.id, label: item.label, kind: item.kind,
-  printScale: itemScale(item) }));
+const shownItems = (link: LinkRow): PrintLinkItem[] => itemsOf(link).map(item => {
+  const scales = itemScales(item);
+  return { id: item.id, label: item.label, kind: item.kind, printScale: scales.size === 1 ? [...scales][0]! : null,
+    backs: (item.request as { duplex?: unknown }).duplex === true, courseLineMm: courseLineMm(item, scales) };
+});
 
-/** Utskriftens skala: samma för alla kartor i jobbet (vald skala, layoutens, banans eller kartans), annars null. */
-function itemScale(item: StoredItem): number | null {
+/** Utskriftens skalor (vald skala, layoutens, banans eller kartans); tom om dokumentet inte går att läsa. */
+function itemScales(item: StoredItem): Set<number> {
   try {
     const document = item.document as unknown as CourseSettingDocument;
     const rows = (item.request as { items?: { course: string; printScale?: number; layout?: string }[] }).items ?? [];
-    const scales = new Set(rows.map(row => row.printScale ?? (row.layout ? layoutScaleOf(document, row.layout, row.course) : printScaleOf(document, row.course))));
-    return scales.size === 1 ? [...scales][0]! : null;
+    return new Set(rows.map(row => row.printScale ?? (row.layout ? layoutScaleOf(document, row.layout, row.course) : printScaleOf(document, row.course))));
+  } catch { return new Set(); }
+}
+/** Steg 2b: banans linjebredd på papperet (mm, tre decimaler) med banläggningens utseende; null om skalorna skiljer. */
+function courseLineMm(item: StoredItem, scales: ReadonlySet<number>): number | null {
+  try {
+    const widths = new Set([...scales].map(scale => Math.round(paperSizesFor(item.document as unknown as CourseSettingDocument, scale).line * 1000) / 1000));
+    return widths.size === 1 && [...widths][0]! > 0 ? [...widths][0]! : null;
   } catch { return null; }
 }
 /**
@@ -126,6 +136,7 @@ async function stateOf(tx: Transaction, raceId: string, actorId: string, now: Da
     link: link && status !== "REVOKED" ? { status, createdAt: link.createdAt.toISOString(), expiresAt: link.expiresAt.toISOString(),
       recipient: link.recipient, lastOpenedAt: link.lastOpenedAt?.toISOString() ?? null, items: shownItems(link),
       changedColors: changes.colors.length, courseChanged: changes.course !== null, profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
+      changedSymbols: changes.symbols?.length ?? 0, paperChanged: (changes.paper ?? null) !== null, courseLineChanged: (changes.courseLineScale ?? null) !== null,
       jobs: await linkJobs(tx, link.id), profile: link.profile ?? null } : null,
     profiles: await ownerProfiles(tx, await profileOwner(tx, raceId, link?.createdBy ?? actorId)) });
 }
@@ -304,7 +315,6 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   if (new Set(ids).size !== ids.length || ids.some(id => !known.has(id))) return "invalid-request";
   if (!symbolsFit(link.symbols as unknown as PrintLinkSymbol[], changes.symbols ?? [])) return "invalid-request";
   const base = baseOf(link);
-  const empty = changes.course === null && changes.colors.length === 0;
   const next = applyPrinterChanges(base, changes);
   if (!printerChangesAllowed(base, next)) return "invalid-request";
   try { validatePrintProfile(next); } catch { return "invalid-request"; }
@@ -316,17 +326,14 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   }
   const courseBefore = before.course ? changedText(before.course) : null, courseAfter = changes.course ? changedText(changes.course) : null;
   if (courseBefore !== courseAfter) diff.course = { before: courseBefore, after: courseAfter };
-  // Symbolernas mått: före och efter per mått ("308.0 hatchWidth").
-  const measure = (rows: readonly PrintSymbolOverride[] | undefined, code: string, field: string) =>
-    (rows?.find(row => symbolCodeKey(row.code) === symbolCodeKey(code)) as Record<string, number | undefined> | undefined)?.[field];
-  for (const row of [...(before.symbols ?? []), ...(changes.symbols ?? [])]) {
-    for (const field of SYMBOL_FIELDS) {
-      const old = measure(before.symbols, row.code, field), now2 = measure(changes.symbols, row.code, field);
-      if (old !== now2) diff[`${row.code} ${field}`] = { before: old === undefined ? null : String(old), after: now2 === undefined ? null : String(now2) };
-    }
-  }
-  const empty2 = empty && (changes.symbols?.length ?? 0) === 0;
-  await tx.update(links).set({ profile: empty2 ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
+  const paperText = (value: PrinterChanges) => value.paper ? changedText(value.paper) : null;
+  if (paperText(before) !== paperText(changes)) diff.paper = { before: paperText(before), after: paperText(changes) };
+  const lineText = (value: PrinterChanges) => value.courseLineScale != null ? String(value.courseLineScale) : null;
+  if (lineText(before) !== lineText(changes)) diff.courseLineScale = { before: lineText(before), after: lineText(changes) };
+  // Symbolernas mått: före och efter per mått ("308.0 hatchWidth", "308.1 element 1 lineWidth").
+  for (const [key, values] of symbolMeasures(before.symbols, changes.symbols)) if (values.before !== values.after) diff[key] = values;
+  const empty = changes.course === null && changes.colors.length === 0 && (changes.symbols?.length ?? 0) === 0 && !changes.paper && changes.courseLineScale == null;
+  await tx.update(links).set({ profile: empty ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
   if (Object.keys(diff).length > 0) {
     await audit(tx, link.raceId, link.id, "PRINT_LINK_COLORS", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id },
       { colors: diff, ...(via ? { via } : {}) }, now);
@@ -334,11 +341,32 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   return "ok";
 }
 
-const SYMBOL_FIELDS = ["lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"] as const;
+/** Symbolernas mått som text per nyckel ("309.0 symbolSpacing", "308.1 element 1 lineWidth"), före och efter. */
+function symbolMeasures(before: readonly PrintSymbolOverride[] | undefined, after: readonly PrintSymbolOverride[] | undefined)
+  : Map<string, { before: string | null; after: string | null }> {
+  const out = new Map<string, { before: string | null; after: string | null }>();
+  const add = (rows: readonly PrintSymbolOverride[] | undefined, side: "before" | "after") => {
+    for (const row of rows ?? []) {
+      const put = (key: string, value: number) => {
+        const entry = out.get(key) ?? { before: null, after: null };
+        entry[side] = String(value); out.set(key, entry);
+      };
+      const code = symbolCodeKey(row.code);
+      for (const field of SYMBOL_DIMENSION_FIELDS) if (row[field] !== undefined) put(`${code} ${field}`, row[field]);
+      for (const item of row.elements ?? []) {
+        if (item.lineWidth !== undefined) put(`${code} element ${item.index + 1} lineWidth`, item.lineWidth);
+        if (item.diameter !== undefined) put(`${code} element ${item.index + 1} diameter`, item.diameter);
+      }
+    }
+  };
+  add(before, "before"); add(after, "after");
+  return out;
+}
 
 /**
- * Symbolernas mått passar länkens karta: symbolen finns med samma namn, bara dess ändringsbara mått, och rastrets avstånd större
- * än linjebredden också när bara det ena ändrats (kartans värde för det andra). Gränserna prövas av `printerChangesAllowed`.
+ * Symbolernas mått passar länkens karta: symbolen finns med samma namn, en gång, och raden har bara symbolens ändringsbara mått
+ * och element (`fitPrintSymbolOverride`, som också prövar rastret och strecken mot kartans värden). Gränserna prövas av
+ * `printerChangesAllowed`.
  */
 function symbolsFit(symbols: readonly PrintLinkSymbol[], rows: readonly PrintSymbolOverride[]): boolean {
   const seen = new Set<string>();
@@ -347,10 +375,8 @@ function symbolsFit(symbols: readonly PrintLinkSymbol[], rows: readonly PrintSym
     const symbol = symbols.find(item => symbolCodeKey(item.code) === key);
     if (!symbol || symbol.name !== row.name || seen.has(key)) return false;
     seen.add(key);
-    const values = row as unknown as Record<string, unknown>;
-    if (SYMBOL_FIELDS.some(field => values[field] !== undefined && !symbol.dimensions.editable.includes(field))) return false;
-    const width = row.hatchWidth ?? symbol.dimensions.hatchWidth, spacing = row.hatchSpacing ?? symbol.dimensions.hatchSpacing;
-    if ((row.hatchWidth !== undefined || row.hatchSpacing !== undefined) && width !== undefined && spacing !== undefined && spacing <= width) return false;
+    const fitted = fitPrintSymbolOverride(row, symbol);
+    if (!fitted.row || fitted.dropped.length > 0) return false;
   }
   return true;
 }
@@ -360,7 +386,8 @@ export async function savePrintLinkProfile(db: Database, input: PrintLinkInput &
   : Promise<PrintLinkFailure | { status: "invalid-request" } | { status: "ok"; profileUpdatedAt: string }> {
   const parsed = printLinkProfileRequestSchema.safeParse(input.request);
   if (!parsed.success) return { status: "invalid-request" };
-  const changes = { course: parsed.data.course, colors: parsed.data.colors, symbols: parsed.data.symbols ?? [] };
+  const changes: PrinterChanges = { course: parsed.data.course, colors: parsed.data.colors, symbols: parsed.data.symbols ?? [],
+    ...(parsed.data.paper ? { paper: parsed.data.paper } : {}), ...(parsed.data.courseLineScale != null ? { courseLineScale: parsed.data.courseLineScale } : {}) };
   return withLink(db, input, now, async (tx, link) => await storePrinterChanges(tx, link, changes, now) === "ok"
     ? { status: "ok" as const, profileUpdatedAt: now.toISOString() } : { status: "invalid-request" as const });
 }
@@ -395,12 +422,13 @@ export async function createPrintLinkJob(db: Database, input: PrintLinkInput & {
     // Prövas igen här: jobbet får bara arrangörens profil eller en med tryckarens färger.
     if (!printerChangesAllowed(baseOf(link), profile)) return { status: "invalid-request" as const };
     const id = randomUUID();
-    const label = `Tryckaren: ${item.label}`.slice(0, 500);
+    const sides = request.sides && (item.request as { duplex?: unknown }).duplex === true ? request.sides : undefined;
+    const label = `Tryckaren: ${item.label}${sides === "FRONT" ? " (framsidor)" : sides === "BACK" ? " (baksidor)" : ""}`.slice(0, 500);
     const [created] = await tx.insert(jobs).values({ id, raceId: link.raceId, requestId: request.requestId, kind: item.kind, status: "QUEUED", label,
-      request: { ...item.request, requestId: request.requestId, profile, warningsConfirmed: true }, document: item.document,
+      request: { ...item.request, requestId: request.requestId, profile, warningsConfirmed: true, ...(sides ? { sides } : {}) }, document: item.document,
       documentVersion: item.documentVersion, createdAt: now, createdBy: link.createdBy, printLinkId: link.id }).returning(jobColumns);
     await audit(tx, link.raceId, link.id, "PRINT_LINK_JOB_CREATED", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id },
-      { job: id, item: item.id, changedColors: changesOf(link).colors.length }, now);
+      { job: id, item: item.id, changedColors: changesOf(link).colors.length, ...(sides ? { sides } : {}) }, now);
     return { status: "ok" as const, created: true, job: printLinkJobSchema.parse({ ...created!, createdAt: created!.createdAt.toISOString(),
       finishedAt: created!.finishedAt?.toISOString() ?? null }) };
   });
@@ -411,14 +439,15 @@ export async function readPrintLinkJobPdf(db: Database, input: PrintLinkInput & 
   : Promise<PrintLinkFailure | { status: "not-found" } | { status: "ok"; pdf: Uint8Array; fileName: string }> {
   if (!uuidPattern.test(input.jobId)) return { status: "not-found" };
   const found = await withLink(db, input, now, async (tx, link) => {
-    const [row] = await tx.select({ createdAt: jobs.createdAt, hasPdf: sql<boolean>`${jobs.pdf} is not null` }).from(jobs)
-      .where(and(eq(jobs.id, input.jobId), eq(jobs.printLinkId, link.id), eq(jobs.status, "DONE")));
-    return row?.hasPdf ? { status: "found" as const, linkId: link.id, createdAt: row.createdAt } : { status: "not-found" as const };
+    const [row] = await tx.select({ createdAt: jobs.createdAt, hasPdf: sql<boolean>`${jobs.pdf} is not null`, sides: sql<string | null>`${jobs.request}->>'sides'` })
+      .from(jobs).where(and(eq(jobs.id, input.jobId), eq(jobs.printLinkId, link.id), eq(jobs.status, "DONE")));
+    return row?.hasPdf ? { status: "found" as const, linkId: link.id, createdAt: row.createdAt, sides: row.sides } : { status: "not-found" as const };
   });
   if (found.status !== "found") return found;
   const [row] = await db.select({ pdf: jobs.pdf }).from(jobs)
     .where(and(eq(jobs.id, input.jobId), eq(jobs.printLinkId, found.linkId), eq(jobs.status, "DONE")));
   if (!row?.pdf) return { status: "not-found" };
   const stamp = found.createdAt.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
-  return { status: "ok", pdf: row.pdf as Uint8Array, fileName: `tryck-${stamp}.pdf` };
+  const side = found.sides === "FRONT" ? "-framsidor" : found.sides === "BACK" ? "-baksidor" : "";
+  return { status: "ok", pdf: row.pdf as Uint8Array, fileName: `tryck-${stamp}${side}.pdf` };
 }

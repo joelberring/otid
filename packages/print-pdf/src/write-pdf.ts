@@ -416,7 +416,8 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
     pages.push(page);
     const content = new Content(spaces);
     let pageHasTransparency = false;
-    const figureContext: FigureContext = { content, fonts, course, symbols, image: imageFor, notes };
+    const figureContext: FigureContext = { content, fonts, course, symbols, image: imageFor, notes,
+      ...(input.profile.courseLineScale !== undefined && input.profile.courseLineScale !== 1 ? { courseLineScale: input.profile.courseLineScale } : {}) };
     // Papperets mm (y nedåt) → punkter (y uppåt).
     const paperMatrix: Matrix = [PT_PER_MM, 0, 0, -PT_PER_MM, 0, H * PT_PER_MM];
     const rect = (x: number, y: number, w: number, h: number) =>

@@ -67,7 +67,9 @@ export const printJobRequestSchema = z.object({
   /** Förhandskontrollens varningar är lästa och bekräftade (blockerande fel stoppar alltid). */
   warningsConfirmed: z.boolean(),
   /** Reglerna som arrangören bekräftat i förhandskontrollen ("behöver bekräftas"). */
-  confirmedRules: z.array(text(200)).max(500).optional()
+  confirmedRules: z.array(text(200)).max(500).optional(),
+  /** Tryckläget steg 2b: bara framsidorna eller bara baksidorna (arkets `back`); saknas = alla sidor. */
+  sides: z.enum(["FRONT", "BACK"]).optional()
 }).strict();
 export type PrintJobRequest = z.infer<typeof printJobRequestSchema>;
 

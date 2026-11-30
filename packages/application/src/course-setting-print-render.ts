@@ -60,9 +60,11 @@ export function printJobSheets(document: CourseSettingDocument, request: PrintJo
     ? { kind: "TEMPLATE" as const, template: sheetLayoutFor(document, request.layout.template), perRunner: request.perRunner, duplex: request.duplex,
       fill: request.layout.fill, ...(request.layout.ownPage ? { ownPage: true } : {}) }
     : request.layout.kind === "PIECES" ? { kind: "PIECES" as const } : { kind: "COURSE" as const, header: request.layout.header, duplex: request.duplex };
-  return printSheetGroups(document, layout, items, { mapBounds, ...(request.date ? { date: request.date } : {}), ...(detailGaps ? { detailGaps } : {}), ...(numberObstacles ? { numberObstacles } : {}),
+  const sheets = printSheetGroups(document, layout, items, { mapBounds, ...(request.date ? { date: request.date } : {}), ...(detailGaps ? { detailGaps } : {}), ...(numberObstacles ? { numberObstacles } : {}),
     ...(raceTitle ? { raceTitle } : {}), ...(paperLinks ? { paperLinks } : {}) })
     .flatMap(group => group.sheets);
+  // Tryckläget steg 2b: bara framsidorna eller bara baksidorna (för tryck i två omgångar). Utläggningen är densamma.
+  return request.sides === "FRONT" ? sheets.filter(sheet => !sheet.back) : request.sides === "BACK" ? sheets.filter(sheet => sheet.back === true) : sheets;
 }
 
 export interface RenderPrintJobInput {
@@ -106,7 +108,8 @@ export async function renderPrintJob(input: RenderPrintJobInput): Promise<WriteP
     map ? printNumberObstacles(document, map) : undefined, input.raceTitle, input.paperLinks);
   const { skipped } = printableItems(document, request.items as readonly SheetItem[]);
   if (skipped.length > 0) preflight.push(`Bortvalda varianter skrivs inte ut: ${skipped.slice(0, 20).join(", ")}${skipped.length > 20 ? " …" : ""}.`);
-  if (sheets.length === 0) throw new PrintJobError(skipped.length > 0 ? "Inget att skriva ut: alla valda varianter är bortvalda." : "Inget att skriva ut.");
+  if (sheets.length === 0) throw new PrintJobError(skipped.length > 0 ? "Inget att skriva ut: alla valda varianter är bortvalda."
+    : request.sides === "BACK" ? "Utskriften har inga baksidor." : "Inget att skriva ut.");
   if (sheets.length > input.maxPages) throw new PrintJobError(`PDF:en skulle få ${sheets.length} sidor; högst ${input.maxPages} går i ett jobb.`);
   // Tryckläget steg 2: symbolmåtten gäller bara ritningen. Utläggningen ovan (ringklipp, hinder för numren) har originalkartan.
   const printed = map ? withSymbolDimensions(map, profile.symbols) : null;

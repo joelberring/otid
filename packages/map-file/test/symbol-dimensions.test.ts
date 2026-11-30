@@ -179,10 +179,12 @@ describe("withSymbolDimensions, steg 2b: element, streck, dubbellinje och symbol
   it("dubbellinjen: bredden mellan kantlinjerna, kantlinjerna och fyllningen; ramen ändras inte", () => {
     const map = withSymbols(fixture("kartfil.ocd"));
     expect(symbolDimensions(map.symbols, road)).toMatchObject({ doubleWidth: 0.3, doubleLeftWidth: 0.14, doubleRightWidth: 0.14, framingWidth: 0.44,
-      editable: ["doubleWidth", "doubleLeftWidth", "doubleRightWidth"] });
+      editable: ["doubleWidth", "doubleLeftWidth", "doubleRightWidth", "framingWidth"] });
     const after = withSymbolDimensions(map, [{ code: "502.2", doubleWidth: 0.4, doubleLeftWidth: 0.1 }]).map.symbols.get(road.id) as LineSymbol;
     expect(after.strokes).toEqual([{ color: 19, width: 0.44 }, { color: 8, width: 0.4 }, { color: 10, width: 0.1, offset: 0.25 }, { color: 10, width: 0.14, offset: -0.27 }]);
     expect(after.extent).toBeCloseTo(0.34);
+    const framed = withSymbolDimensions(map, [{ code: "502.2", framingWidth: 0.5 }]).map.symbols.get(road.id) as LineSymbol;
+    expect(framed.strokes[0]).toEqual({ color: 19, width: 0.5 });
   });
 
   it("streckningen: grupperade streck, och symbolerna längs linjen följer streckningen", () => {

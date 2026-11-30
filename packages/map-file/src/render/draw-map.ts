@@ -111,6 +111,8 @@ export interface ColorAdjust {
   readonly hidden?: boolean | undefined;
   readonly cmyk?: MapColor["cmyk"] | undefined;
   readonly lighten?: number | undefined;
+  /** Papperets justering (andelar per kanal, läggs på sist och klipps till 0–1; tryckläget steg 2b). */
+  readonly paper?: MapColor["cmyk"] | undefined;
 }
 
 export interface DrawMapReport {
@@ -131,10 +133,14 @@ export function adjustedColor(color: MapColor, adjust: ColorAdjust | undefined):
   const amount = Math.max(-1, Math.min(1, Number.isFinite(adjust.lighten) ? adjust.lighten! : 0));
   // Ljusare (> 0) ger mindre färg, mörkare (< 0) mer.
   const ink = (value: number) => clamp01(value * (1 - amount));
-  const cmyk = { c: ink(source.c), m: ink(source.m), y: ink(source.y), k: ink(source.k) };
-  if (!adjust.cmyk && amount === 0) return color;
+  const paper = adjust.paper;
+  const onPaper = paper !== undefined && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
+  const cmyk = onPaper
+    ? { c: clamp01(ink(source.c) + paper.c), m: clamp01(ink(source.m) + paper.m), y: clamp01(ink(source.y) + paper.y), k: clamp01(ink(source.k) + paper.k) }
+    : { c: ink(source.c), m: ink(source.m), y: ink(source.y), k: ink(source.k) };
+  if (!adjust.cmyk && amount === 0 && !onPaper) return color;
   // Ljusare utan ny CMYK: skärmens färg blandas mot vitt; annars räknas den ur CMYK.
-  const rgb = adjust.cmyk || amount < 0 ? rgbFromCmyk(cmyk)
+  const rgb = adjust.cmyk || amount < 0 || onPaper ? rgbFromCmyk(cmyk)
     : { r: color.rgb.r + (1 - color.rgb.r) * amount, g: color.rgb.g + (1 - color.rgb.g) * amount, b: color.rgb.b + (1 - color.rgb.b) * amount };
   return { ...color, cmyk, rgb };
 }

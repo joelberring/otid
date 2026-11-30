@@ -8,7 +8,7 @@
  * /DeviceN. För DeviceCMYK med övertryck gäller /OPM 1: plåtar med 0 % lämnas orörda.
  */
 import { adjustedColor, type MapColor, type ParsedMap, type SpotSeparation } from "@o-tid/map-file";
-import { mapColorAdjust, type Cmyk100, type PrintProfile } from "@o-tid/course-setting";
+import { hasPaperAdjust, mapColorAdjust, withPaper, type Cmyk100, type PrintProfile } from "@o-tid/course-setting";
 
 export interface Cmyk { readonly c: number; readonly m: number; readonly y: number; readonly k: number }
 
@@ -102,11 +102,12 @@ export interface PaintOptions {
  * (`course.process` eller `processColors`) ger banan som CMYK-processfärg med profilens övertryck.
  */
 export function coursePaint(options: PaintOptions, plates: Plates): Paint {
-  const cmyk = fromPercent(options.profile.course.cmyk);
+  // Papperets justering (tryckläget steg 2b) gäller banan när den trycks i CMYK; en dekorfärgsplåt ändras inte.
+  const cmyk = fromPercent(withPaper(options.profile.course.cmyk, options.profile.paper));
   if (options.mode === "OFFICE") return { ink: { kind: "CMYK", cmyk }, overprint: false };
   if (options.profile.course.process || options.profile.processColors) return { ink: { kind: "CMYK", cmyk }, overprint: options.profile.course.overprint };
   const name = plateName(options.profile.course.spotName || "Purple");
-  const alternate = plates.define(name, cmyk, "banans färg i profilen");
+  const alternate = plates.define(name, fromPercent(options.profile.course.cmyk), "banans färg i profilen");
   return { ink: { kind: "SPOT", names: [name], alternates: [alternate], tints: [1] }, overprint: options.profile.course.overprint };
 }
 
@@ -190,5 +191,8 @@ export function mapPaints(map: Pick<ParsedMap, "colors">, options: PaintOptions,
     out.set(color.id, paintOf({ kind: "SPOT", names, alternates, tints }, fileOverprint));
   }
   if (options.mode === "PROCESS" && spotsInFile) notes.add("Kartans dekorfärger skrivs som CMYK (kartfärgernas egna CMYK-värden) med filens övertryck.");
+  if (hasPaperAdjust(options.profile.paper) && [...out.values()].some(paint => paint?.ink.kind === "SPOT")) {
+    notes.add("Papperets justering gäller färgerna i CMYK, inte dekorfärgernas plåtar.");
+  }
   return out;
 }

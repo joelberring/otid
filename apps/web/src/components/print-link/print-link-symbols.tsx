@@ -7,8 +7,8 @@ import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import { cssOfCmyk } from "../../lib/course-setting-bl-proposal";
 import {
-  currentValue, mmProblem, mmText, parseMm, rowOf, shownSymbols, SYMBOL_GROUPS, withoutSymbol, withSymbolChange, type MmProblem,
-  type SymbolField, type SymbolFilter
+  measureChanged, measureOriginal, measureProblem, measureValue, mmText, parseMm, parsePercent, rowOf, shownSymbols, symbolEditable, SYMBOL_GROUPS, withMeasure,
+  withoutSymbol, type Measure, type MmProblem, type SymbolField, type SymbolFilter
 } from "../../lib/print-link-symbols";
 import type { paperScale } from "../../lib/print-link-symbols";
 
@@ -17,60 +17,93 @@ import { useLanguage, useTexts } from "../language-provider";
 import { Button, SearchField, Select } from "../ui";
 import styles from "./print-link-symbols.module.css";
 
-/** Ett mått i mm: text som skrivs (komma eller punkt), fel i klartext, «i kartan: …» och «Återställ». */
-function MmField({ symbol, field, changes, scale, onChange }: { symbol: PrintLinkSymbol; field: SymbolField; changes: PrinterChanges; scale: Scale;
-  onChange: (next: PrinterChanges) => void }) {
+/** Ett mått: text som skrivs (komma eller punkt), fel i klartext, «i kartan: …», «på papperet …» och «Återställ». */
+function MeasureField({ symbol, measure, label, changes, scale, onChange }: { symbol: PrintLinkSymbol; measure: Measure; label: string; changes: PrinterChanges;
+  scale: Scale; onChange: (next: PrinterChanges) => void }) {
   const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
   const language = useLanguage();
+  const percent = measure.element === undefined && measure.field === "scale";
   const row = rowOf(changes, symbol);
-  const value = currentValue(symbol, row, field);
-  const original = symbol.dimensions[field];
+  const value = measureValue(symbol, row, measure);
+  const original = percent ? 100 : measureOriginal(symbol, measure);
+  const parse = percent ? parsePercent : parseMm;
   const [shown, setShown] = useState(value === undefined ? "" : mmText(value, language));
   const [problem, setProblem] = useState<MmProblem>();
-  useEffect(() => { if (parseMm(shown) !== value) { setShown(value === undefined ? "" : mmText(value, language)); setProblem(undefined); } }, [value]);
-  const changed = (row as Record<string, unknown> | undefined)?.[field] !== undefined;
+  useEffect(() => { if (parse(shown) !== value) { setShown(value === undefined ? "" : mmText(value, language)); setProblem(undefined); } }, [value]);
+  const changed = measureChanged(row, measure);
   const input = (next: string) => {
     setShown(next);
-    const parsed = parseMm(next);
-    const found = mmProblem(symbol, row, field, parsed);
+    const parsed = parse(next);
+    const found = measureProblem(symbol, row, measure, parsed);
     setProblem(found);
-    if (!found && parsed !== undefined) onChange(withSymbolChange(changes, symbol, field, parsed));
+    if (!found && parsed !== undefined) onChange(withMeasure(changes, symbol, measure, parsed));
   };
-  const message = problem?.kind === "NUMBER" ? text.errorNumber : problem?.kind === "RANGE" ? text.errorRange(mmText(problem.min, language), mmText(problem.max, language))
-    : problem?.kind === "SPACING" ? text.errorSpacing(mmText(problem.width, language)) : undefined;
-  const id = `print-link-mm-${field}`;
+  const message = problem?.kind === "NUMBER" ? (percent ? text.errorPercent(25, 400) : text.errorNumber)
+    : problem?.kind === "RANGE" ? (percent ? text.errorPercent(problem.min, problem.max) : text.errorRange(mmText(problem.min, language), mmText(problem.max, language)))
+    : problem?.kind === "SPACING" ? text.errorSpacing(mmText(problem.width, language))
+    : problem?.kind === "GROUP" ? text.errorGroup(mmText(problem.length, language)) : undefined;
+  const key = measure.element === undefined ? measure.field : `element-${measure.element + 1}-${measure.field}`;
+  const id = `print-link-mm-${key}`;
   return <div className={styles.field} data-changed={changed || undefined}>
-    <label htmlFor={id}>{text.fields[field]}</label>
+    <label htmlFor={id}>{label}</label>
     <span className={styles.input}><input id={id} type="text" inputMode="decimal" value={shown} aria-invalid={message ? true : undefined}
-      aria-describedby={`${id}-note`} onChange={event => input(event.target.value)} data-testid={`print-link-symbol-${field}`} />
-      <span className={styles.unit}>{text.mm}</span></span>
+      aria-describedby={`${id}-note`} onChange={event => input(event.target.value)} data-testid={`print-link-symbol-${key}`} />
+      <span className={styles.unit}>{percent ? text.percent : text.mm}</span></span>
     <span id={`${id}-note`} className={styles.note}>{message ? <span className={styles.error} role="alert">{message}</span>
-      : <>{original !== undefined ? text.inMap(mmText(original, language)) : null}
-        {scale && value !== undefined && <span className={styles.paper} data-testid={`print-link-paper-${field}`}>{text.onPaper(scale.print,
+      : <>{original !== undefined && !percent ? text.inMap(mmText(measure.element === undefined ? original : measureOriginal(symbol, measure)!, language)) : null}
+        {scale && value !== undefined && !percent && <span className={styles.paper} data-testid={`print-link-paper-${key}`}>{text.onPaper(scale.print,
           mmText(value * scale.factor, language))}</span>}</>}</span>
-    <span>{changed && <Button variant="quiet" onClick={() => onChange(withSymbolChange(changes, symbol, field, null))}>{text.reset}</Button>}</span>
+    <span>{changed && <Button variant="quiet" onClick={() => onChange(withMeasure(changes, symbol, measure, null))}>{text.reset}</Button>}</span>
   </div>;
 }
 
-/** Redigeringsrutan för vald symbol, med fälten som OCAD:s symbolredigerare har för typen. */
+/** Elementen i en punktsymbol eller i symbolen längs linjen: «Element 1: linje, blå» med elementets mått. */
+function Elements({ symbol, changes, scale, onChange }: { symbol: PrintLinkSymbol; changes: PrinterChanges; scale: Scale; onChange: (next: PrinterChanges) => void }) {
+  const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
+  const colorName = (id: number) => symbol.colors.find(color => color.id === id)?.name ?? "";
+  return <>{(symbol.dimensions.elements ?? []).map((element, index) => <div key={index} className={styles.element} data-testid="print-link-element">
+    <p className={styles.elementName}>{text.element(index + 1, text.elementKinds[element.kind], colorName(element.color))}</p>
+    {element.editable.length === 0 ? <p className={styles.readOnly}>{text.elementArea}</p>
+      : element.editable.map(field => <MeasureField key={field} symbol={symbol} measure={{ element: index, field }} label={text.elementFields[field]}
+        changes={changes} scale={scale} onChange={onChange} />)}
+  </div>)}</>;
+}
+
+/** Redigeringsrutan för vald symbol, med flikarna i OCAD:s symbolredigerare för typen som avsnitt. */
 function SymbolEditor({ symbol, changes, scale, onChange }: { symbol: PrintLinkSymbol; changes: PrinterChanges; scale: Scale;
   onChange: (next: PrinterChanges) => void }) {
   const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
   const language = useLanguage();
-  const editable = new Set(symbol.dimensions.editable);
-  const angles = symbol.dimensions.hatchAngles;
+  const dimensions = symbol.dimensions;
+  const editable = new Set(dimensions.editable);
+  const angles = dimensions.hatchAngles;
+  const hasElements = (dimensions.elements ?? []).length > 0;
+  const groups = SYMBOL_GROUPS.filter(group => group.fields.some(field => editable.has(field)) || (group.group === "along" && dimensions.elements && symbol.kind === "LINE")
+    || (group.group === "point" && hasElements && symbol.kind === "POINT"));
+  const field = (name: SymbolField) => <MeasureField key={name} symbol={symbol} measure={{ field: name }} label={text.fields[name]} changes={changes} scale={scale} onChange={onChange} />;
   return <section className={styles.editor} aria-labelledby="print-link-symbol-title" data-testid="print-link-symbol-editor">
     <h3 id="print-link-symbol-title"><span className={styles.code}>{symbol.code}</span> {symbol.name}</h3>
     <p className={styles.muted}>{text.kinds[symbol.kind]} · {text.count(symbol.count)}</p>
-    {editable.size === 0 ? <p>{text.notEditable}</p> : SYMBOL_GROUPS.filter(group => group.fields.some(field => editable.has(field))).map(group =>
-      <fieldset key={group.group} className={styles.group}>
+    {!symbolEditable(symbol) ? <p className={styles.why} data-testid="print-link-symbol-why">{text.whyNot[symbol.kind]}
+      {dimensions.textSize !== undefined && <> {text.textSize(mmText(dimensions.textSize, language))}</>}</p>
+      : groups.map(group => <fieldset key={group.group} className={styles.group} data-group={group.group}>
         <legend>{text.groups[group.group]}</legend>
-        {group.fields.filter(field => editable.has(field)).map(field => <MmField key={field} symbol={symbol} field={field} changes={changes} scale={scale} onChange={onChange} />)}
+        {group.group === "line" && !editable.has("lineWidth") && <p className={styles.readOnly}>{text.noMainLine}</p>}
+        {group.fields.filter(name => editable.has(name)).map(field)}
+        {group.group === "along" && <>
+          {dimensions.symbolFollowsDash && <p className={styles.readOnly}>{text.followsDash}</p>}
+          {dimensions.symbolEndLength !== undefined && dimensions.symbolEndLength > 0 && <p className={styles.readOnly}>{text.endLength(mmText(dimensions.symbolEndLength, language))}</p>}
+          {dimensions.symbolCount !== undefined && <p className={styles.readOnly}>{text.perSpot(dimensions.symbolCount, mmText(dimensions.symbolGroupSpacing ?? 0, language))}</p>}
+          <Elements symbol={symbol} changes={changes} scale={scale} onChange={onChange} />
+        </>}
+        {group.group === "point" && <><p className={styles.readOnly}>{text.scaleHelp2}</p>
+          <Elements symbol={symbol} changes={changes} scale={scale} onChange={onChange} /></>}
         {group.group === "hatch" && angles && angles.length > 0 && <p className={styles.readOnly}>{text.angle}: {angles.map(angle => `${mmText(angle, language)}°`).join(", ")}</p>}
-        {group.group === "structure" && symbol.dimensions.structureAngle !== undefined && <p className={styles.readOnly}>
-          {text.angle}: {mmText(symbol.dimensions.structureAngle, language)}°{symbol.dimensions.structureShifted ? ` · ${text.shifted}` : ""}</p>}
+        {group.group === "structure" && dimensions.structureAngle !== undefined && <p className={styles.readOnly}>
+          {text.angle}: {mmText(dimensions.structureAngle, language)}°{dimensions.structureShifted ? ` · ${text.shifted}` : ""}</p>}
       </fieldset>)}
-    <p className={styles.muted}>{text.notEditableMore}</p>
+    {dimensions.decorations && dimensions.decorations.length > 0 && <p className={styles.readOnly}>
+      {text.decorations(dimensions.decorations.map(name => text.decorationNames[name]).join(", ").replace(/, ([^,]*)$/, language === "sv" ? " och $1" : " and $1"))}</p>}
     {rowOf(changes, symbol) && <div><Button onClick={() => onChange(withoutSymbol(changes, symbol))}>{text.resetSymbol}</Button></div>}
   </section>;
 }
@@ -85,7 +118,7 @@ export function PrinterSymbols({ symbols, changes, scale, colorOf, onChange }: {
   const text = useTexts(printLinkSv.symbols, printLinkEn.symbols);
   const [filter, setFilter] = useState<SymbolFilter>("USED");
   const [search, setSearch] = useState("");
-  const [chosen, setChosen] = useState<string>(() => symbols.find(symbol => symbol.dimensions.editable.length > 0)?.code ?? symbols[0]?.code ?? "");
+  const [chosen, setChosen] = useState<string>(() => symbols.find(symbolEditable)?.code ?? symbols[0]?.code ?? "");
   const list = shownSymbols(symbols, changes, filter, search);
   const symbol = symbols.find(item => item.code === chosen);
   if (symbols.length === 0) return <p className={styles.muted}>{text.noMap}</p>;
@@ -116,6 +149,6 @@ export function PrinterSymbols({ symbols, changes, scale, colorOf, onChange }: {
       </section>
       {symbol ? <SymbolEditor key={symbol.code} symbol={symbol} changes={changes} scale={scale} onChange={onChange} /> : <p className={styles.muted}>{text.choose}</p>}
     </div>
-    <p className={styles.muted}>{text.uncertain}</p>
+    <p className={styles.muted}>{text.notEditableMore} {text.uncertain}</p>
   </div>;
 }

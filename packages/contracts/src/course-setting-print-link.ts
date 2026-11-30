@@ -23,7 +23,11 @@ export const PRINT_LINK_MAX_ITEMS = 10;
 /** En utskrift som tryckaren kan skapa PDF av (arrangörens klara tryckjobb). */
 export const printLinkItemSchema = z.object({ id: uuid, label: z.string().max(500), kind: printJobKindSchema,
   /** Utskriftens skala (1:n) om alla kartor i den har samma, annars null; kartans skala står i vyn. */
-  printScale: z.number().positive().nullable().optional() }).strict();
+  printScale: z.number().positive().nullable().optional(),
+  /** Steg 2b: utskriften har baksidor (dubbelsidig), så att tryckaren kan välja bara fram- eller baksidor. */
+  backs: z.boolean().optional(),
+  /** Steg 2b: banans linjebredd på papperet i mm (banläggningens mått i utskriftens skala), null = olika i utskriften. */
+  courseLineMm: z.number().positive().nullable().optional() }).strict();
 export type PrintLinkItem = z.infer<typeof printLinkItemSchema>;
 
 /** Tryckarens PDF (jobbet i kön). */
@@ -34,19 +38,27 @@ export const printLinkJobSchema = z.object({
 export type PrintLinkJob = z.infer<typeof printLinkJobSchema>;
 
 const mm = z.number().finite().min(0).max(1000);
-const symbolField = z.enum(["lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"]);
+/** Måtten som tryckaren kan ändra (`SYMBOL_DIMENSION_FIELDS`); `scale` är procent. */
+const SYMBOL_FIELDS = ["lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth",
+  "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap", "doubleWidth", "doubleLeftWidth", "doubleRightWidth", "symbolSpacing", "framingWidth", "scale"] as const;
+const symbolField = z.enum(SYMBOL_FIELDS);
+const measures = Object.fromEntries(SYMBOL_FIELDS.map(field => [field, mm.optional()])) as { [K in typeof SYMBOL_FIELDS[number]]: z.ZodOptional<typeof mm> };
+const elementChange = z.object({ index: z.number().int().min(0).max(99), lineWidth: mm.optional(), diameter: mm.optional() }).strict();
 /** En symbols ändrade mått (mm, `PrintSymbolOverride`); gränserna prövas av `printSymbolOverridesAllowed` i servern. */
-const symbolOverrideSchema = z.object({ code: z.string().min(1).max(32), name: z.string().max(200), lineWidth: mm.optional(), hatchWidth: mm.optional(),
-  hatchSpacing: mm.optional(), structureWidth: mm.optional(), structureHeight: mm.optional(), structureLineWidth: mm.optional(), borderWidth: mm.optional() })
+const symbolOverrideSchema = z.object({ code: z.string().min(1).max(32), name: z.string().max(200), ...measures, elements: z.array(elementChange).max(100).optional() })
   .strict();
+const elementInfo = z.object({ kind: z.enum(["line", "circle", "dot", "area"]), color: z.number().int(), lineWidth: mm.optional(), diameter: mm.optional(),
+  editable: z.array(z.enum(["lineWidth", "diameter"])).max(2) }).strict();
 /** En symbol i kartan (`PrintableSymbol`): nummer, namn, typ, färger, antal och måtten i filen. */
 export const printLinkSymbolSchema = z.object({
   code: z.string().min(1).max(32), name: z.string().max(200), kind: z.enum(["POINT", "LINE", "AREA", "TEXT"]),
   colors: z.array(z.object({ id: z.number().int(), name: z.string().max(200) }).strict()).max(50), count: z.number().int().nonnegative(),
-  dimensions: z.object({ kind: z.enum(["POINT", "LINE", "AREA", "TEXT"]), lineWidth: mm.optional(), hatchWidth: mm.optional(), hatchSpacing: mm.optional(),
-    hatchAngles: z.array(z.number().finite()).max(20).optional(), structureWidth: mm.optional(), structureHeight: mm.optional(),
-    structureLineWidth: mm.optional(), structureAngle: z.number().finite().optional(), structureShifted: z.boolean().optional(), borderWidth: mm.optional(),
-    editable: z.array(symbolField).max(7) }).strict()
+  dimensions: z.object({ kind: z.enum(["POINT", "LINE", "AREA", "TEXT"]), ...measures,
+    hatchAngles: z.array(z.number().finite()).max(20).optional(), structureAngle: z.number().finite().optional(), structureShifted: z.boolean().optional(),
+    symbolEndLength: mm.optional(), symbolCount: z.number().int().nonnegative().optional(), symbolGroupSpacing: mm.optional(),
+    symbolFollowsDash: z.boolean().optional(), decorations: z.array(z.enum(["corner", "start", "end", "between"])).max(4).optional(), textSize: mm.optional(),
+    elements: z.array(elementInfo).max(100).optional(),
+    editable: z.array(symbolField).max(SYMBOL_FIELDS.length) }).strict()
 }).strict();
 export type PrintLinkSymbol = z.infer<typeof printLinkSymbolSchema>;
 
@@ -54,10 +66,14 @@ export type PrintLinkSymbol = z.infer<typeof printLinkSymbolSchema>;
  * Tryckarens ändringar: banans färg (null = arrangörens), kartfärgerna (CMYK som den ska tryckas och ljushet −100…100) och
  * symbolernas mått.
  */
+const paperPoints = z.number().finite().min(-30).max(30);
 export const printerChangesSchema = z.object({
   course: cmyk100Schema.nullable(),
   colors: z.array(z.object({ ocadId, cmyk: cmyk100Schema, lighten: z.number().finite().min(-100).max(100) }).strict()).max(500),
-  symbols: z.array(symbolOverrideSchema).max(300).optional()
+  symbols: z.array(symbolOverrideSchema).max(300).optional(),
+  /** Steg 2b: papperet (procentenheter per kanal) och faktorn på banans linjebredd; null eller saknas = arrangörens. */
+  paper: z.object({ c: paperPoints, m: paperPoints, y: paperPoints, k: paperPoints }).strict().nullable().optional(),
+  courseLineScale: z.number().finite().min(0.5).max(1.6).nullable().optional()
 }).strict();
 
 /** ADR-0231, tillägg: en sparad tryckprofil (ägaren är arrangemangets klubb eller kontot som skapade länken). */
@@ -85,6 +101,8 @@ export const printLinkInfoSchema = z.object({
   lastOpenedAt: instant.nullable(), items: z.array(printLinkItemSchema).max(PRINT_LINK_MAX_ITEMS),
   /** Hur många kartfärger tryckaren ändrat och om banans färg ändrats; när han senast sparade. */
   changedColors: z.number().int().nonnegative(), courseChanged: z.boolean(), profileUpdatedAt: instant.nullable(),
+  /** Steg 2b: hur många symboler tryckaren ändrat, och om papperet eller banans linjebredd ändrats. */
+  changedSymbols: z.number().int().nonnegative().optional(), paperChanged: z.boolean().optional(), courseLineChanged: z.boolean().optional(),
   jobs: z.array(printLinkJobSchema).max(50),
   /** Tryckarens profil (null = inga ändringar), för «Ladda ner tryckarens färger» och import under Avancerat. */
   profile: z.record(z.string(), z.unknown()).nullable()
@@ -124,7 +142,8 @@ export const printLinkViewSchema = z.object({
 export type PrintLinkView = z.infer<typeof printLinkViewSchema>;
 
 export const printLinkProfileRequestSchema = printerChangesSchema.extend({ formatVersion: z.literal(1) }).strict();
-export const printLinkJobRequestSchema = z.object({ formatVersion: z.literal(1), requestId: uuid, item: uuid }).strict();
+/** «Skapa PDF»; `sides` (steg 2b) = bara framsidorna eller bara baksidorna, saknas = alla sidor. */
+export const printLinkJobRequestSchema = z.object({ formatVersion: z.literal(1), requestId: uuid, item: uuid, sides: z.enum(["FRONT", "BACK"]).optional() }).strict();
 /** «Spara» (`overwrite` = den öppnade profilen) eller «Spara som…» (`overwrite` null); färgerna tas ur länken, inte ur anropet. */
 export const printLinkSaveProfileRequestSchema = z.object({ formatVersion: z.literal(1), name: savedName, overwrite: uuid.nullable() }).strict();
 export const printLinkProfilesSchema = z.object({ formatVersion: z.literal(1), profiles: z.array(printLinkSavedProfileSchema).max(200),

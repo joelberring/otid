@@ -83,8 +83,33 @@ export interface PrintProfile {
   readonly rules: readonly PreflightRule[];
   /** Tryckläget steg 2: kartsymbolernas mått vid utskrift (bara ritningen, aldrig utläggningen; `print-symbols.ts`). */
   readonly symbols?: readonly PrintSymbolOverride[] | undefined;
+  /**
+   * Tryckläget steg 2b: papperet. Procentenheter per kanal (−30…30) som läggs på alla kartans färger och banan när de ritas,
+   * klippt till 0–100 (t.ex. Teslin med gul grundton: något mindre gult). Förhandskontrollen och färgordningen räknar utan den.
+   */
+  readonly paper?: PaperAdjust | undefined;
+  /**
+   * Tryckläget steg 2b: banans linjer och ringar ritas med den här faktorn på linjebredden (0,5–1,6). Bara ritningen: ringarnas
+   * diameter, siffrorna och utläggningen (sträckornas ändar, ringavbrott, nummerplacering) räknas med banläggningens mått.
+   */
+  readonly courseLineScale?: number | undefined;
   /** Vad trycket kräver (blockerar i rapporten tills steg 65 kan det). */
   readonly requirements: { readonly pdfX: boolean; readonly icc: boolean; readonly trueOverprint: boolean };
+}
+
+/** Papperets justering: procentenheter per kanal, −30…30. */
+export interface PaperAdjust { readonly c: number; readonly m: number; readonly y: number; readonly k: number }
+export const PAPER_ADJUST_LIMIT = 30;
+export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 1.6 } as const;
+
+/** Har papperet någon justering? */
+export const hasPaperAdjust = (paper: PaperAdjust | undefined): paper is PaperAdjust =>
+  paper !== undefined && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
+/** CMYK i procent med papperets justering, klippt till 0–100 (tre decimaler). */
+export function withPaper(cmyk: Cmyk100, paper: PaperAdjust | undefined): Cmyk100 {
+  if (!hasPaperAdjust(paper)) return cmyk;
+  const add = (value: number, delta: number) => Math.round(Math.max(0, Math.min(100, value + delta)) * 1000) / 1000;
+  return { c: add(cmyk.c, paper.c), m: add(cmyk.m, paper.m), y: add(cmyk.y, paper.y), k: add(cmyk.k, paper.k) };
 }
 
 /** Purple Pens lila (CourseAppearance: 20/100/0/0) som dekorfärg med övertryck. */
@@ -250,6 +275,21 @@ export function validatePrintProfile(value: unknown): PrintProfile {
   if (profile.numbersOnTop !== undefined && typeof profile.numbersOnTop !== "boolean") throw invalid("nummer överst anges som ja eller nej");
   if (profile.reference !== undefined) checkReference(profile.reference);
   if (profile.symbols !== undefined) validatePrintSymbolOverrides(profile.symbols);
+  if (profile.paper !== undefined) {
+    const paper = profile.paper as unknown;
+    const ok = typeof paper === "object" && paper !== null && Object.keys(paper).length === 4 && ["c", "m", "y", "k"].every(key => {
+      const value = (paper as Record<string, unknown>)[key];
+      return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= PAPER_ADJUST_LIMIT && Math.abs(Math.round(value * 10) - value * 10) < 1e-6;
+    });
+    if (!ok) throw invalid(`papperet: procentenheter −${PAPER_ADJUST_LIMIT}…${PAPER_ADJUST_LIMIT} per kanal med högst en decimal`);
+  }
+  if (profile.courseLineScale !== undefined) {
+    const value = profile.courseLineScale as unknown;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < COURSE_LINE_SCALE_LIMITS.min || value > COURSE_LINE_SCALE_LIMITS.max
+      || Math.abs(Math.round(value * 1000) - value * 1000) > 1e-6) {
+      throw invalid(`banans linjebredd: faktor ${COURSE_LINE_SCALE_LIMITS.min}–${COURSE_LINE_SCALE_LIMITS.max} med högst tre decimaler`);
+    }
+  }
   if (profile.colorDecisions !== undefined) {
     if (!Array.isArray(profile.colorDecisions) || profile.colorDecisions.length > 500) throw invalid("besluten är inte en lista");
     for (const decision of profile.colorDecisions as readonly ColorDecision[]) {
@@ -312,11 +352,15 @@ function matches(match: ColorMatch, color: { ocadId: number; name: string }): bo
   return match.namePattern !== undefined && new RegExp(match.namePattern, "i").test(color.name);
 }
 
-/** Justeringen per kartfärg (id) för `drawMap` och PDF:en: dold, CMYK 0–1, ljusare (andel) och dekorfärg (`null` = av). */
+/**
+ * Justeringen per kartfärg (id) för `drawMap` och PDF:en: dold, CMYK 0–1, ljusare (andel), dekorfärg (`null` = av) och papperet
+ * (andelar −0,3…0,3 som läggs på sist, när färgen ritas i CMYK).
+ */
 export interface MapColorAdjust {
   readonly hidden?: boolean | undefined;
   readonly cmyk?: { c: number; m: number; y: number; k: number } | undefined;
   readonly lighten?: number | undefined;
+  readonly paper?: { readonly c: number; readonly m: number; readonly y: number; readonly k: number } | undefined;
   readonly spot?: { readonly name: string; readonly overprint: boolean } | null | undefined;
 }
 
@@ -332,6 +376,7 @@ const roundPercent = (value: number) => Math.round(value * 100_000) / 1000;
 export function mapColorAdjust(profile: PrintProfile | undefined, colors: readonly Pick<MapColor, "id" | "name">[]): Record<number, MapColorAdjust> {
   const out: Record<number, MapColorAdjust> = {};
   if (!profile) return out;
+  const paper = hasPaperAdjust(profile.paper) ? { c: profile.paper.c / 100, m: profile.paper.m / 100, y: profile.paper.y / 100, k: profile.paper.k / 100 } : undefined;
   for (const color of colors) {
     let hidden: boolean | undefined;
     let cmyk: { c: number; m: number; y: number; k: number } | undefined;
@@ -351,12 +396,13 @@ export function mapColorAdjust(profile: PrintProfile | undefined, colors: readon
       if (setting.lighten !== undefined) lighten = setting.lighten / 100;
       if (setting.spot !== undefined) spot = setting.spot;
     }
-    if (hidden || cmyk !== undefined || lighten !== undefined || spot !== undefined) {
+    if (hidden || cmyk !== undefined || lighten !== undefined || spot !== undefined || paper) {
       out[color.id] = {
         ...(hidden ? { hidden: true } : {}),
         ...(cmyk !== undefined ? { cmyk } : {}),
         ...(lighten !== undefined ? { lighten } : {}),
-        ...(spot !== undefined ? { spot } : {})
+        ...(spot !== undefined ? { spot } : {}),
+        ...(paper ? { paper } : {})
       };
     }
   }

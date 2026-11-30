@@ -53,6 +53,8 @@ export interface SymbolDimensionValues {
   readonly doubleRightWidth?: number | undefined;
   /** Symboler längs linjen: avståndet mellan dem (OCAD: huvudlängden när linjen inte är streckad). */
   readonly symbolSpacing?: number | undefined;
+  /** Linje: ramlinjens bredd (OCAD «Ram», «Framing»). */
+  readonly framingWidth?: number | undefined;
   /** Punktsymbol: förstora/förminska hela symbolen i procent (OCAD «Förstora/Förminska»); 100 = som i filen. */
   readonly scale?: number | undefined;
   /** Punktsymbolens element, eller elementen i symbolen längs linjen: linjebredd och diameter per element. */
@@ -62,7 +64,7 @@ export interface SymbolDimensionValues {
 export type SymbolDimensionField = Exclude<keyof SymbolDimensionValues, "elements">;
 export const SYMBOL_DIMENSION_FIELDS: readonly SymbolDimensionField[] = [
   "lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth",
-  "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap", "doubleWidth", "doubleLeftWidth", "doubleRightWidth", "symbolSpacing", "scale"
+  "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap", "doubleWidth", "doubleLeftWidth", "doubleRightWidth", "symbolSpacing", "framingWidth", "scale"
 ];
 
 /** En symbols ändrade mått: symbolnumret som i filen, namnet som kontroll och bara måtten som ändrats. */
@@ -81,8 +83,6 @@ export interface SymbolDimensions extends Omit<SymbolDimensionValues, "elements"
   readonly structureAngle?: number | undefined;
   /** OCAD:s förskjutna rader. */
   readonly structureShifted?: boolean | undefined;
-  /** Linje: ramlinjens bredd (OCAD «Ram»), bara läsning. */
-  readonly framingWidth?: number | undefined;
   /** Symboler längs linjen, bara läsning: ändlängd, antal per ställe, avstånd inom gruppen; om avståndet följer streckningen. */
   readonly symbolEndLength?: number | undefined;
   readonly symbolCount?: number | undefined;
@@ -158,7 +158,7 @@ function lineDimensions(line: LineSymbol, values: Record<string, unknown>, edita
     if (double.right !== undefined) { values.doubleRightWidth = line.strokes[double.right]!.width; editable.push("doubleRightWidth"); }
   }
   const framing = framingOf(line, double);
-  if (framing !== undefined) values.framingWidth = framing;
+  if (framing !== undefined) { values.framingWidth = line.strokes[framing]!.width; editable.push("framingWidth"); }
   if (line.repeated) {
     values.symbolSpacing = line.repeated.spacing;
     if (line.repeated.endLength !== undefined) values.symbolEndLength = line.repeated.endLength;
@@ -296,7 +296,7 @@ function validValues(change: SymbolDimensionChange, ignore: Ignore): SymbolDimen
 }
 
 const LINE_FIELDS: readonly SymbolDimensionField[] = ["lineWidth", "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap", "doubleWidth",
-  "doubleLeftWidth", "doubleRightWidth", "symbolSpacing"];
+  "doubleLeftWidth", "doubleRightWidth", "symbolSpacing", "framingWidth"];
 const AREA_FIELDS: readonly SymbolDimensionField[] = ["hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"];
 
 /** Punktsymbolen förstorad och med elementens nya mått. */

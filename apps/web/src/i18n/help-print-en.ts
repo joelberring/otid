@@ -241,7 +241,7 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
         "”2 Symbols”: the map symbols' dimensions in mm on the map, as in OCAD's symbol editor. The map file and the course placement do not change.",
         "Lines: line width, main length, gap and end length, the double line's width and border lines, the framing and the distance between symbols along the line.",
         "Point symbols (e.g. the marsh minimum size) and the symbols along a line: element by element, line width and diameter, and enlarge/reduce the whole symbol.",
-        "Areas: hatch (line width and distance), structure (width, height and line width) and border line width. A plain colour area and text are changed only in the colour table.",
+        "Areas: hatch (line width, distance), structure (width, height, line width) and border line. Plain colour areas and text: only in the colour table.",
         "”Course” at the top: the line width of the course's lines and circles on paper. The size of the circles, the numbers and the placement do not change.",
         "The labels are suggestions, and the hatch distance is drawn centre to centre. Compare with the federation's OCAD."
       ],

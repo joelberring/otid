@@ -53,7 +53,7 @@ function MeasureField({ symbol, measure, label, changes, scale, onChange }: { sy
       : <>{original !== undefined && !percent ? text.inMap(mmText(measure.element === undefined ? original : measureOriginal(symbol, measure)!, language)) : null}
         {scale && value !== undefined && !percent && <span className={styles.paper} data-testid={`print-link-paper-${key}`}>{text.onPaper(scale.print,
           mmText(value * scale.factor, language))}</span>}</>}</span>
-    <span>{changed && <Button variant="quiet" onClick={() => onChange(withMeasure(changes, symbol, measure, null))}>{text.reset}</Button>}</span>
+    <span className={styles.fieldReset}>{changed && <Button variant="quiet" onClick={() => onChange(withMeasure(changes, symbol, measure, null))}>{text.reset}</Button>}</span>
   </div>;
 }
 

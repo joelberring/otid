@@ -27,10 +27,16 @@ pub struct FormSurface {
 const DETECT_FACTOR: f32 = 2.0;
 /// Tröskel (m) för att en form ska få växa ut från sin topp (hysteres).
 const GROW_M: f32 = 0.3;
-/// Lyftet tar kurvan så här långt förbi toppen (m), så att ringen omsluter kullens topp.
-const RING_MARGIN_M: f32 = 0.35;
-/// Största form (m²) som får lyftas till en ring.
-const MAX_LIFT_AREA_M2: f64 = 2500.0;
+/// En ring runt en kulle tar kurvan så här långt förbi toppen (m), så att ringen omsluter toppen.
+const RING_MARGIN_M: f32 = 0.6;
+/// En kurva som dras in i en nos eller svacka går så här långt in förbi formens topp (m).
+const BEND_MARGIN_M: f32 = 0.4;
+/// Lyft plus marginal, högst (m): strax under höjdvaktens fjärdedel av ekvidistansen (1,25 m vid 5 m).
+const MAX_SHIFT_SHARE: f32 = 0.23;
+/// Största formkärna (m²) som lyfts eller sänks.
+const MAX_LIFT_AREA_M2: f64 = 4000.0;
+/// Så långt bort (m) letar kartritaren efter en kurva att dra in i formen.
+const BEND_REACH_M: f64 = 10.0;
 /// Minsta djup (m) för att en cell räknas till en sluten sänka.
 const PIT_GROW_M: f32 = 0.2;
 /// Minsta yta (m²) för en sluten sänka.
@@ -52,34 +58,13 @@ pub fn build_form_surface(filled: &[f32], outlet: &[u8], w: usize, h: usize, cel
     let min_cells = (config.form_min_area_m2 / cell_area).ceil() as usize;
     let rise = config.form_min_rise_m as f32;
     let mut mask = vec![0u8; w * h];
-    let mut lift = vec![0f32; w * h];
-    let iv = config.interval as f32;
-    let offset = config.level_offset as f32;
-    let lift_max = config.knoll_lift_m as f32;
-    let max_lift_cells = (MAX_LIFT_AREA_M2 / cell_area) as usize;
     for sign in [1.0f32, -1.0] {
         let grow: Vec<u8> = rel.iter().map(|&v| u8::from(sign * v > GROW_M)).collect();
         keep_components(&grow, w, h, &mut mask, |cells| {
-            let keep = cells.len() >= min_cells && cells.iter().any(|&i| sign * rel[i] >= rise);
-            // Kartritarens ring: en tydlig kulle (eller grop) vars topp (botten) slutar strax före en
-            // kurvnivå lyfts (sänks) så att nivån ger en ring runt toppen. Bara små former.
-            if keep && lift_max > 0.0 && cells.len() <= max_lift_cells && compact(cells, w) {
-                let top = cells.iter().map(|&i| sign * zs[i]).fold(f32::MIN, f32::max);
-                let level = if sign > 0.0 {
-                    ((top - offset) / iv).ceil() * iv + offset
-                } else {
-                    -(((-top - offset) / iv).floor() * iv + offset)
-                };
-                let gap = level - top;
-                if gap > 0.0 && gap <= lift_max {
-                    for &i in cells {
-                        lift[i] = sign * (gap + RING_MARGIN_M);
-                    }
-                }
-            }
-            keep
+            cells.len() >= min_cells && cells.iter().any(|&i| sign * rel[i] >= rise)
         });
     }
+    let lift = mapper_lift(&zs, &rel, w, h, cell, config);
     if config.pit_min_depth_m > 0.0 {
         let depth = depression_depth(&zs, outlet, w, h);
         let pit_cells = (PIT_MIN_AREA_M2 / cell_area).ceil() as usize;
@@ -95,10 +80,92 @@ pub fn build_form_surface(filled: &[f32], outlet: &[u8], w: usize, h: usize, cel
     let soft = gaussian_blur_f32(&mask.iter().map(|&m| f32::from(m)).collect::<Vec<_>>(), w, h, feather);
     let weight: Vec<f32> = soft.par_iter().map(|&v| (v * 1.6).clamp(0.0, 1.0)).collect();
     let gain = config.form_gain as f32;
-    // Lyftet läggs på med samma mjuka övergång; det är begränsat av `knoll_lift_m` och höjdvakten.
-    let lift = gaussian_blur_f32(&lift, w, h, feather * 0.7);
-    let contour_z = (0..w * h).into_par_iter().map(|i| zb[i] + gain * weight[i] * d[i] + weight[i] * lift[i]).collect();
+    let contour_z = (0..w * h).into_par_iter().map(|i| zb[i] + gain * weight[i] * d[i] + lift[i]).collect();
     FormSurface { contour_z, weight }
+}
+
+/// Kartritarens frihet (ägaren 2026-11-30: «dra ut svängarna mer och gör mer som kartritarna»): en tydlig form vars
+/// kärna (där den är minst `form_min_rise_m` hög mot omgivningen) ligger helt mellan två kurvnivåer syns inte i kurvorna.
+/// Kartritaren flyttar då en kurva in i den, inom normens fjärdedel av ekvidistansen:
+///
+/// - **ring:** en rund kulle vars topp slutar högst `knoll_lift_m` under nivån lyfts så att nivån ger en ring runt toppen;
+/// - **böj:** en nos bredvid en kurva, inom ca 10 m, lyfts så att kurvan böjer sig in i formen, också när formen är avlång.
+///   Avlånga former utan en kurva i närheten lyfts inte (de visas hellre med hjälpkurva).
+///
+/// Bara former som är minst `lift_min_rise_m` höga lyfts (mer detaljerad profil, lägre krav). Svackor sänks inte.
+///
+/// Lyftet är konstant över formkärnan och tonas ut mjukt runt den (ca 3 m).
+fn mapper_lift(zs: &[f32], rel: &[f32], w: usize, h: usize, cell: f64, config: &EngineConfig) -> Vec<f32> {
+    let mut lift = vec![0f32; w * h];
+    let lift_max = config.knoll_lift_m as f32;
+    if lift_max <= 0.0 {
+        return lift;
+    }
+    let iv = config.interval as f32;
+    let offset = config.level_offset as f32;
+    let shift_max = MAX_SHIFT_SHARE * iv;
+    let rise = config.lift_min_rise_m as f32;
+    let max_cells = (MAX_LIFT_AREA_M2 / (cell * cell)) as usize;
+    let reach = (BEND_REACH_M / cell).round().max(1.0) as usize;
+    // Bara upphöjningar: i svackor drar kartritarna kurvan rakt över (mätt 2026-11-30 i Högdalen, Tyresta och Gömmaren:
+    // marken under deras kurva ligger i medel 0,1 m lägre än nivån i svackorna), och gropar får egna symboler (knolls.rs).
+    let core: Vec<u8> = rel.iter().map(|&v| u8::from(v >= rise)).collect();
+    // Den högsta markhöjden inom räckhåll, för att se om en kurva finns bredvid formen.
+    let near = window_max(zs, w, h, reach);
+    let mut sink = vec![0u8; w * h];
+    keep_components(&core, w, h, &mut sink, |cells| {
+        if cells.len() < 2 || cells.len() > max_cells {
+            return false;
+        }
+        let top = cells.iter().map(|&i| zs[i]).fold(f32::MIN, f32::max);
+        let level = ((top - offset) / iv).ceil() * iv + offset;
+        let gap = level - top;
+        if gap <= 0.0 || gap > lift_max {
+            return false;
+        }
+        let beside = cells.iter().any(|&i| near[i] >= level);
+        let margin = if beside { BEND_MARGIN_M } else if compact(cells, w) { RING_MARGIN_M } else { return false };
+        let shift = (gap + margin).min(shift_max);
+        for &i in cells {
+            lift[i] = lift[i].max(shift);
+        }
+        false
+    });
+    // Tonas ut runt kärnan: utjämnad och sedan förstärkt, så att hela kärnan får fullt lyft.
+    let feather = (3.0 / cell) as f32;
+    let soft = gaussian_blur_f32(&lift, w, h, feather);
+    let reach_full = gaussian_blur_f32(&lift.iter().map(|&v| f32::from(u8::from(v > 0.0))).collect::<Vec<_>>(), w, h, feather);
+    lift.iter()
+        .zip(soft.iter().zip(reach_full.iter()))
+        .map(|(&own, (&s, &f))| {
+            // Inne i kärnan gäller det egna lyftet; runt den tonas det ut.
+            if own > 0.0 { own } else if f > 1e-3 { s / f * (f * 2.0).min(1.0) } else { 0.0 }
+        })
+        .collect()
+}
+
+/// Största värde inom en kvadrat med radien `r` celler (två pass: rader och kolumner).
+fn window_max(v: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
+    let mut rows = vec![f32::MIN; w * h];
+    rows.par_chunks_mut(w).enumerate().for_each(|(y, out)| {
+        let src = &v[y * w..(y + 1) * w];
+        for x in 0..w {
+            let (a, b) = (x.saturating_sub(r), (x + r + 1).min(w));
+            out[x] = src[a..b].iter().copied().fold(f32::MIN, f32::max);
+        }
+    });
+    let mut out = vec![f32::MIN; w * h];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, dst)| {
+        let (a, b) = (y.saturating_sub(r), (y + r + 1).min(h));
+        for x in 0..w {
+            let mut m = f32::MIN;
+            for yy in a..b {
+                m = m.max(rows[yy * w + x]);
+            }
+            dst[x] = m;
+        }
+    });
+    out
 }
 
 /// Markerar (i `out`) de sammanhängande områdena i `grow` (8-grannar) som `keep` godtar.
@@ -308,6 +375,33 @@ mod tests {
         let ring_at_55 = |p| run(&dem, p).iter().any(|l| l.closed && (l.elevation - 55.0).abs() < 1e-6);
         assert!(ring_at_55(ContourProfile::Detailed), "Kartritaren ger kullen en ring");
         assert!(!ring_at_55(ContourProfile::VeryGeneralized), "Mycket generaliserad lyfter inga kullar");
+    }
+
+    #[test]
+    fn a_clear_nose_just_below_a_contour_bends_the_contour_in_detailed_only() {
+        // Sluttning 0,2 m/m (nivån 55 m vid rad 25) med en nos 1,6 m hög, toppen ca 0,4 m under 55 m och 8 m nedanför.
+        let (w, h) = (120usize, 120usize);
+        let mut z = vec![0f32; w * h];
+        for r in 0..h {
+            for c in 0..w {
+                let d2 = ((c as f64 - 60.0) / 4.0).powi(2) + ((r as f64 - 35.0) / 6.0).powi(2);
+                z[r * w + c] = (60.0 - 0.2 * r as f64 + 1.6 * (-d2 / 2.0).exp()) as f32;
+            }
+        }
+        let world = WorldTransform { cell: 1.0, x0: 600_000.5, y0: 6_600_000.0 + h as f64 - 0.5 };
+        let dem = DemGrid { width: w, height: h, world, z, valid: vec![1u8; w * h], water: vec![0u8; w * h], wet: vec![0u8; w * h] };
+        // Hur långt nedför (rader) kurvan 55 m når vid nosen.
+        let reach = |p| {
+            run(&dem, p)
+                .iter()
+                .filter(|l| (l.elevation - 55.0).abs() < 1e-6)
+                .flat_map(|l| l.points.iter())
+                .filter(|q| (q[0] - world.col_to_x(60.0)).abs() < 3.0)
+                .map(|q| world.y_to_row_f(q[1]))
+                .fold(0.0f64, f64::max)
+        };
+        let (detailed, very_generalized) = (reach(ContourProfile::Detailed), reach(ContourProfile::VeryGeneralized));
+        assert!(detailed > very_generalized + 3.0, "Kurvan ska dras in i nosen i Detaljerad: rad {detailed:.1} mot {very_generalized:.1}");
     }
 
     #[test]

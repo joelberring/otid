@@ -337,10 +337,10 @@ mod tests {
     fn profiles_and_flag_override_precedence_work() {
         // (namn, profil, grundyta, minsta form, förstärkning, lyft, minsta ring, avstånd, förenkling, veg, hjälpkurvans glapp, maxlutning)
         let cases = [
-            ("very-detailed", ContourProfile::VeryDetailed, 6.0, 0.5, 1.3, 0.8, 15.0, 0.85, 0.12, 0.65, 3.0, 20.5),
-            ("detailed", ContourProfile::Detailed, 6.0, 0.65, 1.25, 0.7, 22.0, 1.15, 0.14, 0.65, 3.5, 19.0),
-            ("normal", ContourProfile::Normal, 6.0, 0.8, 1.2, 0.6, 30.0, 1.45, 0.16, 1.05, 4.0, 17.5),
-            ("generalized", ContourProfile::Generalized, 6.5, 1.05, 1.1, 0.4, 58.0, 1.95, 0.2, 1.35, 5.5, 14.5),
+            ("very-detailed", ContourProfile::VeryDetailed, 6.0, 0.5, 1.3, 1.0, 15.0, 0.85, 0.12, 0.65, 3.0, 20.5),
+            ("detailed", ContourProfile::Detailed, 6.0, 0.65, 1.25, 0.9, 22.0, 1.15, 0.14, 0.65, 3.5, 19.0),
+            ("normal", ContourProfile::Normal, 6.0, 0.8, 1.2, 0.8, 30.0, 1.45, 0.16, 1.05, 4.0, 17.5),
+            ("generalized", ContourProfile::Generalized, 6.5, 1.05, 1.1, 0.5, 58.0, 1.95, 0.2, 1.35, 5.5, 14.5),
             ("very-generalized", ContourProfile::VeryGeneralized, 7.0, 1.35, 1.0, 0.0, 100.0, 2.40, 0.24, 1.60, 7.6, 11.5),
         ];
         let mut prev_rise = 0.0;

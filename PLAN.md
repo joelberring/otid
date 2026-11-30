@@ -1315,6 +1315,8 @@ se i skogen i fart.» Analys, mätning och plan i projektdokumenten `claude/otid
   vars topp slutar strax under en nivå (lyft högst 0,8 m, runda former). Ersätter «crisp»-ytan, DoG och den flacka utjämningen.
 - [x] Linjen: utjämning längs kurvan i meter i stället för Taubin; rå och utjämnad linje har lika många punkter (vakten mot korsningar).
 - [x] Hjälpkurvor bara i formernas kärna (formvikt ≥ 0,95).
+- [x] Kartritarens frihet (2026-12-01): tydliga kullar och näsor mellan två nivåer lyfts så att en kurva böjer sig in eller en ring
+  bildas (0,5–1,0 m efter profil); svackor sänks inte.
 - [x] Profilerna styr formtrösklarna, inte utjämningen; `settings.profile` 0–4 och `form_rise` ersätter `smooth_m`, `taubin` och
   otidgeos `curviness`; äldre jobb får profilen ur `smooth_m`. Geo-arbetare 48.
 - [x] Mätt på Högdalen, Tyresta, Gömmaren, Lida och Djurgården (Neons bänk, kartritarens kurvor som facit): Detaljerad träffar som

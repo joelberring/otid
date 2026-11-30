@@ -801,3 +801,13 @@ höjdmodellen jämnades ut, och i brant terräng nästan ingen utjämning alls (
    Normal: hälften så krokiga kurvor som förut, med samma träff; Detaljerad träffar lika bra eller bättre.
 6. **Spärren** `OTID_GEO_OTIDGEO=off` (tillägget i `docs/drift.md`) ligger kvar på servern tills ägaren har provat en riktig körning.
 
+### Tillägg till tillägget 2026-11-30 (natt): kartritarens frihet större
+
+Ägaren: «dra ut svängarna mer och gör mer som kartritarna». En tydlig kulle eller nos (minst 0,5–1,55 m hög mot omgivningen,
+lägre krav i mer detaljerad profil) vars kärna ligger helt mellan två nivåer lyfts nu upp till 0,5–1,0 m (Generaliserad–Mycket
+detaljerad; Mycket generaliserad lyfter inte), så att en kurva inom ca 10 m böjer sig in i formen, eller, för en rund kulle,
+så att den får sin ring. Lyft plus marginal högst 23 % av ekvidistansen (höjdvakten 25 % gäller). Svackor sänks inte: mätt i
+Högdalen, Tyresta och Gömmaren drar kartritarna kurvan rakt över svackorna. Mätt med samma metod för alla (kartritarens
+kurvpixlar och de genererade kurvorna, marken mot närmaste nivå i lagom lutning): andelen kurva mer än 0,5 m från nivån är
+9–11 % i Detaljerad mot kartritarnas 7 % (Högdalen) och 14 % (Tyresta); förut 3–6 %.
+

@@ -259,8 +259,10 @@ pub struct EngineConfig {
     pub form_gain: f64,
     /// Utjämning längs kurvan (Gauss-σ i meter längs linjen).
     pub line_smooth_m: f64,
-    /// Högst så här mycket (m) får en tydlig liten kulle lyftas (grop sänkas) för att få sin ring.
+    /// Högst så här mycket (m) får en tydlig kulle eller nos lyftas för att få sin ring eller böj.
     pub knoll_lift_m: f64,
+    /// Minsta relativa höjd (m) för en kulle eller nos som får lyftas.
+    pub lift_min_rise_m: f64,
     pub min_loop_area_m2: f64,
     pub min_clearance_m: f64,
     pub simplify_m: f64,
@@ -309,7 +311,8 @@ impl EngineConfig {
             form_min_area_m2: if sprint { 30.0 } else { 80.0 },
             pit_min_depth_m: if sprint { 0.4 } else { 0.6 },
             form_gain: 1.2,
-            knoll_lift_m: if sprint { 0.3 } else { 0.6 },
+            knoll_lift_m: if sprint { 0.48 } else { 0.8 },
+            lift_min_rise_m: if sprint { 0.66 } else { 1.1 },
             line_smooth_m: if sprint { 0.9 } else { 1.5 },
             min_loop_area_m2: if sprint { 14.0 } else { 30.0 },
             min_clearance_m: if sprint { 0.85 } else { 1.45 },
@@ -357,13 +360,13 @@ impl EngineConfig {
         // Formerna förstärks något (`gain`), som kartritaren gör: en kulle vars topp når nästan upp till
         // en kurvnivå får sin ring, och en svacka blir bred nog att synas. Höjdvakten (en fjärdedel av
         // ekvidistansen) gäller fortfarande. Kalibrerat på Högdalen, Tyresta, Gömmaren, Lida och Djurgården.
-        // (base, rise, area, pit, gain, lift, line, loop, clearance, simplify, veg) för skog; sprint skalas nedan.
-        let (base, rise, area, pit, gain, lift, line, min_loop, clear, simplify, veg) = match profile {
-            ContourProfile::VeryDetailed => (6.0, 0.5, 40.0, 0.4, 1.3, 0.8, 1.2, 15.0, 0.85, 0.12, 0.65),
-            ContourProfile::Detailed => (6.0, 0.65, 60.0, 0.5, 1.25, 0.7, 1.4, 22.0, 1.15, 0.14, 0.65),
-            ContourProfile::Normal => (6.0, 0.8, 80.0, 0.6, 1.2, 0.6, 1.5, 30.0, 1.45, 0.16, 1.05),
-            ContourProfile::Generalized => (6.5, 1.05, 120.0, 0.8, 1.1, 0.4, 1.8, 58.0, 1.95, 0.2, 1.35),
-            ContourProfile::VeryGeneralized => (7.0, 1.35, 200.0, 1.0, 1.0, 0.0, 2.2, 100.0, 2.40, 0.24, 1.60),
+        // (base, rise, area, pit, gain, lift, lift_rise, line, loop, clearance, simplify, veg) för skog; sprint skalas nedan.
+        let (base, rise, area, pit, gain, lift, lift_rise, line, min_loop, clear, simplify, veg) = match profile {
+            ContourProfile::VeryDetailed => (6.0, 0.5, 40.0, 0.4, 1.3, 1.0, 0.5, 1.2, 15.0, 0.85, 0.12, 0.65),
+            ContourProfile::Detailed => (6.0, 0.65, 60.0, 0.5, 1.25, 0.9, 0.8, 1.4, 22.0, 1.15, 0.14, 0.65),
+            ContourProfile::Normal => (6.0, 0.8, 80.0, 0.6, 1.2, 0.8, 1.1, 1.5, 30.0, 1.45, 0.16, 1.05),
+            ContourProfile::Generalized => (6.5, 1.05, 120.0, 0.8, 1.1, 0.5, 1.55, 1.8, 58.0, 1.95, 0.2, 1.35),
+            ContourProfile::VeryGeneralized => (7.0, 1.35, 200.0, 1.0, 1.0, 0.0, 2.0, 2.2, 100.0, 2.40, 0.24, 1.60),
         };
         let (k_len, k_rise, k_area) = if sprint { (0.5, 0.6, 0.4) } else { (1.0, 1.0, 1.0) };
         self.form_base_m = base * k_len;
@@ -373,6 +376,7 @@ impl EngineConfig {
         self.pit_min_depth_m = pit * k_rise;
         self.form_gain = gain;
         self.knoll_lift_m = lift * k_rise;
+        self.lift_min_rise_m = lift_rise * k_rise;
         self.line_smooth_m = line * if sprint { 0.6 } else { 1.0 };
         self.min_loop_area_m2 = min_loop * if sprint { 0.5 } else { 1.0 };
         self.min_clearance_m = clear * if sprint { 0.6 } else { 1.0 };

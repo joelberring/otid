@@ -84,10 +84,12 @@ function itemScale(item: StoredItem): number | null {
     return scales.size === 1 ? [...scales][0]! : null;
   } catch { return null; }
 }
-const mapScaleOf = (link: LinkRow): number | null => {
-  const scale = (itemsOf(link)[0]?.document as { event?: { mapScale?: unknown } } | undefined)?.event?.mapScale;
+/** Kartans skala: kartfilens (som OCAD visar måtten i), annars banläggningens. */
+async function mapScaleOf(tx: Transaction, link: LinkRow): Promise<number | null> {
+  const [row] = await tx.select({ scale: schema.raceMapSources.scale }).from(schema.raceMapSources).where(eq(schema.raceMapSources.raceId, link.raceId));
+  const scale = row?.scale ?? (itemsOf(link)[0]?.document as { event?: { mapScale?: unknown } } | undefined)?.event?.mapScale;
   return typeof scale === "number" && scale > 0 ? scale : null;
-};
+}
 const baseOf = (link: LinkRow) => link.baseProfile as unknown as PrintProfile;
 export const changesOf = (link: LinkRow): PrinterChanges =>
   (link.profile ? printerChangesOf(baseOf(link), link.profile as unknown as PrintProfile) : undefined) ?? NO_PRINTER_CHANGES;
@@ -257,7 +259,7 @@ export async function readPrintLinkView(db: Database, input: PrintLinkInput, now
     const dates = await raceDates(tx, link.raceId, now);
     return { status: "ok" as const, response: printLinkViewSchema.parse({ formatVersion: 1, raceName: dates?.name ?? "",
       expiresAt: link.expiresAt.toISOString(), items: shownItems(link), colors: link.colors as unknown as PrintLinkColor[],
-      symbols: link.symbols as unknown as PrintLinkSymbol[], mapScale: mapScaleOf(link),
+      symbols: link.symbols as unknown as PrintLinkSymbol[], mapScale: await mapScaleOf(tx, link),
       baseProfile: link.baseProfile, changes: changesOf(link), profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
       map: await mapOf(tx, link.raceId), jobs: await linkJobs(tx, link.id),
       profiles: (await ownerProfiles(tx, await profileOwner(tx, link.raceId, link.createdBy))).map(({ id, name, updatedAt }) => ({ id, name, updatedAt })) }) };

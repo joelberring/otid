@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { raceTypes, type RaceType } from "@o-tid/contracts";
 import { raceTypeSv } from "../i18n/race-type-sv";
-import { activeSection, profileForRole, raceTypeProfile, SECTION_SLUGS, sectionForPanel, sectionFromSlug, visibleSections, workspacePath,
+import { activeSection, profileForRole, raceTypeProfile, SECTION_SLUGS, sectionForPanel, searchForSection, sectionFromSlug, visibleSections,
+  workspacePath,
   type SectionId } from "./race-sections";
 
 const names = (type: RaceType) => visibleSections(raceTypeProfile(type)).map(section => raceTypeSv.sections[section.label]);
@@ -83,5 +84,18 @@ describe("djuplänken ?del= (användartest 2026-11-12)", () => {
   it("adressen till arbetsytan", () => {
     expect(workspacePath("r1")).toBe("/admin/r1/manage");
     expect(workspacePath("r1", "ENTRIES")).toBe("/admin/r1/manage?del=anmalda");
+  });
+
+  it("adressen följer delen när den står i adressen, så att omladdningen öppnar samma del (felsökningen 2026-11-30)", () => {
+    // Sekretariat via `?del=avlasning`, sedan Klasser i raden: omladdningen ska öppna Klasser, inte Sekretariat.
+    expect(searchForSection("?del=avlasning", "CLASSES")).toBe("?del=klasser");
+    expect(searchForSection("?del=Avl%C3%A4sning", "READOUT")).toBeUndefined();
+    expect(searchForSection("?del=klasser", "CLASSES")).toBeUndefined();
+    // Utan `del` öppnar omladdningen förvalet som förut (och telefonen på tävlingsdagen tävlingsdagens del).
+    expect(searchForSection("", "CLASSES")).toBeUndefined();
+    expect(searchForSection("?x=1", "CLASSES")).toBeUndefined();
+    // Avsnittet hör till Inställningar; andra parametrar står kvar.
+    expect(searchForSection("?del=installningar&avsnitt=klubb&x=1", "PEOPLE")).toBe("?del=personer&x=1");
+    expect(searchForSection("?del=installningar&avsnitt=klubb", "SETTINGS")).toBeUndefined();
   });
 });

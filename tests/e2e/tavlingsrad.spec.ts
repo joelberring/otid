@@ -93,9 +93,15 @@ test("Tävlingsraden: tävlingens flikar i telefonbredd, växeln, Mer, vägen ut
   await expect(tabs).toHaveText(["Banor", "Klasser", "Anmälda", "Start", "Mer"]);
   await bar.locator('[data-tab="classes"]').click();
   await expect(bar.locator('[data-tab="classes"]')).toHaveAttribute("aria-current", "page");
+  // Felsökningen 2026-11-30: adressen följer delen (här kom man via `?del=avlasning`), annars öppnade omladdningen Sekretariat och läget
+  // bytte tillbaka till Tävlingsdag. Efter omladdningen väntar provet på Klasser markerad, inte bara på flikarna, som kan synas en kort
+  // stund innan arbetsytan har läst adressen.
+  await expect(owner).toHaveURL(/\/manage\?del=klasser$/);
   await shot(owner, "tavling-forbereda-390");
   await owner.reload();
+  await expect(bar.locator('[data-tab="classes"]')).toHaveAttribute("aria-current", "page");
   await expect(tabs).toHaveText(["Banor", "Klasser", "Anmälda", "Start", "Mer"]);
+  await expect(modeSwitch.getByRole("button", { name: "Förbereda" })).toHaveAttribute("aria-pressed", "true");
   await owner.goto(`/admin/${raceId}/maps`);
   await expect(owner.getByTestId("race-top")).toBeVisible();
   await expect(tabs).toHaveText(["Banor", "Klasser", "Anmälda", "Start", "Mer"]);

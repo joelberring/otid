@@ -154,6 +154,21 @@ export function sectionFromSlug(value: string | null | undefined): SectionId | u
   return (Object.keys(SECTION_SLUGS) as SectionId[]).find(id => SECTION_SLUGS[id] === slug);
 }
 
+/**
+ * Felsökningen 2026-11-30: står delen i adressen (`?del=…`) och arbetsytan byter till en annan del, ska adressen följa med, annars
+ * öppnar en omladdning den gamla delen (och läget som följer sidan byter tillbaka till den delens läge). Ger den nya sökdelen, eller
+ * undefined när adressen saknar `del` (då öppnar omladdningen arbetsytans förval som förut) eller redan visar delen. Avsnittet
+ * (`avsnitt`) hör till Inställningar och försvinner när man lämnar dem.
+ */
+export function searchForSection(search: string, section: SectionId): string | undefined {
+  const params = new URLSearchParams(search);
+  const linked = params.get("del");
+  if (linked === null || sectionFromSlug(linked) === section) return undefined;
+  params.set("del", SECTION_SLUGS[section]);
+  params.delete("avsnitt");
+  return `?${params.toString()}`;
+}
+
 /** Arbetsytans adress, med delen som ska öppnas. */
 export function workspacePath(raceId: string, section?: SectionId): string {
   return `/admin/${raceId}/manage${section ? `?del=${SECTION_SLUGS[section]}` : ""}`;

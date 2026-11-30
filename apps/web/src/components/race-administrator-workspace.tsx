@@ -1,8 +1,8 @@
 "use client";
 
-import { sectionFromSlug } from "../lib/race-sections";
+import { searchForSection, sectionFromSlug, type SectionId } from "../lib/race-sections";
 import { GroupBackLink } from "./race-administrator/group-back-link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { raceAdministratorEn } from "../i18n/workspace-admin-en";
 import { useLanguage, useTexts } from "./language-provider";
 import dynamic from "next/dynamic";
@@ -91,6 +91,17 @@ export function RaceAdministratorWorkspace({ raceId }: { raceId: string }) {
     const linked = sectionFromSlug(new URLSearchParams(window.location.search).get("del"));
     if (linked) ws.setStep(linked);
   }, [raceId]);
+  // Felsökningen 2026-11-30: byts delen (sidopanelen, raden, en genväg) när adressen har `?del=…`, följer adressen med, så att en
+  // omladdning öppnar delen man står i och inte den gamla (läget följer sidan och hade annars bytt tillbaka). Den första visningen
+  // hoppas över: där bestämmer adressen delen, och utan `del` gäller förvalet som förut.
+  const shownSection = ws.section.id;
+  const addressed = useRef<SectionId | undefined>(undefined);
+  useEffect(() => {
+    if (addressed.current === undefined || addressed.current === shownSection) { addressed.current = shownSection; return; }
+    addressed.current = shownSection;
+    const search = searchForSection(window.location.search, shownSection);
+    if (search !== undefined) window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}${window.location.hash}`);
+  }, [shownSection]);
   useEffect(() => {
     const clearPrintTarget = () => setPrintTarget(undefined);
     window.addEventListener("afterprint", clearPrintTarget);

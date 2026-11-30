@@ -1,0 +1,129 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  convertMapToOcd, newMapFile, readMapFile, symbolDimensions, withSymbolDimensions, type AreaSymbol, type LineSymbol, type MapSymbol, type ParsedMap
+} from "../src";
+
+const fixture = (name: string) => readMapFile(new Uint8Array(readFileSync(join(import.meta.dirname, "../../../fixtures/maps", name))), name);
+const byCode = (map: ParsedMap, code: string): MapSymbol => {
+  const symbol = [...map.symbols.values()].find(item => item.code.text === code || item.code.text === `${code}.0` || item.code.text === code.replace(/\.0$/, ""));
+  if (!symbol) throw new Error(`ingen symbol ${code}`);
+  return symbol;
+};
+const KUNGSHATT = { easting: 663_000, northing: 6_577_000 };
+
+/** Varje symbol utom de uppräknade är samma objekt som förut; objekten, färgerna och resten av kartan är samma referens. */
+function expectOnlyChanged(before: ParsedMap, after: ParsedMap, changedIds: readonly string[]) {
+  expect(after).not.toBe(before);
+  expect(after.objects).toBe(before.objects);
+  expect(after.colors).toBe(before.colors);
+  expect(after.bounds).toBe(before.bounds);
+  expect(after.georeference).toBe(before.georeference);
+  expect([...after.symbols.keys()]).toEqual([...before.symbols.keys()]);
+  for (const [id, symbol] of before.symbols) {
+    if (changedIds.includes(id)) expect(after.symbols.get(id)).not.toBe(symbol);
+    else expect(after.symbols.get(id)).toBe(symbol);
+  }
+}
+
+describe("withSymbolDimensions (tryckläget steg 2)", () => {
+  for (const name of ["kartfil.ocd", "kartfil.omap"]) {
+    it(`${name}: sankmarkens raster får nya mått och inget annat ändras`, () => {
+      const map = fixture(name);
+      const marsh = byCode(map, "308.0") as AreaSymbol;
+      expect(symbolDimensions(map.symbols, marsh)).toMatchObject({ kind: "AREA", hatchWidth: 0.1, hatchSpacing: 0.3, hatchAngles: [0], editable: ["hatchWidth", "hatchSpacing"] });
+      const before = JSON.stringify([...map.symbols.entries()]);
+      const { map: printed, report } = withSymbolDimensions(map, [{ code: "308.0", name: "Sankmark", hatchWidth: 0.08, hatchSpacing: 0.33 }]);
+      expect(report).toEqual({ unknown: [], renamed: [], ignored: [] });
+      const after = printed.symbols.get(marsh.id) as AreaSymbol;
+      expect(after.hatches).toEqual([{ ...marsh.hatches[0]!, width: 0.08, spacing: 0.33 }]);
+      expect({ ...after, hatches: marsh.hatches }).toEqual(marsh);
+      expectOnlyChanged(map, printed, [marsh.id]);
+      // Kartan som lästes är orörd.
+      expect(JSON.stringify([...map.symbols.entries()])).toBe(before);
+    });
+
+    it(`${name}: linjebredd, okänt nummer, annat namn och fält som inte gäller`, () => {
+      const map = fixture(name);
+      const contour = byCode(map, "101.0") as LineSymbol;
+      expect(symbolDimensions(map.symbols, contour)).toMatchObject({ kind: "LINE", lineWidth: 0.14, editable: ["lineWidth"] });
+      const { map: printed, report } = withSymbolDimensions(map, [
+        { code: "101", name: "Kurva", lineWidth: 0.18, hatchWidth: 0.1 },
+        { code: "999.9", lineWidth: 1 },
+        { code: "206.0", lineWidth: 0.5 },
+        { code: "505.0", lineWidth: -1 }
+      ]);
+      expect((printed.symbols.get(contour.id) as LineSymbol).strokes[0]!.width).toBe(0.18);
+      expect(report.unknown).toEqual(["999.9"]);
+      expect(report.renamed).toEqual([{ code: "101", expected: "Kurva", actual: "Höjdkurva" }]);
+      expect(report.ignored.map(item => `${item.code} ${item.field}`)).toEqual(["101 hatchWidth", "206.0 lineWidth", "505.0 lineWidth"]);
+      expectOnlyChanged(map, printed, [contour.id]);
+    });
+  }
+
+  it("utan ändringar är kartan samma objekt", () => {
+    const map = fixture("kartfil.omap");
+    expect(withSymbolDimensions(map, undefined).map).toBe(map);
+    expect(withSymbolDimensions(map, []).map).toBe(map);
+    expect(withSymbolDimensions(map, [{ code: "404.0", lineWidth: 1 }]).map).toBe(map);
+  });
+
+  it("avståndet måste vara större än linjebredden", () => {
+    const map = fixture("kartfil.ocd");
+    const { map: printed, report } = withSymbolDimensions(map, [{ code: "308.0", hatchWidth: 0.4 }]);
+    expect(printed).toBe(map);
+    expect(report.ignored).toEqual([{ code: "308.0", field: "hatchWidth", reason: "avståndet måste vara större än linjebredden" }]);
+  });
+
+  it("ny ISOM-karta (Mapper): otydlig sankmark får nytt mönster och elementen behåller storleken", () => {
+    const map = readMapFile(newMapFile({ symbolSet: "ISOM2017-2", scale: 15000, refPoint: KUNGSHATT }), "ny.omap");
+    const indistinct = byCode(map, "310") as AreaSymbol;
+    const now = symbolDimensions(map.symbols, indistinct);
+    expect(now.editable).toEqual(["structureWidth", "structureHeight"]);
+    const { map: printed } = withSymbolDimensions(map, [{ code: "310", structureWidth: now.structureWidth! * 2, structureHeight: now.structureHeight! * 2 }]);
+    const after = printed.symbols.get(indistinct.id) as AreaSymbol;
+    expect(after.pattern!.dx).toBeCloseTo(indistinct.pattern!.dx * 2);
+    expect(after.pattern!.dy).toBeCloseTo(indistinct.pattern!.dy * 2);
+    expect(after.pattern!.elements.map(element => element.kind === "line" ? element.width : 0))
+      .toEqual(indistinct.pattern!.elements.map(element => element.kind === "line" ? element.width : 0));
+    expectOnlyChanged(map, printed, [indistinct.id]);
+  });
+
+  it("OCAD: förskjutna rader räknas i OCAD:s strukturhöjd och den förskjutna raden följer med", () => {
+    const map = fixture("kartfil.ocd");
+    const dot = { kind: "dot" as const, color: 2, center: { x: 0, y: 0 }, diameter: 0.2 };
+    const area: AreaSymbol = { id: "310000", code: { text: "310.0", main: 310, sub: 0 }, name: "Otydlig sankmark", hidden: false, kind: "AREA", hatches: [],
+      pattern: { elements: [dot, { ...dot, center: { x: 0.8, y: -0.4 } }], dx: 1.6, dy: 0.8, angle: 0, shifted: true } };
+    const withArea: ParsedMap = { ...map, symbols: new Map([...map.symbols, [area.id, area]]) };
+    expect(symbolDimensions(withArea.symbols, area)).toMatchObject({ structureWidth: 1.6, structureHeight: 0.4, structureShifted: true });
+    const after = withSymbolDimensions(withArea, [{ code: "310.0", structureWidth: 2, structureHeight: 0.33 }]).map.symbols.get(area.id) as AreaSymbol;
+    expect(after.pattern).toMatchObject({ dx: 2, dy: 0.66, shifted: true });
+    const shiftedDot = after.pattern!.elements[1]!;
+    expect(shiftedDot.kind === "dot" && shiftedDot.center.x).toBeCloseTo(1);
+    expect(shiftedDot.kind === "dot" && shiftedDot.center.y).toBeCloseTo(-0.33);
+    expect(shiftedDot.kind === "dot" && shiftedDot.diameter).toBe(0.2);
+  });
+
+  it("kantlinje: OCAD-ytan följer sin linjesymbol, Mappers kombinerade symbol ändras i sin linjedel", () => {
+    const omap = readMapFile(newMapFile({ symbolSet: "ISOM2017-2", scale: 15000, refPoint: KUNGSHATT }), "ny.omap");
+    const ocd = readMapFile(convertMapToOcd(omap).bytes, "ny.ocd");
+    for (const map of [omap, ocd]) {
+      const uncrossable = byCode(map, "307");
+      const now = symbolDimensions(map.symbols, uncrossable);
+      expect(now.kind).toBe("AREA");
+      expect(now.borderWidth).toBeCloseTo(0.14);
+      const { map: printed, report } = withSymbolDimensions(map, [{ code: uncrossable.code.text, borderWidth: 0.2, hatchWidth: 0.1 }]);
+      expect(report.ignored).toEqual([]);
+      const changed = symbolDimensions(printed.symbols, printed.symbols.get(uncrossable.id)!);
+      expect(changed.borderWidth).toBeCloseTo(0.2);
+      expect(changed.hatchWidth).toBeCloseTo(0.1);
+      expect(printed.objects).toBe(map.objects);
+    }
+    // OCAD: ändras kantlinjens egen linjesymbol följer ytan med, som i OCAD.
+    const area = byCode(ocd, "307") as AreaSymbol;
+    const line = ocd.symbols.get(area.borderSymbol!)!;
+    const printed = withSymbolDimensions(ocd, [{ code: line.code.text, lineWidth: 0.25 }]).map;
+    expect(symbolDimensions(printed.symbols, printed.symbols.get(area.id)!).borderWidth).toBeCloseTo(0.25);
+  });
+});

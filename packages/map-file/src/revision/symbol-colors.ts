@@ -27,7 +27,7 @@ const elements = (items: readonly PointElement[]) => items.map(item => item.colo
 const strokes = (items: readonly StrokeStyle[]) => items.map(item => item.color);
 
 /** Delarna som bara den kombinerade symbolen har (id som `<id>.<n>`). */
-const privateParts = (symbols: ReadonlyMap<string, MapSymbol>, symbol: MapSymbol): MapSymbol[] =>
+export const privateParts = (symbols: ReadonlyMap<string, MapSymbol>, symbol: MapSymbol): MapSymbol[] =>
   symbol.kind !== "COMBINED" ? [] : symbol.parts.filter(id => id.startsWith(`${symbol.id}.`)).flatMap(id => symbols.get(id) ?? []);
 
 function ownColors(symbol: MapSymbol): number[] {
@@ -63,7 +63,7 @@ export function recolor(symbol: MapSymbol, remap: Remap): MapSymbol {
   }
 }
 
-function codeMatches(symbol: MapSymbol, code: string): boolean {
+export function codeMatches(symbol: MapSymbol, code: string): boolean {
   if (code === "") return false;
   if (symbol.code.text === code) return true;
   const parsed = parseSymbolCode(code);

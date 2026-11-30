@@ -128,6 +128,7 @@ export function PrintLinkPage() {
   const before = useMemo(() => base && view ? previewAdjust(base, view.colors, null) : {}, [base, view]);
   const after = useMemo(() => base && view ? previewAdjust(base, view.colors, changes) : {}, [base, view, changes]);
   const drawnSymbols = useMemo(() => base ? applyPrinterChanges(base, changes).symbols ?? [] : [], [base, changes]);
+  const baseSymbols = useMemo(() => base?.symbols ?? [], [base]);
 
   const submitCode = (event: FormEvent) => {
     event.preventDefault();
@@ -243,7 +244,7 @@ export function PrintLinkPage() {
         </>}
         </div>
         <div className={styles.side}>
-          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} symbols={drawnSymbols} />
+          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} beforeSymbols={baseSymbols} symbols={drawnSymbols} />
           <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={(item, sides) => void createPdf(item, sides)}
             onDownload={job => void download(job)} />
         </div>

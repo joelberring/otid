@@ -217,7 +217,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
   },
   paper: {
     heading: "Paper",
-    help: "Added to all colours and the course when printed, in percentage points. White stays white. Teslin has a yellow tint: reduce yellow by a few per cent, for example.",
+    help: "Percentage points added to the inks already in each colour, the course included; white and channels at 0 % do not change. Teslin has a yellow tint: reduce yellow by a few per cent, for example.",
     field: (channel: string) => `Paper, ${channel}`,
     invalid: "−30…30, at most one decimal",
     reset: "Reset the paper",

@@ -240,7 +240,7 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
       ] },
       "Tryckaren ser en färgtabell som i OCAD och ändrar CMYK och ljushet per färg och banans färg. Ändringarna sparas direkt och gäller bara tryckarens PDF:er.",
       [
-        "”Papper” ovanför färgtabellen: procentenheter per kanal (−30…30) på alla färger och banan, t.ex. lite mindre gult för Teslin. Vitt förblir vitt.",
+        "”Papper” ovanför färgtabellen: procentenheter per kanal (−30…30) som läggs på de tryckfärger som redan finns i varje färg och banan, t.ex. lite mindre gult för Teslin; vitt och kanaler på 0 % ändras inte (K100-svart får ingen cyan).",
         "”2 Symboler”: kartsymbolernas mått i mm på kartan, som i OCAD:s symbolredigerare. Kartfilen och banornas placering ändras inte.",
         "Linjer: linjebredd, strecklängd, mellanrum och ändlängd, dubbellinjens bredd och kantlinjer, ramen och avståndet mellan symbolerna längs linjen.",
         "Punktsymboler (t.ex. sankmarkens minimimått) och symbolerna längs en linje: element för element, linjebredd och diameter, och förstora/förminska hela symbolen.",

@@ -327,6 +327,15 @@ describe("färgjustering för utskrift (steg 64)", () => {
     const toned = adjustedColor(green, { paper }).cmyk;
     expect(toned.c).toBeCloseTo(0.79, 9); expect(toned.m).toBe(0); expect(toned.y).toBeCloseTo(0.86, 9); expect(toned.k).toBe(0);
   });
+
+  it("papperet läggs bara på kanaler som redan trycks: K100-svart får ingen cyan, en ökning på 0 % ger ingen färg", () => {
+    const black: MapColor = { id: 1, name: "Svart", rank: 1, cmyk: { c: 0, m: 0, y: 0, k: 1 }, rgb: { r: 0, g: 0, b: 0 }, opacity: 1 };
+    expect(adjustedColor(black, { paper: { c: 0.03, m: 0.02, y: -0.05, k: 0 } })).toBe(black);
+    expect(adjustedColor(black, { paper: { c: 0.03, m: 0, y: 0, k: -0.04 } }).cmyk).toEqual({ c: 0, m: 0, y: 0, k: 0.96 });
+    const brown: MapColor = { id: 2, name: "Brun", rank: 2, cmyk: { c: 0, m: 0.56, y: 1, k: 0.18 }, rgb: { r: 0.8, g: 0.4, b: 0 }, opacity: 1 };
+    const cmyk = adjustedColor(brown, { paper: { c: 0.03, m: 0, y: -0.05, k: 0 } }).cmyk;
+    expect(cmyk.c).toBe(0); expect(cmyk.m).toBeCloseTo(0.56, 9); expect(cmyk.y).toBeCloseTo(0.95, 9); expect(cmyk.k).toBeCloseTo(0.18, 9);
+  });
 });
 
 describe("renderSize", () => {

@@ -85,8 +85,8 @@ export interface PrintProfile {
   readonly symbols?: readonly PrintSymbolOverride[] | undefined;
   /**
    * Tryckläget steg 2b: papperet. Procentenheter per kanal (−30…30) som läggs på alla kartans färger och banan när de ritas,
-   * klippt till 0–100 (t.ex. Teslin med gul grundton: något mindre gult). Vita färger (0 % i alla kanaler, OCAD:s vita täckfärger)
-   * förblir vita. Förhandskontrollen och färgordningen räknar utan den.
+   * klippt till 0–100 (t.ex. Teslin med gul grundton: något mindre gult). Bara kanaler som redan trycks i färgen (> 0 %)
+   * ändras: vitt och kanaler på 0 % förblir 0. Förhandskontrollen och färgordningen räknar utan den.
    */
   readonly paper?: PaperAdjust | undefined;
   /**
@@ -106,10 +106,13 @@ export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 2 } as const;
 /** Har papperet någon justering? */
 export const hasPaperAdjust = (paper: PaperAdjust | undefined): paper is PaperAdjust =>
   paper !== undefined && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
-/** CMYK i procent med papperets justering, klippt till 0–100 (tre decimaler). Vitt (0 % i alla kanaler) förblir vitt. */
+/**
+ * CMYK i procent med papperets justering, bara på kanaler som redan trycks (> 0 %), klippt till 0–100 (tre decimaler).
+ * En kanal på 0 % får aldrig färg (K100-svart blir inte två plåtar) och vitt förblir vitt.
+ */
 export function withPaper(cmyk: Cmyk100, paper: PaperAdjust | undefined): Cmyk100 {
-  if (!hasPaperAdjust(paper) || (cmyk.c <= 0 && cmyk.m <= 0 && cmyk.y <= 0 && cmyk.k <= 0)) return cmyk;
-  const add = (value: number, delta: number) => Math.round(Math.max(0, Math.min(100, value + delta)) * 1000) / 1000;
+  if (!hasPaperAdjust(paper)) return cmyk;
+  const add = (value: number, delta: number) => value > 0 ? Math.round(Math.max(0, Math.min(100, value + delta)) * 1000) / 1000 : value;
   return { c: add(cmyk.c, paper.c), m: add(cmyk.m, paper.m), y: add(cmyk.y, paper.y), k: add(cmyk.k, paper.k) };
 }
 

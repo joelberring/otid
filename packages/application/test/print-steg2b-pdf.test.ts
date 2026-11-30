@@ -80,7 +80,7 @@ describe("steg 2b i PDF:en", () => {
     });
   });
 
-  it("papperet: vita ytor förblir vita (0/0/0/0), kartans färger och banan får exakt grund + justering", async () => {
+  it("papperet: vita ytor förblir vita (0/0/0/0), kanaler på 0 % förblir 0, övriga får exakt grund + justering", async () => {
     const fills = (content: string) => [...content.matchAll(/([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) k\b/g)].map(match => match.slice(1).map(Number));
     // Gul (id 5) som vit täckfärg (0/0/0/0), som kartornas «Vit för …»-färger.
     const white = [{ match: { ocadIds: [5] }, cmyk: { c: 0, m: 0, y: 0, k: 0 } }, ...office.mapColors];
@@ -96,11 +96,15 @@ describe("steg 2b i PDF:en", () => {
       if (cmyk.every((value, channel) => value === old[channel])) return;
       adjusted += 1;
       // PDF:en skriver tre decimaler: grunden är redan avrundad, så en tusendel hit eller dit.
-      const expected = [clip(old[0]! + 0.03), clip(old[1]!), clip(old[2]! - 0.05), clip(old[3]! - 0.02)];
+      // Papperet läggs bara på kanaler som redan trycks (> 0): K100-svart får ingen cyan.
+      const on = (value: number, delta: number) => value > 0 ? clip(value + delta) : value;
+      const expected = [on(old[0]!, 0.03), on(old[1]!, 0), on(old[2]!, -0.05), on(old[3]!, -0.02)];
       cmyk.forEach((value, channel) => expect(Math.abs(value - expected[channel]!)).toBeLessThanOrEqual(0.0011));
     });
     expect(whites).toBeGreaterThan(1);
     expect(adjusted).toBeGreaterThan(10);
+    // Kartans svart (0/0/0/100 → 0/0/0/98) har ingen cyan.
+    expect(after.some(cmyk => cmyk[0] === 0 && cmyk[1] === 0 && cmyk[2] === 0 && Math.abs(cmyk[3]! - 0.98) < 0.0011)).toBe(true);
   });
 
   it("bara framsidor eller bara baksidor", async () => {

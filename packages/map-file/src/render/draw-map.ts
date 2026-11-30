@@ -134,12 +134,11 @@ export function adjustedColor(color: MapColor, adjust: ColorAdjust | undefined):
   // Ljusare (> 0) ger mindre färg, mörkare (< 0) mer.
   const ink = (value: number) => clamp01(value * (1 - amount));
   const paper = adjust.paper;
-  // Vitt (0 % i alla kanaler, t.ex. kartans vita täckfärger) förblir vitt: papperet lägger aldrig färg där inget trycks.
-  const white = ink(source.c) <= 0 && ink(source.m) <= 0 && ink(source.y) <= 0 && ink(source.k) <= 0;
-  const onPaper = paper !== undefined && !white && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
-  const cmyk = onPaper
-    ? { c: clamp01(ink(source.c) + paper.c), m: clamp01(ink(source.m) + paper.m), y: clamp01(ink(source.y) + paper.y), k: clamp01(ink(source.k) + paper.k) }
-    : { c: ink(source.c), m: ink(source.m), y: ink(source.y), k: ink(source.k) };
+  // Papperet läggs bara på kanaler som redan trycks (> 0 % i färgen): K100-svart får ingen cyan, vitt förblir vitt.
+  const inked = { c: ink(source.c), m: ink(source.m), y: ink(source.y), k: ink(source.k) };
+  const onPaper = paper !== undefined && (["c", "m", "y", "k"] as const).some(channel => inked[channel] > 0 && paper[channel] !== 0);
+  const put = (value: number, delta: number) => value > 0 ? clamp01(value + delta) : value;
+  const cmyk = onPaper ? { c: put(inked.c, paper.c), m: put(inked.m, paper.m), y: put(inked.y, paper.y), k: put(inked.k, paper.k) } : inked;
   if (!adjust.cmyk && amount === 0 && !onPaper) return color;
   // Ljusare utan ny CMYK: skärmens färg blandas mot vitt; annars räknas den ur CMYK.
   const rgb = adjust.cmyk || amount < 0 || onPaper ? rgbFromCmyk(cmyk)

@@ -71,7 +71,7 @@ OCAD (Karta → Färger).
     (COURSE och COURSE_LOWER) när de ritas, i PDF:en (`figureOps`) och arrangörens förhandsvisning (`pageNodes`); ringarnas
     diameter, siffrorna och utläggningen räknas med banläggningens mått; (d) *papperet* (`paper`, procentenheter −30…30 per kanal,
     en decimal) som läggs sist på alla kartfärger (`mapColorAdjust` → `adjustedColor`) och banan (`coursePaint`) i CMYK, klippt till
-    0–100; vita färger (0 % i alla kanaler, kartans vita täckfärger) förblir vita (granskningen 2026-11-30); dekorfärgernas plåtar ändras inte (PDF:en säger det i en notis); förhandskontrollen och färgordningen räknar utan papperet;
+    0–100, bara på kanaler som redan trycks i färgen (> 0 %; se tillägget nedan); dekorfärgernas plåtar ändras inte (PDF:en säger det i en notis); förhandskontrollen och färgordningen räknar utan papperet;
     (e) *bara framsidor eller bara baksidor* (`sides` i jobbets förfrågan, filtrerat på arkets `back` i `printJobSheets`), bara för en
     utskrift med baksidor; filnamnet och jobbets namn säger vilket. Servern prövar allt (`printerChangesAllowed`,
     `validatePrintProfile`, `fitPrintSymbolOverride` mot symbolen i länken: bara dess ändringsbara mått och element som finns),
@@ -79,6 +79,12 @@ OCAD (Karta → Färger).
     matchar symbolerna på nummer och namn och elementen på plats i symbolen. En profil utan de nya fälten ger samma PDF byte för
     byte. Text ändras inte (teckenhöjden visas). Länkar skapade före tillägget saknar elementen och de nya måtten i sin ögonblicksbild
     av kartans symboler: skapa en ny länk.
+
+12. **Papperet bara på kanaler som trycks (tillägg 2026-11-30, ägarens ombud).** Papperets procentenheter läggs bara på de kanaler
+    som har ett värde över 0 i färgen (efter ljusheten): minskningar klipps vid 0, ökningar vid 100. En kanal på 0 % får aldrig
+    färg, så en ökning av cyan gör inte K100-svart till två plåtar, och vitt (0/0/0/0, kartans vita täckfärger) förblir vitt.
+    Samma regel i `adjustedColor` (kartans färger i Workerns förhandsvisning och i PDF:en) och `withPaper` (banan, tabellens
+    Efter-rutor). Tidigare version (granskningen samma dag) undantog bara helt vita färger.
 
 **Hot och skydd.** Länken i ett vidarebefordrat mejl: koden krävs också och skickas separat; länken kan stängas av och går ut.
 Gissning av koden: tio fel låser länken, spärren per IP. En annan sajt som försöker skriva: huvudena kräver en förfrågan som

@@ -43,9 +43,12 @@ describe("tryckläget steg 2b: profilens nya fält", () => {
     expect(adjust[7]).toEqual({ lighten: 0.3, paper: { c: 0, m: 0, y: -0.05, k: 0.025 } });
     expect(mapColorAdjust({ ...office, paper: { c: 0, m: 0, y: 0, k: 0 } }, [{ id: 1, name: "Svart" }])).toEqual({});
     expect(withPaper({ c: 20, m: 100, y: 3, k: 99 }, profile.paper)).toEqual({ c: 20, m: 100, y: 0, k: 100 });
-    // Vitt förblir vitt (OCAD:s vita täckfärger): papperet lägger aldrig färg där inget trycks.
+    // Bara kanaler som redan trycks ändras: vitt förblir vitt och K100-svart får ingen cyan (en plåt, inte två).
     expect(withPaper({ c: 0, m: 0, y: 0, k: 0 }, { c: 3, m: 0, y: -5, k: 2 })).toEqual({ c: 0, m: 0, y: 0, k: 0 });
-    expect(withPaper({ c: 0, m: 0, y: 0, k: 100 }, { c: 3, m: 0, y: -5, k: -2 })).toEqual({ c: 3, m: 0, y: 0, k: 98 });
+    expect(withPaper({ c: 0, m: 0, y: 0, k: 100 }, { c: 3, m: 0, y: -5, k: -2 })).toEqual({ c: 0, m: 0, y: 0, k: 98 });
+    expect(withPaper({ c: 0, m: 0, y: 0, k: 100 }, { c: 3, m: 0, y: -5, k: 0 })).toEqual({ c: 0, m: 0, y: 0, k: 100 });
+    expect(withPaper({ c: 76, m: 0, y: 91, k: 0 }, { c: 3, m: 4, y: -5, k: 2 })).toEqual({ c: 79, m: 0, y: 86, k: 0 });
+    expect(withPaper({ c: 1, m: 0, y: 2, k: 0 }, { c: -5, m: 0, y: 30, k: 0 })).toEqual({ c: 0, m: 0, y: 32, k: 0 });
   });
 
   it("tryckaren får ändra papperet och banans linjebredd, inget annat; ändringarna går att läsa tillbaka och spara", () => {

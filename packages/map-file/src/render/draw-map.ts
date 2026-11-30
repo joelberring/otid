@@ -134,7 +134,9 @@ export function adjustedColor(color: MapColor, adjust: ColorAdjust | undefined):
   // Ljusare (> 0) ger mindre färg, mörkare (< 0) mer.
   const ink = (value: number) => clamp01(value * (1 - amount));
   const paper = adjust.paper;
-  const onPaper = paper !== undefined && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
+  // Vitt (0 % i alla kanaler, t.ex. kartans vita täckfärger) förblir vitt: papperet lägger aldrig färg där inget trycks.
+  const white = ink(source.c) <= 0 && ink(source.m) <= 0 && ink(source.y) <= 0 && ink(source.k) <= 0;
+  const onPaper = paper !== undefined && !white && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
   const cmyk = onPaper
     ? { c: clamp01(ink(source.c) + paper.c), m: clamp01(ink(source.m) + paper.m), y: clamp01(ink(source.y) + paper.y), k: clamp01(ink(source.k) + paper.k) }
     : { c: ink(source.c), m: ink(source.m), y: ink(source.y), k: ink(source.k) };

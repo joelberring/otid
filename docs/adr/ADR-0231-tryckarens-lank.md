@@ -68,7 +68,7 @@ OCAD (Karta → Färger).
     (COURSE och COURSE_LOWER) när de ritas, i PDF:en (`figureOps`) och arrangörens förhandsvisning (`pageNodes`); ringarnas
     diameter, siffrorna och utläggningen räknas med banläggningens mått; (d) *papperet* (`paper`, procentenheter −30…30 per kanal,
     en decimal) som läggs sist på alla kartfärger (`mapColorAdjust` → `adjustedColor`) och banan (`coursePaint`) i CMYK, klippt till
-    0–100; dekorfärgernas plåtar ändras inte (PDF:en säger det i en notis); förhandskontrollen och färgordningen räknar utan papperet;
+    0–100; vita färger (0 % i alla kanaler, kartans vita täckfärger) förblir vita (granskningen 2026-11-30); dekorfärgernas plåtar ändras inte (PDF:en säger det i en notis); förhandskontrollen och färgordningen räknar utan papperet;
     (e) *bara framsidor eller bara baksidor* (`sides` i jobbets förfrågan, filtrerat på arkets `back` i `printJobSheets`), bara för en
     utskrift med baksidor; filnamnet och jobbets namn säger vilket. Servern prövar allt (`printerChangesAllowed`,
     `validatePrintProfile`, `fitPrintSymbolOverride` mot symbolen i länken: bara dess ändringsbara mått och element som finns),

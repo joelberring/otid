@@ -216,7 +216,7 @@ export const printLinkSv = {
   },
   paper: {
     heading: "Papper",
-    help: "Läggs på alla färger och banan när de trycks, i procentenheter. Teslin har gul grundton: minska t.ex. gult några procent.",
+    help: "Läggs på alla färger och banan när de trycks, i procentenheter. Vitt förblir vitt. Teslin har gul grundton: minska t.ex. gult några procent.",
     field: (channel: string) => `Papper, ${channel}`,
     invalid: "−30…30, högst en decimal",
     reset: "Återställ papperet",

@@ -80,6 +80,29 @@ describe("steg 2b i PDF:en", () => {
     });
   });
 
+  it("papperet: vita ytor förblir vita (0/0/0/0), kartans färger och banan får exakt grund + justering", async () => {
+    const fills = (content: string) => [...content.matchAll(/([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) k\b/g)].map(match => match.slice(1).map(Number));
+    // Gul (id 5) som vit täckfärg (0/0/0/0), som kartornas «Vit för …»-färger.
+    const white = [{ match: { ocadIds: [5] }, cmyk: { c: 0, m: 0, y: 0, k: 0 } }, ...office.mapColors];
+    const before = fills(await contents((await pdf({ mapColors: white })).bytes));
+    const after = fills(await contents((await pdf({ mapColors: white, paper: { c: 3, m: 0, y: -5, k: -2 } })).bytes));
+    expect(after.length).toBe(before.length);
+    const clip = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
+    let whites = 0, adjusted = 0;
+    after.forEach((cmyk, index) => {
+      const old = before[index]!;
+      if (old.every(value => value === 0)) { whites += 1; expect(cmyk).toEqual([0, 0, 0, 0]); return; }
+      // Sidans eget svart (texter, beskrivningar) är inte kartans färg och ändras inte.
+      if (cmyk.every((value, channel) => value === old[channel])) return;
+      adjusted += 1;
+      // PDF:en skriver tre decimaler: grunden är redan avrundad, så en tusendel hit eller dit.
+      const expected = [clip(old[0]! + 0.03), clip(old[1]!), clip(old[2]! - 0.05), clip(old[3]! - 0.02)];
+      cmyk.forEach((value, channel) => expect(Math.abs(value - expected[channel]!)).toBeLessThanOrEqual(0.0011));
+    });
+    expect(whites).toBeGreaterThan(1);
+    expect(adjusted).toBeGreaterThan(10);
+  });
+
   it("bara framsidor eller bara baksidor", async () => {
     const all = await pdf({}, { duplex: true });
     const front = await pdf({}, { duplex: true, sides: "FRONT" });

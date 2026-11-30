@@ -316,6 +316,17 @@ describe("färgjustering för utskrift (steg 64)", () => {
       colorAdjust: { 3: { hidden: true } } });
     expect(fills(calls)).toEqual([]);
   });
+
+  it("papperet läggs på färgerna men vitt förblir vitt (vita täckfärger ska inte få ton)", () => {
+    const paper = { c: 0.03, m: 0, y: -0.05, k: -0.02 };
+    const white: MapColor = { id: 9, name: "Vit för järnväg", rank: 4, cmyk: { c: 0, m: 0, y: 0, k: 0 }, rgb: { r: 1, g: 1, b: 1 }, opacity: 1 };
+    expect(adjustedColor(white, { paper })).toBe(white);
+    // En färg som blir vit med «Ljus 100 %» förblir också vit.
+    const green: MapColor = { id: 7, name: "Grön", rank: 3, cmyk: { c: 0.76, m: 0, y: 0.91, k: 0 }, rgb: { r: 0.24, g: 1, b: 0.09 }, opacity: 1 };
+    expect(adjustedColor(green, { lighten: 1, paper }).cmyk).toEqual({ c: 0, m: 0, y: 0, k: 0 });
+    const toned = adjustedColor(green, { paper }).cmyk;
+    expect(toned.c).toBeCloseTo(0.79, 9); expect(toned.m).toBe(0); expect(toned.y).toBeCloseTo(0.86, 9); expect(toned.k).toBe(0);
+  });
 });
 
 describe("renderSize", () => {

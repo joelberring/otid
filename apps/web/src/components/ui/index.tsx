@@ -134,8 +134,10 @@ export function EmptyState({ title, children, action }: { title: ReactNode; chil
 }
 
 /** Tät tabell med rubriker som följer med vid rullning. */
-export function Table({ children, className, ...props }: TableHTMLAttributes<HTMLTableElement>) {
-  return <div className={styles.tableWrap}><table className={join(styles.table, className)} {...props}>{children}</table></div>;
+/** `scroll`: tabellen rullar i sin ruta i alla bredder (många spalter bredvid en avsnittsmeny, t.ex. superadmin); annars under 1100 px. */
+export function Table({ children, className, scroll, ...props }: TableHTMLAttributes<HTMLTableElement> & { scroll?: boolean | undefined }) {
+  return <div className={join(styles.tableWrap, scroll ? styles.tableScroll : undefined)}><table className={join(styles.table, className)}
+    {...props}>{children}</table></div>;
 }
 
 /** Klass för högerställda siffror i tabeller. */

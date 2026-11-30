@@ -56,7 +56,7 @@ export function AccountStorageSection({ url, id, canPrune, title }: { url: strin
       <p>{text.summary(mb(storage.usedBytes), storage.limitBytes === null ? null : mb(storage.limitBytes))}</p>
       {share >= 1 ? <Notice tone="attention">{text.overLimit}</Notice> : share >= SUPERADMIN_NEAR_LIMIT_SHARE ? <Notice tone="attention">{text.nearLimit}</Notice> : null}
       {message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}
-      {storage.projects.length === 0 && storage.otherBytes === 0 ? <EmptyState title={text.empty} /> : <Table aria-label={title ?? text.title}>
+      {storage.projects.length === 0 && storage.otherBytes === 0 ? <EmptyState title={text.empty} /> : <Table scroll aria-label={title ?? text.title}>
         <thead><tr><th>{text.columns.project}</th><th>{text.columns.geo}</th><th>{text.columns.layers}</th><th>{text.columns.outputs}</th>
           <th>{text.columns.base}</th><th>{text.columns.total}</th><th>{text.columns.opened}</th>{canPrune && <th>{text.columns.actions}</th>}</tr></thead>
         <tbody>
@@ -95,7 +95,7 @@ function RegenerablePart({ regenerable }: { regenerable: NonNullable<AccountStor
     <p className={styles.muted}>{part.help(regenerable.idleDays)}</p>
     {regenerable.overLimitProjects.length > 0 && <Notice tone="attention">{part.overLimit(regenerable.overLimitProjects)}</Notice>}
     <h4>{part.next}</h4>
-    {regenerable.next.length === 0 ? <p>{part.nextEmpty}</p> : <Table aria-label={part.next}>
+    {regenerable.next.length === 0 ? <p>{part.nextEmpty}</p> : <Table scroll aria-label={part.next}>
       <thead><tr><th>{part.columns.what}</th><th>{part.columns.project}</th><th>{part.columns.size}</th><th>{part.columns.used}</th></tr></thead>
       <tbody>{regenerable.next.map((item, index) => <tr key={index}>
         <th scope="row">{item.label}</th><td>{item.projectName ?? "–"}</td><td className={numeric}>{text.mb(item.bytes)}</td>

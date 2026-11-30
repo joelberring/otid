@@ -137,7 +137,7 @@ export function SuperadminPage() {
         <SearchForm label={text.searchRaces} value={query.races} onSearch={value => search("races", value)} />
         {panel(["HIDE_RACE", "UNHIDE_RACE", "DELETE_EVENT"])}
         {done?.section === "races" && <Notice tone="ok" role="status">{done.text}</Notice>}
-        {overview.races.length === 0 ? <EmptyState title={text.noRaces} /> : <Table aria-label={text.races}>
+        {overview.races.length === 0 ? <EmptyState title={text.noRaces} /> : <Table scroll aria-label={text.races}>
           <thead><tr><th>{text.columns.race}</th><th>{text.columns.date}</th><th>{text.columns.owner}</th><th>{text.columns.type}</th>
             <th>{text.columns.created}</th><th>{text.columns.status}</th><th>{text.columns.actions}</th></tr></thead>
           <tbody>{overview.races.map(race => <tr key={race.raceId}>
@@ -162,7 +162,7 @@ export function SuperadminPage() {
         {panel(["BLOCK_ACCOUNT", "UNBLOCK_ACCOUNT", "DELETE_ACCOUNT", "CREATE_RESET_LINK", "VERIFY_EMAIL"])}
         {done?.section === "accounts" && <Notice tone="ok" role="status">{done.text}</Notice>}
         {done?.reset && <ResetLink url={done.reset.url} expiresAt={done.reset.expiresAt} onClose={() => setDone(undefined)} />}
-        {overview.accounts.length === 0 ? <EmptyState title={text.noAccounts} /> : <Table aria-label={text.accounts}>
+        {overview.accounts.length === 0 ? <EmptyState title={text.noAccounts} /> : <Table scroll aria-label={text.accounts}>
           <thead><tr><th>{text.columns.email}</th><th>{text.columns.name}</th><th>{text.columns.created}</th><th>{text.columns.lastLogin}</th>
             <th>{text.columns.events}</th><th>{text.columns.status}</th><th>{text.columns.actions}</th></tr></thead>
           <tbody>{overview.accounts.map(account => <tr key={account.accountId}>
@@ -199,7 +199,7 @@ export function SuperadminPage() {
         <SuperadminClubs limits={overview.limits} busy={busy} onChange={start} />
         {panel(["SET_ACCOUNT_LIMITS", "SET_INSTALLATION_LIMITS", "SET_CLUB_LIMITS"])}
         {done?.section === "limits" && <Notice tone="ok" role="status">{done.text}</Notice>}
-        {overview.limits.accounts.length === 0 ? <EmptyState title={text.limitsEmpty} /> : <Table aria-label={text.limits}>
+        {overview.limits.accounts.length === 0 ? <EmptyState title={text.limitsEmpty} /> : <Table scroll aria-label={text.limits}>
           <thead><tr><th>{text.columns.email}</th><th>{text.columns.name}</th><th>{text.limitColumns.storage}</th><th>{text.limitColumns.tiles}</th>
             <th>{text.limitColumns.own}</th><th>{text.columns.status}</th><th>{text.columns.actions}</th></tr></thead>
           <tbody>{overview.limits.accounts.map(account => {
@@ -231,7 +231,7 @@ export function SuperadminPage() {
       {active === "nyheter" && <NewsEditor base="/api/superadmin/news" scope="superadmin" />}
 
       {active === "logg" && <Section id="superadmin-logg" title={text.log} help={text.logHelp}>
-        {overview.log.length === 0 ? <EmptyState title={text.logEmpty} /> : <Table aria-label={text.log}>
+        {overview.log.length === 0 ? <EmptyState title={text.logEmpty} /> : <Table scroll aria-label={text.log}>
           <thead><tr><th>{text.logColumns.when}</th><th>{text.logColumns.who}</th><th>{text.logColumns.what}</th>
             <th>{text.logColumns.target}</th><th>{text.logColumns.reason}</th></tr></thead>
           <tbody>{overview.log.map(entry => <tr key={entry.id}>

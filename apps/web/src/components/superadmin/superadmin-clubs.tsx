@@ -21,7 +21,7 @@ export function SuperadminClubs({ limits, busy, onChange }: {
   return <div className={styles.panel} aria-labelledby="superadmin-clubs-title">
     <h3 id="superadmin-clubs-title">{text.title}</h3>
     <p className={styles.muted}>{text.help(limits.defaultClubMapQuotaMb)}</p>
-    {limits.clubs.length === 0 ? <EmptyState title={text.empty} /> : <Table aria-label={text.title}>
+    {limits.clubs.length === 0 ? <EmptyState title={text.empty} /> : <Table scroll aria-label={text.title}>
       <thead><tr><th>{text.columns.club}</th><th>{text.columns.storage}</th><th>{text.columns.own}</th><th>{all.columns.status}</th>
         <th>{all.columns.actions}</th></tr></thead>
       <tbody>{limits.clubs.map(club => {

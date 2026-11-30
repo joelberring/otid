@@ -10,10 +10,14 @@
  * Symbolen pekas ut med symbolnumret som i filen ("310", "310.0") och namnet som kontroll. En kombinerad Mapper-symbol (yta
  * med kantlinje) ändras i sina egna (privata) delar; delar som andra symboler delar har ett eget nummer.
  */
-import type { AreaSymbol, LineSymbol, MapSymbol, ParsedMap, PointElement, StrokeStyle } from "./model";
+import type { AreaSymbol, LineSymbol, MapSymbol, ParsedMap, PointElement, PointSymbol } from "./model";
 import { moveElement } from "./geometry";
 import { pathsBox } from "./render/geometry";
 import { codeMatches, privateParts } from "./revision/symbol-colors";
+import {
+  alongFollowsDash, doubleLineOf, elementInfo, framingOf, strokesReach, withLineChanges, withScaledElements, type SymbolElementChange,
+  type SymbolElementInfo
+} from "./symbol-dimensions-parts";
 
 /** Måtten som kan ändras, i mm. Fält som saknas är som i filen. */
 export interface SymbolDimensionValues {
@@ -37,11 +41,28 @@ export interface SymbolDimensionValues {
   readonly structureLineWidth?: number | undefined;
   /** Yta: kantlinjens bredd (OCAD: kantlinjens linjesymbol, Mapper: den kombinerade symbolens linjedel). */
   readonly borderWidth?: number | undefined;
+  /** Linje, streckad huvudlinje: strecklängd (OCAD «Main length», med gruppens mellanrum), mellanrum («Gap»), ändlängd («End length»). */
+  readonly dashLength?: number | undefined;
+  readonly dashGap?: number | undefined;
+  readonly dashEndLength?: number | undefined;
+  /** Linje med grupperade streck: mellanrummet i gruppen (OCAD «Sec. gap», Mapper «In-group break length»). */
+  readonly dashSecondaryGap?: number | undefined;
+  /** Dubbellinje: bredden mellan kantlinjerna (OCAD «Width») och kantlinjernas bredd («Left/Right line width»). */
+  readonly doubleWidth?: number | undefined;
+  readonly doubleLeftWidth?: number | undefined;
+  readonly doubleRightWidth?: number | undefined;
+  /** Symboler längs linjen: avståndet mellan dem (OCAD: huvudlängden när linjen inte är streckad). */
+  readonly symbolSpacing?: number | undefined;
+  /** Punktsymbol: förstora/förminska hela symbolen i procent (OCAD «Förstora/Förminska»); 100 = som i filen. */
+  readonly scale?: number | undefined;
+  /** Punktsymbolens element, eller elementen i symbolen längs linjen: linjebredd och diameter per element. */
+  readonly elements?: readonly SymbolElementChange[] | undefined;
 }
 
-export type SymbolDimensionField = keyof SymbolDimensionValues;
+export type SymbolDimensionField = Exclude<keyof SymbolDimensionValues, "elements">;
 export const SYMBOL_DIMENSION_FIELDS: readonly SymbolDimensionField[] = [
-  "lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"
+  "lineWidth", "hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth",
+  "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap", "doubleWidth", "doubleLeftWidth", "doubleRightWidth", "symbolSpacing", "scale"
 ];
 
 /** En symbols ändrade mått: symbolnumret som i filen, namnet som kontroll och bara måtten som ändrats. */
@@ -51,7 +72,7 @@ export interface SymbolDimensionChange extends SymbolDimensionValues {
 }
 
 /** Symbolens nuvarande mått (mm) och vad som går att ändra; vinklarna går bara att läsa. */
-export interface SymbolDimensions extends SymbolDimensionValues {
+export interface SymbolDimensions extends Omit<SymbolDimensionValues, "elements"> {
   /** Typen som kartan ritar den som (en kombinerad symbol med en yta är en yta). */
   readonly kind: "POINT" | "LINE" | "AREA" | "TEXT";
   /** Rastrets vinklar i grader (OCAD «Angle 1/2»), bara läsning. */
@@ -60,7 +81,20 @@ export interface SymbolDimensions extends SymbolDimensionValues {
   readonly structureAngle?: number | undefined;
   /** OCAD:s förskjutna rader. */
   readonly structureShifted?: boolean | undefined;
-  /** Fälten som `withSymbolDimensions` kan ändra för symbolen. */
+  /** Linje: ramlinjens bredd (OCAD «Ram»), bara läsning. */
+  readonly framingWidth?: number | undefined;
+  /** Symboler längs linjen, bara läsning: ändlängd, antal per ställe, avstånd inom gruppen; om avståndet följer streckningen. */
+  readonly symbolEndLength?: number | undefined;
+  readonly symbolCount?: number | undefined;
+  readonly symbolGroupSpacing?: number | undefined;
+  readonly symbolFollowsDash?: boolean | undefined;
+  /** Linjens övriga punktsymboler (hörn, start, slut, mellan), bara läsning. */
+  readonly decorations?: readonly ("corner" | "start" | "end" | "between")[] | undefined;
+  /** Text: teckenhöjd i mm, bara läsning. */
+  readonly textSize?: number | undefined;
+  /** Punktsymbolens element, eller elementen i symbolen längs linjen (i den ordning de ritas). */
+  readonly elements?: readonly SymbolElementInfo[] | undefined;
+  /** Fälten som `withSymbolDimensions` kan ändra för symbolen (elementens mått står i `elements`). */
   readonly editable: readonly SymbolDimensionField[];
 }
 
@@ -69,8 +103,8 @@ export interface SymbolDimensionsReport {
   readonly unknown: readonly string[];
   /** Symbolnummer som finns men med ett annat namn än ändringen (ändringen gäller ändå). */
   readonly renamed: readonly { readonly code: string; readonly expected: string; readonly actual: string }[];
-  /** Fält som inte gäller symbolen eller har ett ogiltigt värde (hoppas över). */
-  readonly ignored: readonly { readonly code: string; readonly field: SymbolDimensionField; readonly reason: string }[];
+  /** Fält som inte gäller symbolen eller har ett ogiltigt värde (hoppas över); `elements` = ett elements mått. */
+  readonly ignored: readonly { readonly code: string; readonly field: SymbolDimensionField | "elements"; readonly reason: string }[];
 }
 
 export interface SymbolDimensionsResult {
@@ -82,8 +116,8 @@ export interface SymbolDimensionsResult {
 type Symbols = ReadonlyMap<string, MapSymbol>;
 
 const positive = (value: number | undefined): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
-const strokesReach = (strokes: readonly StrokeStyle[] | undefined) =>
-  (strokes ?? []).reduce((reach, stroke) => Math.max(reach, stroke.width / 2 + Math.abs(stroke.offset ?? 0)), 0);
+/** Mellanrum får vara 0 (OCAD:s streck utan mellanrum men med gruppens mellanrum). */
+const GAPS: ReadonlySet<SymbolDimensionField> = new Set(["dashGap", "dashSecondaryGap"]);
 
 /** Delarna i en kombinerad symbol som bara den har (tom lista för andra symboler). */
 const partsOf = (symbols: Symbols, symbol: MapSymbol) => privateParts(symbols, symbol);
@@ -107,6 +141,35 @@ function borderIndex(symbols: Symbols, area: AreaSymbol): number | undefined {
   return area.border.length === 1 ? 0 : undefined;
 }
 
+/** Linjesymbolens mått: huvudlinjen, streckningen, dubbellinjen, ramen och symbolerna längs linjen. */
+function lineDimensions(line: LineSymbol, values: Record<string, unknown>, editable: SymbolDimensionField[]): void {
+  const main = line.mainStroke !== undefined ? line.strokes[line.mainStroke] : undefined;
+  if (main) { values.lineWidth = main.width; editable.push("lineWidth"); }
+  const spec = main?.dashSpec;
+  if (spec) {
+    values.dashLength = spec.mainLength; values.dashGap = spec.mainGap; values.dashEndLength = spec.endLength;
+    editable.push("dashLength", "dashGap", "dashEndLength");
+    if (spec.secondaryGap && spec.secondaryGap > 0) { values.dashSecondaryGap = spec.secondaryGap; editable.push("dashSecondaryGap"); }
+  }
+  const double = doubleLineOf(line);
+  if (double) {
+    values.doubleWidth = double.width; editable.push("doubleWidth");
+    if (double.left !== undefined) { values.doubleLeftWidth = line.strokes[double.left]!.width; editable.push("doubleLeftWidth"); }
+    if (double.right !== undefined) { values.doubleRightWidth = line.strokes[double.right]!.width; editable.push("doubleRightWidth"); }
+  }
+  const framing = framingOf(line, double);
+  if (framing !== undefined) values.framingWidth = framing;
+  if (line.repeated) {
+    values.symbolSpacing = line.repeated.spacing;
+    if (line.repeated.endLength !== undefined) values.symbolEndLength = line.repeated.endLength;
+    if ((line.repeated.count ?? 1) > 1) { values.symbolCount = line.repeated.count; values.symbolGroupSpacing = line.repeated.groupSpacing ?? 0; }
+    if (alongFollowsDash(line)) values.symbolFollowsDash = true; else editable.push("symbolSpacing");
+    values.elements = line.repeated.elements.map(elementInfo);
+  }
+  const decorations = (["between", "corner", "start", "end"] as const).filter(key => line[key] !== undefined);
+  if (decorations.length > 0) values.decorations = decorations;
+}
+
 /** Symbolens nuvarande mått i mm, som symbolredigeraren visar dem. */
 export function symbolDimensions(symbols: Symbols, symbol: MapSymbol): SymbolDimensions {
   const kind = drawnKind(symbols, symbol);
@@ -114,8 +177,14 @@ export function symbolDimensions(symbols: Symbols, symbol: MapSymbol): SymbolDim
   const area = parts.find((part): part is AreaSymbol => part.kind === "AREA");
   const lines = parts.filter((part): part is LineSymbol => part.kind === "LINE" && part.mainStroke !== undefined);
   const editable: SymbolDimensionField[] = [];
-  const values: { -readonly [K in keyof SymbolDimensions]?: SymbolDimensions[K] } = {};
-  if (kind === "LINE" && lines[0]) { values.lineWidth = mainWidth(lines[0]); editable.push("lineWidth"); }
+  const values: Record<string, unknown> = {};
+  if (kind === "LINE" && symbol.kind === "LINE") lineDimensions(symbol, values, editable);
+  else if (kind === "LINE" && lines[0]) { values.lineWidth = mainWidth(lines[0]); editable.push("lineWidth"); }
+  if (symbol.kind === "POINT" && symbol.elements.length > 0) {
+    values.scale = 100; editable.push("scale");
+    values.elements = symbol.elements.map(elementInfo);
+  }
+  if (symbol.kind === "TEXT") values.textSize = symbol.size;
   if (kind === "AREA" && area) {
     const hatch = area.hatches[0];
     if (hatch) {
@@ -135,7 +204,7 @@ export function symbolDimensions(symbols: Symbols, symbol: MapSymbol): SymbolDim
     if (index !== undefined) { values.borderWidth = area.border![index]!.width; editable.push("borderWidth"); }
     else if (symbol.kind === "COMBINED" && lines[0]) { values.borderWidth = mainWidth(lines[0]); editable.push("borderWidth"); }
   }
-  return { kind, ...values, editable };
+  return { kind, ...values, editable } as SymbolDimensions;
 }
 
 /** Elementets mitt (rutan runt det). */
@@ -145,7 +214,7 @@ function centerOf(element: PointElement): { x: number; y: number } {
   return box ? { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 } : { x: 0, y: 0 };
 }
 
-interface Ignore { (field: SymbolDimensionField, reason: string): void }
+interface Ignore { (field: SymbolDimensionField | "elements", reason: string): void }
 
 /** Huvudlinjen med ny bredd; i Mapper ligger kantlinjerna mot huvudlinjens kant och flyttas med (OCAD: oberoende). */
 function withLineWidth(line: LineSymbol, width: number, mapperBorders: boolean): LineSymbol {
@@ -214,10 +283,29 @@ function validValues(change: SymbolDimensionChange, ignore: Ignore): SymbolDimen
   for (const field of SYMBOL_DIMENSION_FIELDS) {
     const value = change[field];
     if (value === undefined) continue;
-    if (positive(value)) out[field] = value;
+    if (positive(value) || (GAPS.has(field) && value === 0)) out[field] = value;
     else ignore(field, "måttet är inte ett positivt tal");
   }
-  return out;
+  const elements = (change.elements ?? []).filter(item => {
+    const ok = Number.isInteger(item.index) && item.index >= 0 && (item.lineWidth === undefined || positive(item.lineWidth))
+      && (item.diameter === undefined || positive(item.diameter));
+    if (!ok) ignore("elements", `element ${item.index + 1}: måttet är inte ett positivt tal`);
+    return ok;
+  });
+  return { ...out, ...(elements.length > 0 ? { elements } : {}) };
+}
+
+const LINE_FIELDS: readonly SymbolDimensionField[] = ["lineWidth", "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap", "doubleWidth",
+  "doubleLeftWidth", "doubleRightWidth", "symbolSpacing"];
+const AREA_FIELDS: readonly SymbolDimensionField[] = ["hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"];
+
+/** Punktsymbolen förstorad och med elementens nya mått. */
+function withPointChanges(point: PointSymbol, values: SymbolDimensionValues, ignore: Ignore): PointSymbol {
+  if (values.scale === undefined && !values.elements) return point;
+  const { elements, factor, grew } = withScaledElements(point.elements, values.scale, values.elements, reason => ignore("elements", reason));
+  if (elements === point.elements) return point;
+  const extent = point.extent !== undefined ? point.extent * factor + Math.max(0, grew) : undefined;
+  return { ...point, elements, ...(extent !== undefined ? { extent } : {}) };
 }
 
 /**
@@ -226,7 +314,7 @@ function validValues(change: SymbolDimensionChange, ignore: Ignore): SymbolDimen
  */
 export function withSymbolDimensions(map: ParsedMap, changes: readonly SymbolDimensionChange[] | undefined): SymbolDimensionsResult {
   const unknown: string[] = [], renamed: { code: string; expected: string; actual: string }[] = [];
-  const ignored: { code: string; field: SymbolDimensionField; reason: string }[] = [];
+  const ignored: { code: string; field: SymbolDimensionField | "elements"; reason: string }[] = [];
   const report = () => ({ unknown, renamed, ignored });
   if (!changes || changes.length === 0) return { map, report: report() };
   const symbols = map.symbols;
@@ -249,11 +337,13 @@ export function withSymbolDimensions(map: ParsedMap, changes: readonly SymbolDim
     const values = validValues(change, ignore);
     for (const target of targets) {
       const kind = drawnKind(symbols, target);
-      const fieldsFor: readonly SymbolDimensionField[] = kind === "LINE" ? ["lineWidth"]
-        : kind === "AREA" ? ["hatchWidth", "hatchSpacing", "structureWidth", "structureHeight", "structureLineWidth", "borderWidth"] : [];
+      const combined = target.kind === "COMBINED";
+      const fieldsFor: readonly SymbolDimensionField[] = kind === "LINE" ? (combined ? ["lineWidth"] : LINE_FIELDS)
+        : kind === "AREA" ? AREA_FIELDS : kind === "POINT" && !combined ? ["scale"] : [];
       for (const field of SYMBOL_DIMENSION_FIELDS) {
-        if (values[field] !== undefined && !fieldsFor.includes(field)) ignore(field, kind === "POINT" ? "punktsymbolers mått ändras inte" : `gäller inte en symbol av typen ${kind}`);
+        if (values[field] !== undefined && !fieldsFor.includes(field)) ignore(field, kind === "POINT" ? "gäller inte en punktsymbol" : `gäller inte en symbol av typen ${kind}`);
       }
+      if (values.elements && (combined || (kind !== "POINT" && kind !== "LINE"))) ignore("elements", `gäller inte en symbol av typen ${kind}`);
       const parts = target.kind === "COMBINED" ? partsOf(symbols, target) : [target];
       const firstLine = parts.find((part): part is LineSymbol => part.kind === "LINE" && part.mainStroke !== undefined);
       for (const part of parts) {
@@ -263,6 +353,11 @@ export function withSymbolDimensions(map: ParsedMap, changes: readonly SymbolDim
           if (current.mainStroke === undefined) { if (target.kind !== "COMBINED") ignore("lineWidth", "linjen har ingen huvudlinje"); }
           else if (part === firstLine || target.kind !== "COMBINED") { next = withLineWidth(current, values.lineWidth, mapperBorders); changedLines.add(current.id); }
         }
+        if (next.kind === "LINE" && kind === "LINE" && !combined) {
+          const changed = withLineChanges(next, values, ignore);
+          if (changed !== next) { next = changed; changedLines.add(current.id); }
+        }
+        if (current.kind === "POINT" && !combined) next = withPointChanges(current, values, ignore);
         if (current.kind === "LINE" && kind === "AREA" && values.borderWidth !== undefined && part === firstLine) {
           next = withLineWidth(current, values.borderWidth, mapperBorders);
         }

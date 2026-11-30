@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  convertMapToOcd, newMapFile, readMapFile, symbolDimensions, withSymbolDimensions, type AreaSymbol, type LineSymbol, type MapSymbol, type ParsedMap
+  convertMapToOcd, newMapFile, readMapFile, symbolDimensions, withSymbolDimensions, type AreaSymbol, type LineSymbol, type MapSymbol, type ParsedMap, type PointSymbol
 } from "../src";
 
 const fixture = (name: string) => readMapFile(new Uint8Array(readFileSync(join(import.meta.dirname, "../../../fixtures/maps", name))), name);
@@ -128,5 +128,75 @@ describe("withSymbolDimensions (tryckläget steg 2)", () => {
     const line = ocd.symbols.get(area.borderSymbol!)!;
     const printed = withSymbolDimensions(ocd, [{ code: line.code.text, lineWidth: 0.25 }]).map;
     expect(symbolDimensions(printed.symbols, printed.symbols.get(area.id)!).borderWidth).toBeCloseTo(0.25);
+  });
+});
+
+describe("withSymbolDimensions, steg 2b: element, streck, dubbellinje och symboler längs linjen", () => {
+  const code = (text: string) => { const [main = "0", sub = "0"] = text.split("."); return { text, main: Number(main), sub: Number(sub) }; };
+  const line = (x: number) => ({ kind: "line" as const, color: 16, width: 0.1, path: [{ type: "M" as const, x: -x, y: 0 }, { type: "L" as const, x, y: 0 }] });
+  const marshPoint: PointSymbol = { id: "308001", code: code("308.1"), name: "Sankmark (minimimått)", hidden: false, kind: "POINT", extent: 0.34,
+    elements: [line(0.3), { ...line(0.2), path: [{ type: "M", x: -0.2, y: 0.3 }, { type: "L", x: 0.2, y: 0.3 }] }, { kind: "area", color: 16, rings: [] }] };
+  const narrowMarsh: LineSymbol = { id: "309000", code: code("309.0"), name: "Smal sankmark, surdrag", hidden: false, kind: "LINE", extent: 0.12, strokes: [],
+    repeated: { elements: [{ kind: "dot", color: 14, center: { x: 0, y: 0 }, diameter: 0.25 }], spacing: 0.45, endLength: 0, minimum: 1, count: 1, groupSpacing: 0 } };
+  const road: LineSymbol = { id: "502002", code: code("502.2"), name: "Bred väg", hidden: false, kind: "LINE", extent: 0.29, strokes: [
+    { color: 19, width: 0.44 }, { color: 8, width: 0.3 }, { color: 10, width: 0.14, offset: 0.22 }, { color: 10, width: 0.14, offset: -0.22 }] };
+  const smallWall: LineSymbol = { id: "106000", code: code("106.0"), name: "Liten jordvall", hidden: false, kind: "LINE", extent: 0.22, mainStroke: 0,
+    strokes: [{ color: 15, width: 0.18, dash: [1.65, 0.35], dashSpec: { mainLength: 2, mainGap: 0, endLength: 0.6, secondaryGap: 0.35 } }],
+    repeated: { elements: [{ kind: "dot", color: 15, center: { x: 0, y: 0 }, diameter: 0.45 }], spacing: 2, endLength: 0.775, minimum: 1, count: 1, groupSpacing: 0 } };
+  const withSymbols = (map: ParsedMap) => ({ ...map, symbols: new Map([...map.symbols, ...[marshPoint, narrowMarsh, road, smallWall].map(item => [item.id, item] as const)]) });
+
+  it("punktsymbolen: elementen listas och får egen linjebredd; förstora gäller hela symbolen", () => {
+    const map = withSymbols(fixture("kartfil.ocd"));
+    expect(symbolDimensions(map.symbols, marshPoint)).toMatchObject({ kind: "POINT", scale: 100, editable: ["scale"],
+      elements: [{ kind: "line", color: 16, lineWidth: 0.1, editable: ["lineWidth"] }, { kind: "line", lineWidth: 0.1 }, { kind: "area", editable: [] }] });
+    const { map: printed, report } = withSymbolDimensions(map, [{ code: "308.1", name: "Sankmark (minimimått)",
+      elements: [{ index: 0, lineWidth: 0.08 }, { index: 1, lineWidth: 0.08 }, { index: 2, lineWidth: 0.1 }, { index: 7, diameter: 1 }] }]);
+    expect(report.ignored.map(item => item.reason)).toEqual(["element 3 har ingen linjebredd", "element 8 finns inte i symbolen"]);
+    const after = printed.symbols.get(marshPoint.id) as PointSymbol;
+    expect(after.elements.map(element => element.kind === "line" ? element.width : null)).toEqual([0.08, 0.08, null]);
+    expectOnlyChanged(map, printed, [marshPoint.id]);
+    const larger = withSymbolDimensions(map, [{ code: "308.1", scale: 150, elements: [{ index: 1, lineWidth: 0.12 }] }]).map.symbols.get(marshPoint.id) as PointSymbol;
+    const [first, second] = larger.elements;
+    expect(first?.kind === "line" && first.width).toBeCloseTo(0.15);
+    expect(first?.kind === "line" && first.path[1]?.x).toBeCloseTo(0.45);
+    expect(second?.kind === "line" && second.width).toBe(0.12);
+    expect(larger.extent).toBeCloseTo(0.51);
+  });
+
+  it("symboler längs linjen (surdrag): avståndet och punktens diameter", () => {
+    const map = withSymbols(fixture("kartfil.ocd"));
+    expect(symbolDimensions(map.symbols, narrowMarsh)).toMatchObject({ kind: "LINE", symbolSpacing: 0.45, editable: ["symbolSpacing"],
+      elements: [{ kind: "dot", color: 14, diameter: 0.25, editable: ["diameter"] }] });
+    const { map: printed, report } = withSymbolDimensions(map, [{ code: "309", name: "Smal sankmark, surdrag", symbolSpacing: 0.5, elements: [{ index: 0, diameter: 0.3 }], lineWidth: 0.2 }]);
+    expect(report.ignored).toEqual([{ code: "309", field: "lineWidth", reason: "linjen har ingen huvudlinje" }]);
+    const after = printed.symbols.get(narrowMarsh.id) as LineSymbol;
+    expect(after.repeated).toMatchObject({ spacing: 0.5, endLength: 0, count: 1 });
+    expect(after.repeated!.elements[0]).toMatchObject({ kind: "dot", diameter: 0.3 });
+    expect(after.extent).toBeCloseTo(0.145);
+    expectOnlyChanged(map, printed, [narrowMarsh.id]);
+  });
+
+  it("dubbellinjen: bredden mellan kantlinjerna, kantlinjerna och fyllningen; ramen ändras inte", () => {
+    const map = withSymbols(fixture("kartfil.ocd"));
+    expect(symbolDimensions(map.symbols, road)).toMatchObject({ doubleWidth: 0.3, doubleLeftWidth: 0.14, doubleRightWidth: 0.14, framingWidth: 0.44,
+      editable: ["doubleWidth", "doubleLeftWidth", "doubleRightWidth"] });
+    const after = withSymbolDimensions(map, [{ code: "502.2", doubleWidth: 0.4, doubleLeftWidth: 0.1 }]).map.symbols.get(road.id) as LineSymbol;
+    expect(after.strokes).toEqual([{ color: 19, width: 0.44 }, { color: 8, width: 0.4 }, { color: 10, width: 0.1, offset: 0.25 }, { color: 10, width: 0.14, offset: -0.27 }]);
+    expect(after.extent).toBeCloseTo(0.34);
+  });
+
+  it("streckningen: grupperade streck, och symbolerna längs linjen följer streckningen", () => {
+    const map = withSymbols(fixture("kartfil.ocd"));
+    expect(symbolDimensions(map.symbols, smallWall)).toMatchObject({ dashLength: 2, dashGap: 0, dashEndLength: 0.6, dashSecondaryGap: 0.35, symbolFollowsDash: true,
+      editable: ["lineWidth", "dashLength", "dashGap", "dashEndLength", "dashSecondaryGap"] });
+    const { map: printed, report } = withSymbolDimensions(map, [{ code: "106.0", dashLength: 3, dashSecondaryGap: 0.4, symbolSpacing: 1 }]);
+    expect(report.ignored).toEqual([{ code: "106.0", field: "symbolSpacing", reason: "avståndet följer streckningen" }]);
+    const after = printed.symbols.get(smallWall.id) as LineSymbol;
+    expect(after.strokes[0]).toMatchObject({ dash: [2.6, 0.4], dashSpec: { mainLength: 3, mainGap: 0, endLength: 0.6, secondaryGap: 0.4 } });
+    expect(after.repeated).toMatchObject({ spacing: 3, endLength: 0.775 });
+    expect(withSymbolDimensions(map, [{ code: "106.0", dashSecondaryGap: 3 }]).report.ignored[0]?.reason).toBe("mellanrummet i gruppen måste vara kortare än strecket");
+    const plain = byCode(map, "505.0") as LineSymbol;
+    const path = withSymbolDimensions(map, [{ code: "505.0", dashLength: 3, dashGap: 0.5 }]).map.symbols.get(plain.id) as LineSymbol;
+    expect(path.strokes[path.mainStroke!]).toMatchObject({ dash: [3, 0.5], dashSpec: { mainLength: 3, mainGap: 0.5 } });
   });
 });

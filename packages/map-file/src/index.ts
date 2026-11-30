@@ -38,3 +38,4 @@ export {
   SYMBOL_DIMENSION_FIELDS, symbolDimensions, withSymbolDimensions,
   type SymbolDimensionChange, type SymbolDimensionField, type SymbolDimensions, type SymbolDimensionsReport, type SymbolDimensionsResult, type SymbolDimensionValues
 } from "./symbol-dimensions";
+export { type SymbolElementChange, type SymbolElementField, type SymbolElementInfo } from "./symbol-dimensions-parts";

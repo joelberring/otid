@@ -239,7 +239,11 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
         "Skicka koden på annat sätt än länken, till exempel i ett sms."
       ] },
       "Tryckaren ser en färgtabell som i OCAD och ändrar CMYK och ljushet per färg och banans färg. Ändringarna sparas direkt och gäller bara tryckarens PDF:er.",
-      "Under ”2 Symboler” ändrar tryckaren kartsymbolernas mått i millimeter på kartan, som i OCAD:s symbolredigerare: linjebredd, rastrets linjebredd och avstånd, mönstrets bredd, höjd och linjebredd och kantlinjens bredd. Kartfilen och banornas placering ändras inte. Benämningarna är förslag tills de jämförts med förbundets OCAD, och rastrets avstånd ritas mitt till mitt, som O-Tid ritar kartfilens eget värde.",
+      [
+        "”2 Symboler”: kartsymbolernas mått i mm på kartan, som i OCAD:s symbolredigerare. Kartfilen och banornas placering ändras inte.",
+        "Linjebredd; raster: linjebredd och avstånd; mönster: bredd, höjd och linjebredd; kantlinjens bredd.",
+        "Benämningarna är förslag, och rastrets avstånd ritas mitt till mitt. Jämför med förbundets OCAD."
+      ],
       "Tryckaren kan spara färgerna som en profil och öppna den igen, också för en annan karta. Profilerna hör till arrangörsklubben (annars till dig) och står under ”Sparade tryckprofiler”.",
       [
         "”Använd tryckarens färger i tävlingen”: dina egna PDF:er får samma färger.",

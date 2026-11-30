@@ -175,7 +175,7 @@ const ROUTE_METHODS: Readonly<Partial<Record<Action["kind"], readonly string[]>>
   "course-setting-mode": ["PUT"], "course-setting-note-status": ["PUT"], "course-setting-inspections": ["GET", "PUT"],
   "course-setting-fork-letters": ["GET"],
   "course-setting-map-link": ["GET", "POST", "DELETE"], "course-setting-print-jobs": ["GET", "POST"],
-  "course-setting-print-job": ["DELETE"], "course-setting-print-job-pdf": ["GET"],
+  "course-setting-print-job": ["DELETE"], "course-setting-print-job-pdf": ["GET"], "course-setting-print-link": ["GET", "POST", "DELETE"],
   "course-setting-print-files": ["GET", "POST"], "course-setting-print-file": ["GET", "DELETE"], "course-setting-paper-images": ["POST"],
   "course-setting-paper-image": ["GET"], "course-setting-paper-library": ["GET", "POST"],
   "course-setting-paper-library-item": ["DELETE"], "course-setting-note": ["DELETE", "PATCH"],

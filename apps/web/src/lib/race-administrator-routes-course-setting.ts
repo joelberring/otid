@@ -3,7 +3,7 @@ import {
   COURSE_SETTING_EDITS_MAX, COURSE_SETTING_EDITS_MAX_BYTES, COURSE_SETTING_IMPORT_MAX_BYTES, COURSE_SETTING_NOTE_MAX_BYTES, COURSE_SETTING_SAVE_MAX_BYTES,
   courseSettingConflictSchema, courseSettingEditsSavedSchema, courseSettingForkLettersSchema, courseSettingInspectionsSchema, courseSettingModeRequestSchema, courseSettingNoteSchema, courseSettingNotesSchema,
   courseSettingRevisionLabeledSchema, courseSettingRevisionSchema, courseSettingRevisionsSchema, courseSettingSavedSchema, courseSettingStateSchema, courseSettingSuggestionDecidedSchema,
-  courseSettingSuggestionSchema, courseSettingSuggestionsSchema, mapLinkCreatedSchema, mapLinkStateSchema, courseSettingTransferProblemSchema, PRINT_JOB_REQUEST_MAX_BYTES, printJobProblemSchema,
+  courseSettingSuggestionSchema, courseSettingSuggestionsSchema, mapLinkCreatedSchema, mapLinkStateSchema, printLinkCreatedSchema, printLinkStateSchema, courseSettingTransferProblemSchema, PRINT_JOB_REQUEST_MAX_BYTES, printJobProblemSchema,
   printJobSchema, printJobsSchema, syncPreviewResponseSchema, PAPER_IMAGE_MAX_BYTES, PAPER_TEMPLATE_MAX_BYTES, paperImageSchema, paperLibrarySchema
 } from "@o-tid/contracts";
 import { createCourseSettingEventStream, publishCourseSettingEvent } from "./course-setting-events";
@@ -282,6 +282,21 @@ export async function handleCourseSettingRoute(context: RaceAdministratorRouteCo
       if (result.status === "problem") return json(printJobProblemSchema.parse(result.problem), 422);
       if (result.status !== "ok") return resultFailure(result.status);
       return json(printJobSchema.parse(result.job), result.created ? 201 : 200);
+    }
+    // ADR-0231: tryckarens länk («Skicka till tryck»). Nyckeln och koden finns bara i svaret när länken skapas.
+    case "course-setting-print-link": {
+      if (request.method === "GET") {
+        const result = await dependencies.printLink(db, input);
+        return result.status === "ok" ? json(printLinkStateSchema.parse(result.response)) : resultFailure(result.status);
+      }
+      if (request.method === "DELETE") {
+        const result = await dependencies.printLinkRevoke(db, input);
+        return result.status === "ok" ? json(printLinkStateSchema.parse(result.response)) : resultFailure(result.status);
+      }
+      const value = await body(request, 64 * 1024);
+      if (value === undefined) return failure(400, "INVALID_REQUEST");
+      const result = await dependencies.printLinkCreate(db, { ...input, request: value });
+      return result.status === "ok" ? json(printLinkCreatedSchema.parse(result.response), 201) : resultFailure(result.status);
     }
     case "course-setting-print-job": {
       const result = await dependencies.printJobDelete(db, { ...input, jobId: action.jobId });

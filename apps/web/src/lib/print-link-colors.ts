@@ -1,0 +1,99 @@
+import type { PrintLinkColor } from "@o-tid/contracts";
+import { applyPrinterChanges, mapColorAdjust, type Cmyk100, type MapColorAdjust, type PrinterChanges, type PrintProfile } from "@o-tid/course-setting";
+
+/**
+ * ADR-0231: tryckarens färgtabell (som OCAD:s Karta → Färger). En rad per kartfärg i OCAD:s ordning (överst först) med
+ * färgen före (arrangörens profil på kartfilens färg, ljusheten inräknad) och efter (tryckarens CMYK och ljushet). Ren logik
+ * utan React, så att den kan provas.
+ */
+export interface PrinterColorRow {
+  readonly ocadId: number;
+  readonly name: string;
+  readonly before: Cmyk100;
+  /** Värdena i fälten: tryckarens CMYK och ljushet, eller färgen före och 0. */
+  readonly cmyk: Cmyk100;
+  readonly lighten: number;
+  readonly after: Cmyk100;
+  readonly changed: boolean;
+  /** Arrangören har dolt färgen i utskriften (den trycks inte). */
+  readonly hidden: boolean;
+}
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+const clamp = (value: number) => Math.max(0, Math.min(100, value));
+/** Färgen med ljusheten inräknad (som `effectiveSourceMapColors`). */
+export function lightened(cmyk: Cmyk100, lighten: number): Cmyk100 {
+  const factor = 1 - Math.max(-100, Math.min(100, lighten)) / 100;
+  return { c: round1(clamp(cmyk.c * factor)), m: round1(clamp(cmyk.m * factor)), y: round1(clamp(cmyk.y * factor)), k: round1(clamp(cmyk.k * factor)) };
+}
+const percentOf = (adjust: MapColorAdjust | undefined, file: Cmyk100): Cmyk100 => adjust?.cmyk
+  ? { c: adjust.cmyk.c * 100, m: adjust.cmyk.m * 100, y: adjust.cmyk.y * 100, k: adjust.cmyk.k * 100 } : file;
+
+export function sameCmyk(left: Cmyk100, right: Cmyk100): boolean {
+  return round1(left.c) === round1(right.c) && round1(left.m) === round1(right.m) && round1(left.y) === round1(right.y) && round1(left.k) === round1(right.k);
+}
+
+/** Färgerna före: arrangörens profil på kartans färger. */
+export function beforeColors(base: PrintProfile, colors: readonly PrintLinkColor[]): Map<number, { cmyk: Cmyk100; hidden: boolean }> {
+  const adjust = mapColorAdjust(base, colors.map(color => ({ id: color.ocadId, name: color.name })));
+  return new Map(colors.map(color => {
+    const setting = adjust[color.ocadId];
+    return [color.ocadId, { cmyk: lightened(percentOf(setting, color.cmyk), (setting?.lighten ?? 0) * 100), hidden: setting?.hidden === true }];
+  }));
+}
+
+export function printerRows(base: PrintProfile, colors: readonly PrintLinkColor[], changes: PrinterChanges): PrinterColorRow[] {
+  const before = beforeColors(base, colors);
+  return colors.map(color => {
+    const start = before.get(color.ocadId)!;
+    const change = changes.colors.find(row => row.ocadId === color.ocadId);
+    const cmyk = change?.cmyk ?? start.cmyk, lighten = change?.lighten ?? 0;
+    return { ocadId: color.ocadId, name: color.name, before: start.cmyk, cmyk, lighten, after: lightened(cmyk, lighten), changed: change !== undefined,
+      hidden: start.hidden };
+  });
+}
+
+/**
+ * Ny ändring av en kartfärg. En rad som blir lika med färgen före (och ljushet 0) tas bort, så att «ändrad» bara visas
+ * när något verkligen skiljer.
+ */
+export function withColorChange(changes: PrinterChanges, before: Cmyk100, ocadId: number, cmyk: Cmyk100 | null, lighten = 0): PrinterChanges {
+  const others = changes.colors.filter(row => row.ocadId !== ocadId);
+  if (!cmyk || (sameCmyk(cmyk, before) && lighten === 0)) return { ...changes, colors: others };
+  return { ...changes, colors: [...others, { ocadId, cmyk, lighten }].sort((a, b) => a.ocadId - b.ocadId) };
+}
+
+export function withCourseChange(changes: PrinterChanges, before: Cmyk100, cmyk: Cmyk100 | null): PrinterChanges {
+  return { ...changes, course: cmyk && !sameCmyk(cmyk, before) ? cmyk : null };
+}
+
+/** Kartans justering för förhandsvisningen före och efter (samma regler som PDF:en, `mapColorAdjust`). */
+export function previewAdjust(base: PrintProfile, colors: readonly PrintLinkColor[], changes: PrinterChanges | null)
+  : Record<number, MapColorAdjust> {
+  return mapColorAdjust(changes ? applyPrinterChanges(base, changes) : base, colors.map(color => ({ id: color.ocadId, name: color.name })));
+}
+
+/** Ett tal i ett fält: 0–100 (eller −100…100 för ljushet) med högst en decimal, komma eller punkt. undefined = ogiltigt. */
+export function parsePercent(value: string, signed = false): number | undefined {
+  const text = value.trim().replace(",", ".").replace("−", "-");
+  if (!/^-?\d{1,3}(\.\d)?$/.test(text)) return undefined;
+  const number = Number(text);
+  return number >= (signed ? -100 : 0) && number <= 100 ? number : undefined;
+}
+
+/** Talet som det skrivs i fältet (svenskt decimalkomma). */
+export const percentText = (value: number, language: "sv" | "en" = "sv") => {
+  const text = String(round1(value));
+  return language === "sv" ? text.replace(".", ",") : text;
+};
+
+/**
+ * Kartans färger till länken: de som används i kartan (alla om användningen inte är känd), i OCAD:s ordning (överst först,
+ * lägst rang), med kartfilens CMYK i procent.
+ */
+export function linkColors(colors: readonly { id: number; name: string; rank: number; cmyk: { c: number; m: number; y: number; k: number } }[],
+  usage: ReadonlyMap<number, unknown>): PrintLinkColor[] {
+  const used = usage.size === 0 ? colors : colors.filter(color => usage.has(color.id));
+  return [...used].sort((a, b) => a.rank - b.rank || a.id - b.id).map(color => ({ ocadId: color.id, name: color.name.slice(0, 200),
+    cmyk: { c: round1(color.cmyk.c * 100), m: round1(color.cmyk.m * 100), y: round1(color.cmyk.y * 100), k: round1(color.cmyk.k * 100) } }));
+}

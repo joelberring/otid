@@ -45,6 +45,8 @@ import { PrintColors } from "./course-setting-print-colors";
 import { printOutputSv } from "../../i18n/course-setting-print-overview-sv";
 import { RacePrintFiles } from "../race-print-files";
 import { PdfPanel } from "./course-setting-pdf-panel";
+import { PrintLinkPanel } from "./print-link-panel";
+import { approvalEdits } from "../../lib/course-setting-bl-proposal";
 import { printPdfSv } from "../../i18n/course-setting-print-pdf-sv";
 import { frameImageKey, SheetView } from "./course-setting-sheet";
 import { HelpLink } from "../help/help-panel";
@@ -89,6 +91,8 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
   const trainingText = useTexts(trainingSv, trainingEn);
   const [loaded, setDocument] = useState<CourseSettingDocument | null>();
   const [canEdit, setCanEdit] = useState(false);
+  // ADR-0231: «Skicka till tryck» bara för ägare och administratörer.
+  const [isAdmin, setIsAdmin] = useState(false);
   // Tävlingens namn: rubriken på kartorna (användartestet 2026-11-12), inte .ppen-filens titel.
   const [raceTitle, setRaceTitle] = useState<string>();
   const [paperLinks, setPaperLinks] = useState<CourseSettingState["paperLinks"]>();
@@ -130,6 +134,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
       setDocument(next);
       versionRef.current = state.setting?.version;
       setCanEdit(state.access.level === "EDIT");
+      setIsAdmin(state.access.admin);
       setRaceTitle(state.raceTitle);
       setPaperLinks(state.paperLinks);
       setHasMap(state.mapFile !== null); setMapSha256(state.mapFile?.sha256);
@@ -406,6 +411,9 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
               ...(bundles ? { date: bundles.raceDate } : {}) }} onSaved={() => setSavedPrints(key => key + 1)} />
         </div>
         <RacePrintFiles raceId={raceId} canEdit={canEdit} reloadKey={savedPrints} />
+        {isAdmin && <PrintLinkPanel raceId={raceId} raceName={raceTitle ?? ""} colors={colors} usage={usage} reloadKey={savedPrints}
+          mapReady={!hasMap || mapState === "ready" || mapState === "failed"} existingProfileIds={savedProfiles.map(item => item.id)}
+          onUseProfile={async copy => { const ok = await save(approvalEdits(copy)); if (ok) setProfileId(undefined); return ok; }} />}
       </section>
       {unsaved && <SaveFailed onRetry={() => void saveShown(unsaved)} />}
       {!hasMap && <p className={styles.muted}>{text.page.noMap}</p>}

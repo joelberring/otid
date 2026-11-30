@@ -71,6 +71,8 @@ const COURSE_SETTING: Record<string, Record<string, CourseSettingRequirement>> =
   "admin/races/[raceId]/administrator/course-setting/print-jobs": { GET: "ADMIN", POST: "ADMIN" },
   "admin/races/[raceId]/administrator/course-setting/print-jobs/[jobId]": { DELETE: "ADMIN" },
   "admin/races/[raceId]/administrator/course-setting/print-jobs/[jobId]/pdf": { GET: "ADMIN" },
+  // ADR-0231: tryckarens länk, bara admin.
+  "admin/races/[raceId]/administrator/course-setting/print-link": { GET: "ADMIN", POST: "ADMIN", DELETE: "ADMIN" },
   // Ägaren 2026-11-10: sparade utskrifter.
   "admin/races/[raceId]/administrator/course-setting/print-files": { GET: "COMMENT", POST: "EDIT" },
   "admin/races/[raceId]/administrator/course-setting/print-files/[fileId]": { GET: "COMMENT", DELETE: "EDIT" },
@@ -124,7 +126,9 @@ const invalidLink = vi.hoisted(() => (name: string) => async (_db: unknown, inpu
 vi.mock("@o-tid/application", async (importOriginal) => ({
   ...await importOriginal<typeof import("@o-tid/application")>(), requireRaceRole: authenticate,
   requireCourseSettingAccess: authenticateCourseSetting, readMapLinkView: invalidLink("view"), readMapLinkMapFile: invalidLink("map"),
-  replyViaMapLink: invalidLink("reply"), setVerdictViaMapLink: invalidLink("verdict")
+  replyViaMapLink: invalidLink("reply"), setVerdictViaMapLink: invalidLink("verdict"),
+  readPrintLinkView: invalidLink("print-view"), readPrintLinkMapFile: invalidLink("print-map"), savePrintLinkProfile: invalidLink("print-profile"),
+  listPrintLinkJobs: invalidLink("print-jobs"), createPrintLinkJob: invalidLink("print-job"), readPrintLinkJobPdf: invalidLink("print-pdf")
 }));
 
 const api = fileURLToPath(new URL("../app/api/", import.meta.url));
@@ -286,6 +290,58 @@ describe("routes med kartritarens länk (ADR-0214)", () => {
         }
         expect(linkCalls, route.path).toEqual([]);
         const response = await handlers[method]!(new Request(url, { method, body, headers: { ...json, origin, "x-otid-map-link": "1" } }), { params });
+        expect(response.status, route.path).toBe(404);
+        expect(linkCalls.length, route.path).toBe(1);
+      }
+    }
+  });
+});
+
+/**
+ * ADR-0231: routes som tryckarens länk ger behörighet till. Nyckeln och koden står i huvudena (nyckeln i sidans fragment), så
+ * adressen har ingen [token]. En okänd nyckel ger samma 404 (LINK_INVALID); skrivningarna avvisas (403) utan samma ursprung och
+ * länkens huvud innan tjänsten nås.
+ */
+const PRINT_LINK_ROUTES: Record<string, readonly string[]> = {
+  "print-link": ["GET"], "print-link/map": ["GET"], "print-link/profile": ["PUT"], "print-link/jobs": ["GET", "POST"],
+  "print-link/jobs/[jobId]/pdf": ["GET"]
+};
+
+describe("routes med tryckarens länk (ADR-0231)", () => {
+  const all = routeFiles(api).map(file => ({ file, path: relative(api, file).split(sep).slice(0, -1).join("/") }));
+  const printRoutes = all.filter(route => route.path === "print-link" || route.path.startsWith("print-link/"));
+  const link = { "x-otid-print-link": "C".repeat(43), "x-otid-print-code": "123456" };
+  beforeAll(() => { vi.stubEnv("O_TID_PUBLIC_ORIGIN", origin); vi.spyOn(console, "error").mockImplementation(() => undefined); });
+  afterAll(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it("har bara de dokumenterade routes", () => {
+    expect(printRoutes.map(route => route.path).sort()).toEqual(Object.keys(PRINT_LINK_ROUTES).sort());
+  });
+
+  it("svarar likadant (404) på en okänd nyckel och kräver samma ursprung för att skriva", async () => {
+    for (const route of printRoutes) {
+      const handlers = await import(route.file) as Record<string, (request: Request, context: unknown) => Promise<Response>>;
+      expect(METHODS.filter(name => typeof handlers[name] === "function"), route.path).toEqual(PRINT_LINK_ROUTES[route.path]);
+      const url = `${origin}/api/${route.path.replace("[jobId]", uuid)}`;
+      const params = Promise.resolve({ jobId: uuid });
+      for (const method of PRINT_LINK_ROUTES[route.path]!) {
+        linkCalls.length = 0;
+        if (method === "GET") {
+          const response = await handlers[method]!(new Request(url, { headers: link }), { params });
+          expect(response.status, route.path).toBe(404);
+          expect(await response.json(), route.path).toEqual({ formatVersion: 1, error: "LINK_INVALID" });
+          expect(response.headers.get("cache-control"), route.path).toBe("private, no-store");
+          continue;
+        }
+        const body = JSON.stringify({ formatVersion: 1 });
+        const json = { "content-type": "application/json" };
+        for (const headers of [json, { ...json, origin: "https://annan.example" }, { ...json, origin }, { ...json, ...link },
+          { ...json, origin: "https://annan.example", ...link }, { ...json, origin, ...link, "sec-fetch-site": "cross-site" }]) {
+          const response = await handlers[method]!(new Request(url, { method, body, headers }), { params });
+          expect(response.status, `${route.path} ${JSON.stringify(headers)}`).toBe(403);
+        }
+        expect(linkCalls, route.path).toEqual([]);
+        const response = await handlers[method]!(new Request(url, { method, body, headers: { ...json, origin, ...link } }), { params });
         expect(response.status, route.path).toBe(404);
         expect(linkCalls.length, route.path).toBe(1);
       }

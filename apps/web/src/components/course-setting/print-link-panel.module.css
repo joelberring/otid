@@ -1,0 +1,22 @@
+/* ADR-0231: «Skicka till tryck» på utskriftssidan, under de sparade utskrifterna. */
+.panel { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.panel h3, .panel h4, .panel p { margin: 0; }
+.panel h4 { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row > * { flex: none; }
+.form { display: grid; gap: 10px; }
+.form fieldset { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; }
+.form legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.form > label { display: grid; gap: 2px; max-width: 24em; }
+.form input[type="text"] { min-height: var(--control); font: inherit; }
+.check { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.created { display: grid; gap: 6px; padding: 10px 12px; border-left: 4px solid var(--ok); background: var(--subtle); }
+.created label { display: grid; gap: 2px; font-weight: 600; }
+.created input { width: 100%; min-height: var(--control); font: inherit; font-size: var(--text-sm); font-weight: 400; box-sizing: border-box; }
+.created input.code { max-width: 9em; font-family: var(--font-mono); font-size: 20px; letter-spacing: 0.12em; }
+.mail { display: inline-flex; align-items: center; min-height: 40px; }
+.status { display: grid; gap: 6px; }
+.jobs { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.jobs li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.muted { color: var(--muted); font-size: var(--text-sm); }
+@media print { .panel { display: none !important; } }

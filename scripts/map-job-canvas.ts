@@ -12,5 +12,6 @@ export const createMapJobCanvas: CreateMapJobCanvas = (width, height) => {
   const canvas = createCanvas(width, height);
   const context = canvas.getContext("2d");
   return { context: context as unknown as MapJobCanvas["context"], png: () => new Uint8Array(canvas.toBuffer("image/png")),
+    webp: quality => new Uint8Array(canvas.toBuffer("image/webp", quality)),
     rgba: () => new Uint8Array(context.getImageData(0, 0, width, height).data.buffer) };
 };

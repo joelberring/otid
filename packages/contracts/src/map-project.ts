@@ -310,8 +310,10 @@ export interface MapProjectSummary {
   sourceDownloadLockedByArchive: boolean;
   /** Etapp 2: effektiv nedladdningspolicy (`CUSTODIANS_ONLY` om projektet eller klubbarkivet är spärrat). */
   effectiveSourceDownloadPolicy: SourceDownloadPolicy;
-  /** Steg F5: projektets egen bild (4:3, ägaren väljer den), eller null. */
+  /** Steg F5: projektets egen bild (4:3, ägaren väljer den), annars den automatiska (ADR-0230 tillägg 2026-11-30), eller null. */
   pictureUrl?: string | null;
+  /** ADR-0230 tillägg 2026-11-30: `pictureUrl` är den automatiska bilden, ritad ur kartan. */
+  pictureAutomatic?: boolean;
 }
 
 export interface MapProjectMemberView { accountId: string; name: string; role: MapProjectRole; lastSeenAt: string | null; edits: number }

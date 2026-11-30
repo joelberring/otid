@@ -94,3 +94,35 @@ roll i projektet (medlemskap, också via klubben, `mapProjectRoleOf`) och supera
 
 Tillägg samma dag (översynen B13): arrangemangets bild följer med säkerhetskopian, återställningen och «Ny tävling som den här»
 (ADR-0187 tillägg 2026-11-29). Punkt 1:s «den ingår inte i tävlingens säkerhetskopia» gäller inte längre för arrangemangets bild.
+
+## Tillägg 2026-11-30: kartprojektets automatiska bild
+
+Ägaren efter driftsättningen: alla 31 kartprojekt visade «Ingen bild än». Ett kartprojekt utan egen bild får nu en automatisk
+bild ur kartan.
+
+1. **Var den ritas.** I utskriftsarbetaren, som ett kartjobb (`THUMBNAIL` i `map_project_job`) med samma ritkod som AI-kopplingens
+   `render_view` (grundfilen med projektets ändringar, `loadProjectMap` + `drawMap` på `@napi-rs/canvas`). Arbetaren kör varje jobb
+   i en barnprocess med lägsta prioritet, tidsgräns och minnestak (ADR-0186), så webben och tävlingens processer påverkas inte.
+   Alternativen valdes bort: att rita i webbprocessen (som Kartbankens förhandsbild vid publiceringen) läser och ritar hela kartan
+   i den process som svarar alla andra, och att låta webbläsaren ladda upp redigerarens canvas ger bild bara för projekt som
+   någon öppnar, vilket inte löser de 31 befintliga. Inga nya beroenden.
+2. **Bilden.** Kartans objekt beskurna till 4:3 kring mitten, 640 × 480 på vit botten, WebP (högst 300 kB som de egna). Sparas i
+   `map_project_auto_picture` (migration 0152, en rad per projekt) med kartans läge (`stamp`: grundfilen och projektets löpnummer
+   `seq`). En karta utan objekt får en rad utan bild och visar «Ingen bild än» som förut. Utskriftsarbetarens roll får
+   `SELECT, INSERT, UPDATE` på tabellen (migrationen och `deploy/db-roles.sh`).
+3. **När.** Lat, när kontots kartlista hämtas (Kartor, Hem): projekt i listan utan egen bild vars automatiska bild saknas, eller är
+   ritad för ett äldre läge och minst tio minuter gammal, får ett jobb (`queueMapProjectAutoPictures`). Alltså inte vid varje
+   sparning, och de befintliga projekten får bild första gången ägaren öppnar Kartor, utan att öppna vart och ett. Skydd för en
+   liten server: högst 40 bildjobb i kön samtidigt, ett jobb i taget, kartjobb som någon väntar på går före (`claimMapJob`), ett
+   misslyckat jobb försöks inte igen förrän kön rensats (en timme), inga nya bildjobb på ett tävlingsdygn (`raceDayNow`, ADR-0178),
+   och bildjobben räknas inte in i kontots gräns för samtidiga AI-jobb. Ett köat bildjobb hindrar inte att projektet raderas.
+4. **Företräde och synlighet.** Den egna bilden går alltid före. Den automatiska serveras på samma adress och följer kartprojektets
+   regel (tillägget 2026-11-29 ovan): projektets medlemmar och superadmin, privat. Eftersom den är ett kartutsnitt delas den med
+   alla bara när projektet är publicerat i Kartbanken **med förhandsbild** och varken projektet eller arkivkartan det utgår från är
+   spärrad för nedladdning (`CUSTODIANS_ONLY`, eller Kartbankens läge `USE_IN_OTID_LOCKED`); annars är den privat också för ett
+   publicerat projekt. Kartbanken har kvar sin egen förhandsbild.
+5. **I gränssnittet.** Bilden syns överallt där kartprojektets bild redan syns (Kartor, Hem «Senaste kartorna», kartprojektets
+   huvud, «Fortsätt där du var»), eftersom listan ger dess adress (`pictureUrl`, med `pictureAutomatic`). Avsnittet Bild säger att
+   bilden är automatisk; «Välj egen bild» byter och «Använd automatisk bild» tar bort den egna.
+
+Integrationstest: `adr-0230-automatisk-kartbild.test.ts`.

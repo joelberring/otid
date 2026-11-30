@@ -818,7 +818,7 @@ bara det den behöver:
 | --- | --- | --- |
 | `otid_owner` | `migrate`, `backup`, `backup-before-migrate` | äger tabellerna, ändrar schemat, läser allt för dumpen |
 | `otid_app` | `web`, `web-public`, `web-public2` | läsa och skriva data, inte ändra schemat |
-| `otid_print` | `print-worker` | utskriftskön, tävlingens namn och kartfilen (`race_map_source`, `map_content`, `map_content_part`); ADR-0219 K2: kartjobben (`map_project_job`) och kartprojektens grundfil och ändrade objekt (`map_project`, `map_project_object`), inget annat |
+| `otid_print` | `print-worker` | utskriftskön, tävlingens namn och kartfilen (`race_map_source`, `map_content`, `map_content_part`); ADR-0219 K2: kartjobben (`map_project_job`) och kartprojektens grundfil och ändrade objekt (`map_project`, `map_project_object`); kartprojektens automatiska bild (`map_project_auto_picture`, ADR-0230 tillägg 2026-11-30), inget annat |
 
 Superusern finns kvar för `deploy/db-roles.sh` och underhåll för hand. Ingen data flyttas, bara ägare och rättigheter.
 Provat 2026-11-02 mot en kopia med data (PostgreSQL 16, 1 286 anmälda och 689 konton): övergången, migrering 0040 som

@@ -22,3 +22,18 @@ export const pictures = pgTable("picture", {
   updatedBy: uuid("updated_by").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull()
 });
+
+/**
+ * ADR-0230 tillägg 2026-11-30 (migration 0152): kartprojektets automatiska bild, ritad av utskriftsarbetaren när projektet saknar
+ * egen bild. `stamp` är kartans läge när den ritades; en karta utan objekt har en rad utan bild.
+ */
+export const mapProjectAutoPictures = pgTable("map_project_auto_picture", {
+  mapProjectId: uuid("map_project_id").primaryKey().references(() => mapProjects.id),
+  stamp: text("stamp").notNull(),
+  image: bytea("image"),
+  mediaType: text("media_type").$type<"image/webp" | "image/png">(),
+  width: integer("width"),
+  height: integer("height"),
+  sha256: text("sha256"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull()
+});

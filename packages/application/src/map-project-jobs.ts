@@ -14,6 +14,7 @@ import type { CourseSettingDocument } from "@o-tid/course-setting";
 import { readMapFile } from "@o-tid/map-file";
 import type { RouteChoiceSettings } from "@o-tid/route-choice";
 import { measureCourseLevels } from "./course-level";
+import { autoPictureIsCurrent, autoPictureStamp, renderAutoPicture, storeAutoPicture } from "./map-project-auto-picture";
 import { renderCourse, type CourseRenderRequest } from "./course-render";
 import { readMapContent, rowContent } from "./map-content";
 import {
@@ -26,7 +27,7 @@ import {
  * utskriftsarbetaren (låg prioritet, barnprocess per jobb) tar jobben ett i taget och skriver resultatet. Resultaten är
  * tillfälliga (rensas efter en timme). `pg_notify('otid_map_job')` väcker arbetaren direkt.
  */
-export const MAP_JOB_KINDS = ["OVERVIEW", "RENDER", "COMPARE", "OBJECTS", "CHECK", "PROPOSE", "COURSE_RENDER", "COURSE_LEVEL", "GENERALIZE", "LASER_AREA", "LASER_OUTPUT", "BASE_MAP", "MAP_PDF", "PHOTO_CELLS"] as const;
+export const MAP_JOB_KINDS = ["OVERVIEW", "RENDER", "COMPARE", "OBJECTS", "CHECK", "PROPOSE", "COURSE_RENDER", "COURSE_LEVEL", "GENERALIZE", "LASER_AREA", "LASER_OUTPUT", "BASE_MAP", "MAP_PDF", "PHOTO_CELLS", "THUMBNAIL"] as const;
 export type MapJobKind = typeof MAP_JOB_KINDS[number];
 export const MAP_JOB_CHANNEL = "otid_map_job";
 /** Högst så många jobb per konto och minut, och samtidigt. */
@@ -108,7 +109,7 @@ export async function queueMapJob(db: Database, input: { accountId: string; kind
     if (!await consumeAccountRequestAllowance(tx, { scope: "MCP_JOB_ACCOUNT", key: input.accountId, limit: JOBS_PER_MINUTE, windowMs: 60_000 }, now)) return false;
     const [{ running } = { running: 0 }] = await tx.select({ running: sql<number>`count(*)::int` }).from(schema.mapProjectJobs)
       .where(and(eq(schema.mapProjectJobs.accountId, input.accountId), inArray(schema.mapProjectJobs.status, ["QUEUED", "RUNNING"]),
-        gt(schema.mapProjectJobs.createdAt, new Date(now.getTime() - STALE_MS))));
+        gt(schema.mapProjectJobs.createdAt, new Date(now.getTime() - STALE_MS)), sql`${schema.mapProjectJobs.kind} <> 'THUMBNAIL'`));
     if (running >= CONCURRENT_PER_ACCOUNT) return false;
     await tx.insert(schema.mapProjectJobs).values({ id, projectId: input.projectId ?? null, raceId: input.raceId ?? null, accountId: input.accountId, kind: input.kind, request: input.request,
       status: "QUEUED", createdAt: now });
@@ -149,7 +150,7 @@ export async function mapJobResultPart(db: Database, id: string, index: number):
 export interface ClaimedMapJob { id: string; projectId: string | null; raceId: string | null; kind: string; request: Record<string, unknown>; attempts: number }
 
 /**
- * Arbetaren tar nästa jobb (äldst först). Grundkartans stora underlag (OpenStreetMap, hyggen) följer inte med hit, så att
+ * Arbetaren tar nästa jobb (äldst först; kartprojektens automatiska bilder sist, så att den som väntar på ett svar går före). Grundkartans stora underlag (OpenStreetMap, hyggen) följer inte med hit, så att
  * utskriftsarbetarens huvudprocess (litet minne) slipper dem; barnprocessen läser dem själv i `runMapJob`. Jobb vars arbetare dött läggs tillbaka (eller misslyckas efter två försök).
  */
 export async function claimMapJob(db: Database, worker: string, now = new Date()): Promise<ClaimedMapJob | undefined> {
@@ -160,7 +161,7 @@ export async function claimMapJob(db: Database, worker: string, now = new Date()
     .where(and(eq(schema.mapProjectJobs.status, "RUNNING"), lt(schema.mapProjectJobs.heartbeatAt, stale)));
   const result = await db.execute<{ id: string; project_id: string | null; race_id: string | null; kind: string; request: Record<string, unknown>; attempts: number }>(sql`
     update map_project_job set status = 'RUNNING', started_at = ${now}, heartbeat_at = ${now}, attempts = attempts + 1, worker = ${worker}
-    where id = (select id from map_project_job where status = 'QUEUED' order by created_at, id for update skip locked limit 1)
+    where id = (select id from map_project_job where status = 'QUEUED' order by kind = 'THUMBNAIL', created_at, id for update skip locked limit 1)
     returning id, project_id, race_id, kind, case when kind = 'BASE_MAP' then request - 'osm' - 'cuts' else request end as request, attempts`);
   const row = result.rows[0];
   return row ? { id: row.id, projectId: row.project_id, raceId: row.race_id, kind: row.kind, request: row.request, attempts: row.attempts } : undefined;
@@ -219,9 +220,16 @@ export async function runMapJob(db: Database, job: ClaimedMapJob, deps: { worker
   if (job.kind === "COURSE_RENDER" || job.kind === "COURSE_LEVEL") return runCourseRenderJob(db, job, deps, now);
   if (!job.projectId) { await failMapJob(db, job.id, deps.worker, "Jobbet saknar kartprojekt"); return "FAILED"; }
   const [project] = await db.select({ baseSha256: schema.mapProjects.baseSha256, baseFormat: schema.mapProjects.baseFormat, area: schema.mapProjects.area,
+    seq: schema.mapProjects.seq,
     colors: schema.mapProjects.colors, symbolColors: schema.mapProjects.symbolColors, textSymbols: schema.mapProjects.textSymbols, normSymbols: schema.mapProjects.normSymbols })
     .from(schema.mapProjects).where(eq(schema.mapProjects.id, job.projectId));
   if (!project) { await failMapJob(db, job.id, deps.worker, "Projektet finns inte"); return "FAILED"; }
+  // ADR-0230 tillägg 2026-11-30: bilden är redan ritad för kartans läge (två listor lade jobbet): inget att göra.
+  const stamp = autoPictureStamp(project);
+  if (job.kind === "THUMBNAIL" && await autoPictureIsCurrent(db, job.projectId, stamp)) {
+    await finish(db, job.id, deps.worker, { status: "DONE", result: { current: true } }, now);
+    return "DONE";
+  }
   const bytes = await readMapContent(db, project.baseSha256);
   if (!bytes) { await failMapJob(db, job.id, deps.worker, "Grundfilen saknas"); return "FAILED"; }
   const rows = await db.select({ objectKey: schema.mapProjectObjects.objectKey, ref: schema.mapProjectObjects.ref, state: schema.mapProjectObjects.state,
@@ -234,6 +242,13 @@ export async function runMapJob(db: Database, job: ClaimedMapJob, deps: { worker
   let output: { result: unknown; image?: Uint8Array | null } | { error: string };
   switch (job.kind as MapJobKind) {
     case "OVERVIEW": output = { result: runOverview(loaded, area) }; break;
+    // ADR-0230 tillägg 2026-11-30: kartprojektets automatiska bild sparas direkt (jobbets resultat rensas efter en timme).
+    case "THUMBNAIL": {
+      const rendered = renderAutoPicture(loaded, deps.createCanvas);
+      await storeAutoPicture(db, job.projectId, stamp, rendered, now);
+      output = { result: { stored: rendered !== null } };
+      break;
+    }
     case "RENDER": {
       // Klassrastret för att lära av en karta (map-project-job-labels.ts) är en bild utan canvas.
       if (request.labels) { const labels = runLabels(loaded, request.labels as LabelsRequest); output = "error" in labels ? labels : { result: labels.meta, image: labels.png }; break; }

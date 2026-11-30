@@ -36,12 +36,15 @@ async function projectContents(tx: DbExecutor, projectId: string): Promise<strin
   return rows.map(row => row.sha);
 }
 
-/** Antal köade eller pågående körningar i projektet (laserkörningar och kartjobb). */
+/**
+ * Antal köade eller pågående körningar i projektet (laserkörningar och kartjobb). Den automatiska bilden (THUMBNAIL, ADR-0230
+ * tillägg 2026-11-30) hindrar inte: jobbet tas bort med projektet, och ett som redan ritar kan inte spara bilden efteråt.
+ */
 async function runningRuns(tx: DbExecutor, projectId: string): Promise<number> {
   const [geo] = (await tx.execute<{ n: string }>(sql`select count(*)::text as n from map_project_geo_job
     where project_id = ${projectId}::uuid and status in ('QUEUED', 'RUNNING')`)).rows;
   const [jobs] = (await tx.execute<{ n: string }>(sql`select count(*)::text as n from map_project_job
-    where project_id = ${projectId}::uuid and status in ('QUEUED', 'RUNNING')`)).rows;
+    where project_id = ${projectId}::uuid and status in ('QUEUED', 'RUNNING') and kind <> 'THUMBNAIL'`)).rows;
   return Number(geo?.n ?? 0) + Number(jobs?.n ?? 0);
 }
 

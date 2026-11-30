@@ -17,7 +17,8 @@ import {
 import { clearAreaAssignee, mapProjectAreaViews } from "./map-project-areas";
 import { ocadWriteEnabled } from "./map-project-output";
 import { openProposalCount } from "./map-project-proposals";
-import { pictureUrls } from "./pictures";
+import { pictureEntries } from "./pictures";
+import { queueMapProjectAutoPictures } from "./map-project-auto-picture";
 import { contentHead, contentLength, discardStagedMapContent, mapStorageQuota, storeMapContent, type MapContentInput } from "./map-content";
 import { mapFileFormatOf } from "./race-map-source";
 import { authenticateUserAccountSessionForMutation, authenticateUserAccountSessionForProtectedRead } from "./user-account";
@@ -58,7 +59,7 @@ async function summaries(tx: DbExecutor, rows: readonly MapProjectRow[], roles: 
     fileName: schema.mapProjectOutputs.fileName, versionFileName: schema.clubMapVersions.fileName })
     .from(schema.mapProjectOutputs).leftJoin(schema.clubMapVersions, eq(schema.clubMapVersions.id, schema.mapProjectOutputs.versionId))
     .where(inArray(schema.mapProjectOutputs.projectId, ids)).orderBy(asc(schema.mapProjectOutputs.createdAt));
-  const pictures = await pictureUrls(tx, "map-project", ids);
+  const pictures = await pictureEntries(tx, "map-project", ids);
   const outputsByProject = new Map<string, (typeof outputs)[number][]>();
   for (const output of outputs) {
     let list = outputsByProject.get(output.projectId);
@@ -83,17 +84,27 @@ async function summaries(tx: DbExecutor, rows: readonly MapProjectRow[], roles: 
       outputs: (outputsByProject.get(row.id) ?? []).map(output => ({ outputId: output.id, versionId: output.versionId,
         fileName: output.fileName ?? output.versionFileName ?? "", changes: output.changes, createdAt: output.createdAt.toISOString() })),
       sourceDownloadPolicy: row.sourceDownloadPolicy, sourceDownloadLockedByArchive, effectiveSourceDownloadPolicy,
-      pictureUrl: pictures.get(row.id) ?? null }];
+      pictureUrl: pictures.get(row.id)?.url ?? null, ...(pictures.get(row.id)?.automatic ? { pictureAutomatic: true } : {}) }];
   });
 }
 
 /** Kontots projekt (som medlem, eller som administratör i projektets klubb), nyaste först. Tar inbjudningar först. */
 export async function listMapProjects(db: Database, input: ClubProof, now = new Date()): Promise<ClubFailure | { status: "ok"; list: MapProjectList }> {
-  return db.transaction(async tx => {
+  const listed = await db.transaction(async tx => {
     const auth = await authenticateUserAccountSessionForProtectedRead(tx, input, now);
     if (auth.status !== "authenticated") return auth;
-    return { status: "ok", list: await listMapProjectsForAccount(tx, auth.principal.accountId) } as const;
+    return { status: "ok", accountId: auth.principal.accountId, list: await listMapProjectsForAccount(tx, auth.principal.accountId) } as const;
   });
+  if (listed.status !== "ok") return listed;
+  // ADR-0230 tillägg 2026-11-30: projekten i listan som saknar (eller har en gammal) automatisk bild får ett bildjobb. Listan
+  // lämnas också när det inte går; felet loggas.
+  try {
+    await queueMapProjectAutoPictures(db, listed.accountId, listed.list.projects.filter(project => !project.pictureUrl || project.pictureAutomatic)
+      .map(project => project.projectId), now);
+  } catch (error) {
+    console.warn("Kartprojektens automatiska bilder kunde inte läggas i kön", error instanceof Error ? error.message : error);
+  }
+  return { status: "ok", list: listed.list };
 }
 
 /** Kontots projekt (som medlem eller som administratör i projektets klubb), nyast först. Också för AI-kopplingen (K2). */

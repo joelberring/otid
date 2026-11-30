@@ -4,6 +4,7 @@ import { pictureSaveRequestSchema, type PictureOwnerKind, type PictureState } fr
 import { schema, type Database } from "@o-tid/database";
 import { eventPictureIsPublic, pictureHasListFormat, zonedDate } from "@o-tid/domain";
 import { requireClubRole, type ClubFailure, type ClubProof } from "./club-access";
+import { autoPictureShas } from "./map-project-auto-picture";
 import { mapProjectRoleOf, requireMapProject } from "./map-project-access";
 import { decodeUploadedImage } from "./news";
 import { activeEventAdministrationGrant, requireRaceRole } from "./race-session";
@@ -21,6 +22,10 @@ import { authenticateUserAccountSessionForProtectedRead } from "./user-account";
  * genomförda (`eventPictureIsPublic`). Översynen 2026-11-29 (B14): ett kartprojekts bild syns bara där projektet självt får visas –
  * för alla när projektet är publicerat i Kartbanken, annars bara för projektets medlemmar (och klubbens administratörer) och
  * superadmin, privat och aldrig i en delad cache.
+ *
+ * ADR-0230 tillägg 2026-11-30: ett kartprojekt utan egen bild får sin automatiska bild (`map-project-auto-picture.ts`) på samma
+ * adress. Den egna går alltid före. Den automatiska är ett kartutsnitt: den delas med alla bara när projektet är publicerat i
+ * Kartbanken med förhandsbild och utan nedladdningsspärr (projektets eller arkivkartans), annars som en privat egen bild.
  */
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type PictureTarget = { kind: "club"; clubId: string } | { kind: "event"; raceId: string } | { kind: "map-project"; projectId: string };
@@ -38,12 +43,38 @@ export const picturePath = (kind: PictureOwnerKind, ownerId: string, sha256: str
 
 /** Bildernas adresser för en lista (klubbarna i Mitt O-Tid, kartprojekten, arrangörens arrangemang). */
 export async function pictureUrls(tx: DbExecutor, kind: PictureOwnerKind, ids: readonly string[]): Promise<Map<string, string>> {
+  return new Map([...(await pictureEntries(tx, kind, ids))].map(([id, entry]) => [id, entry.url]));
+}
+
+/** Som `pictureUrls`, med om bilden är kartprojektets automatiska (kartprojektets avsnitt Bild och listorna). */
+export async function pictureEntries(tx: DbExecutor, kind: PictureOwnerKind, ids: readonly string[])
+  : Promise<Map<string, { url: string; automatic: boolean }>> {
   const valid = [...new Set(ids)].filter(id => UUID_PATTERN.test(id));
   if (valid.length === 0) return new Map();
   const column = ownerColumn(kind);
   const rows = await tx.select({ id: column, sha256: pictures.sha256, showsFullMap: pictures.showsFullMap }).from(pictures)
     .where(inArray(column, valid));
-  return new Map(rows.flatMap(row => row.id ? [[row.id, picturePath(kind, row.id, row.sha256, row.showsFullMap)] as const] : []));
+  const found = new Map<string, { url: string; automatic: boolean }>(rows.flatMap(row => row.id
+    ? [[row.id, { url: picturePath(kind, row.id, row.sha256, row.showsFullMap), automatic: false }] as const] : []));
+  if (kind !== "map-project") return found;
+  for (const [id, sha256] of await autoPictureShas(tx, valid.filter(id => !found.has(id)))) {
+    found.set(id, { url: picturePath(kind, id, sha256), automatic: true });
+  }
+  return found;
+}
+
+/** Bildens rad: den egna, annars kartprojektets automatiska (som har en ritad bild). */
+async function pictureRow(tx: DbExecutor, kind: PictureOwnerKind, ownerId: string)
+  : Promise<{ image: Buffer; mediaType: string; sha256: string; showsFullMap: boolean; automatic: boolean } | undefined> {
+  const [row] = await tx.select({ image: pictures.image, mediaType: pictures.mediaType, sha256: pictures.sha256, showsFullMap: pictures.showsFullMap })
+    .from(pictures).where(eq(ownerColumn(kind), ownerId));
+  if (row) return { ...row, automatic: false };
+  if (kind !== "map-project") return undefined;
+  const auto = schema.mapProjectAutoPictures;
+  const [made] = await tx.select({ image: auto.image, mediaType: auto.mediaType, sha256: auto.sha256 }).from(auto)
+    .where(eq(auto.mapProjectId, ownerId));
+  return made?.image && made.mediaType && made.sha256
+    ? { image: made.image, mediaType: made.mediaType, sha256: made.sha256, showsFullMap: false, automatic: true } : undefined;
 }
 
 /** Arrangemangets lopp och dagens datum i dess tidszon: är alla genomförda? */
@@ -86,11 +117,10 @@ async function authorize(tx: Transaction, target: PictureTarget, proof: ClubProo
 }
 
 async function state(tx: DbExecutor, owner: Owner, now: Date): Promise<PictureState> {
-  const [row] = await tx.select({ sha256: pictures.sha256, showsFullMap: pictures.showsFullMap }).from(pictures)
-    .where(eq(ownerColumn(owner.kind), owner.id));
+  const row = await pictureRow(tx, owner.kind, owner.id);
   const hidden = Boolean(row?.showsFullMap) && !await eventIsOver(tx, owner.id, now);
   return { formatVersion: 1, pictureUrl: row ? picturePath(owner.kind, owner.id, row.sha256, row.showsFullMap) : null,
-    showsFullMap: row?.showsFullMap ?? false, hiddenUntilOver: hidden };
+    showsFullMap: row?.showsFullMap ?? false, hiddenUntilOver: hidden, ...(owner.kind === "map-project" ? { automatic: row?.automatic ?? false } : {}) };
 }
 
 /** Bildens läge för den som får byta den (arbetsytans Publicera, klubbens och kartprojektets sida). */
@@ -143,11 +173,10 @@ export async function readPicture(db: Database, kind: PictureOwnerKind, ownerId:
   : Promise<{ image: Buffer; mediaType: string; sha256: string; showsFullMap: boolean; shared: boolean } | undefined> {
   if (!UUID_PATTERN.test(ownerId)) return undefined;
   return db.transaction(async tx => {
-    const [row] = await tx.select({ image: pictures.image, mediaType: pictures.mediaType, sha256: pictures.sha256, showsFullMap: pictures.showsFullMap })
-      .from(pictures).where(eq(ownerColumn(kind), ownerId));
+    const row = await pictureRow(tx, kind, ownerId);
     if (!row) return undefined;
-    const seen = await visibility(tx, kind, ownerId, row.showsFullMap, sessionToken, now);
-    return seen ? { ...row, shared: seen === "shared" } : undefined;
+    const seen = await visibility(tx, kind, ownerId, row.showsFullMap, sessionToken, now, row.automatic);
+    return seen ? { image: row.image, mediaType: row.mediaType, sha256: row.sha256, showsFullMap: row.showsFullMap, shared: seen === "shared" } : undefined;
   });
 }
 
@@ -159,18 +188,28 @@ export async function visiblePictureUrl(db: Database, kind: PictureOwnerKind, ow
   : Promise<string | null> {
   if (!UUID_PATTERN.test(ownerId)) return null;
   return db.transaction(async tx => {
-    const [row] = await tx.select({ sha256: pictures.sha256, showsFullMap: pictures.showsFullMap }).from(pictures)
-      .where(eq(ownerColumn(kind), ownerId));
-    if (!row || !await visibility(tx, kind, ownerId, row.showsFullMap, sessionToken, now)) return null;
+    const row = await pictureRow(tx, kind, ownerId);
+    if (!row || !await visibility(tx, kind, ownerId, row.showsFullMap, sessionToken, now, row.automatic)) return null;
     return picturePath(kind, ownerId, row.sha256, row.showsFullMap);
   });
 }
 
-/** Kartprojektet syns för alla: det är publicerat i Kartbanken. */
-async function mapProjectIsPublic(tx: DbExecutor, projectId: string): Promise<boolean> {
-  const [listing] = await tx.select({ id: schema.publicMapListings.id }).from(schema.publicMapListings)
-    .where(eq(schema.publicMapListings.mapProjectId, projectId)).limit(1);
-  return listing !== undefined;
+/**
+ * Kartprojektet syns för alla: det är publicerat i Kartbanken. Den automatiska bilden (ett kartutsnitt) dessutom bara när
+ * Kartbanken visar förhandsbild och varken projektet eller arkivkartan det utgår från är spärrad för nedladdning.
+ */
+async function mapProjectIsPublic(tx: DbExecutor, projectId: string, automatic: boolean): Promise<boolean> {
+  const [listing] = await tx.select({ showPreview: schema.publicMapListings.showPreview, accessMode: schema.publicMapListings.accessMode })
+    .from(schema.publicMapListings).where(eq(schema.publicMapListings.mapProjectId, projectId)).limit(1);
+  if (!listing) return false;
+  if (!automatic) return true;
+  if (!listing.showPreview || listing.accessMode === "USE_IN_OTID_LOCKED") return false;
+  const [project] = await tx.select({ policy: schema.mapProjects.sourceDownloadPolicy, archivePolicy: schema.clubMaps.sourceDownloadPolicy })
+    .from(schema.mapProjects)
+    .leftJoin(schema.clubMapVersions, eq(schema.clubMapVersions.id, schema.mapProjects.baseVersionId))
+    .leftJoin(schema.clubMaps, eq(schema.clubMaps.id, schema.clubMapVersions.mapId))
+    .where(eq(schema.mapProjects.id, projectId));
+  return project !== undefined && project.policy !== "CUSTODIANS_ONLY" && project.archivePolicy !== "CUSTODIANS_ONLY";
 }
 
 /** Får kontot se kartprojektet (en roll i det, också via klubben)? Läser bara; tar inte emot inbjudningar och rör inte projektet. */
@@ -182,8 +221,8 @@ async function seesMapProject(tx: DbExecutor, accountId: string, projectId: stri
 
 /** Vem ser bilden: alla (`shared`), bara de med rätt till ägaren och superadmin (`private`) eller ingen (false). */
 async function visibility(tx: Transaction, kind: PictureOwnerKind, ownerId: string, showsFullMap: boolean, sessionToken: string | null,
-  now: Date): Promise<"shared" | "private" | false> {
-  if (kind === "map-project" ? await mapProjectIsPublic(tx, ownerId)
+  now: Date, automatic = false): Promise<"shared" | "private" | false> {
+  if (kind === "map-project" ? await mapProjectIsPublic(tx, ownerId, automatic)
     : kind !== "event" || !showsFullMap || await eventIsOver(tx, ownerId, now)) return "shared";
   if (!sessionToken) return false;
   const auth = await authenticateUserAccountSessionForProtectedRead(tx, { sessionToken }, now);

@@ -13,7 +13,8 @@
 #   otid_print  utskriftsarbetaren: läser tävlingens namn och kartfil (race_map_source och innehållet i map_content och
 #               map_content_part, ADR-0189), papperets bilder (course_setting_paper_image, ADR-0197) och skriver bara i
 #               utskriftskön. ADR-0219 (K2): tar också kartjobben (map_project_job) och läser kartprojektens grundfil och
-#               ändrade objekt (map_project, map_project_object). ADR-0229: när kartfilerna senast användes, hämtningarna ur
+#               ändrade objekt (map_project, map_project_object) och skriver kartprojektens automatiska bild
+#               (map_project_auto_picture, ADR-0230 tillägg 2026-11-30). ADR-0229: när kartfilerna senast användes, hämtningarna ur
 #               förrådet och mellanlagrets tak.
 # Superusern otid (POSTGRES_USER) finns kvar för det här skriptet och för underhåll för hand; ingen tjänst använder den sedan.
 #
@@ -106,6 +107,9 @@ SELECT format('GRANT SELECT, UPDATE, DELETE ON map_project_job TO %I', :'print')
   WHERE to_regclass('public.map_project_job') IS NOT NULL \gexec
 SELECT format('GRANT SELECT ON map_project, map_project_object TO %I', :'print')
   WHERE to_regclass('public.map_project_object') IS NOT NULL \gexec
+-- ADR-0230 tillägg 2026-11-30 (migration 0152): kartprojektens automatiska bild.
+SELECT format('GRANT SELECT, INSERT, UPDATE ON map_project_auto_picture TO %I', :'print')
+  WHERE to_regclass('public.map_project_auto_picture') IS NOT NULL \gexec
 -- ADR-0229 (migration 0133): förrådet. Utskriftsarbetaren läser kartfiler ur mellanlagret, sätter när de senast användes,
 -- räknar hämtningar ur förrådet och läser mellanlagrets tak. Utan rättigheterna hoppar den bara över det (läsningen fungerar).
 SELECT format('GRANT UPDATE (last_used_at) ON map_content TO %I', :'print')
@@ -137,6 +141,7 @@ SELECT CASE WHEN has_table_privilege(:'print', 'course_setting_print_job', 'SELE
     AND has_table_privilege(:'print', 'map_content_part', 'SELECT')))
   AND (to_regclass('map_project_job') IS NULL OR (has_table_privilege(:'print', 'map_project_job', 'SELECT,UPDATE,DELETE')
     AND has_table_privilege(:'print', 'map_project_object', 'SELECT') AND NOT has_table_privilege(:'print', 'oauth_grant', 'SELECT')))
+  AND (to_regclass('map_project_auto_picture') IS NULL OR has_table_privilege(:'print', 'map_project_auto_picture', 'SELECT,INSERT,UPDATE'))
   AND NOT has_table_privilege(:'print', 'entry', 'SELECT') AND NOT has_table_privilege(:'print', 'user_account', 'SELECT')
   THEN 'OK: ' || :'print' || ' når bara utskriftskön, kartjobben, tävlingen och kartfilerna' ELSE 'FEL: ' || :'print' || ' har fel rättigheter' END;
 SELECT CASE WHEN count(*) = 0 THEN 'OK: ' || :'app' || ' når alla tabeller' ELSE 'FEL: ' || :'app' || ' saknar rättigheter på ' || string_agg(c.relname, ', ') END

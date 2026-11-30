@@ -25,6 +25,8 @@ export interface MapJobCanvas {
     /** Underlagen (ortofoton, terrängskuggning) som bilder ur `loadImage`. */
     drawImage(image: unknown, x: number, y: number): void };
   png(): Uint8Array;
+  /** Bilden som WebP (kvalitet 0–100), för kartprojektets automatiska bild; utan den blir det PNG. */
+  webp?(quality: number): Uint8Array;
   /** Bildens pixlar (RGBA, rad för rad), för Fyll ytor ur flygbilden. */
   rgba?(): Uint8Array;
 }
@@ -91,7 +93,7 @@ export function loadProjectMap(bytes: Uint8Array, fileName: string, baseSha256: 
   return { base, baseSha256, objects: edited.objects, keys: edited.keys, states, symbolsByCode };
 }
 
-function objectsBox(objects: readonly MapObject[]): Box | undefined {
+export function objectsBox(objects: readonly MapObject[]): Box | undefined {
   let box: Box | undefined;
   for (const object of objects) {
     const b = objectBox(object);

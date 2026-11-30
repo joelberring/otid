@@ -17,11 +17,13 @@ export const pictureSaveRequestSchema = z.object({
   showsFullMap: z.boolean().optional()
 }).strict();
 
-/** Bildens läge för den som får byta den. `hiddenUntilOver`: bilden döljs för andra än arrangörerna just nu. */
+/** Bildens läge för den som får byta den. `hiddenUntilOver`: bilden döljs för andra än arrangörerna just nu. `automatic`: se nedan. */
 export const pictureStateSchema = z.object({
   formatVersion: z.literal(1),
   pictureUrl: z.string().nullable(),
   showsFullMap: z.boolean(),
-  hiddenUntilOver: z.boolean()
+  hiddenUntilOver: z.boolean(),
+  /** Kartprojektet (ADR-0230 tillägg 2026-11-30): bilden är den automatiska, ritad ur kartan (ingen egen bild uppladdad). */
+  automatic: z.boolean().optional()
 }).strict();
 export type PictureState = z.infer<typeof pictureStateSchema>;

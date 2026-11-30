@@ -127,6 +127,7 @@
     { "idx": 122, "version": "7", "when": 1810137600000, "tag": "0148_prestandaindex", "breakpoints": true },
     { "idx": 123, "version": "7", "when": 1810224000000, "tag": "0149_arrangemang_senast_oppnat", "breakpoints": true },
     { "idx": 124, "version": "7", "when": 1810310400000, "tag": "0150_bilder", "breakpoints": true },
-    { "idx": 125, "version": "7", "when": 1810396800000, "tag": "0151_arrangemang_besok_nyckel", "breakpoints": true }
+    { "idx": 125, "version": "7", "when": 1810396800000, "tag": "0151_arrangemang_besok_nyckel", "breakpoints": true },
+    { "idx": 126, "version": "7", "when": 1810483200000, "tag": "0152_kartprojekt_automatisk_bild", "breakpoints": true }
   ]
 }

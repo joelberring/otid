@@ -441,4 +441,54 @@ describe("ADR-0231: tryckarens länk", () => {
     const file = await readPrintLinkJobPdf(db, { ...key, jobId: fronts.job.id });
     expect(file.status === "ok" && file.fileName).toMatch(/^tryck-\d{8}-\d{4}-framsidor\.pdf$/);
   });
+  it("granskningen: tryckaren kan inte få in något annat än sina mått och färger, inte läsa annans och inte gå över gränserna", { timeout: 180_000 }, async () => {
+    const owner = await race(), other = await race();
+    const job = await doneJob(owner), otherJob = await doneJob(other);
+    const marsh = SYMBOLS.find(symbol => symbol.code === "308.0")!;
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job], recipient: "", lastDay, colors: COLORS, symbols: SYMBOLS } });
+    const otherLink = await createPrintLinkAsAdmin(db, { ...other, request: { formatVersion: 1, jobIds: [otherJob], recipient: "", lastDay, colors: COLORS, symbols: SYMBOLS } });
+    if (created.status !== "ok" || otherLink.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: created.response.token, code: created.response.code, clientKey: ip(31) };
+    const otherKey = { token: otherLink.response.token, code: otherLink.response.code, clientKey: ip(32) };
+    const save = (extra: Record<string, unknown>) => savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [], ...extra } });
+    const row = (extra: Record<string, unknown>) => ({ symbols: [{ code: "308.0", name: marsh.name, ...extra }] });
+    const many = (count: number) => Array.from({ length: count }, (_, index) => ({ code: `${900 + index}.0`, name: "x", lineWidth: 0.1 }));
+    for (const bad of [
+      // Annat än färger och mått: dölja, dekorfärg, layout, skala, egen profil.
+      { colors: [{ ocadId: 4, cmyk: { c: 0, m: 0, y: 0, k: 0 }, lighten: 0, hidden: true }] },
+      { colors: [{ ocadId: 4, cmyk: { c: 0, m: 0, y: 0, k: 0 }, lighten: 0, spot: { name: "X", overprint: true } }] },
+      { layout: { kind: "PAGES", header: false } }, { printScale: 5000 }, { mapColors: [] }, { courseLayer: "TOP" }, { processColors: false },
+      { course: { c: 0, m: 0, y: 0, k: 0 }, courseOverprint: false }, { course: { c: -1, m: 0, y: 0, k: 0 } },
+      // Gränserna: bredd, avstånd, decimaler, raster mot kartans avstånd, okänd eller omdöpt symbol, ett mått symbolen inte har.
+      row({ hatchWidth: 0.005 }), row({ hatchWidth: 5.5 }), row({ hatchSpacing: 25 }), row({ hatchWidth: 0.0805 }), row({ hatchWidth: 0.35 }),
+      row({ hatchWidth: 0.2, hatchSpacing: 0.2 }), row({ lineWidth: 0.1 }), row({ elements: [{ index: 0, lineWidth: 0.1 }] }),
+      { symbols: [{ code: "308.0", name: "Annat namn", hatchWidth: 0.08 }] }, { symbols: [{ code: "777.0", name: "Finns inte", lineWidth: 0.1 }] },
+      { symbols: [{ code: "308.0", name: marsh.name, hatchWidth: 0.08 }, { code: "308", name: marsh.name, hatchSpacing: 0.33 }] },
+      { courseLineScale: 0.4 }, { courseLineScale: 1.2345 }, { paper: { c: 0, m: 0, y: -31, k: 0 } }, { paper: { c: 0, m: 0, y: 0, k: 0, w: 1 } },
+      // Enormt antal rader.
+      { symbols: many(301) }, { colors: Array.from({ length: 501 }, () => ({ ocadId: 4, cmyk: { c: 0, m: 0, y: 0, k: 0 }, lighten: 0 })) },
+      row({ elements: Array.from({ length: 101 }, (_, index) => ({ index, lineWidth: 0.1 })) })
+    ]) expect(await save(bad), JSON.stringify(bad).slice(0, 200)).toEqual({ status: "invalid-request" });
+    // Det tillåtna går igenom: «0,08/0,33» på sankmarken.
+    expect((await save(row({ hatchWidth: 0.08, hatchSpacing: 0.33 }))).status).toBe("ok");
+    // Jobbet: bara länkens utskrifter, inga andra fält i förfrågan, inte en annan tävlings jobb.
+    for (const bad of [{ item: job, layout: { kind: "PAGES", header: false } }, { item: job, profile: {} }, { item: job, sides: "BOTH" }])
+      expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), ...bad } })).toEqual({ status: "invalid-request" });
+    expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: otherJob } })).toEqual({ status: "not-found" });
+    const otherItem = (await readPrintLinkView(db, otherKey) as { response: { items: { id: string }[] } }).response.items[0]!.id;
+    expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: otherItem } })).toEqual({ status: "not-found" });
+    const mine = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: job } });
+    if (mine.status !== "ok") throw new Error("Inget jobb");
+    expect(await work()).toBe("DONE");
+    // Den andra länken kan inte läsa den här länkens PDF, och ingen av dem arrangörernas.
+    expect(await readPrintLinkJobPdf(db, { ...otherKey, jobId: mine.job.id })).toEqual({ status: "not-found" });
+    expect(await readPrintLinkJobPdf(db, { ...otherKey, jobId: job })).toEqual({ status: "not-found" });
+    expect(await readPrintLinkJobPdf(db, { ...key, jobId: otherJob })).toEqual({ status: "not-found" });
+    // Fel kod och en annan länks kod nekas.
+    expect((await readPrintLinkView(db, { ...key, code: otherKey.code === key.code ? "000000" : otherKey.code })).status).not.toBe("ok");
+    // PDF:en har rastret 0,08/0,33 mm i 1:10 000 = 0,08 mm × 2,8346 pt/mm i kartans skala (kartfil.ocd är 1:10 000).
+    const pdf = await readPrintLinkJobPdf(db, { ...key, jobId: mine.job.id });
+    if (pdf.status !== "ok") throw new Error("Ingen PDF");
+    expect(pdfText(pdf.pdf)).toMatch(/\b0\.227 w\b/);
+  });
 });

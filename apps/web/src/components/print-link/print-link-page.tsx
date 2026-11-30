@@ -128,6 +128,7 @@ export function PrintLinkPage() {
   const before = useMemo(() => base && view ? previewAdjust(base, view.colors, null) : {}, [base, view]);
   const after = useMemo(() => base && view ? previewAdjust(base, view.colors, changes) : {}, [base, view, changes]);
   const drawnSymbols = useMemo(() => base ? applyPrinterChanges(base, changes).symbols ?? [] : [], [base, changes]);
+  const baseSymbols = useMemo(() => base?.symbols ?? [], [base]);
 
   const submitCode = (event: FormEvent) => {
     event.preventDefault();
@@ -227,13 +228,13 @@ export function PrintLinkPage() {
       <div className={styles.work}>
         <div className={styles.main} role="tabpanel" id={`print-link-panel-${step}`} aria-labelledby={`print-link-tab-${step}`}>
         {step === "colors" ? <>
+          <PrinterPaper paper={paper ?? { c: 0, m: 0, y: 0, k: 0 }} changed={changes.paper != null}
+            onChange={next => change(withPaperChange(changes, base, next))} />
           <PrinterColorTable course={{ before: base.course.cmyk, beforeShown: withPaper(base.course.cmyk, base.paper), cmyk: courseCmyk,
             after: withPaper(courseCmyk, paper), changed: courseChanged }} rows={rows}
             onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
             onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
             onResetAll={() => change({ ...changes, course: null, colors: [] })} />
-          <PrinterPaper paper={paper ?? { c: 0, m: 0, y: 0, k: 0 }} changed={changes.paper != null}
-            onChange={next => change(withPaperChange(changes, base, next))} />
         </> : <>
           <PrinterCourse baseMm={baseLineMm} mixed={lineMms.size > 1} scale={changes.courseLineScale ?? base.courseLineScale ?? 1}
             changed={changes.courseLineScale != null} color={withPaper(courseCmyk, paper)}
@@ -243,7 +244,7 @@ export function PrintLinkPage() {
         </>}
         </div>
         <div className={styles.side}>
-          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} symbols={drawnSymbols} />
+          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} beforeSymbols={baseSymbols} symbols={drawnSymbols} />
           <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={(item, sides) => void createPdf(item, sides)}
             onDownload={job => void download(job)} />
         </div>

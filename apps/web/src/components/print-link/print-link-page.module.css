@@ -45,6 +45,7 @@
 .items li > button, .jobs li > button { flex: none; margin-left: auto; }
 .itemName { flex: 1 1 14em; font-weight: 600; overflow-wrap: break-word; }
 .jobs .itemName { font-weight: 500; }
+.itemDetail { color: var(--muted); font-weight: 400; font-size: var(--text-sm); white-space: nowrap; }
 .jobStatus { font-family: var(--font-dense); font-size: var(--text-sm); }
 .jobStatus[data-status="DONE"] { color: var(--ok); font-weight: 600; }
 .jobStatus[data-status="FAILED"] { color: var(--mp); font-weight: 600; }

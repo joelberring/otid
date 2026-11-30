@@ -336,7 +336,9 @@ function areaSymbol(
   if (hatchMode === 1 || hatchMode === 2) {
     const color = bytes.u16(at + AREA.hatchColor);
     const width = bytes.u16(at + AREA.hatchWidth) * UNIT;
-    const spacing = bytes.u16(at + AREA.hatchDistance) * UNIT;
+    // Rastrets avstånd: från version 9 mitt till mitt (OCAD «Distance»); i version 8 och tidigare mellanrummet mellan linjerna,
+    // så linjebredden läggs till (som Mappers OcdFileImport: `line_spacing += line_width` för version ≤ 8).
+    const spacing = bytes.u16(at + AREA.hatchDistance) * UNIT + (variant.areaV8 ? width : 0);
     const angles = [bytes.i16(at + AREA.hatchAngle1), ...(hatchMode === 2 ? [bytes.i16(at + AREA.hatchAngle2)] : [])];
     if (width > 0 && spacing > 0) for (const angle of angles) hatches.push({ color, width, spacing, angle: normalizeHatchAngle(angle / 10) });
   }

@@ -30,8 +30,8 @@ export interface SymbolDimensionValues {
   /** Yta med mönster: avståndet längs raden (OCAD «Structure: Width», Mapper «Point distance»). */
   readonly structureWidth?: number | undefined;
   /**
-   * Yta med mönster: avståndet mellan raderna (OCAD «Structure: Height», Mapper «Line spacing»). OCAD:s förskjutna rader:
-   * avståndet mellan två rader, som i OCAD (modellens ruta är två rader).
+   * Yta med mönster: avståndet mellan raderna (OCAD «Structure: Height», Mapper «Line spacing»). Förskjutna rader: avståndet
+   * mellan två rader, som i OCAD, också i en Mapper-fil (där «Line spacing» är det dubbla; `shiftedRows`).
    */
   readonly structureHeight?: number | undefined;
   /**
@@ -130,6 +130,34 @@ function drawnKind(symbols: Symbols, symbol: MapSymbol): SymbolDimensions["kind"
   return parts.some(part => part.kind === "TEXT") ? "TEXT" : "POINT";
 }
 
+type AreaPattern = NonNullable<AreaSymbol["pattern"]>;
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+/** Elementen är lika bortsett från läget (typ, färg och mått). */
+function sameShape(a: PointElement, b: PointElement): boolean {
+  if (a.kind !== b.kind || a.color !== b.color) return false;
+  if (a.kind === "line" && b.kind === "line") return near(a.width, b.width) && a.path.length === b.path.length;
+  if (a.kind === "circle" && b.kind === "circle") return near(a.diameter, b.diameter) && near(a.lineWidth, b.lineWidth);
+  if (a.kind === "dot" && b.kind === "dot") return near(a.diameter, b.diameter);
+  return a.kind === "area" && b.kind === "area" && a.rings.length === b.rings.length;
+}
+/**
+ * Förskjutna rader (OCAD «Structure mode: shifted rows»). OCAD-läsaren sätter `shifted`. Mapper sparar samma mönster som två
+ * mönster med dubbla radavståndet, det andra en halv ruta åt sidan och en rad ned (Mappers OcdFileImport, O-Tids nya och omvandlade
+ * Mapper-kartor): i modellen samma ruta, där andra halvan av elementen är den första flyttad (±bredd/2, ±höjd/2). Höjden är då
+ * radavståndet i båda formaten (OCAD:s «Height»), så att ett sparat mått betyder samma sak i OCAD- och Mapper-filen.
+ */
+export function shiftedRows(pattern: AreaPattern): boolean {
+  if (pattern.shifted) return true;
+  const count = pattern.elements.length;
+  if (count === 0 || count % 2 !== 0) return false;
+  const half = count / 2;
+  return pattern.elements.slice(0, half).every((first, index) => {
+    const second = pattern.elements[half + index]!;
+    const a = centerOf(first), b = centerOf(second);
+    return sameShape(first, second) && near(Math.abs(b.x - a.x), pattern.dx / 2) && near(Math.abs(b.y - a.y), pattern.dy / 2);
+  });
+}
+
 /** Huvudlinjens bredd i en linjesymbol, när den har en. */
 const mainWidth = (line: LineSymbol) => line.mainStroke === undefined ? undefined : line.strokes[line.mainStroke]?.width;
 
@@ -192,10 +220,11 @@ export function symbolDimensions(symbols: Symbols, symbol: MapSymbol): SymbolDim
       editable.push("hatchWidth", "hatchSpacing");
     }
     if (area.pattern) {
+      const shifted = shiftedRows(area.pattern);
       values.structureWidth = area.pattern.dx;
-      values.structureHeight = area.pattern.shifted ? area.pattern.dy / 2 : area.pattern.dy;
+      values.structureHeight = shifted ? area.pattern.dy / 2 : area.pattern.dy;
       values.structureAngle = area.pattern.angle ?? 0;
-      if (area.pattern.shifted) values.structureShifted = true;
+      if (shifted) values.structureShifted = true;
       editable.push("structureWidth", "structureHeight");
       const line = area.pattern.elements.find(element => element.kind === "line");
       if (line?.kind === "line") { values.structureLineWidth = line.width; editable.push("structureLineWidth"); }
@@ -255,7 +284,7 @@ function withAreaDimensions(symbols: Symbols, area: AreaSymbol, change: SymbolDi
     } else {
       if (lineWidth !== undefined && !pattern.elements.some(element => element.kind === "line")) ignore("structureLineWidth", "mönstret har inga linjer");
       const dx = change.structureWidth ?? pattern.dx;
-      const dy = change.structureHeight !== undefined ? (pattern.shifted ? 2 * change.structureHeight : change.structureHeight) : pattern.dy;
+      const dy = change.structureHeight !== undefined ? (shiftedRows(pattern) ? 2 * change.structureHeight : change.structureHeight) : pattern.dy;
       const rx = dx / pattern.dx, ry = dy / pattern.dy;
       // Elementens lägen i rutan följer med (förskjutna rader, Mappers förskjutna mönster); elementen själva behåller storleken.
       const elements = pattern.elements.map(element => {

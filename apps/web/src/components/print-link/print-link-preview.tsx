@@ -22,9 +22,11 @@ const ZOOMS = [1.5, 3, 6, 12] as const;
  * PDF:en (`mapColorAdjust`). «Före» och «Efter» växlar; ritas om ~250 ms efter en ändring. Utan kartfil (eller om den är
  * nedladdningsspärrad) visas bara en rad: färgrutorna i tabellen visar ändringen.
  */
-export function PrinterPreview({ linkKey, hasMap, before, after, symbols }: { linkKey: PrintLinkKey; hasMap: boolean;
+export function PrinterPreview({ linkKey, hasMap, before, after, beforeSymbols, symbols }: { linkKey: PrintLinkKey; hasMap: boolean;
   before: Readonly<Record<number, MapColorAdjust>>; after: Readonly<Record<number, MapColorAdjust>>;
-  /** Symbolernas mått «Efter» (Före ritas utan dem, som kartfilen). */
+  /** Symbolernas mått «Före»: arrangörens profil (som arrangörens PDF), oftast inga. */
+  beforeSymbols: readonly PrintSymbolOverride[];
+  /** Symbolernas mått «Efter»: arrangörens med tryckarens ovanpå (som tryckarens PDF). */
   symbols: readonly PrintSymbolOverride[] }) {
   const text = useTexts(printLinkSv.preview, printLinkEn.preview);
   const [session, setSession] = useState<MapRenderSession>();
@@ -45,7 +47,8 @@ export function PrinterPreview({ linkKey, hasMap, before, after, symbols }: { li
   }, [hasMap, linkKey]);
 
   const adjust = mode === "BEFORE" ? before : after;
-  const drawn = mode === "BEFORE" || symbols.length === 0 ? undefined : symbols;
+  const shown = mode === "BEFORE" ? beforeSymbols : symbols;
+  const drawn = shown.length === 0 ? undefined : shown;
   useEffect(() => {
     if (!session || !bounds) return;
     let stopped = false;

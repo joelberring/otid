@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  convertMapToOcd, newMapFile, readMapFile, symbolDimensions, withSymbolDimensions, type AreaSymbol, type LineSymbol, type MapSymbol, type ParsedMap, type PointSymbol
+  convertMapToOcd, convertMapToOmap, newMapFile, newOcdFile, readMapFile, symbolDimensions, withSymbolDimensions, type AreaSymbol, type LineSymbol, type MapSymbol, type ParsedMap, type PointSymbol
 } from "../src";
+import { shiftedRows } from "../src/symbol-dimensions";
 
 const fixture = (name: string) => readMapFile(new Uint8Array(readFileSync(join(import.meta.dirname, "../../../fixtures/maps", name))), name);
 const byCode = (map: ParsedMap, code: string): MapSymbol => {
@@ -106,6 +107,30 @@ describe("withSymbolDimensions (tryckläget steg 2)", () => {
     expect(shiftedDot.kind === "dot" && shiftedDot.center.x).toBeCloseTo(1);
     expect(shiftedDot.kind === "dot" && shiftedDot.center.y).toBeCloseTo(-0.33);
     expect(shiftedDot.kind === "dot" && shiftedDot.diameter).toBe(0.2);
+  });
+
+  it("förskjutna rader betyder samma sak i OCAD- och Mapper-filen (Mapper: två mönster med dubbla radavståndet)", () => {
+    const ocdBytes = newOcdFile({ symbolSet: "ISOM2017-2", scale: 15000, refPoint: KUNGSHATT });
+    const maps = [
+      readMapFile(ocdBytes, "ny.ocd"),
+      readMapFile(newMapFile({ symbolSet: "ISOM2017-2", scale: 15000, refPoint: KUNGSHATT }), "ny.omap"),
+      readMapFile(convertMapToOmap(readMapFile(ocdBytes, "ny.ocd")).bytes, "omvandlad.omap")
+    ];
+    for (const map of maps) {
+      const indistinct = byCode(map, "310") as AreaSymbol;
+      expect(shiftedRows(indistinct.pattern!)).toBe(true);
+      // OCAD:s «Height» = radavståndet 0,42 mm, också i Mapper-filen där «Line spacing» är 0,84.
+      expect(symbolDimensions(map.symbols, indistinct)).toMatchObject({ structureWidth: 1.6, structureHeight: 0.42, structureShifted: true });
+      // Samma profilrad (t.ex. sparad på OCAD-kartan) ger samma ritade mönster i alla tre.
+      const after = withSymbolDimensions(map, [{ code: indistinct.code.text, structureHeight: 0.33 }]).map.symbols.get(indistinct.id) as AreaSymbol;
+      expect(after.pattern!.dy).toBeCloseTo(0.66, 9);
+      const rows = after.pattern!.elements.map(element => element.kind === "line" ? element.path[0]!.y : NaN);
+      expect(Math.abs(rows[1]! - rows[0]!)).toBeCloseTo(0.33, 9);
+    }
+    // Ett vanligt mönster utan förskjutning känns inte igen som förskjutet.
+    const dot = { kind: "dot" as const, color: 2, center: { x: 0, y: 0 }, diameter: 0.2 };
+    expect(shiftedRows({ elements: [dot, { ...dot, center: { x: 0.4, y: 0 } }], dx: 1.6, dy: 0.8, angle: 0 })).toBe(false);
+    expect(shiftedRows({ elements: [dot, { ...dot, diameter: 0.3, center: { x: 0.8, y: -0.4 } }], dx: 1.6, dy: 0.8, angle: 0 })).toBe(false);
   });
 
   it("kantlinje: OCAD-ytan följer sin linjesymbol, Mappers kombinerade symbol ändras i sin linjedel", () => {

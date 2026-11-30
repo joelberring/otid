@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PrintJob, PrintLinkJob, PrintLinkState } from "@o-tid/contracts";
-import { applyPrinterChanges, isSavedPrinterColors, matchSavedPrinterColors, validatePrintProfile, type PrintProfile } from "@o-tid/course-setting";
+import {
+  applyPrinterChanges, isSavedPrinterColors, matchSavedPrinterColors, validatePrintProfile, type PrintableSymbol, type PrintProfile
+} from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
@@ -42,8 +44,10 @@ function JobLine({ raceId, job }: { raceId: string; job: PrintLinkJob }) {
  * mottagaren och sista dagen; länken och koden visas en gång med kopiera-knappar och «Öppna e-post». Sedan visas läget,
  * tryckarens ändringar och PDF:er, «Använd tryckarens färger i tävlingen», «Skapa ny länk» och «Stäng av länken».
  */
-export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, reloadKey, activeProfile, existingProfileIds, onUseProfile }: {
+export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, readSymbols, reloadKey, activeProfile, existingProfileIds, onUseProfile }: {
   raceId: string; raceName: string; colors: readonly MapColor[]; usage: ReadonlyMap<number, ColorUsage>; mapReady: boolean; reloadKey: number;
+  /** Kartans symboler med måtten i filen (Workerns `printableSymbols`), för symbolfliken och sparade profiler. */
+  readSymbols: () => Promise<readonly PrintableSymbol[]>;
   activeProfile: PrintProfile; existingProfileIds: readonly string[]; onUseProfile: (profile: PrintProfile) => Promise<boolean>;
 }) {
   const all = useTexts(printLinkSv, printLinkEn);
@@ -83,7 +87,8 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, relo
     if (state) setLastDay(suggestedPrintLinkLastDay(state.raceDate, state.today));
   });
   const create = () => run(async () => {
-    const created = await createPrintLink(raceId, { jobIds: chosen, recipient: recipient.trim(), lastDay, colors: linkColors(colors, usage) });
+    const symbols = (await readSymbols()).map(symbol => ({ ...symbol, colors: symbol.colors.slice(0, 50) }));
+    const created = await createPrintLink(raceId, { jobIds: chosen, recipient: recipient.trim(), lastDay, colors: linkColors(colors, usage), symbols });
     const { token, code, ...next } = created;
     setState(next); setSecrets({ url: printLinkUrl(token), code }); setForm(false);
   });
@@ -111,10 +116,10 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, relo
     const data: unknown = saved.data;
     if (!isSavedPrinterColors(data) || !window.confirm(text.useConfirm)) return;
     void run(async () => {
-      const { changes, skipped } = matchSavedPrinterColors(data, linkColors(colors, usage));
+      const { changes, skipped, skippedSymbols } = matchSavedPrinterColors(data, linkColors(colors, usage), await readSymbols());
       const next = applyPrinterChanges(activeProfile, changes);
       const ok = await onUseProfile({ ...next, id: freeId("tryckprofil"), name: saved.name.slice(0, 80), basedOn: activeProfile.basedOn ?? activeProfile.id });
-      setMessage(ok ? { tone: "ok", text: text.savedUsed(saved.name, skipped.length) } : { tone: "error", text: text.failed });
+      setMessage(ok ? { tone: "ok", text: text.savedUsed(saved.name, skipped.length + skippedSymbols.length) } : { tone: "error", text: text.failed });
     });
   };
   const removeSaved = (saved: PrintLinkState["profiles"][number]) => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { PrintLinkJob, PrintLinkSavedProfile, PrintLinkView } from "@o-tid/contracts";
-import { validatePrintProfile, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
+import { applyPrinterChanges, validatePrintProfile, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import {
@@ -16,12 +16,13 @@ import { Button, Notice, Tabs, WorkHead } from "../ui";
 import { PrinterPdfs } from "./print-link-pdfs";
 import { PrinterPreview } from "./print-link-preview";
 import { PrinterProfiles } from "./print-link-profiles";
+import { PrinterSymbols } from "./print-link-symbols";
 import { PrinterColorTable } from "./print-link-table";
 import styles from "./print-link-page.module.css";
 
 const CODE_KEY = "otid-print-link";
-/** Stegen i tryckarens vy. Steg 2 (symboler och linjer) läggs till här när det är byggt. */
-type Step = "colors";
+/** Stegen i tryckarens vy: färgerna och symbolernas mått. */
+type Step = "colors" | "symbols";
 
 function storedCode(token: string): string {
   try {
@@ -53,7 +54,7 @@ export function PrintLinkPage() {
   const [codeWrong, setCodeWrong] = useState(false);
   const [key, setKey] = useState<PrintLinkKey>();
   const [view, setView] = useState<PrintLinkView>();
-  const [changes, setChanges] = useState<PrinterChanges>({ course: null, colors: [] });
+  const [changes, setChanges] = useState<PrinterChanges>({ course: null, colors: [], symbols: [] });
   const [save, setSave] = useState<Save>("idle");
   const [jobs, setJobs] = useState<PrintLinkJob[]>([]);
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -123,6 +124,7 @@ export function PrintLinkPage() {
   const rows = useMemo(() => base && view ? printerRows(base, view.colors, changes) : [], [base, view, changes]);
   const before = useMemo(() => base && view ? previewAdjust(base, view.colors, null) : {}, [base, view]);
   const after = useMemo(() => base && view ? previewAdjust(base, view.colors, changes) : {}, [base, view, changes]);
+  const drawnSymbols = useMemo(() => base ? applyPrinterChanges(base, changes).symbols ?? [] : [], [base, changes]);
 
   const submitCode = (event: FormEvent) => {
     event.preventDefault();
@@ -148,8 +150,10 @@ export function PrintLinkPage() {
     try {
       const result = await openSavedProfile(key, profile.id);
       setChanges(result.changes); setOpened(profile); setSave("saved");
-      setProfileMessage(result.skipped.length > 0 ? { tone: "attention", text: `${all.profiles.opened(profile.name)} ${all.profiles.skipped(result.skipped.length,
-        result.skipped.join(", "))}` } : { tone: "ok", text: all.profiles.opened(profile.name) });
+      const missing = [result.skipped.length > 0 ? all.profiles.skipped(result.skipped.length, result.skipped.join(", ")) : "",
+        result.skippedSymbols.length > 0 ? all.profiles.skippedSymbols(result.skippedSymbols.length, result.skippedSymbols.join(", ")) : ""].filter(Boolean);
+      setProfileMessage(missing.length > 0 ? { tone: "attention", text: `${all.profiles.opened(profile.name)} ${missing.join(" ")}` }
+        : { tone: "ok", text: all.profiles.opened(profile.name) });
     } catch (error) { if (!failedWith(error, key)) setProfileMessage({ tone: "error", text: all.profiles.failed }); }
   }
   /** «Spara» och «Spara som…»: tabellens färger sparas först, sedan profilen (servern läser färgerna ur länken). */
@@ -199,7 +203,8 @@ export function PrintLinkPage() {
   }
 
   const courseChanged = changes.course !== null && !sameCmyk(changes.course, base.course.cmyk);
-  const steps = [{ id: "colors" as const, label: text.stepColors }];
+  const steps = [{ id: "colors" as const, label: text.stepColors }, { id: "symbols" as const, label: text.stepSymbols }];
+  const colorOf = (id: number): Cmyk100 | undefined => rows.find(row => row.ocadId === id)?.after;
   return <main className={`work-page ${styles.page}`} data-work-page data-testid="print-link-page">
     {head}
     <div className={styles.body}>
@@ -208,18 +213,19 @@ export function PrintLinkPage() {
         <p>{text.intro}</p>
         <p className={styles.muted}>{text.validUntil(view.expiresAt)}</p>
       </header>
+      <PrinterProfiles profiles={profiles} opened={opened} message={profileMessage} onOpen={profile => void openProfile(profile)}
+        onSave={(name, overwrite) => void saveProfile(name, overwrite)} />
       <Tabs tabs={steps} active={step} onChange={setStep} label={text.steps} idPrefix="print-link-" />
-      <div className={styles.work} role="tabpanel" id="print-link-panel-colors" aria-labelledby="print-link-tab-colors">
-        <div className={styles.main}>
-        <PrinterProfiles profiles={profiles} opened={opened} message={profileMessage} onOpen={profile => void openProfile(profile)}
-          onSave={(name, overwrite) => void saveProfile(name, overwrite)} />
-        <PrinterColorTable course={{ before: base.course.cmyk, cmyk: changes.course ?? base.course.cmyk, changed: courseChanged }} rows={rows}
+      <div className={styles.work}>
+        <div className={styles.main} role="tabpanel" id={`print-link-panel-${step}`} aria-labelledby={`print-link-tab-${step}`}>
+        {step === "colors" ? <PrinterColorTable course={{ before: base.course.cmyk, cmyk: changes.course ?? base.course.cmyk, changed: courseChanged }} rows={rows}
           onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
           onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
-          onResetAll={() => change({ course: null, colors: [] })} />
+          onResetAll={() => change({ ...changes, course: null, colors: [] })} />
+          : <PrinterSymbols symbols={view.symbols} changes={changes} colorOf={colorOf} onChange={change} />}
         </div>
         <div className={styles.side}>
-          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} />
+          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} symbols={drawnSymbols} />
           <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={item => void createPdf(item)}
             onDownload={job => void download(job)} />
         </div>

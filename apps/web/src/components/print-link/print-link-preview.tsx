@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { MapColorAdjust } from "@o-tid/course-setting";
+import type { MapColorAdjust, PrintSymbolOverride } from "@o-tid/course-setting";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import type { Bounds } from "../../lib/course-setting-viewport";
@@ -22,8 +22,10 @@ const ZOOMS = [1.5, 3, 6, 12] as const;
  * PDF:en (`mapColorAdjust`). «Före» och «Efter» växlar; ritas om ~250 ms efter en ändring. Utan kartfil (eller om den är
  * nedladdningsspärrad) visas bara en rad: färgrutorna i tabellen visar ändringen.
  */
-export function PrinterPreview({ linkKey, hasMap, before, after }: { linkKey: PrintLinkKey; hasMap: boolean;
-  before: Readonly<Record<number, MapColorAdjust>>; after: Readonly<Record<number, MapColorAdjust>> }) {
+export function PrinterPreview({ linkKey, hasMap, before, after, symbols }: { linkKey: PrintLinkKey; hasMap: boolean;
+  before: Readonly<Record<number, MapColorAdjust>>; after: Readonly<Record<number, MapColorAdjust>>;
+  /** Symbolernas mått «Efter» (Före ritas utan dem, som kartfilen). */
+  symbols: readonly PrintSymbolOverride[] }) {
   const text = useTexts(printLinkSv.preview, printLinkEn.preview);
   const [session, setSession] = useState<MapRenderSession>();
   const [bounds, setBounds] = useState<Bounds>();
@@ -43,6 +45,7 @@ export function PrinterPreview({ linkKey, hasMap, before, after }: { linkKey: Pr
   }, [hasMap, linkKey]);
 
   const adjust = mode === "BEFORE" ? before : after;
+  const drawn = mode === "BEFORE" || symbols.length === 0 ? undefined : symbols;
   useEffect(() => {
     if (!session || !bounds) return;
     let stopped = false;
@@ -52,13 +55,13 @@ export function PrinterPreview({ linkKey, hasMap, before, after }: { linkKey: Pr
       const center = { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 };
       const width = Math.round(WIDTH * ratio), height = Math.round(HEIGHT * ratio);
       void renderPrintView(session, { width, height, pxPerMm, origin: { x: center.x - width / 2 / pxPerMm, y: center.y + height / 2 / pxPerMm },
-        colorAdjust: adjust, background: true }).then(url => {
+        colorAdjust: adjust, background: true, ...(drawn ? { symbols: drawn } : {}) }).then(url => {
         if (stopped) { URL.revokeObjectURL(url); return; }
         setImage(previous => { if (previous) URL.revokeObjectURL(previous); return url; });
       }, () => { if (!stopped) setState("failed"); });
     }, 250);
     return () => { stopped = true; window.clearTimeout(timer); };
-  }, [session, bounds, adjust, zoom]);
+  }, [session, bounds, adjust, drawn, zoom]);
 
   if (!hasMap || state === "failed") return <section className={styles.preview} aria-labelledby="print-link-preview">
     <h2 id="print-link-preview">{text.heading}</h2><p className={styles.muted}>{hasMap ? text.failed : text.noMap}</p></section>;

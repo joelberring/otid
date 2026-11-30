@@ -110,11 +110,37 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await expect(page.locator('[data-testid="print-link-color-row"][data-ocad="5"]')).not.toContainText("ändrad");
   await expect(page.getByTestId("print-link-preview").getByRole("img")).toBeVisible({ timeout: 60_000 });
 
-  // Spara som profil.
+  // Fliken «2 Symboler»: sankmarkens raster 0,08/0,33 (fel i klartext när avståndet är för litet).
+  await page.getByRole("tab", { name: "2 Symboler" }).click();
+  await expect(page.getByText("Måtten är i millimeter på kartan, som i OCAD:s symbolredigerare.", { exact: false })).toBeVisible();
+  await page.getByTestId("print-link-symbol").filter({ hasText: "Sankmark" }).first().click();
+  const editor = page.getByTestId("print-link-symbol-editor");
+  await expect(editor).toContainText("i kartan: 0,1");
+  await editor.getByTestId("print-link-symbol-hatchSpacing").fill("0,05");
+  await expect(editor.getByRole("alert")).toContainText("Avståndet måste vara större än linjebredden");
+  await editor.getByTestId("print-link-symbol-hatchWidth").fill("0,08");
+  await editor.getByTestId("print-link-symbol-hatchSpacing").fill("0,33");
+  await expect(editor.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByTestId("print-link-symbol").filter({ hasText: "Sankmark" }).first()).toContainText("ändrad");
+  await expect(page.getByTestId("print-link-save")).toHaveText("Sparat", { timeout: 10_000 });
+  await expect(page.getByTestId("print-link-preview").getByRole("img")).toBeVisible({ timeout: 60_000 });
+  await reviewScreenshots(page, "tryckare-symboler", [1440, 1100, 390]);
+
+  // Spara som profil, återställ symbolen och öppna profilen igen.
   await page.getByTestId("print-link-profile-save-as").click();
   await page.getByTestId("print-link-profile-name").getByLabel("Namn").fill("BL skog vinter");
   await page.getByTestId("print-link-profile-name").getByRole("button", { name: "Spara" }).click();
   await expect(page.getByText("Sparat som BL skog vinter.")).toBeVisible();
+  await editor.getByRole("button", { name: "Återställ symbolen" }).click();
+  await expect(editor.getByTestId("print-link-symbol-hatchWidth")).toHaveValue("0,1");
+  await expect(page.getByTestId("print-link-save")).toHaveText("Sparat", { timeout: 10_000 });
+  await page.getByTestId("print-link-profile-open").click();
+  await page.getByTestId("print-link-profile-dialog").getByRole("button", { name: /BL skog vinter/ }).click();
+  await expect(page.getByText("Profilen BL skog vinter är öppnad.")).toBeVisible();
+  await expect(editor.getByTestId("print-link-symbol-hatchWidth")).toHaveValue("0,08");
+  await expect(editor.getByTestId("print-link-symbol-hatchSpacing")).toHaveValue("0,33");
+  await page.getByRole("tab", { name: "1 Färger" }).click();
+  await expect(page.locator('[data-testid="print-link-color-row"][data-ocad="4"]')).toContainText("ändrad");
 
   // Skapa PDF och ladda ner den.
   await page.getByTestId("print-link-create-pdf").first().click();
@@ -138,6 +164,9 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await expect(english.getByText("You can change the colours.", { exact: false })).toBeVisible({ timeout: 30_000 });
   await expect(english.getByTestId("print-link-preview").getByRole("img")).toBeVisible({ timeout: 60_000 });
   await reviewScreenshots(english, "tryckare-en", [1440, 1100, 390]);
+  await english.getByRole("tab", { name: "2 Symbols" }).click();
+  await expect(english.getByTestId("print-link-symbol-editor")).toBeVisible();
+  await reviewScreenshots(english, "tryckare-symboler-en", [1440, 1100, 390]);
 
   // Arrangören ser ändringen, tryckarens PDF och den sparade profilen.
   await owner.reload();

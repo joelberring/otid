@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { blProposalEn } from "../../i18n/course-setting-look-en";
 import { useTexts } from "../language-provider";
-import type { MapColorAdjust, PressNorm, PrintProfile, SheetFrame } from "@o-tid/course-setting";
+import type { MapColorAdjust, PressNorm, PrintProfile, PrintSymbolOverride, SheetFrame } from "@o-tid/course-setting";
 import type { MapColor } from "@o-tid/map-file";
 import { blProposalSv } from "../../i18n/course-setting-bl-proposal-sv";
 import { afterViews, compareDpi, compareFrame, cssOfCmyk, layerStack, type Layer, type ProposalState } from "../../lib/course-setting-bl-proposal";
@@ -21,6 +21,8 @@ export interface RenderView {
   readonly colorAdjust?: Readonly<Record<number, MapColorAdjust>> | undefined;
   readonly onlyColors?: readonly number[] | undefined;
   readonly background?: boolean | undefined;
+  /** Kartsymbolernas mått vid utskrift (tryckläget); saknas = som i kartfilen. */
+  readonly symbols?: readonly PrintSymbolOverride[] | undefined;
 }
 export type RenderImage = (view: RenderView, priority: number) => Promise<string>;
 

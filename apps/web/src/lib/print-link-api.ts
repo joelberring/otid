@@ -32,7 +32,8 @@ const adminWrite = (raceId: string, method: "POST" | "DELETE", body: unknown) =>
 export async function fetchPrintLinkState(raceId: string): Promise<PrintLinkState> {
   return parsed(await fetchWithRetry(adminUrl(raceId), { credentials: "same-origin", cache: "no-store" }), printLinkStateSchema);
 }
-export async function createPrintLink(raceId: string, request: { jobIds: string[]; recipient: string; lastDay: string; colors: PrintLinkColor[] })
+export async function createPrintLink(raceId: string, request: { jobIds: string[]; recipient: string; lastDay: string; colors: PrintLinkColor[];
+  symbols: readonly unknown[] })
   : Promise<PrintLinkCreated> {
   return parsed(await adminWrite(raceId, "POST", { formatVersion: 1, ...request }), printLinkCreatedSchema);
 }

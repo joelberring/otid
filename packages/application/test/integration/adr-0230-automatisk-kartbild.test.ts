@@ -150,17 +150,28 @@ describe("kartprojektets automatiska bild (ADR-0230 tillägg 2026-11-30)", () =>
     expect(stored?.stamp).toMatch(/:5$/);
   });
 
-  it("inga bildjobb på ett tävlingsdygn", async () => {
+  it("på ett tävlingsdygn: bara saknade bilder, högst två i kön, och inga omritningar", async () => {
     const owner = await registerTestAccount(db, undefined, NOW);
-    const created = await createMapProjectFromUpload(db, { ...owner.proof, metadata: { formatVersion: 1, requestId: randomUUID(), name: "Tävlingsdag",
-      fileName: "Tavlingsdag.omap" }, file: mapBytes }, NOW);
-    if (created.status !== "created") throw new Error(created.status);
+    const ids: string[] = [];
+    for (const name of ["Tävlingsdag 1", "Tävlingsdag 2", "Tävlingsdag 3"]) {
+      const created = await createMapProjectFromUpload(db, { ...owner.proof, metadata: { formatVersion: 1, requestId: randomUUID(), name,
+        fileName: `${name}.omap` }, file: mapBytes }, NOW);
+      if (created.status !== "created") throw new Error(created.status);
+      ids.push(created.projectId);
+    }
     const raceDay = new Date("2026-12-12T10:00:00Z");
     const event = await createOrganizerEvent(db, { ...owner.proof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
       readBody: async () => ({ formatVersion: 1, eventName: "Natt-KM", raceName: "", raceDate: "2026-12-12", timeZone: "Europe/Stockholm",
         raceType: "STANDARD" }) }, NOW);
     expect(event.status).toBe("created");
-    expect(await queueMapProjectAutoPictures(db, owner.accountId, [created.projectId], raceDay)).toBe(0);
-    expect(await queueMapProjectAutoPictures(db, owner.accountId, [created.projectId], new Date("2026-12-13T12:00:00Z"))).toBe(1);
+    expect(await queueMapProjectAutoPictures(db, owner.accountId, ids, raceDay)).toBe(2);
+    expect(await queueMapProjectAutoPictures(db, owner.accountId, ids, raceDay)).toBe(0);
+    expect(await runQueue(raceDay)).toEqual(["THUMBNAIL", "THUMBNAIL"]);
+    expect(await queueMapProjectAutoPictures(db, owner.accountId, ids, raceDay)).toBe(1);
+    expect(await runQueue(raceDay)).toEqual(["THUMBNAIL"]);
+    // Kartan ändras på tävlingsdagen: ritas om först dagen efter.
+    await db.update(schema.mapProjects).set({ seq: 3 }).where(eq(schema.mapProjects.id, ids[0]!));
+    expect(await queueMapProjectAutoPictures(db, owner.accountId, ids, new Date(raceDay.getTime() + 3600_000))).toBe(0);
+    expect(await queueMapProjectAutoPictures(db, owner.accountId, ids, new Date("2026-12-13T12:00:00Z"))).toBe(1);
   });
 });

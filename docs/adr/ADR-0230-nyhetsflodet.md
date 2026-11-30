@@ -114,7 +114,8 @@ bild ur kartan.
    ritad för ett äldre läge och minst tio minuter gammal, får ett jobb (`queueMapProjectAutoPictures`). Alltså inte vid varje
    sparning, och de befintliga projekten får bild första gången ägaren öppnar Kartor, utan att öppna vart och ett. Skydd för en
    liten server: högst 40 bildjobb i kön samtidigt, ett jobb i taget, kartjobb som någon väntar på går före (`claimMapJob`), ett
-   misslyckat jobb försöks inte igen förrän kön rensats (en timme), inga nya bildjobb på ett tävlingsdygn (`raceDayNow`, ADR-0178),
+   misslyckat jobb försöks inte igen förrän kön rensats (en timme), på ett tävlingsdygn (`raceDayNow`, ADR-0178) inga omritningar
+   och högst två saknade bilder i kön åt gången (ett jobb är som en AI-bild: någon sekund i en barnprocess med lägsta prioritet),
    och bildjobben räknas inte in i kontots gräns för samtidiga AI-jobb. Ett köat bildjobb hindrar inte att projektet raderas.
 4. **Företräde och synlighet.** Den egna bilden går alltid före. Den automatiska serveras på samma adress och följer kartprojektets
    regel (tillägget 2026-11-29 ovan): projektets medlemmar och superadmin, privat. Eftersom den är ett kartutsnitt delas den med

@@ -14,7 +14,8 @@ import type { DbExecutor } from "./snapshot";
  * När ritas den: när kontots kartlista hämtas (Kartor, Hem) läggs ett jobb för varje projekt i listan som saknar egen bild och
  * vars automatiska bild saknas eller är äldre än kartans läge (`stamp`) och minst `REDRAW_AFTER_MS` gammal – alltså inte vid
  * varje sparning. Kartjobben går före bildjobben i kön (`claimMapJob`), högst `MAX_QUEUED` bildjobb väntar samtidigt, ett jobb
- * som misslyckats försöks inte igen förrän kön rensats (en timme), och på ett tävlingsdygn (ADR-0178) läggs inga.
+ * som misslyckats försöks inte igen förrän kön rensats (en timme), och på ett tävlingsdygn (ADR-0178) ritas inga om och högst
+ * `MAX_QUEUED_RACE_DAY` saknade väntar samtidigt (ett jobb är som en AI-bild: någon sekund i en barnprocess med lägsta prioritet).
  *
  * Vem ser den: samma regel som projektets egen bild (`pictures.ts`), med ett tillägg: den automatiska bilden är ett kartutsnitt
  * och delas med alla bara när projektet är publicerat i Kartbanken med förhandsbild och utan nedladdningsspärr; annars bara
@@ -24,8 +25,9 @@ export const AUTO_PICTURE_WIDTH = 640;
 export const AUTO_PICTURE_HEIGHT = 480;
 /** En ny bild ritas tidigast så här länge efter den förra, hur mycket kartan än ändras under tiden. */
 export const REDRAW_AFTER_MS = 10 * 60_000;
-/** Högst så många bildjobb i kön samtidigt (alla konton). */
+/** Högst så många bildjobb i kön samtidigt (alla konton); på ett tävlingsdygn färre, och bara bilder som saknas. */
 export const MAX_QUEUED = 40;
+export const MAX_QUEUED_RACE_DAY = 2;
 /** WebP får vara högst så stor (samma tak som de egna bilderna, `picture_image_check`). */
 const MAX_BYTES = 307_200;
 export const THUMBNAIL_JOB = "THUMBNAIL";
@@ -42,17 +44,17 @@ export async function queueMapProjectAutoPictures(db: Database, accountId: strin
   return db.transaction(async tx => {
     // En i taget: två listor som hämtas samtidigt lägger inte samma jobb två gånger.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('otid_map_project_auto_picture'))`);
-    if (await raceDayNow(tx, now)) return 0;
+    const raceDay = await raceDayNow(tx, now);
     const [{ queued } = { queued: 0 }] = (await tx.execute<{ queued: number }>(sql`select count(*)::int as queued from map_project_job
       where kind = ${THUMBNAIL_JOB} and status in ('QUEUED', 'RUNNING')`)).rows;
-    const room = MAX_QUEUED - queued;
+    const room = (raceDay ? MAX_QUEUED_RACE_DAY : MAX_QUEUED) - queued;
     if (room <= 0) return 0;
     const before = new Date(now.getTime() - REDRAW_AFTER_MS);
     const rows = (await tx.execute<{ id: string }>(sql`select p.id from map_project p
       left join map_project_auto_picture a on a.map_project_id = p.id
       where p.id in (${sql.join([...new Set(projectIds)].map(id => sql`${id}::uuid`), sql`, `)})
         and not exists (select 1 from picture c where c.map_project_id = p.id)
-        and (a.map_project_id is null or (a.stamp <> (left(p.base_sha256, 32) || ':' || p.seq::text) and a.created_at < ${before}))
+        and (a.map_project_id is null or (${!raceDay} and a.stamp <> (left(p.base_sha256, 32) || ':' || p.seq::text) and a.created_at < ${before}))
         and not exists (select 1 from map_project_job j where j.project_id = p.id and j.kind = ${THUMBNAIL_JOB}
           and j.status in ('QUEUED', 'RUNNING', 'FAILED'))
       order by a.map_project_id is not null, p.created_at desc

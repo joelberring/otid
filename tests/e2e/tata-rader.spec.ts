@@ -63,7 +63,8 @@ test("täta rader: Kartor och klubbarkivet, datorn och telefonen", async ({ brow
     expect(created.status(), await created.text()).toBeLessThan(300);
   }
   await owner.goto("/organizer/map-projects");
-  // Steg F4 (skisserna B03, B04): på datorn ett rutnät med bildrutor («Ingen bild än» tills miniatyrerna finns), i telefonen rader.
+  // Steg F4 (skisserna B03, B04): på datorn ett rutnät med bildrutor («Ingen bild än» tills den automatiska bilden är ritad –
+  // listan lägger jobbet, ADR-0230 tillägg 2026-11-30), i telefonen rader.
   const tiles = owner.getByTestId("map-projects-grid").getByTestId("map-project-tile");
   await expect(tiles).toHaveCount(2);
   const skogenTile = tiles.filter({ hasText: `Skogen ${suffix}` });

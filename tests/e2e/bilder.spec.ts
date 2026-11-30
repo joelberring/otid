@@ -7,6 +7,7 @@ import { createRace, mapSettled, openMoreTab, openStep, registerAccount, unique,
 /**
  * Steg F5 (ADR-0230 tillägg 2026-11-29, docs/form.md «Bilder»): en egen bild på kartprojektet, klubben och arrangemanget.
  * Välj bild, beskär (dra och zooma), spara, se bilden i sidhuvudet, rutnätet, Senaste kartorna och klubblistan, byt och ta bort.
+ * Kartprojektet utan egen bild får en automatisk bild ur kartan (ADR-0230 tillägg 2026-11-30; utskriftsarbetaren måste köra).
  * Kartprojektets bild också som ett utsnitt ur kartredigeraren. Arrangemangets bild märkt «visar tävlingskartan» syns inte för
  * utloggade före tävlingen. Bilden och kartan är påhittade.
  */
@@ -113,18 +114,43 @@ test("kartprojektets och klubbens bild: välja, beskära, visa, byta, ta bort oc
   await owner.goto("/organizer");
   await expect(owner.getByTestId("hub-maps").getByTestId("map-picture")).toBeVisible();
 
-  // Byt och ta bort.
+  // Byt, och tillbaka till den automatiska bilden.
   await owner.goto(`${projectPage}?avsnitt=bild`);
   const editor = owner.getByTestId("picture-editor-map-project");
   await expect(editor.getByRole("button", { name: "Byt bild" })).toBeVisible();
   await choosePicture(owner, "picture-editor-map-project", "annat.png", undefined, 900);
   await expect.poll(() => owner.getByTestId("map-project-picture").getAttribute("src")).not.toBe(src);
+  const changedSrc = await owner.getByTestId("map-project-picture").getAttribute("src");
+  const own = await (await owner.request.get(`${baseURL}${changedSrc}`)).body();
   owner.once("dialog", dialog => void dialog.accept());
-  await editor.getByRole("button", { name: "Ta bort bild" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: "Bilden är borttagen." })).toBeVisible();
-  await expect(editor.getByTestId("picture-none")).toBeVisible();
-  await expect(owner.getByTestId("map-project-picture")).toHaveCount(0);
-  expect((await owner.request.get(`${baseURL}${src}`)).status()).toBe(404);
+  await editor.getByRole("button", { name: "Använd automatisk bild" }).click();
+  await expect(editor.getByRole("status").filter({ hasText: "Den egna bilden är borttagen." })).toBeVisible();
+  // Adressen ger nu den automatiska bilden (om den redan är ritad) eller ingen, aldrig den borttagna egna.
+  const after = await owner.request.get(`${baseURL}${changedSrc}`);
+  if (after.status() === 200) expect((await after.body()).equals(own)).toBe(false);
+  else expect(after.status()).toBe(404);
+
+  // ADR-0230 tillägg 2026-11-30: kartlistan lägger ett bildjobb och utskriftsarbetaren ritar en bild ur kartan (den har objekt).
+  // Den syns i rutnätet efter en stund, i kartprojektets huvud och i avsnittet Bild som automatisk; för den utan konto inte alls.
+  const tiles = owner.getByTestId("map-projects-grid").getByTestId("map-project-tile").filter({ hasText: `Bildkartan ${suffix}` });
+  await expect.poll(async () => {
+    await owner.goto("/organizer/map-projects");
+    await expect(tiles).toHaveCount(1);
+    return tiles.getByTestId("map-picture").count();
+  }, { timeout: 120_000, intervals: [2_000, 4_000] }).toBe(1);
+  const automatic = await tiles.getByTestId("map-picture").getAttribute("src");
+  expect(automatic).toMatch(new RegExp(`^/api/public/pictures/map-project/${projectId}\\?v=[0-9a-f]{16}$`));
+  await loaded4by3(owner, "map-picture");
+  const drawn = await owner.request.get(`${baseURL}${automatic}`);
+  expect(drawn.status()).toBe(200);
+  expect(drawn.headers()["content-type"]).toBe("image/webp");
+  expect(drawn.headers()["cache-control"]).toBe("private, no-store");
+  expect((await anonymous.request.get(`${baseURL}${automatic}`)).status()).toBe(404);
+  await owner.goto(`${projectPage}?avsnitt=bild`);
+  await expect(owner.getByTestId("map-project-picture")).toHaveAttribute("src", automatic!);
+  await expect(editor.getByTestId("picture-automatic")).toContainText("Automatisk bild ur kartan.");
+  await expect(editor.getByRole("button", { name: "Välj egen bild" })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Använd automatisk bild" })).toHaveCount(0);
 
   // Ett utsnitt av kartan: kartredigeraren med raden ovanpå, beskär och spara, tillbaka till avsnittet Bild.
   await editor.getByRole("link", { name: "Använd ett utsnitt av kartan" }).click();

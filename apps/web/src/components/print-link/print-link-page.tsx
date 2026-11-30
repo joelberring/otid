@@ -1,0 +1,193 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { PrintLinkJob, PrintLinkView } from "@o-tid/contracts";
+import { validatePrintProfile, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
+import { printLinkEn } from "../../i18n/print-link-en";
+import { printLinkSv } from "../../i18n/print-link-sv";
+import {
+  createPrinterPdf, downloadPrinterPdf, fetchPrintLinkJobs, fetchPrintLinkView, PrintLinkHttpError, savePrinterChanges, type PrintLinkKey
+} from "../../lib/print-link-api";
+import { previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange } from "../../lib/print-link-colors";
+import { LanguageSwitch } from "../language-switch";
+import { useLanguage, useTexts } from "../language-provider";
+import { Button, Notice, Tabs, WorkHead } from "../ui";
+import { PrinterPdfs } from "./print-link-pdfs";
+import { PrinterPreview } from "./print-link-preview";
+import { PrinterColorTable } from "./print-link-table";
+import styles from "./print-link-page.module.css";
+
+const CODE_KEY = "otid-print-link";
+/** Stegen i tryckarens vy. Steg 2 (symboler och linjer) läggs till här när det är byggt. */
+type Step = "colors";
+
+function storedCode(token: string): string {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(CODE_KEY) ?? "null") as { token?: string; code?: string } | null;
+    return saved?.token === token && saved.code ? saved.code : "";
+  } catch { return ""; }
+}
+function storeCode(token: string, code: string | null) {
+  try {
+    if (code) window.sessionStorage.setItem(CODE_KEY, JSON.stringify({ token, code })); else window.sessionStorage.removeItem(CODE_KEY);
+  } catch { /* bara en bekvämlighet: koden skrivs igen */ }
+}
+
+type Phase = "start" | "nokey" | "code" | "loading" | "ready" | "invalid" | "rate" | "failed";
+type Save = "idle" | "saving" | "saved" | "failed";
+
+/**
+ * ADR-0231: tryckarens sida `/tryck#<nyckel>`. Koden skrivs första gången (sparas i fliken), sedan visas tävlingens namn, vad
+ * som går att ändra, stegen (1 Färger), färgtabellen som i OCAD, förhandsvisningen och PDF:erna. Ändringarna sparas
+ * automatiskt (~0,8 s) med «Sparat»; «Skapa PDF» sparar först, så att PDF:en får färgerna i tabellen.
+ */
+export function PrintLinkPage() {
+  const all = useTexts(printLinkSv, printLinkEn);
+  const text = all.page;
+  const language = useLanguage();
+  const [phase, setPhase] = useState<Phase>("start");
+  const [token, setToken] = useState("");
+  const [code, setCode] = useState("");
+  const [codeWrong, setCodeWrong] = useState(false);
+  const [key, setKey] = useState<PrintLinkKey>();
+  const [view, setView] = useState<PrintLinkView>();
+  const [changes, setChanges] = useState<PrinterChanges>({ course: null, colors: [] });
+  const [save, setSave] = useState<Save>("idle");
+  const [jobs, setJobs] = useState<PrintLinkJob[]>([]);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState<string>();
+  const [step, setStep] = useState<Step>("colors");
+  const pending = useRef<PrinterChanges | undefined>(undefined);
+  const saving = useRef<Promise<boolean>>(Promise.resolve(true));
+
+  const failedWith = useCallback((error: unknown, wanted: PrintLinkKey) => {
+    const status = error instanceof PrintLinkHttpError ? error.status : 0;
+    if (status === 401) { storeCode(wanted.token, null); setKey(undefined); setCodeWrong(true); setPhase("code"); }
+    else if (status === 404 && (error as PrintLinkHttpError).code === "LINK_INVALID") { storeCode(wanted.token, null); setPhase("invalid"); }
+    else if (status === 429) setPhase("rate");
+    else return false;
+    return true;
+  }, []);
+
+  const open = useCallback(async (wanted: PrintLinkKey) => {
+    setPhase("loading");
+    try {
+      const loaded = await fetchPrintLinkView(wanted);
+      storeCode(wanted.token, wanted.code);
+      setKey(wanted); setView(loaded); setChanges(loaded.changes); setJobs(loaded.jobs); setCodeWrong(false); setPhase("ready");
+    } catch (error) { if (!failedWith(error, wanted)) setPhase("failed"); }
+  }, [failedWith]);
+
+  useEffect(() => {
+    const value = window.location.hash.replace(/^#/, "");
+    if (!/^[A-Za-z0-9_-]{43}$/.test(value)) { setPhase("nokey"); return; }
+    setToken(value);
+    const saved = storedCode(value);
+    if (saved) void open({ token: value, code: saved }); else setPhase("code");
+  }, [open]);
+
+  // Sparar automatiskt ~0,8 s efter den senaste ändringen; en ny ändring under tiden sparas efteråt.
+  const flush = useCallback((): Promise<boolean> => {
+    if (!key || !pending.current) return saving.current;
+    const next = pending.current;
+    pending.current = undefined;
+    setSave("saving");
+    saving.current = saving.current.then(() => savePrinterChanges(key, next).then(() => true, error => {
+      console.error("Tryckarens färger sparades inte", error);
+      if (!failedWith(error, key)) pending.current = pending.current ?? next;
+      return false;
+    })).then(ok => { setSave(pending.current ? "saving" : ok ? "saved" : "failed"); return ok; });
+    return saving.current;
+  }, [key, failedWith]);
+  useEffect(() => {
+    if (!pending.current) return;
+    const timer = window.setTimeout(() => void flush(), 800);
+    return () => window.clearTimeout(timer);
+  }, [changes, flush]);
+  const change = (next: PrinterChanges) => { pending.current = next; setChanges(next); setSave("saving"); };
+
+  // PDF:erna medan någon skapas.
+  const running = jobs.some(job => job.status === "QUEUED" || job.status === "RUNNING");
+  useEffect(() => {
+    if (!running || !key) return;
+    const timer = window.setInterval(() => { fetchPrintLinkJobs(key).then(setJobs, error => { failedWith(error, key); }); }, 5_000);
+    return () => window.clearInterval(timer);
+  }, [running, key, failedWith]);
+
+  const base = useMemo(() => view ? validatePrintProfile(view.baseProfile) : undefined, [view]);
+  const rows = useMemo(() => base && view ? printerRows(base, view.colors, changes) : [], [base, view, changes]);
+  const before = useMemo(() => base && view ? previewAdjust(base, view.colors, null) : {}, [base, view]);
+  const after = useMemo(() => base && view ? previewAdjust(base, view.colors, changes) : {}, [base, view, changes]);
+
+  const submitCode = (event: FormEvent) => {
+    event.preventDefault();
+    if (/^\d{6}$/.test(code.trim())) void open({ token, code: code.trim() }); else setCodeWrong(true);
+  };
+  async function createPdf(item: string) {
+    if (!key) return;
+    setPdfBusy(true); setPdfMessage(undefined);
+    try {
+      if (!await flush()) { setPdfMessage(all.table.saveFailed); return; }
+      const job = await createPrinterPdf(key, item);
+      setJobs(current => [job, ...current.filter(row => row.id !== job.id)]);
+    } catch (error) {
+      if (!failedWith(error, key)) setPdfMessage(error instanceof PrintLinkHttpError && error.code === "BUSY" ? all.pdf.busy : all.pdf.failed);
+    } finally { setPdfBusy(false); }
+  }
+  async function download(job: string) {
+    if (!key) return;
+    try { await downloadPrinterPdf(key, job); } catch (error) { if (!failedWith(error, key)) setPdfMessage(all.pdf.failed); }
+  }
+
+  const head = <WorkHead backHref="/" backName={text.back} backLabel={text.backLabel} title={view ? `${text.title} · ${view.raceName}` : text.title}>
+    {phase === "ready" && save !== "idle" && <span className={styles.saveState} data-state={save} role="status" data-testid="print-link-save">
+      {save === "saving" ? all.table.saving : save === "saved" ? all.table.saved : all.table.saveFailed}</span>}
+    {save === "failed" && <Button onClick={() => { pending.current = pending.current ?? changes; void flush(); }}>{all.table.retry}</Button>}
+    <LanguageSwitch language={language} />
+  </WorkHead>;
+
+  if (phase !== "ready" || !view || !base || !key) {
+    const message = phase === "nokey" ? text.noKey : phase === "invalid" ? text.invalid : phase === "rate" ? text.rateLimited : phase === "failed" ? text.failed : undefined;
+    return <main className={`work-page ${styles.page}`} data-work-page>{head}
+      <div className={styles.gate}>
+        {phase === "code" && <form className={styles.codeForm} onSubmit={submitCode} data-testid="print-link-code-form">
+          <h1>{text.codeHeading}</h1>
+          <p className={styles.muted}>{text.codeHelp}</p>
+          <label>{text.codeLabel}<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}" value={code}
+            onChange={event => { setCode(event.target.value.replace(/\D/g, "")); setCodeWrong(false); }} autoFocus aria-invalid={codeWrong || undefined}
+            data-testid="print-link-code-input" /></label>
+          {codeWrong && <Notice tone="error">{text.codeWrong}</Notice>}
+          <div><Button variant="primary" type="submit" disabled={code.length !== 6}>{text.openButton}</Button></div>
+        </form>}
+        {(phase === "loading" || phase === "start") && <p role="status" className={styles.muted}>{text.loading}</p>}
+        {message && <section className={styles.codeForm}><h1>{text.title}</h1><Notice tone="error">{message}</Notice>
+          {phase === "failed" && <div><Button onClick={() => void open({ token, code: storedCode(token) || code })}>{text.retry}</Button></div>}</section>}
+      </div>
+    </main>;
+  }
+
+  const courseChanged = changes.course !== null && !sameCmyk(changes.course, base.course.cmyk);
+  const steps = [{ id: "colors" as const, label: text.stepColors }];
+  return <main className={`work-page ${styles.page}`} data-work-page data-testid="print-link-page">
+    {head}
+    <div className={styles.body}>
+      <header className={styles.intro}>
+        <h1>{view.raceName}</h1>
+        <p>{text.intro}</p>
+        <p className={styles.muted}>{text.validUntil(view.expiresAt)}</p>
+      </header>
+      <Tabs tabs={steps} active={step} onChange={setStep} label={text.steps} idPrefix="print-link-" />
+      <div className={styles.work} role="tabpanel" id="print-link-panel-colors" aria-labelledby="print-link-tab-colors">
+        <PrinterColorTable course={{ before: base.course.cmyk, cmyk: changes.course ?? base.course.cmyk, changed: courseChanged }} rows={rows}
+          onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
+          onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
+          onResetAll={() => change({ course: null, colors: [] })} />
+        <div className={styles.side}>
+          <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} />
+          <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={item => void createPdf(item)}
+            onDownload={job => void download(job)} />
+        </div>
+      </div>
+    </div>
+  </main>;
+}

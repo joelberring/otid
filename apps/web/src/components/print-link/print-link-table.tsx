@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useState, type KeyboardEvent } from "react";
+import type { Cmyk100 } from "@o-tid/course-setting";
+import { printLinkEn } from "../../i18n/print-link-en";
+import { printLinkSv } from "../../i18n/print-link-sv";
+import { cssOfCmyk } from "../../lib/course-setting-bl-proposal";
+import { parsePercent, percentText, type PrinterColorRow } from "../../lib/print-link-colors";
+import { useLanguage, useTexts } from "../language-provider";
+import { Button, Table, numeric } from "../ui";
+import styles from "./print-link-page.module.css";
+
+const CHANNELS = ["c", "m", "y", "k"] as const;
+type Channel = typeof CHANNELS[number];
+
+/**
+ * Ett procentfält i tabellen: text som skrivs (komma eller punkt, högst en decimal), pil upp och ner ±1 (med skift ±10).
+ * Ett ogiltigt värde markeras och sparas inte; ett giltigt går direkt till tabellen.
+ */
+function PercentField({ value, label, signed = false, onChange, testId }: { value: number; label: string; signed?: boolean;
+  onChange: (value: number) => void; testId?: string | undefined }) {
+  const language = useLanguage();
+  const text = useTexts(printLinkSv.table, printLinkEn.table);
+  const [shown, setShown] = useState(percentText(value, language));
+  useEffect(() => { if (parsePercent(shown, signed) !== value) setShown(percentText(value, language)); }, [value]);
+  const invalid = parsePercent(shown, signed) === undefined;
+  const change = (next: string) => { setShown(next); const parsed = parsePercent(next, signed); if (parsed !== undefined) onChange(parsed); };
+  const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const step = (event.shiftKey ? 10 : 1) * (event.key === "ArrowUp" ? 1 : -1);
+    const next = Math.round(Math.max(signed ? -100 : 0, Math.min(100, (parsePercent(shown, signed) ?? value) + step)) * 10) / 10;
+    change(percentText(next, language));
+  };
+  return <input className={styles.percent} type="text" inputMode="decimal" value={shown} aria-label={label} aria-invalid={invalid || undefined}
+    title={invalid ? text.invalid : undefined} onChange={event => change(event.target.value)} onKeyDown={keyDown}
+    onBlur={() => { if (!invalid) setShown(percentText(value, language)); }} data-testid={testId} />;
+}
+
+function Swatch({ cmyk, label }: { cmyk: Cmyk100; label: string }) {
+  return <span className={styles.swatch} style={{ background: cssOfCmyk(cmyk) }} role="img" aria-label={label} />;
+}
+
+export interface CourseRow { readonly before: Cmyk100; readonly cmyk: Cmyk100; readonly changed: boolean }
+
+/**
+ * ADR-0231: färgtabellen som i OCAD (Karta → Färger): Nr, färgrutor före och efter, Namn, C M Y K och ljushet. Första raden är
+ * banans violett; sedan kartans färger, överst i kartan först. Ändrade rader är markerade och har «Återställ».
+ */
+export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll }: {
+  course: CourseRow; rows: readonly PrinterColorRow[];
+  onCourse: (cmyk: Cmyk100 | null) => void; onColor: (row: PrinterColorRow, cmyk: Cmyk100 | null, lighten?: number) => void; onResetAll: () => void;
+}) {
+  const text = useTexts(printLinkSv.table, printLinkEn.table);
+  const language = useLanguage();
+  const fmt = (cmyk: Cmyk100) => CHANNELS.map(channel => percentText(cmyk[channel], language)).join("/");
+  const anyChanged = course.changed || rows.some(row => row.changed);
+  const set = (cmyk: Cmyk100, channel: Channel, value: number): Cmyk100 => ({ ...cmyk, [channel]: value });
+  return <div className={styles.tableArea}>
+    <Table className={styles.colors} data-testid="print-link-colors">
+      <thead><tr>
+        <th scope="col" className={numeric}>{text.number}</th><th scope="col">{text.before}</th><th scope="col">{text.after}</th>
+        <th scope="col">{text.name}</th>
+        {CHANNELS.map(channel => <th key={channel} scope="col" className={numeric}>{channel.toUpperCase()}</th>)}
+        <th scope="col" className={numeric} title={text.lightenHelp}>{text.lighten}</th>
+        <th scope="col"><span className={styles.hiddenText}>{text.reset}</span></th>
+      </tr></thead>
+      <tbody>
+        <tr data-changed={course.changed || undefined} data-testid="print-link-course-row">
+          <td className={numeric}>–</td>
+          <td><Swatch cmyk={course.before} label={`${text.before} ${fmt(course.before)}`} /></td>
+          <td><Swatch cmyk={course.cmyk} label={`${text.after} ${fmt(course.cmyk)}`} /></td>
+          <th scope="row">{text.course}{course.changed && <span className={styles.changed}> {text.changed}</span>}</th>
+          {CHANNELS.map(channel => <td key={channel} className={numeric}>
+            <PercentField value={course.cmyk[channel]} label={text.field(text.course, channel.toUpperCase())}
+              onChange={value => onCourse(set(course.cmyk, channel, value))} /></td>)}
+          <td className={numeric}><span className={styles.muted}>–</span></td>
+          <td>{course.changed && <Button variant="quiet" onClick={() => onCourse(null)}>{text.reset}</Button>}</td>
+        </tr>
+        {rows.map(row => <tr key={row.ocadId} data-changed={row.changed || undefined} data-testid="print-link-color-row" data-ocad={row.ocadId}>
+          <td className={numeric}>{row.ocadId}</td>
+          <td><Swatch cmyk={row.before} label={`${text.before} ${fmt(row.before)}`} /></td>
+          <td><Swatch cmyk={row.after} label={`${text.after} ${fmt(row.after)}`} /></td>
+          <th scope="row">{row.name}{row.changed && <span className={styles.changed}> {text.changed}</span>}
+            {row.hidden && <span className={styles.muted}> {text.hidden}</span>}</th>
+          {CHANNELS.map(channel => <td key={channel} className={numeric}>
+            <PercentField value={row.cmyk[channel]} label={text.field(row.name, channel.toUpperCase())} testId={`print-link-${row.ocadId}-${channel}`}
+              onChange={value => onColor(row, set(row.cmyk, channel, value), row.lighten)} /></td>)}
+          <td className={numeric}><PercentField value={row.lighten} signed label={text.field(row.name, text.lighten)}
+            onChange={value => onColor(row, row.cmyk, value)} /></td>
+          <td>{row.changed && <Button variant="quiet" onClick={() => onColor(row, null)}>{text.reset}</Button>}</td>
+        </tr>)}
+      </tbody>
+    </Table>
+    <div className={styles.tableFoot}>
+      <p className={styles.muted}>{text.help}</p>
+      {anyChanged && <Button onClick={onResetAll} data-testid="print-link-reset-all">{text.resetAll}</Button>}
+    </div>
+  </div>;
+}

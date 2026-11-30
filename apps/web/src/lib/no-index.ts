@@ -8,13 +8,14 @@
 
 /**
  * Sökvägar som robots.txt stänger (prefix). Fest (steg 40) och träningsgrupper (steg 68) fanns före beslutet. Hela API:t.
- * ADR-0214: kartritarens länk (/kartfel/<nyckel>).
+ * ADR-0214: kartritarens länk (/kartfel/<nyckel>). ADR-0231: tryckarens sida `/tryck` är inte publik (den går till tävlingens
+ * instans) och står därför inte i robots.txt; den har robots-meta och X-Robots-Tag, och nyckeln står i fragmentet.
  */
 export const NO_INDEX_PATH_PREFIXES = ["/results/", "/starts/", "/t/", "/fest/", "/g/", "/kartfel/", "/api/"] as const;
 
 /** next.config `headers()`-källor som får X-Robots-Tag. */
 export const NO_INDEX_HEADER_SOURCES = ["/results/:path*", "/starts/:path*", "/t/:path*", "/fest/:path*", "/g/:path*", "/kartfel/:path*",
-  "/api/:path*"] as const;
+  "/tryck", "/api/:path*"] as const;
 
 export const NO_INDEX_HEADER = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noai, noimageai" } as const;
 

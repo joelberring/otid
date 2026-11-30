@@ -14,6 +14,14 @@ export interface PrinterChanges { readonly course: Cmyk100 | null; readonly colo
 
 export const NO_PRINTER_CHANGES: PrinterChanges = { course: null, colors: [] };
 
+/**
+ * Kroken för kartsymbolernas mått (fältet `symbols`, tryckläget steg 2): avgör om ett värde som tryckaren skickar får användas.
+ * Tills symbolernas regel finns får fältet bara saknas eller vara tomt (eller vara arrangörens oförändrat).
+ */
+export type SymbolsAllowed = (symbols: unknown) => boolean;
+export const noSymbols: SymbolsAllowed = symbols => symbols === undefined || symbols === null
+  || (Array.isArray(symbols) && symbols.length === 0) || (typeof symbols === "object" && !Array.isArray(symbols) && Object.keys(symbols).length === 0);
+
 const percent = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
 const isCmyk = (value: unknown): value is Cmyk100 => typeof value === "object" && value !== null
   && Object.keys(value).length === 4 && ["c", "m", "y", "k"].every(key => percent((value as Record<string, unknown>)[key]));
@@ -68,11 +76,12 @@ export function printerChangesOf(base: PrintProfile, next: PrintProfile): Printe
  * Är `next` arrangörens profil `base` med bara tryckarens ändringar? Tillåtet: banans CMYK och rader först i `mapColors`
  * med exakt en kartfärg (OCAD-id, en gång var), CMYK och ljushet. Allt annat måste vara lika – också id och namn.
  */
-export function printerChangesAllowed(base: PrintProfile, next: PrintProfile): boolean {
+export function printerChangesAllowed(base: PrintProfile, next: PrintProfile, symbolsAllowed: SymbolsAllowed = noSymbols): boolean {
   if (typeof next !== "object" || next === null || !Array.isArray(next.mapColors) || typeof next.course !== "object" || next.course === null) return false;
-  const { course: baseCourse, mapColors: baseRows, ...baseRest } = base;
-  const { course: nextCourse, mapColors: nextRows, ...nextRest } = next;
+  const { course: baseCourse, mapColors: baseRows, symbols: baseSymbols, ...baseRest } = base as PrintProfile & { symbols?: unknown };
+  const { course: nextCourse, mapColors: nextRows, symbols: nextSymbols, ...nextRest } = next as PrintProfile & { symbols?: unknown };
   if (!same(baseRest, nextRest)) return false;
+  if (!same(baseSymbols, nextSymbols) && !symbolsAllowed(nextSymbols)) return false;
   const { cmyk: _baseCmyk, ...baseCourseRest } = baseCourse;
   const { cmyk: nextCmyk, ...nextCourseRest } = nextCourse;
   if (!isCmyk(nextCmyk) || !same(baseCourseRest, nextCourseRest)) return false;
@@ -85,4 +94,55 @@ export function printerChangesAllowed(base: PrintProfile, next: PrintProfile): b
     ids.add(id);
   }
   return true;
+}
+
+/**
+ * ADR-0231, tillägg: tryckarens sparade profil (`print_link_profile.data`). Färgerna sparas med nummer och namn, så att de kan
+ * läggas på en annan karta; `symbols` är kroken för kartsymbolernas mått (steg 2).
+ */
+export interface SavedPrinterColors {
+  readonly course: Cmyk100 | null;
+  readonly colors: readonly { readonly ocadId: number; readonly name: string; readonly cmyk: Cmyk100; readonly lighten: number }[];
+  readonly symbols?: unknown;
+}
+
+/** Ändringarna med färgernas namn ur kartans tabell (för att spara). */
+export function savedPrinterColors(changes: PrinterChanges, colors: readonly { ocadId: number; name: string }[]): SavedPrinterColors {
+  const names = new Map(colors.map(color => [color.ocadId, color.name]));
+  return { course: changes.course, colors: changes.colors.map(change => ({ ocadId: change.ocadId, name: names.get(change.ocadId) ?? "", cmyk: change.cmyk,
+    lighten: change.lighten })) };
+}
+
+/** Är värdet en sparad profil (som servern skrev)? Kontrolleras innan den öppnas. */
+export function isSavedPrinterColors(value: unknown, symbolsAllowed: SymbolsAllowed = noSymbols): value is SavedPrinterColors {
+  if (typeof value !== "object" || value === null) return false;
+  const { course, colors, symbols, ...rest } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0 || !(course === null || isCmyk(course)) || !Array.isArray(colors) || colors.length > 500) return false;
+  if (symbols !== undefined && !symbolsAllowed(symbols)) return false;
+  return colors.every(color => typeof color === "object" && color !== null && Number.isInteger((color as { ocadId?: unknown }).ocadId)
+    && typeof (color as { name?: unknown }).name === "string" && isCmyk((color as { cmyk?: unknown }).cmyk) && isLighten((color as { lighten?: unknown }).lighten));
+}
+
+const normalName = (name: string) => name.trim().toLowerCase();
+
+/**
+ * En sparad profil på den här kartans färger: en färg med samma nummer och namn går först, annars samma namn (bara om namnet
+ * finns en gång i kartan). Färger som inte finns i kartan hoppas över och redovisas med namn.
+ */
+export function matchSavedPrinterColors(saved: SavedPrinterColors, colors: readonly { ocadId: number; name: string }[])
+  : { changes: PrinterChanges; skipped: string[] } {
+  const used = new Set<number>();
+  const out: PrinterColorChange[] = [];
+  const skipped: string[] = [];
+  const byName = new Map<string, number[]>();
+  for (const color of colors) byName.set(normalName(color.name), [...(byName.get(normalName(color.name)) ?? []), color.ocadId]);
+  for (const row of saved.colors) {
+    const exact = colors.find(color => color.ocadId === row.ocadId && normalName(color.name) === normalName(row.name));
+    const named = byName.get(normalName(row.name));
+    const target = exact?.ocadId ?? (named?.length === 1 ? named[0] : undefined);
+    if (target === undefined || used.has(target)) { skipped.push(row.name || String(row.ocadId)); continue; }
+    used.add(target);
+    out.push({ ocadId: target, cmyk: row.cmyk, lighten: row.lighten });
+  }
+  return { changes: { course: saved.course, colors: out.sort((a, b) => a.ocadId - b.ocadId) }, skipped };
 }

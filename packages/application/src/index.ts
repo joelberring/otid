@@ -151,6 +151,7 @@ export {
   createPrintLinkAsAdmin, createPrintLinkJob, listPrintLinkJobs, PRINT_LINK_JOBS_PER_DAY, PRINT_LINK_MAX_FAILED_CODES, readPrintLinkAsAdmin,
   readPrintLinkJobPdf, readPrintLinkMapFile, readPrintLinkView, revokePrintLinkAsAdmin, savePrintLinkProfile, type PrintLinkInput
 } from "./course-setting-print-link";
+export { deletePrintLinkSavedProfileAsAdmin, openPrintLinkSavedProfile, savePrintLinkSavedProfile } from "./course-setting-print-link-profiles";
 export { listCourseSettingInspectionsAsAdmin, setCourseSettingInspectionAsAdmin } from "./course-setting-inspections";
 export { readForkLetterFactsAsAdmin } from "./course-setting-fork-letters";
 export {

@@ -37,6 +37,11 @@ export const printerChangesSchema = z.object({
   colors: z.array(z.object({ ocadId, cmyk: cmyk100Schema, lighten: z.number().finite().min(-100).max(100) }).strict()).max(500)
 }).strict();
 
+/** ADR-0231, tillägg: en sparad tryckprofil (ägaren är arrangemangets klubb eller kontot som skapade länken). */
+export const printLinkSavedProfileSchema = z.object({ id: uuid, name: z.string().max(80), updatedAt: instant }).strict();
+export type PrintLinkSavedProfile = z.infer<typeof printLinkSavedProfileSchema>;
+const savedName = z.string().trim().min(1).max(80);
+
 // --- Arrangören ---
 
 export const printLinkCreateRequestSchema = z.object({
@@ -63,7 +68,9 @@ export const printLinkInfoSchema = z.object({
 export const printLinkStateSchema = z.object({
   formatVersion: z.literal(1), raceId: uuid, raceDate: z.iso.date(), today: z.iso.date(),
   /** Den senaste länken som inte är avstängd (gäller, har gått ut eller är låst), annars null. */
-  link: printLinkInfoSchema.nullable()
+  link: printLinkInfoSchema.nullable(),
+  /** Sparade tryckprofiler hos ägaren, med justeringarna (`SavedPrinterColors`) och länkens mottagare. */
+  profiles: z.array(printLinkSavedProfileSchema.extend({ via: z.string().max(200).nullable(), data: z.record(z.string(), z.unknown()) }).strict()).max(200)
 }).strict();
 export type PrintLinkState = z.infer<typeof printLinkStateSchema>;
 
@@ -82,17 +89,29 @@ export const printLinkViewSchema = z.object({
   changes: printerChangesSchema, profileUpdatedAt: instant.nullable(),
   /** Kartfilen för förhandsvisningen (null = ingen karta eller nedladdningsspärrad). */
   map: z.object({ sha256: sha256HexSchema }).strict().nullable(),
-  jobs: z.array(printLinkJobSchema).max(50)
+  jobs: z.array(printLinkJobSchema).max(50),
+  /** Sparade tryckprofiler hos länkens ägare. */
+  profiles: z.array(printLinkSavedProfileSchema).max(200)
 }).strict();
 export type PrintLinkView = z.infer<typeof printLinkViewSchema>;
 
 export const printLinkProfileRequestSchema = printerChangesSchema.extend({ formatVersion: z.literal(1) }).strict();
 export const printLinkJobRequestSchema = z.object({ formatVersion: z.literal(1), requestId: uuid, item: uuid }).strict();
+/** «Spara» (`overwrite` = den öppnade profilen) eller «Spara som…» (`overwrite` null); färgerna tas ur länken, inte ur anropet. */
+export const printLinkSaveProfileRequestSchema = z.object({ formatVersion: z.literal(1), name: savedName, overwrite: uuid.nullable() }).strict();
+export const printLinkProfilesSchema = z.object({ formatVersion: z.literal(1), profiles: z.array(printLinkSavedProfileSchema).max(200),
+  saved: printLinkSavedProfileSchema.optional() }).strict();
+/** «Öppna profil…»: ändringarna på den här kartan och namnen på färgerna som inte finns i den. */
+export const printLinkOpenedProfileSchema = z.object({ formatVersion: z.literal(1), changes: printerChangesSchema, skipped: z.array(z.string().max(200)).max(500) })
+  .strict();
+export type PrintLinkOpenedProfile = z.infer<typeof printLinkOpenedProfileSchema>;
+
 export const printLinkJobsSchema = z.object({ formatVersion: z.literal(1), jobs: z.array(printLinkJobSchema).max(50) }).strict();
 
 /** Felet: ogiltig, avstängd, utgången, låst och okänd länk ger alltid LINK_INVALID; fel kod CODE_INVALID. */
 export const printLinkErrorResponseSchema = z.object({
   formatVersion: z.literal(1),
-  error: z.enum(["LINK_INVALID", "CODE_INVALID", "NOT_FOUND", "INVALID_REQUEST", "FORBIDDEN", "RATE_LIMITED", "BUSY", "INTERNAL_ERROR"])
+  error: z.enum(["LINK_INVALID", "CODE_INVALID", "NOT_FOUND", "INVALID_REQUEST", "FORBIDDEN", "RATE_LIMITED", "BUSY", "NAME_TAKEN",
+    "INTERNAL_ERROR"])
 }).strict();
 export type PrintLinkErrorCode = z.infer<typeof printLinkErrorResponseSchema>["error"];

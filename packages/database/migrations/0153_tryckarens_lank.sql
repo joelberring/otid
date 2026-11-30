@@ -40,3 +40,23 @@ CREATE INDEX IF NOT EXISTS course_setting_print_link_race_idx ON course_setting_
 -- liten (PDF:erna rensas efter sju dagar), så den främmande nyckeln och indexet tar inga långa lås.
 ALTER TABLE course_setting_print_job ADD COLUMN IF NOT EXISTS print_link_id uuid REFERENCES course_setting_print_link (id);
 CREATE INDEX IF NOT EXISTS course_setting_print_job_print_link_idx ON course_setting_print_job (print_link_id) WHERE print_link_id IS NOT NULL;
+
+-- Tillägg samma dag: tryckarens sparade profiler. Ägaren är arrangemangets klubb (arrangörsklubben i race_organiser kopplad till
+-- en klubb i club_setting) om det finns en, annars kontot som skapade länken; exakt en av dem är satt. `data` är tryckarens
+-- justeringar (banans CMYK, per kartfärg nummer, namn, CMYK och ljushet, och senare `symbols`), som servern bygger. Namnet är unikt
+-- per ägare. Profilen följer inte med tävlingen (ingen race_id) och tas bort med klubben eller kontot (de främmande nycklarna).
+CREATE TABLE IF NOT EXISTS print_link_profile (
+  id uuid NOT NULL,
+  club_id uuid REFERENCES club (id),
+  account_id uuid REFERENCES user_account (id),
+  name text NOT NULL,
+  data jsonb NOT NULL,
+  created_via_link_id uuid REFERENCES course_setting_print_link (id) ON DELETE SET NULL,
+  created_at timestamp with time zone NOT NULL,
+  updated_at timestamp with time zone NOT NULL,
+  CONSTRAINT print_link_profile_pkey PRIMARY KEY (id),
+  CONSTRAINT print_link_profile_owner_check CHECK (num_nonnulls(club_id, account_id) = 1),
+  CONSTRAINT print_link_profile_name_check CHECK (char_length(btrim(name)) BETWEEN 1 AND 80)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS print_link_profile_club_name_uidx ON print_link_profile (club_id, lower(name)) WHERE club_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS print_link_profile_account_name_uidx ON print_link_profile (account_id, lower(name)) WHERE account_id IS NOT NULL;

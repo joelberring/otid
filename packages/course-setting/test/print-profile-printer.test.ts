@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyPrinterChanges, BUILT_IN_PRINT_PROFILES, mapColorAdjust, printerChangesAllowed, printerChangesOf, validatePrintProfile, type PrintProfile
+  applyPrinterChanges, BUILT_IN_PRINT_PROFILES, isSavedPrinterColors, mapColorAdjust, matchSavedPrinterColors, printerChangesAllowed, printerChangesOf,
+  savedPrinterColors, validatePrintProfile, type PrintProfile
 } from "../src";
 
 const office = BUILT_IN_PRINT_PROFILES.find(item => item.id === "office")!;
@@ -48,5 +49,36 @@ describe("ADR-0231: tryckarens ändringar av profilen", () => {
     ];
     denied.forEach((profile, index) => expect(printerChangesAllowed(office, profile), `fall ${index}`).toBe(false));
     expect(printerChangesAllowed(blForest, { ...applyPrinterChanges(blForest, changes), colorDecisions: [] })).toBe(false);
+  });
+});
+
+describe("ADR-0231 tillägg: sparade tryckprofiler och kroken för symbolerna", () => {
+  const colors = [{ ocadId: 1, name: "Svart" }, { ocadId: 4, name: "Grön 100%" }, { ocadId: 9, name: "Gul" }];
+  const saved = { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [
+    { ocadId: 4, name: "Grön 100%", cmyk: { c: 70, m: 0, y: 90, k: 0 }, lighten: 0 },
+    { ocadId: 5, name: "Gul", cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 5 },
+    { ocadId: 7, name: "Blå", cmyk: { c: 100, m: 0, y: 0, k: 0 }, lighten: 0 },
+    { ocadId: 1, name: "Brun", cmyk: { c: 0, m: 50, y: 100, k: 20 }, lighten: 0 }
+  ] };
+
+  it("matchar på nummer och namn, annars namn; resten redovisas", () => {
+    expect(matchSavedPrinterColors(saved, colors)).toEqual({
+      changes: { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [{ ocadId: 4, cmyk: { c: 70, m: 0, y: 90, k: 0 }, lighten: 0 },
+        { ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 5 }] },
+      skipped: ["Blå", "Brun"] });
+    expect(savedPrinterColors({ course: null, colors: [{ ocadId: 4, cmyk: { c: 1, m: 2, y: 3, k: 4 }, lighten: 0 }] }, colors))
+      .toEqual({ course: null, colors: [{ ocadId: 4, name: "Grön 100%", cmyk: { c: 1, m: 2, y: 3, k: 4 }, lighten: 0 }] });
+    expect(isSavedPrinterColors(saved)).toBe(true);
+    expect(isSavedPrinterColors({ ...saved, extra: 1 })).toBe(false);
+    expect(isSavedPrinterColors({ ...saved, colors: [{ ...saved.colors[0], cmyk: { c: 200, m: 0, y: 0, k: 0 } }] })).toBe(false);
+  });
+
+  it("symbolerna: tomt eller saknas är tillåtet, annat bara med symbolernas regel", () => {
+    const next = { ...applyPrinterChanges(office, changes), symbols: [{ code: "101", lineWidth: 0.2 }] } as PrintProfile;
+    expect(printerChangesAllowed(office, next)).toBe(false);
+    expect(printerChangesAllowed(office, next, () => true)).toBe(true);
+    expect(printerChangesAllowed(office, { ...applyPrinterChanges(office, changes), symbols: [] } as PrintProfile)).toBe(true);
+    expect(isSavedPrinterColors({ ...saved, symbols: [{ code: "101" }] })).toBe(false);
+    expect(isSavedPrinterColors({ ...saved, symbols: [{ code: "101" }] }, () => true)).toBe(true);
   });
 });

@@ -15,6 +15,7 @@ import { isMapLinkToken, localRaceDate, mapLinkExpiresAt, mapLinkOpenJournaled, 
 import { consumeAccountRequestAllowance } from "./account-throttle";
 import { courseSettingRead, courseSettingWrite, type Failure, type ReadProof, type Transaction } from "./course-setting";
 import { printProfileFor } from "./course-setting-print-render";
+import { ownerProfiles, profileOwner } from "./course-setting-print-link-owner";
 import { rowContent } from "./map-content";
 import type { RaceSessionProof } from "./race-session";
 import { sha256Hex } from "./serialization";
@@ -42,7 +43,7 @@ export const PRINT_LINK_JOBS_PER_DAY = 30;
 export interface PrintLinkLimits { readonly perIp: number; readonly perToken: number }
 const DEFAULT_LIMITS: PrintLinkLimits = { perIp: PRINT_LINK_REQUESTS_PER_IP_HOUR, perToken: PRINT_LINK_REQUESTS_PER_TOKEN_HOUR };
 
-type LinkRow = typeof schema.courseSettingPrintLinks.$inferSelect;
+export type LinkRow = typeof schema.courseSettingPrintLinks.$inferSelect;
 const links = schema.courseSettingPrintLinks;
 const jobs = schema.courseSettingPrintJobs;
 const uuidPattern = /^[0-9a-f-]{36}$/;
@@ -73,7 +74,7 @@ function linkStatus(link: LinkRow, now: Date): "ACTIVE" | "EXPIRED" | "LOCKED" |
 const itemsOf = (link: LinkRow) => link.items as unknown as StoredItem[];
 const shownItems = (link: LinkRow): PrintLinkItem[] => itemsOf(link).map(item => ({ id: item.id, label: item.label, kind: item.kind }));
 const baseOf = (link: LinkRow) => link.baseProfile as unknown as PrintProfile;
-const changesOf = (link: LinkRow): PrinterChanges =>
+export const changesOf = (link: LinkRow): PrinterChanges =>
   (link.profile ? printerChangesOf(baseOf(link), link.profile as unknown as PrintProfile) : undefined) ?? NO_PRINTER_CHANGES;
 
 const jobColumns = { id: jobs.id, label: jobs.label, status: jobs.status, createdAt: jobs.createdAt, finishedAt: jobs.finishedAt,
@@ -96,7 +97,7 @@ async function openLink(tx: Transaction, raceId: string): Promise<LinkRow | unde
   return row;
 }
 
-async function stateOf(tx: Transaction, raceId: string, now: Date): Promise<PrintLinkState | undefined> {
+async function stateOf(tx: Transaction, raceId: string, actorId: string, now: Date): Promise<PrintLinkState | undefined> {
   const dates = await raceDates(tx, raceId, now);
   if (!dates) return undefined;
   const link = await openLink(tx, raceId);
@@ -106,14 +107,15 @@ async function stateOf(tx: Transaction, raceId: string, now: Date): Promise<Prin
     link: link && status !== "REVOKED" ? { status, createdAt: link.createdAt.toISOString(), expiresAt: link.expiresAt.toISOString(),
       recipient: link.recipient, lastOpenedAt: link.lastOpenedAt?.toISOString() ?? null, items: shownItems(link),
       changedColors: changes.colors.length, courseChanged: changes.course !== null, profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
-      jobs: await linkJobs(tx, link.id), profile: link.profile ?? null } : null });
+      jobs: await linkJobs(tx, link.id), profile: link.profile ?? null } : null,
+    profiles: await ownerProfiles(tx, await profileOwner(tx, raceId, link?.createdBy ?? actorId)) });
 }
 
 /** Länkens läge för arrangören (ADMIN). */
 export async function readPrintLinkAsAdmin(db: Database, input: ReadProof, now = new Date())
   : Promise<Failure | { status: "ok"; response: PrintLinkState }> {
-  return courseSettingRead(db, input, now, async (tx, raceId) => {
-    const state = await stateOf(tx, raceId, now);
+  return courseSettingRead(db, input, now, async (tx, raceId, principal) => {
+    const state = await stateOf(tx, raceId, principal.accountId, now);
     return state ? { status: "ok" as const, response: state } : { status: "not-found" as const };
   }, "ADMIN");
 }
@@ -164,7 +166,7 @@ export async function createPrintLinkAsAdmin(db: Database, input: RaceSessionPro
       baseProfile: base as unknown as Record<string, unknown> });
     await audit(tx, raceId, id, "PRINT_LINK_CREATED", { kind: "USER_ACCOUNT", id: actorId }, { expiresAt: expiresAt.toISOString(),
       jobs: request.jobIds, colors: request.colors.length, profile: base.id, replacedLinks: replaced }, now);
-    const state = await stateOf(tx, raceId, now);
+    const state = await stateOf(tx, raceId, actorId, now);
     return { status: "ok" as const, response: printLinkCreatedSchema.parse({ ...state, token, code }) };
   });
 }
@@ -174,7 +176,7 @@ export async function revokePrintLinkAsAdmin(db: Database, input: RaceSessionPro
   : Promise<Failure | { status: "ok"; response: PrintLinkState }> {
   return courseSettingWrite(db, input, now, "ADMIN", async (tx, raceId, actorId) => {
     await revokeOpen(tx, raceId, actorId, now, false);
-    const state = await stateOf(tx, raceId, now);
+    const state = await stateOf(tx, raceId, actorId, now);
     return state ? { status: "ok" as const, response: state } : { status: "not-found" as const };
   });
 }
@@ -194,7 +196,7 @@ export type PrintLinkFailure = { status: "invalid" } | { status: "rate-limited" 
  * Spärren (IP och länk), länken och koden. En länk som inte gäller svarar alltid "invalid". Fel kod räknas på länken (i
  * samma transaktion, som sparas) och ger "code"; den tionde låser länken. Raden låses, så att avstängningen väntar.
  */
-async function withLink<T>(db: Database, input: PrintLinkInput, now: Date, use: (tx: Transaction, link: LinkRow) => Promise<T>)
+export async function withLink<T>(db: Database, input: PrintLinkInput, now: Date, use: (tx: Transaction, link: LinkRow) => Promise<T>)
   : Promise<PrintLinkFailure | T> {
   const limits = input.limits ?? DEFAULT_LIMITS;
   return db.transaction(async tx => {
@@ -240,7 +242,8 @@ export async function readPrintLinkView(db: Database, input: PrintLinkInput, now
     return { status: "ok" as const, response: printLinkViewSchema.parse({ formatVersion: 1, raceName: dates?.name ?? "",
       expiresAt: link.expiresAt.toISOString(), items: shownItems(link), colors: link.colors as unknown as PrintLinkColor[],
       baseProfile: link.baseProfile, changes: changesOf(link), profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
-      map: await mapOf(tx, link.raceId), jobs: await linkJobs(tx, link.id) }) };
+      map: await mapOf(tx, link.raceId), jobs: await linkJobs(tx, link.id),
+      profiles: (await ownerProfiles(tx, await profileOwner(tx, link.raceId, link.createdBy))).map(({ id, name, updatedAt }) => ({ id, name, updatedAt })) }) };
   });
 }
 
@@ -270,37 +273,43 @@ const changedText = (cmyk: { c: number; m: number; y: number; k: number }, light
   `${cmyk.c}/${cmyk.m}/${cmyk.y}/${cmyk.k}${lighten ? ` ${lighten > 0 ? "+" : ""}${lighten}` : ""}`;
 
 /**
- * Tryckarens färger (sparas automatiskt). Bara ändringarna läses: kartfärger som finns i länkens tabell, CMYK och ljushet,
- * och banans CMYK. Servern bygger profilen och prövar att inget annat ändrats. Journalen får före och efter per färg.
+ * Sparar tryckarens ändringar i länken: kartfärgerna måste finnas i länkens tabell; servern bygger profilen och prövar att inget
+ * annat ändrats. Journalen får före och efter per färg. Används av «sparas automatiskt» och «Öppna profil…».
  */
+export async function storePrinterChanges(tx: Transaction, link: LinkRow, changes: PrinterChanges, now: Date, via?: string)
+  : Promise<"ok" | "invalid-request"> {
+  const known = new Set((link.colors as unknown as PrintLinkColor[]).map(color => color.ocadId));
+  const ids = changes.colors.map(color => color.ocadId);
+  if (new Set(ids).size !== ids.length || ids.some(id => !known.has(id))) return "invalid-request";
+  const base = baseOf(link);
+  const empty = changes.course === null && changes.colors.length === 0;
+  const next = applyPrinterChanges(base, changes);
+  if (!printerChangesAllowed(base, next)) return "invalid-request";
+  try { validatePrintProfile(next); } catch { return "invalid-request"; }
+  const before = changesOf(link);
+  const diff: Record<string, { before: string | null; after: string | null }> = {};
+  const text = (value: PrinterChanges, id: number) => { const row = value.colors.find(color => color.ocadId === id); return row ? changedText(row.cmyk, row.lighten) : null; };
+  for (const id of new Set([...before.colors.map(color => color.ocadId), ...ids])) {
+    if (text(before, id) !== text(changes, id)) diff[String(id)] = { before: text(before, id), after: text(changes, id) };
+  }
+  const courseBefore = before.course ? changedText(before.course) : null, courseAfter = changes.course ? changedText(changes.course) : null;
+  if (courseBefore !== courseAfter) diff.course = { before: courseBefore, after: courseAfter };
+  await tx.update(links).set({ profile: empty ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
+  if (Object.keys(diff).length > 0) {
+    await audit(tx, link.raceId, link.id, "PRINT_LINK_COLORS", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id },
+      { colors: diff, ...(via ? { via } : {}) }, now);
+  }
+  return "ok";
+}
+
+/** Tryckarens färger (sparas automatiskt). Bara ändringarna läses: CMYK och ljushet per kartfärg och banans CMYK. */
 export async function savePrintLinkProfile(db: Database, input: PrintLinkInput & { request: unknown }, now = new Date())
   : Promise<PrintLinkFailure | { status: "invalid-request" } | { status: "ok"; profileUpdatedAt: string }> {
   const parsed = printLinkProfileRequestSchema.safeParse(input.request);
   if (!parsed.success) return { status: "invalid-request" };
   const { formatVersion: _version, ...changes } = parsed.data;
-  return withLink(db, input, now, async (tx, link) => {
-    const known = new Set((link.colors as unknown as PrintLinkColor[]).map(color => color.ocadId));
-    const ids = changes.colors.map(color => color.ocadId);
-    if (new Set(ids).size !== ids.length || ids.some(id => !known.has(id))) return { status: "invalid-request" as const };
-    const base = baseOf(link);
-    const empty = changes.course === null && changes.colors.length === 0;
-    const next = applyPrinterChanges(base, changes);
-    if (!printerChangesAllowed(base, next)) return { status: "invalid-request" as const };
-    try { validatePrintProfile(next); } catch { return { status: "invalid-request" as const }; }
-    const before = changesOf(link);
-    const diff: Record<string, { before: string | null; after: string | null }> = {};
-    const text = (value: PrinterChanges, id: number) => { const row = value.colors.find(color => color.ocadId === id); return row ? changedText(row.cmyk, row.lighten) : null; };
-    for (const id of new Set([...before.colors.map(color => color.ocadId), ...ids])) {
-      if (text(before, id) !== text(changes, id)) diff[String(id)] = { before: text(before, id), after: text(changes, id) };
-    }
-    const courseBefore = before.course ? changedText(before.course) : null, courseAfter = changes.course ? changedText(changes.course) : null;
-    if (courseBefore !== courseAfter) diff.course = { before: courseBefore, after: courseAfter };
-    await tx.update(links).set({ profile: empty ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
-    if (Object.keys(diff).length > 0) {
-      await audit(tx, link.raceId, link.id, "PRINT_LINK_COLORS", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id }, { colors: diff }, now);
-    }
-    return { status: "ok" as const, profileUpdatedAt: now.toISOString() };
-  });
+  return withLink(db, input, now, async (tx, link) => await storePrinterChanges(tx, link, changes, now) === "ok"
+    ? { status: "ok" as const, profileUpdatedAt: now.toISOString() } : { status: "invalid-request" as const });
 }
 
 /**

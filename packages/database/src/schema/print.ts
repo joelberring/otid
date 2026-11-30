@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { userAccounts } from "./accounts";
+import { clubs } from "./clubs";
 import { races } from "./core";
 import { bytea } from "./types";
 
@@ -42,6 +43,21 @@ export const courseSettingPrintLinks = pgTable("course_setting_print_link", {
   baseProfile: jsonb("base_profile").$type<Record<string, unknown>>().notNull(),
   profile: jsonb("profile").$type<Record<string, unknown>>(),
   profileUpdatedAt: timestamp("profile_updated_at", { withTimezone: true })
+});
+
+/**
+ * ADR-0231, tillägg samma dag (migration 0153): tryckarens sparade profiler. Ägaren är arrangemangets klubb eller kontot som skapade
+ * länken (exakt en). `data` är justeringarna (`SavedPrinterColors` i @o-tid/course-setting), som servern bygger.
+ */
+export const printLinkProfiles = pgTable("print_link_profile", {
+  id: uuid("id").primaryKey(),
+  clubId: uuid("club_id").references(() => clubs.id),
+  accountId: uuid("account_id").references(() => userAccounts.id),
+  name: text("name").notNull(),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+  createdViaLinkId: uuid("created_via_link_id").references(() => courseSettingPrintLinks.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull()
 });
 
 /**

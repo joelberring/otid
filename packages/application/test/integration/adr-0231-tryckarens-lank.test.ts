@@ -13,6 +13,9 @@ import {
   createPrintLinkAsAdmin, createPrintLinkJob, PRINT_LINK_MAX_FAILED_CODES, readPrintLinkAsAdmin, readPrintLinkJobPdf, readPrintLinkMapFile,
   readPrintLinkView, revokePrintLinkAsAdmin, savePrintLinkProfile
 } from "../../src/course-setting-print-link";
+import {
+  deletePrintLinkSavedProfileAsAdmin, openPrintLinkSavedProfile, savePrintLinkSavedProfile
+} from "../../src/course-setting-print-link-profiles";
 import { accountOnRace, grantRacePerson, registerTestAccount } from "./accounts";
 
 /**
@@ -52,12 +55,17 @@ const COLORS = [
   { ocadId: 5, name: "Gul", cmyk: { c: 0, m: 27, y: 79, k: 0 } }
 ];
 
-async function race(): Promise<Proof> {
+type AccountProof = { sessionToken: string; csrfCookie: string; csrfHeader: string };
+async function organiser(): Promise<AccountProof> {
   const suffix = randomUUID().slice(0, 8);
   const account = await registerUserAccount(db, { formatVersion: 1, email: `tryckare.${suffix}@test.o-tid.se`, displayName: "Ada Arrangör",
     password: "hemligt-lösen" });
   if (account.status !== "authenticated") throw new Error("Kontot kunde inte skapas");
-  const accountProof = { sessionToken: account.sessionToken, csrfCookie: account.csrfToken, csrfHeader: account.csrfToken };
+  return { sessionToken: account.sessionToken, csrfCookie: account.csrfToken, csrfHeader: account.csrfToken };
+}
+
+async function race(given?: AccountProof): Promise<Proof> {
+  const accountProof = given ?? await organiser();
   const created = await createOrganizerEvent(db, { ...accountProof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
     readBody: async () => ({ formatVersion: 1, eventName: "Stockholm by Night", raceName: "Etapp 1", raceDate: "2027-12-09", timeZone: "Europe/Stockholm" }) });
   if (created.status !== "created") throw new Error("Tävlingen kunde inte skapas");
@@ -246,5 +254,77 @@ describe("ADR-0231: tryckarens länk", () => {
     const two = await doneJob(owner, "office");
     expect((await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [one, two], recipient: "", lastDay, colors: COLORS } })).status)
       .toBe("conflict");
+  });
+
+  it("sparade profiler: spara och öppna över två tävlingar hos samma ägare, matchning, annan ägare ser dem inte", { timeout: 120_000 }, async () => {
+    const ada = await organiser();
+    const first = await race(ada);
+    const link = await createPrintLinkAsAdmin(db, { ...first, request: { formatVersion: 1, jobIds: [await doneJob(first)], recipient: "BL", lastDay, colors: COLORS } });
+    if (link.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: link.response.token, code: link.response.code, clientKey: ip(7) };
+    const changes = { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [{ ocadId: 4, cmyk: { c: 70, m: 0, y: 90, k: 0 }, lighten: 0 },
+      { ocadId: 5, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 10 }] };
+    expect((await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, ...changes } })).status).toBe("ok");
+    const saved = await savePrintLinkSavedProfile(db, { ...key, request: { formatVersion: 1, name: "BL skog 2027", overwrite: null } });
+    if (saved.status !== "ok") throw new Error(`Sparades inte: ${JSON.stringify(saved)}`);
+    expect(await savePrintLinkSavedProfile(db, { ...key, request: { formatVersion: 1, name: "bl SKOG 2027", overwrite: null } })).toEqual({ status: "name-taken" });
+    expect((await savePrintLinkSavedProfile(db, { ...key, request: { formatVersion: 1, name: "BL skog 2027", overwrite: saved.saved.id } })).status).toBe("ok");
+    expect(await savePrintLinkSavedProfile(db, { ...key, request: { formatVersion: 1, name: "X", overwrite: randomUUID() } })).toEqual({ status: "not-found" });
+    expect((await savePrintLinkSavedProfile(db, { ...key, request: { formatVersion: 1, name: "X", overwrite: null, data: {} } })).status).toBe("invalid-request");
+
+    // Samma ägare, ny tävling och ny länk: kartan har Gul som nummer 9 och saknar Grön; Svart finns.
+    const second = await race(ada);
+    const otherColors = [{ ocadId: 1, name: "Svart", cmyk: { c: 0, m: 0, y: 0, k: 100 } }, { ocadId: 9, name: "Gul", cmyk: { c: 0, m: 27, y: 79, k: 0 } }];
+    const link2 = await createPrintLinkAsAdmin(db, { ...second, request: { formatVersion: 1, jobIds: [await doneJob(second)], recipient: "", lastDay, colors: otherColors } });
+    if (link2.status !== "ok") throw new Error("Länk 2 skapades inte");
+    expect(link2.response.profiles.map(row => row.name)).toEqual(["BL skog 2027"]);
+    const key2 = { token: link2.response.token, code: link2.response.code, clientKey: ip(8) };
+    const view2 = await readPrintLinkView(db, key2);
+    expect(view2.status === "ok" && view2.response.profiles.map(row => row.id)).toEqual([saved.saved.id]);
+    const opened = await openPrintLinkSavedProfile(db, { ...key2, profileId: saved.saved.id });
+    expect(opened).toEqual({ status: "ok", response: { formatVersion: 1, skipped: ["Grön"],
+      changes: { course: { c: 30, m: 100, y: 0, k: 0 }, colors: [{ ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 10 }] } } });
+    const after = await readPrintLinkView(db, key2);
+    expect(after.status === "ok" && after.response.changes.colors).toEqual([{ ocadId: 9, cmyk: { c: 0, m: 20, y: 80, k: 0 }, lighten: 10 }]);
+
+    // En annan ägare ser dem inte och kan inte öppna dem.
+    const stranger = await race();
+    const link3 = await createPrintLinkAsAdmin(db, { ...stranger, request: { formatVersion: 1, jobIds: [await doneJob(stranger)], recipient: "", lastDay, colors: COLORS } });
+    if (link3.status !== "ok") throw new Error("Länk 3 skapades inte");
+    expect(link3.response.profiles).toEqual([]);
+    const key3 = { token: link3.response.token, code: link3.response.code, clientKey: ip(9) };
+    expect(await openPrintLinkSavedProfile(db, { ...key3, profileId: saved.saved.id })).toEqual({ status: "not-found" });
+    expect(await deletePrintLinkSavedProfileAsAdmin(db, { ...stranger, profileId: saved.saved.id })).toEqual({ status: "not-found" });
+
+    // Otillåtet innehåll i en sparad profil öppnas inte.
+    await pool.query("update print_link_profile set data = jsonb_set(data, '{symbols}', '[{\"code\": \"101\"}]') where id = $1", [saved.saved.id]);
+    expect(await openPrintLinkSavedProfile(db, { ...key2, profileId: saved.saved.id })).toEqual({ status: "invalid-request" });
+
+    // Arrangören tar bort.
+    expect(await deletePrintLinkSavedProfileAsAdmin(db, { ...second, profileId: saved.saved.id })).toEqual({ status: "ok" });
+    const state = await readPrintLinkAsAdmin(db, first);
+    expect(state.status === "ok" && state.response.profiles).toEqual([]);
+  });
+
+  it("sparade profiler: arrangemangets klubb äger dem, så att en annan arrangör i klubben ser dem", { timeout: 120_000 }, async () => {
+    const clubId = randomUUID(), organisationId = randomUUID(), now = new Date();
+    await pool.query("insert into organisation (id, eventor_id, name, type, search_text, updated_at) values ($1, $2, 'Tryckklubben', 'CLUB', 'tryckklubben', $3)",
+      [organisationId, `e${randomUUID().slice(0, 8)}`, now]);
+    await pool.query("insert into club (id, name, created_at, created_by, request_id) values ($1, 'Tryckklubben', $2, $3, $4)", [clubId, now, randomUUID(), randomUUID()]);
+    await pool.query("insert into club_setting (club_id, organisation_id, eventor_key_id, eventor_key_iv, eventor_key_tag, eventor_key_ciphertext, updated_by, updated_at) "
+      + "values ($1, $2, 'k', 'iv', 'tag', 'x', $3, $4)", [clubId, organisationId, randomUUID(), now]);
+    const one = await race(), two = await race();
+    for (const proof of [one, two]) {
+      await pool.query("insert into race_organiser (race_id, organisation_id, set_by, set_at) values ($1, $2, $3, $4)", [proof.raceId, organisationId, randomUUID(), now]);
+    }
+    const link = await createPrintLinkAsAdmin(db, { ...one, request: { formatVersion: 1, jobIds: [await doneJob(one)], recipient: "", lastDay, colors: COLORS } });
+    if (link.status !== "ok") throw new Error("Länken skapades inte");
+    const saved = await savePrintLinkSavedProfile(db, { token: link.response.token, code: link.response.code, clientKey: ip(10),
+      request: { formatVersion: 1, name: "Klubbens", overwrite: null } });
+    expect(saved.status).toBe("ok");
+    const { rows: [row] } = await pool.query<{ club_id: string; account_id: string | null }>("select club_id, account_id from print_link_profile where name = 'Klubbens'");
+    expect(row).toEqual({ club_id: clubId, account_id: null });
+    const other = await readPrintLinkAsAdmin(db, two);
+    expect(other.status === "ok" && other.response.profiles.map(profile => profile.name)).toEqual(["Klubbens"]);
   });
 });

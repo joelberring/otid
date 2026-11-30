@@ -126,7 +126,8 @@ describe("OCAD 8", () => {
   it("räknar om symbolnumren till version 9:s form och tolkar symbolerna", () => {
     expect(map.symbols.get("101000")).toMatchObject({ kind: "LINE", name: "Höjdkurva", code: { text: "101.0" }, strokes: [{ color: 2, width: 0.14 }] });
     expect(map.symbols.get("105001")).toMatchObject({ kind: "POINT", code: { text: "105.1" }, elements: [{ kind: "dot", diameter: 0.5 }] });
-    expect(map.symbols.get("406000")).toMatchObject({ kind: "AREA", fill: 34, hatches: [{ color: 2, width: 0.4, spacing: 1.5, angle: 90 }] });
+    // OCAD 8 sparar rastrets mellanrum (1,5 mm); O-Tid ritar mitt till mitt, så linjebredden (0,4) läggs till som i Mapper.
+    expect(map.symbols.get("406000")).toMatchObject({ kind: "AREA", fill: 34, hatches: [{ color: 2, width: 0.4, spacing: 1.9, angle: 90 }] });
     expect(map.symbols.get("902000")).toMatchObject({ kind: "TEXT", fontFamily: "Arial", bold: true });
   });
 

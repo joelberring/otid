@@ -121,7 +121,8 @@ export function MapProjectPage({
     { id: "medlemmar", label: text.page.sections.medlemmar, help: text.page.membersShort(project.members.length) },
     { id: "statistik", label: text.page.sections.statistik, help: text.page.changed(project.changedObjects) },
     ...(manage ? [{ id: "namn", label: text.page.sections.namn, help: project.status === "OPEN" ? text.page.open : text.list.closed },
-      { id: "bild", label: text.page.sections.bild, help: project.pictureUrl ? text.page.pictureSet : pictureText.noImage },
+      { id: "bild", label: text.page.sections.bild, help: project.pictureUrl
+        ? project.pictureAutomatic ? text.page.pictureAutomatic : text.page.pictureSet : pictureText.noImage },
       { id: "radera", label: text.page.sections.radera, help: text.page.deleteShort }] : [])
   ];
   const active = sections.some(item => item.id === section) ? section! : "exportera";

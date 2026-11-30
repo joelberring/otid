@@ -9,7 +9,7 @@ export const pictureEn: Texts<typeof pictureSv> = {
   help: {
     club: "Optional. A logo, your own photo or a map excerpt. Shown to everyone wherever the club is shown.",
     event: "Optional. Your own photo, a logo or a map excerpt. A picture of the whole map is shown only after the event.",
-    "map-project": "Optional. An excerpt of the map, your own photo or a logo. Shown wherever the map project is shown."
+    "map-project": "An excerpt of the map, your own photo or a logo. Without your own picture an automatic picture of the map is shown. Shown wherever the map project is shown."
   },
   choose: "Choose picture",
   change: "Change picture",
@@ -36,5 +36,11 @@ export const pictureEn: Texts<typeof pictureSv> = {
   tooLarge: "The picture is too large even when scaled down. Zoom in or choose another picture.",
   failed: "The picture could not be saved. Try again.",
   forbidden: "You may not change the picture here.",
-  loading: "Reading the picture …"
+  loading: "Reading the picture …",
+  automatic: "Automatic picture of the map. It is redrawn when the map has changed. Choose your own picture to replace it.",
+  automaticPending: "When the map has content, a picture of it is drawn automatically. You can also choose your own.",
+  chooseOwn: "Choose own picture",
+  useAutomatic: "Use automatic picture",
+  confirmAutomatic: "Remove your own picture and use an automatic picture of the map?",
+  automaticChosen: "Your own picture is removed. The map project shows an automatic picture of the map."
 };

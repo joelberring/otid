@@ -142,6 +142,7 @@ export const mapProjectEn: Texts<typeof mapProjectSv> = {
     open: "Open",
     deleteShort: "Cannot be undone",
     pictureSet: "Own picture",
+    pictureAutomatic: "Automatic picture",
     ownShort: "Own project",
     published: "published in the map bank",
     unpublished: "not published",

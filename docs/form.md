@@ -50,7 +50,8 @@ Barlow för text. Barlow Semi Condensed för rubriker, datum, tider och etikette
 
 ## Text
 
-- Datum som man säger dem: «ons 9 dec». År bara när det inte är i år. Aldrig tidszon. (`lib/human-date.ts`)
+- Datum som man säger dem: «ons 9 dec». År bara när det inte är i år. Aldrig tidszon. (`lib/human-date.ts`) Datumbrickan har
+  året under månaden när loppet inte är i år (`tileYear`), utom där listans rubrik redan säger året (månads- och årsrubriker).
 - Klockslag med punkt: 18.30. Tider med kolon: 1:02:09.
 - Högst en mening hjälptext under en rubrik. Resten i hjälpen.
 - Kartprojektets namn visas, inte filnamnet. Långa namn bryts och kapas till två rader.
@@ -188,6 +189,9 @@ Steg F9 (skisserna E01/E02, ADR-0170 tillägg 2026-11-29). Huvudbudskapet är va
   en liten ruta bredvid namnet), klubben (liten ruta bredvid namnet) och Fortsätt där du var (datorn till vänster med fri höjd,
   telefonen en liten ruta). Utan bild: rutorna visar «Ingen bild än», raderna en tom plats bara om någon annan rad har bild,
   sidhuvudet ingenting.
+- Kartprojekt utan egen bild får en automatisk bild ur kartan (640 × 480, ritad av utskriftsarbetaren; ADR-0230 tillägg
+  2026-11-30). Den egna går före; avsnittet Bild säger att bilden är automatisk och har «Välj egen bild» och «Använd automatisk
+  bild». En karta utan objekt har ingen.
 - Arrangemangets bild väljs under Publicera. Valet «Bilden visar tävlingskartan» döljer den för alla utom arrangörerna tills
   tävlingen är genomförd eller dagen har passerat (ADR-0230 tillägg 2026-11-29).
 

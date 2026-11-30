@@ -8,7 +8,7 @@ export const pictureSv = {
   help: {
     club: "Valfri. Logga, eget foto eller kartutsnitt. Syns för alla där klubben visas.",
     event: "Valfri. Eget foto, logga eller kartutsnitt. En bild över hela kartan visas först efter tävlingen.",
-    "map-project": "Valfri. Ett utsnitt av kartan, eget foto eller logga. Syns där kartprojektet visas."
+    "map-project": "Ett utsnitt av kartan, eget foto eller logga. Utan egen bild visas en automatisk bild ur kartan. Syns där kartprojektet visas."
   },
   choose: "Välj bild",
   change: "Byt bild",
@@ -35,5 +35,11 @@ export const pictureSv = {
   tooLarge: "Bilden blev för stor även nedskalad. Zooma in eller välj en annan bild.",
   failed: "Bilden kunde inte sparas. Försök igen.",
   forbidden: "Du får inte byta bilden här.",
-  loading: "Läser bilden …"
+  loading: "Läser bilden …",
+  automatic: "Automatisk bild ur kartan. Den ritas om när kartan har ändrats. Välj en egen bild för att byta.",
+  automaticPending: "När kartan har innehåll ritas en bild ur den automatiskt. Du kan också välja en egen.",
+  chooseOwn: "Välj egen bild",
+  useAutomatic: "Använd automatisk bild",
+  confirmAutomatic: "Ta bort den egna bilden och använda en automatisk bild ur kartan?",
+  automaticChosen: "Den egna bilden är borttagen. Kartprojektet visar en automatisk bild ur kartan."
 };

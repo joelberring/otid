@@ -14,6 +14,8 @@ import styles from "./picture.module.css";
  * Steg F5 (docs/form.md «Bilder», ADR-0230 tillägg 2026-11-29): välja, beskära, byta och ta bort klubbens, arrangemangets eller
  * kartprojektets bild. `endpoint` är bildens anrop (GET läget, PUT, DELETE); servern prövar behörigheten. `excerptHref`
  * (kartprojektet): länken till kartan, där ett utsnitt av den kan bli bilden. `onChanged` får det nya läget.
+ * ADR-0230 tillägg 2026-11-30: ett kartprojekt utan egen bild visar den automatiska bilden ur kartan med en rad om det; «Välj egen
+ * bild» byter, och den egna tas bort med «Använd automatisk bild» (inte röd: projektet har fortfarande en bild).
  */
 export function PictureEditor({ kind, endpoint, name, excerptHref, onChanged }: { kind: PictureOwnerKind; endpoint: string; name: string;
   excerptHref?: string | undefined; onChanged?: ((state: PictureState) => void) | undefined }) {
@@ -49,14 +51,15 @@ export function PictureEditor({ kind, endpoint, name, excerptHref, onChanged }: 
     catch { setMessage({ tone: "error", text: text.unreadable }); if (file.current) file.current.value = ""; }
   }
 
+  const mapProject = kind === "map-project";
   async function remove() {
-    if (!window.confirm(text.confirmRemove)) return;
+    if (!window.confirm(mapProject ? text.confirmAutomatic : text.confirmRemove)) return;
     setBusy(true); setMessage(undefined);
     try {
       const response = await clubRequest(endpoint, "DELETE");
       const parsed = pictureStateSchema.safeParse(response.json);
       if (response.status !== 200 || !parsed.success) { setMessage({ tone: "error", text: response.status === 403 ? text.forbidden : text.failed }); return; }
-      changed(parsed.data, text.removed);
+      changed(parsed.data, mapProject ? text.automaticChosen : text.removed);
     } catch { setMessage({ tone: "error", text: text.failed }); }
     finally { setBusy(false); }
   }
@@ -69,13 +72,18 @@ export function PictureEditor({ kind, endpoint, name, excerptHref, onChanged }: 
         {state.pictureUrl ? <img className={styles.image} src={state.pictureUrl} alt={text.alt(name)} data-testid="picture-current" />
           : <span className={styles.none} data-testid="picture-none">{text.noImage}</span>}
       </div>
+      {mapProject && (state.automatic || !state.pictureUrl) && <p className={styles.muted} data-testid="picture-automatic">
+        {state.automatic ? text.automatic : text.automaticPending}</p>}
       {state.showsFullMap && <Notice tone={state.hiddenUntilOver ? "attention" : "info"}>{state.hiddenUntilOver ? text.hiddenNow : text.shownNow}</Notice>}
       <div className={styles.actions}>
         <input ref={file} className={styles.file} type="file" accept="image/jpeg,image/png,image/webp" tabIndex={-1} aria-hidden="true"
           data-testid="picture-file" onChange={event => void choose(event.target.files?.[0])} />
-        <Button disabled={busy} onClick={() => file.current?.click()}>{state.pictureUrl ? text.change : text.choose}</Button>
+        <Button disabled={busy} onClick={() => file.current?.click()}>
+          {mapProject ? state.automatic || !state.pictureUrl ? text.chooseOwn : text.change : state.pictureUrl ? text.change : text.choose}</Button>
         {excerptHref && <LinkButton href={excerptHref}>{text.excerpt}</LinkButton>}
-        {state.pictureUrl && <Button variant="danger" disabled={busy} onClick={() => void remove()}>{text.remove}</Button>}
+        {state.pictureUrl && !state.automatic && (mapProject
+          ? <Button disabled={busy} onClick={() => void remove()} data-testid="picture-use-automatic">{text.useAutomatic}</Button>
+          : <Button variant="danger" disabled={busy} onClick={() => void remove()}>{text.remove}</Button>)}
       </div>
     </>}
     {bitmap && <PictureCropForm bitmap={bitmap} kind={kind} endpoint={endpoint} onSaved={next => changed(next, text.saved)}

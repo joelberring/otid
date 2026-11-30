@@ -137,6 +137,7 @@ export const mapProjectSv = {
     open: "Öppet",
     deleteShort: "Kan inte ångras",
     pictureSet: "Egen bild",
+    pictureAutomatic: "Automatisk bild",
     ownShort: "Eget projekt",
     published: "publicerad i kartbanken",
     unpublished: "inte publicerad",

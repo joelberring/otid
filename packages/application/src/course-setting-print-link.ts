@@ -299,7 +299,7 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   if (courseBefore !== courseAfter) diff.course = { before: courseBefore, after: courseAfter };
   // Symbolernas mått: före och efter per mått ("308.0 hatchWidth").
   const measure = (rows: readonly PrintSymbolOverride[] | undefined, code: string, field: string) =>
-    (rows?.find(row => symbolCodeKey(row.code) === symbolCodeKey(code)) as Record<string, unknown> | undefined)?.[field];
+    (rows?.find(row => symbolCodeKey(row.code) === symbolCodeKey(code)) as Record<string, number | undefined> | undefined)?.[field];
   for (const row of [...(before.symbols ?? []), ...(changes.symbols ?? [])]) {
     for (const field of SYMBOL_FIELDS) {
       const old = measure(before.symbols, row.code, field), now2 = measure(changes.symbols, row.code, field);

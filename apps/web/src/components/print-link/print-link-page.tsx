@@ -227,13 +227,13 @@ export function PrintLinkPage() {
       <div className={styles.work}>
         <div className={styles.main} role="tabpanel" id={`print-link-panel-${step}`} aria-labelledby={`print-link-tab-${step}`}>
         {step === "colors" ? <>
+          <PrinterPaper paper={paper ?? { c: 0, m: 0, y: 0, k: 0 }} changed={changes.paper != null}
+            onChange={next => change(withPaperChange(changes, base, next))} />
           <PrinterColorTable course={{ before: base.course.cmyk, beforeShown: withPaper(base.course.cmyk, base.paper), cmyk: courseCmyk,
             after: withPaper(courseCmyk, paper), changed: courseChanged }} rows={rows}
             onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
             onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
             onResetAll={() => change({ ...changes, course: null, colors: [] })} />
-          <PrinterPaper paper={paper ?? { c: 0, m: 0, y: 0, k: 0 }} changed={changes.paper != null}
-            onChange={next => change(withPaperChange(changes, base, next))} />
         </> : <>
           <PrinterCourse baseMm={baseLineMm} mixed={lineMms.size > 1} scale={changes.courseLineScale ?? base.courseLineScale ?? 1}
             changed={changes.courseLineScale != null} color={withPaper(courseCmyk, paper)}

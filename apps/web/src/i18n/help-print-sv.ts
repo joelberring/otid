@@ -240,13 +240,13 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
       ] },
       "Tryckaren ser en färgtabell som i OCAD och ändrar CMYK och ljushet per färg och banans färg. Ändringarna sparas direkt och gäller bara tryckarens PDF:er.",
       [
-        "”Papper” under färgtabellen: procentenheter per kanal (−30…30) som läggs på alla färger och banan när de trycks, t.ex. lite mindre gult för Teslin. Vita färger förblir vita.",
+        "”Papper” ovanför färgtabellen: procentenheter per kanal (−30…30) på alla färger och banan, t.ex. lite mindre gult för Teslin. Vitt förblir vitt.",
         "”2 Symboler”: kartsymbolernas mått i mm på kartan, som i OCAD:s symbolredigerare. Kartfilen och banornas placering ändras inte.",
         "Linjer: linjebredd, strecklängd, mellanrum och ändlängd, dubbellinjens bredd och kantlinjer, ramen och avståndet mellan symbolerna längs linjen.",
         "Punktsymboler (t.ex. sankmarkens minimimått) och symbolerna längs en linje: element för element, linjebredd och diameter, och förstora/förminska hela symbolen.",
         "Ytor: raster (linjebredd och avstånd), mönster (bredd, höjd och linjebredd) och kantlinjens bredd. En ren färgyta och text ändras bara i färgtabellen.",
         "”Banan” överst: linjebredden för banans linjer och ringar på papperet. Ringarnas storlek, siffrorna och var allt ligger ändras inte.",
-        "Benämningarna är förslag, och rastrets avstånd ritas mitt till mitt. Jämför med förbundets OCAD."
+        "Avstånd räknas mitt till mitt, som Distance i OCAD 9 och senare och Line spacing i Mapper."
       ],
       "Har utskriften baksidor kan tryckaren välja ”Bara framsidor” eller ”Bara baksidor” när PDF:en skapas, för tryck i två omgångar. Filnamnet säger vilket.",
       "Tryckaren kan spara färgerna, papperet och måtten som en profil och öppna den igen, också för en annan karta. Profilerna hör till arrangörsklubben (annars till dig) och står under ”Sparade tryckprofiler”.",

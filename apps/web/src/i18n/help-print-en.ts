@@ -237,13 +237,13 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
       ] },
       "The printer sees a colour table as in OCAD and changes CMYK and lightness per colour and the course colour. The changes are saved at once and apply only to the printer's PDFs.",
       [
-        "”Paper” below the colour table: percentage points per channel (−30…30) added to all colours and the course when printed, e.g. a little less yellow for Teslin. White colours stay white.",
+        "”Paper” above the colour table: percentage points per channel (−30…30) on all colours and the course, e.g. a little less yellow for Teslin. White stays white.",
         "”2 Symbols”: the map symbols' dimensions in mm on the map, as in OCAD's symbol editor. The map file and the course placement do not change.",
         "Lines: line width, main length, gap and end length, the double line's width and border lines, the framing and the distance between symbols along the line.",
         "Point symbols (e.g. the marsh minimum size) and the symbols along a line: element by element, line width and diameter, and enlarge/reduce the whole symbol.",
         "Areas: hatch (line width, distance), structure (width, height, line width) and border line. Plain colour areas and text: only in the colour table.",
         "”Course” at the top: the line width of the course's lines and circles on paper. The size of the circles, the numbers and the placement do not change.",
-        "The labels are suggestions, and the hatch distance is drawn centre to centre. Compare with the federation's OCAD."
+        "Distances are centre to centre, like Distance in OCAD 9 and later and Line spacing in Mapper."
       ],
       "If the print has back pages the printer can choose ”Front pages only” or ”Back pages only” when creating the PDF, for printing in two runs. The file name says which.",
       "The printer can save the colours, the paper and the dimensions as a profile and open it again, also for another map. The profiles belong to the organising club (otherwise to you) and are listed under ”Saved print profiles”.",

@@ -88,13 +88,13 @@ export const printLinkSv = {
   },
   table: {
     heading: "Färger",
-    help: "Som i OCAD: en rad per färg, överst i kartan först. Tab flyttar mellan fälten, pil upp och ner ändrar med 1.",
+    help: "Som i OCAD: en rad per färg, överst i kartan först. Ljusare % minskar alla fyra kanaler med procenten (negativt: mörkare); Efter visar resultatet. Tab flyttar mellan fälten, pil upp och ner ändrar med 1.",
     number: "Nr",
     before: "Före",
     after: "Efter",
     name: "Namn",
-    lighten: "Ljus %",
-    lightenHelp: "Ljus %: positivt ljusare, negativt mörkare.",
+    lighten: "Ljusare %",
+    lightenHelp: "Ljusare %: alla fyra kanaler minskas med procenten (20 ger 80 % av värdena); negativt gör mörkare. Rutan Efter och PDF:en får resultatet.",
     reset: "Återställ",
     resetAll: "Återställ alla",
     course: "Banan (violett)",
@@ -122,10 +122,11 @@ export const printLinkSv = {
     label: "Profil",
     none: "Ingen sparad profil öppnad.",
     current: (name: string) => `Profil: ${name}`,
-    help: "Spara dina färger och mått som en profil och öppna den igen nästa gång, också för en annan karta.",
+    help: "Dina ändringar sparas automatiskt för den här länken («Sparat» uppe till höger). En profil är en namngiven kopia av färgerna och måtten som du kan öppna igen, också för en annan karta.",
     open: "Öppna profil…",
     save: "Spara",
-    saveAs: "Spara som…",
+    saveProfile: "Spara profil",
+    saveAs: "Spara som ny profil…",
     saveAsTitle: "Spara som profil",
     nameLabel: "Namn",
     openTitle: "Öppna profil",
@@ -166,7 +167,7 @@ export const printLinkSv = {
     element: (number: number, kind: string, color: string) => `Element ${number}: ${kind}${color ? `, ${color}` : ""}`,
     elementArea: "Ytan har inga mått; den följer förstoringen.",
     elementsHelp: "Som i OCAD: varje element i symbolen för sig.",
-    scaleHelp2: "Förstora/förminska ändrar hela symbolen. Ett mått du skriver i ett element gäller som det står.",
+    scaleHelp2: "Förstora/förminska ändrar hela symbolen kring dess mittpunkt, alla mått i samma proportion. Ett mått du skriver i ett element förstoras inte.",
     percent: "%",
     followsDash: "Avståndet följer strecken (strecklängd och mellanrum), som i OCAD.",
     endLength: (value: string) => `Ändlängd: ${value} mm`,
@@ -196,7 +197,7 @@ export const printLinkSv = {
     errorNumber: "Skriv ett mått i mm med högst tre decimaler.",
     errorRange: (min: string, max: string) => `Måttet ska vara ${min}–${max} mm.`,
     errorSpacing: (width: string) => `Avståndet måste vara större än linjebredden (${width} mm).`,
-    uncertain: "Benämningarna är förslag; avståndet ritas mitt till mitt, som O-Tid ritar kartfilens eget värde."
+    uncertain: "Avstånd räknas mitt till mitt (från mitten av en linje till mitten av nästa), som i OCAD och Mapper."
   },
   course: {
     heading: "Banan",
@@ -236,6 +237,7 @@ export const printLinkSv = {
     sidesAll: "Alla sidor",
     sidesFront: "Bara framsidor",
     sidesBack: "Bara baksidor",
-    sidesHelp: "För tryck i två omgångar: framsidorna först, sedan baksidorna."
+    sidesHelp: "För tryck i två omgångar: framsidorna först, sedan baksidorna.",
+    itemDetail: (scale: number | null, backs: boolean) => [scale ? `1:${scale.toLocaleString("sv-SE")}` : "", backs ? "dubbelsidig" : "enkelsidig"].filter(Boolean).join(" · ")
   }
 };

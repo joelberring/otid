@@ -24,7 +24,7 @@ export function PrinterProfiles({ profiles, opened, message, onOpen, onSave }: {
     <div className={styles.profileRow}>
       <span className={styles.profileName}>{opened ? text.current(opened.name) : text.none}</span>
       <Button onClick={() => setDialog("open")} data-testid="print-link-profile-open">{text.open}</Button>
-      {opened && <Button onClick={() => onSave(opened.name, opened.id)} data-testid="print-link-profile-save">{text.save}</Button>}
+      {opened && <Button onClick={() => onSave(opened.name, opened.id)} data-testid="print-link-profile-save">{text.saveProfile}</Button>}
       <Button onClick={() => setDialog("save-as")} data-testid="print-link-profile-save-as">{text.saveAs}</Button>
     </div>
     <p className={styles.muted}>{text.help}</p>

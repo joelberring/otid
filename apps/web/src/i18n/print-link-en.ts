@@ -88,13 +88,13 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
   },
   table: {
     heading: "Colours",
-    help: "As in OCAD: one row per colour, the top of the map first. Tab moves between the fields, arrow up and down change by 1.",
+    help: "As in OCAD: one row per colour, the top of the map first. Lighter % reduces all four channels by the percentage (negative: darker); After shows the result. Tab moves between the fields, arrow up and down change by 1.",
     number: "No.",
     before: "Before",
     after: "After",
     name: "Name",
-    lighten: "Light %",
-    lightenHelp: "Light %: positive lighter, negative darker.",
+    lighten: "Lighter %",
+    lightenHelp: "Lighter %: all four channels are reduced by the percentage (20 gives 80 % of the values); negative makes darker. The After swatch and the PDF get the result.",
     reset: "Reset",
     resetAll: "Reset all",
     course: "Course (purple)",
@@ -122,10 +122,11 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     label: "Profile",
     none: "No saved profile opened.",
     current: (name: string) => `Profile: ${name}`,
-    help: "Save your colours and dimensions as a profile and open it again next time, also for another map.",
+    help: "Your changes are saved automatically for this link (”Saved” at the top right). A profile is a named copy of the colours and measurements that you can open again, also for another map.",
     open: "Open profile…",
     save: "Save",
-    saveAs: "Save as…",
+    saveProfile: "Save profile",
+    saveAs: "Save as new profile…",
     saveAsTitle: "Save as profile",
     nameLabel: "Name",
     openTitle: "Open profile",
@@ -166,7 +167,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     element: (number: number, kind: string, color: string) => `Element ${number}: ${kind}${color ? `, ${color}` : ""}`,
     elementArea: "The area has no dimensions; it follows the enlargement.",
     elementsHelp: "As in OCAD: each element of the symbol on its own.",
-    scaleHelp2: "Enlarge/reduce changes the whole symbol. A dimension you enter for an element applies as entered.",
+    scaleHelp2: "Enlarge/reduce changes the whole symbol around its centre, all dimensions in proportion. A dimension you enter for an element is not enlarged.",
     percent: "%",
     followsDash: "The distance follows the dashes (main length and gap), as in OCAD.",
     endLength: (value: string) => `End length: ${value} mm`,
@@ -196,7 +197,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     errorNumber: "Enter a dimension in mm with at most three decimals.",
     errorRange: (min: string, max: string) => `The dimension must be ${min}–${max} mm.`,
     errorSpacing: (width: string) => `The distance must be larger than the line width (${width} mm).`,
-    uncertain: "The labels are suggestions; the distance is drawn centre to centre, as O-Tid draws the map file's own value."
+    uncertain: "Distances are centre to centre (from the middle of one line to the middle of the next), as in OCAD and Mapper."
   },
   course: {
     heading: "Course",
@@ -236,6 +237,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     sidesAll: "All pages",
     sidesFront: "Front pages only",
     sidesBack: "Back pages only",
-    sidesHelp: "For printing in two runs: the front pages first, then the back pages."
+    sidesHelp: "For printing in two runs: the front pages first, then the back pages.",
+    itemDetail: (scale: number | null, backs: boolean) => [scale ? `1:${scale.toLocaleString("en-GB")}` : "", backs ? "double-sided" : "single-sided"].filter(Boolean).join(" · ")
   }
 };

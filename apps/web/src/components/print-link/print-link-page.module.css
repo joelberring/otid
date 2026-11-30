@@ -12,7 +12,7 @@
 
 /* Färgtabellen. */
 .tableArea { display: grid; gap: 8px; min-width: 0; }
-.tableArea table.colors { min-width: 640px; }
+.tableArea table.colors { position: relative; min-width: 640px; } /* den dolda rubriken stannar i tabellens rullruta i smal bredd */
 .tableArea .colors :is(th, td) { height: 40px; padding: 2px 6px; }
 .tableArea .colors tbody th { font-weight: 500; }
 .tableArea .colors tbody tr[data-changed] > * { background: var(--subtle); }

@@ -28,8 +28,10 @@ export interface OverBandImage {
  * och banpåtrycket klippta till ramen, sedan vita ytor (remsan), logotyper, beskrivningar, texter och skärmarker, och
  * raden om att det är ett utkast. Webbläsarens utskrift ger ett ark per sida (`@page` per pappersstorlek).
  */
-export function SheetView({ sheet, index, symbols, images, colorsKey, courseColor, label, onPlace, paper, pressLayers, testId = "print-sheet" }: {
+export function SheetView({ sheet, index, symbols, images, colorsKey, courseColor, courseLine, label, onPlace, paper, pressLayers, testId = "print-sheet" }: {
   sheet: Sheet; index: number; symbols: SymbolLookup; images: Readonly<Record<string, string>>; colorsKey: string; courseColor?: string | undefined;
+  /** Profilens faktor på banans linjebredd (tryckläget steg 2b). */
+  courseLine?: number | undefined;
   label: string;
   /** Papperet (ägaren 2026-11-03): beskrivningen dras och ändras i storlek här; ger rutans nya läge och rutstorlek. */
   onPlace?: ((description: SheetDescription, frame: SheetFrame, rect: PaperRect, boxMm: number) => void) | undefined;
@@ -57,7 +59,7 @@ export function SheetView({ sheet, index, symbols, images, colorsKey, courseColo
         ? pressLayers.overBands.map((band, bandIndex) => ({ kind: band.kind, url: images[overBandImageKey(baseKey, bandIndex)] }))
         : undefined;
       return <FrameView key={frameIndex} id={`s${index}f${frameIndex}`} frame={frame} symbols={symbols}
-        image={images[baseKey]} overBandImages={overBandImages} layers={pressLayers} courseColor={courseColor} />;
+        image={images[baseKey]} overBandImages={overBandImages} layers={pressLayers} courseColor={courseColor} courseLine={courseLine} />;
     })}
     {sheet.boxes.map((box, boxIndex) => <rect key={boxIndex} x={box.x} y={box.y} width={box.width} height={box.height} fill="#fff"
       stroke={box.border ? "#000" : undefined} strokeWidth={box.border ? 0.25 : undefined} data-testid="print-strip" />)}
@@ -83,15 +85,16 @@ export function SheetView({ sheet, index, symbols, images, colorsKey, courseColo
  * `LOWER`, bandade `OVER`-bilder i exakt `rank`-ordning med `mask` direkt på `<image>` (ingen isolerande `<g mask>` runt
  * `mix-blend-mode: darken`) och `UPPER` överst.
  */
-export function FrameView({ id, frame, symbols, image, overBandImages, layers, courseColor, markTestIds = true }: {
+export function FrameView({ id, frame, symbols, image, overBandImages, layers, courseColor, courseLine, markTestIds = true }: {
   id: string; frame: SheetFrame; symbols: SymbolLookup; image: string | undefined;
   overBandImages?: readonly OverBandImage[] | undefined;
   layers?: { readonly norm: PressNorm; readonly numbersOnTop: boolean } | undefined;
   courseColor?: string | undefined;
+  courseLine?: number | undefined;
   markTestIds?: boolean;
 }) {
   const { clip } = frame;
-  const nodes = pageNodes(frame, symbols, courseColor);
+  const nodes = pageNodes(frame, symbols, courseColor, courseLine);
   // Figurerna och noderna står i samma ordning (`pageNodes`): vita specialobjekt och bilder och undre lila mellan kartans
   // bilder, övre lila överst (som PDF:en, `courseLayerOf`).
   const layer = layers ? frame.figures.map(figure => courseLayerOf(figure, layers.norm, layers.numbersOnTop)) : undefined;

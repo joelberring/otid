@@ -41,7 +41,8 @@ function Swatch({ cmyk, label }: { cmyk: Cmyk100; label: string }) {
   return <span className={styles.swatch} style={{ background: cssOfCmyk(cmyk) }} role="img" aria-label={label} />;
 }
 
-export interface CourseRow { readonly before: Cmyk100; readonly cmyk: Cmyk100; readonly changed: boolean }
+/** Banans rad: `before`/`cmyk` som i fälten, `beforeShown`/`after` med papperet (färgrutorna). */
+export interface CourseRow { readonly before: Cmyk100; readonly beforeShown: Cmyk100; readonly cmyk: Cmyk100; readonly after: Cmyk100; readonly changed: boolean }
 
 /**
  * ADR-0231: färgtabellen som i OCAD (Karta → Färger): Nr, färgrutor före och efter, Namn, C M Y K och ljushet. Första raden är
@@ -68,8 +69,8 @@ export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll 
       <tbody>
         <tr data-changed={course.changed || undefined} data-testid="print-link-course-row">
           <td className={numeric}>–</td>
-          <td><Swatch cmyk={course.before} label={`${text.before} ${fmt(course.before)}`} /></td>
-          <td><Swatch cmyk={course.cmyk} label={`${text.after} ${fmt(course.cmyk)}`} /></td>
+          <td><Swatch cmyk={course.beforeShown} label={`${text.before} ${fmt(course.beforeShown)}`} /></td>
+          <td><Swatch cmyk={course.after} label={`${text.after} ${fmt(course.after)}`} /></td>
           <th scope="row">{text.course}{course.changed && <span className={styles.changed}> {text.changed}</span>}</th>
           {CHANNELS.map(channel => <td key={channel} className={numeric}>
             <PercentField value={course.cmyk[channel]} label={text.field(text.course, channel.toUpperCase())}
@@ -79,7 +80,7 @@ export function PrinterColorTable({ course, rows, onCourse, onColor, onResetAll 
         </tr>
         {rows.map(row => <tr key={row.ocadId} data-changed={row.changed || undefined} data-testid="print-link-color-row" data-ocad={row.ocadId}>
           <td className={numeric}>{row.ocadId}</td>
-          <td><Swatch cmyk={row.before} label={`${text.before} ${fmt(row.before)}`} /></td>
+          <td><Swatch cmyk={row.beforeShown} label={`${text.before} ${fmt(row.beforeShown)}`} /></td>
           <td><Swatch cmyk={row.after} label={`${text.after} ${fmt(row.after)}`} /></td>
           <th scope="row">{row.name}{row.changed && <span className={styles.changed}> {text.changed}</span>}
             {row.hidden && <span className={styles.muted}> {text.hidden}</span>}</th>

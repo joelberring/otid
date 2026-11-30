@@ -51,10 +51,13 @@ function circlePath(page: FrameLike, primitive: Extract<OverprintPrimitive, { ki
 
 /**
  * Figurerna på sidan i målningsordning. Bildernas data blir data-URL. `courseColor` = banans färg ur utskriftsprofilen
- * (skärmens färg för COURSE och COURSE_LOWER); saknas = Purple Pens lila.
+ * (skärmens färg för COURSE och COURSE_LOWER); saknas = Purple Pens lila. `courseLine` = profilens faktor på banans linjebredd
+ * (tryckläget steg 2b, bara ritningen, som PDF:en).
  */
-export function pageNodes(page: FrameLike, symbols: SymbolLookup, courseColor?: string): PrintNode[] {
+export function pageNodes(page: FrameLike, symbols: SymbolLookup, courseColor?: string, courseLine?: number): PrintNode[] {
   const s = page.transform.scale;
+  const line = (primitive: { readonly color?: string | undefined }) =>
+    courseLine !== undefined && (primitive.color === "COURSE" || primitive.color === "COURSE_LOWER") ? courseLine : 1;
   return page.figures.map((primitive): PrintNode => {
     if (primitive.kind === "image") {
       const corner = toPage(page, { x: primitive.rect.minX, y: primitive.rect.maxY });
@@ -65,8 +68,8 @@ export function pageNodes(page: FrameLike, symbols: SymbolLookup, courseColor?: 
     // Tonad figur (överlappet vid ett kartbyte, ADR-0203).
     const base = { ref: primitive.ref, role: primitive.role, ...(primitive.fade !== undefined && primitive.fade < 1 ? { opacity: primitive.fade } : {}) };
     switch (primitive.kind) {
-      case "circle": return { tag: "path", d: circlePath(page, primitive), stroke: color, width: r3(primitive.lineWidth * s), ...base };
-      case "polyline": return { tag: "path", d: pathOf(page, primitive.points, primitive.closed === true), stroke: color, width: r3(primitive.width * s),
+      case "circle": return { tag: "path", d: circlePath(page, primitive), stroke: color, width: r3(primitive.lineWidth * line(primitive) * s), ...base };
+      case "polyline": return { tag: "path", d: pathOf(page, primitive.points, primitive.closed === true), stroke: color, width: r3(primitive.width * line(primitive) * s),
         ...(primitive.dash ? { dash: primitive.dash.map(value => r3(value * s)).join(" ") } : {}), cap: primitive.cap ?? "butt", ...base };
       case "polygon": return { tag: "path", d: primitive.rings.map(ring => pathOf(page, ring, true)).join(" "), fill: color, ...base,
         ...(primitive.tint !== undefined ? { opacity: primitive.tint * (primitive.fade ?? 1) } : {}) };

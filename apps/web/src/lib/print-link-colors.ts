@@ -1,5 +1,7 @@
 import type { PrintLinkColor } from "@o-tid/contracts";
-import { applyPrinterChanges, mapColorAdjust, type Cmyk100, type MapColorAdjust, type PrinterChanges, type PrintProfile } from "@o-tid/course-setting";
+import {
+  applyPrinterChanges, mapColorAdjust, PAPER_ADJUST_LIMIT, withPaper, type Cmyk100, type MapColorAdjust, type PaperAdjust, type PrinterChanges, type PrintProfile
+} from "@o-tid/course-setting";
 
 /**
  * ADR-0231: tryckarens färgtabell (som OCAD:s Karta → Färger). En rad per kartfärg i OCAD:s ordning (överst först) med
@@ -13,6 +15,8 @@ export interface PrinterColorRow {
   /** Värdena i fälten: tryckarens CMYK och ljushet, eller färgen före och 0. */
   readonly cmyk: Cmyk100;
   readonly lighten: number;
+  /** Färgrutorna: före med arrangörens papper, efter med tryckarens (steg 2b; fälten har värdena utan papperet). */
+  readonly beforeShown: Cmyk100;
   readonly after: Cmyk100;
   readonly changed: boolean;
   /** Arrangören har dolt färgen i utskriften (den trycks inte). */
@@ -42,15 +46,36 @@ export function beforeColors(base: PrintProfile, colors: readonly PrintLinkColor
   }));
 }
 
+/** Papperet som gäller: tryckarens om han ändrat det, annars arrangörens. */
+export const paperOf = (base: PrintProfile, changes: PrinterChanges): PaperAdjust | undefined => changes.paper ?? base.paper;
+
 export function printerRows(base: PrintProfile, colors: readonly PrintLinkColor[], changes: PrinterChanges): PrinterColorRow[] {
   const before = beforeColors(base, colors);
+  const paper = paperOf(base, changes);
   return colors.map(color => {
     const start = before.get(color.ocadId)!;
     const change = changes.colors.find(row => row.ocadId === color.ocadId);
     const cmyk = change?.cmyk ?? start.cmyk, lighten = change?.lighten ?? 0;
-    return { ocadId: color.ocadId, name: color.name, before: start.cmyk, cmyk, lighten, after: lightened(cmyk, lighten), changed: change !== undefined,
-      hidden: start.hidden };
+    return { ocadId: color.ocadId, name: color.name, before: start.cmyk, beforeShown: withPaper(start.cmyk, base.paper), cmyk, lighten,
+      after: withPaper(lightened(cmyk, lighten), paper), changed: change !== undefined, hidden: start.hidden };
   });
+}
+
+const NO_PAPER: PaperAdjust = { c: 0, m: 0, y: 0, k: 0 };
+/** Nytt papper (null = arrangörens). Lika med arrangörens tas bort, så att «ändrad» bara visas när något skiljer. */
+export function withPaperChange(changes: PrinterChanges, base: PrintProfile, paper: PaperAdjust | null): PrinterChanges {
+  const rest: PrinterChanges = { course: changes.course, colors: changes.colors, ...(changes.symbols ? { symbols: changes.symbols } : {}),
+    ...(changes.courseLineScale != null ? { courseLineScale: changes.courseLineScale } : {}) };
+  const before = base.paper ?? NO_PAPER;
+  if (!paper || (paper.c === before.c && paper.m === before.m && paper.y === before.y && paper.k === before.k)) return rest;
+  return { ...rest, paper };
+}
+/** Papperets procentenheter ur ett fält: −30…30 med högst en decimal (komma, punkt, minus eller −). */
+export function parsePaper(value: string): number | undefined {
+  const text = value.trim().replace(",", ".").replace("−", "-").replace(/^\+/, "");
+  if (!/^-?\d{1,2}(\.\d)?$/.test(text)) return undefined;
+  const number = Number(text);
+  return Math.abs(number) <= PAPER_ADJUST_LIMIT ? number : undefined;
 }
 
 /**
@@ -96,4 +121,11 @@ export function linkColors(colors: readonly { id: number; name: string; rank: nu
   const used = usage.size === 0 ? colors : colors.filter(color => usage.has(color.id));
   return [...used].sort((a, b) => a.rank - b.rank || a.id - b.id).map(color => ({ ocadId: color.id, name: color.name.slice(0, 200),
     cmyk: { c: round1(color.cmyk.c * 100), m: round1(color.cmyk.m * 100), y: round1(color.cmyk.y * 100), k: round1(color.cmyk.k * 100) } }));
+}
+
+/** Ny faktor på banans linjebredd (null = arrangörens). Lika med arrangörens tas bort. */
+export function withCourseLineChange(changes: PrinterChanges, base: number | undefined, scale: number | null): PrinterChanges {
+  const rest: PrinterChanges = { course: changes.course, colors: changes.colors, ...(changes.symbols ? { symbols: changes.symbols } : {}),
+    ...(changes.paper ? { paper: changes.paper } : {}) };
+  return scale === null || Math.abs(scale - (base ?? 1)) < 1e-9 ? rest : { ...rest, courseLineScale: scale };
 }

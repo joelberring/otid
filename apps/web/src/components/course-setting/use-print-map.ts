@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILT_IN_PRINT_PROFILES, mapColorAdjust, MAP_OWN_PRINT_PROFILE_ID, type CourseSettingDocument, type MapColorAdjust, type MapRect, type PrintSymbolOverride,
+  BUILT_IN_PRINT_PROFILES, mapColorAdjust, MAP_OWN_PRINT_PROFILE_ID, withPaper, type CourseSettingDocument, type MapColorAdjust, type MapRect, type PrintSymbolOverride,
   type Sheet
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor, MapGeoreference } from "@o-tid/map-file";
@@ -114,7 +114,9 @@ export function usePrintColors(document: CourseSettingDocument | null | undefine
   const colorsKey = useMemo(() => JSON.stringify(adjust)
     + (pressLayers ? `|${pressLayers.overBands.map(band => `${band.kind}:${band.ids.join(",")}`).join(";")}` : "")
     + (symbols && symbols.length > 0 ? `|symbols:${JSON.stringify(symbols)}` : ""), [adjust, pressLayers, symbols]);
-  return { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, symbols, courseColor: cssOfCmyk(profile.course.cmyk) };
+  // Steg 2b: banan med papperets justering och linjebredden som profilen ritar den (bara ritningen).
+  return { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, symbols, courseColor: cssOfCmyk(withPaper(profile.course.cmyk, profile.paper)),
+    courseLine: profile.courseLineScale };
 }
 
 /**

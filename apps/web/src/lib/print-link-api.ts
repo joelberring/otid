@@ -76,8 +76,9 @@ export async function savePrinterChanges(key: PrintLinkKey, changes: PrinterChan
   const response = await write(key, "/api/print-link/profile", "PUT", { formatVersion: 1, ...changes });
   if (!response.ok) throw await failed(response);
 }
-export async function createPrinterPdf(key: PrintLinkKey, item: string): Promise<PrintLinkJob> {
-  return parsed(await write(key, "/api/print-link/jobs", "POST", { formatVersion: 1, requestId: crypto.randomUUID(), item }), printLinkJobSchema);
+export async function createPrinterPdf(key: PrintLinkKey, item: string, sides?: "FRONT" | "BACK"): Promise<PrintLinkJob> {
+  return parsed(await write(key, "/api/print-link/jobs", "POST", { formatVersion: 1, requestId: crypto.randomUUID(), item, ...(sides ? { sides } : {}) }),
+    printLinkJobSchema);
 }
 
 /** PDF:en hämtas med huvudena och sparas som fil (en vanlig länk kan inte bära koden). */

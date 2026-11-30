@@ -9,7 +9,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export const printLinkEn: Texts<typeof printLinkSv> = {
   share: {
     heading: "Send to printer",
-    intro: "The printer gets a link and a code. They can only change the colours and create their own PDFs of the prints you choose – not the map, the courses or the layout.",
+    intro: "The printer gets a link and a code. They can only change the colours, the paper and the line dimensions and create their own PDFs of the prints you choose – not the map, the courses or the layout.",
     open: "Send to printer",
     choose: "Prints to send",
     noJobs: "First create a PDF for print above. Finished PDFs can be sent.",
@@ -37,6 +37,10 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     neverOpened: "Not opened yet.",
     changes: (colors: number, course: boolean) => colors === 0 && !course ? "No changed colours yet."
       : `The printer has changed ${[colors > 0 ? count(colors, "colour", "colours") : "", course ? "the course colour" : ""].filter(Boolean).join(" and ")}.`,
+    otherChanges: (symbols: number, paper: boolean, line: boolean) => {
+      const parts = [symbols > 0 ? `the dimensions of ${count(symbols, "symbol", "symbols")}` : "", paper ? "the paper" : "", line ? "the course's line width" : ""].filter(Boolean);
+      return parts.length === 0 ? "" : `They have also changed ${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}.`;
+    },
     items: "In the link",
     jobsHeading: "The printer's PDFs",
     download: "Download",
@@ -76,7 +80,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     failed: "Could not load. Try again.",
     retry: "Try again",
     loading: "Loading …",
-    intro: "You can change the colours and the map symbols' dimensions. The map, the courses and the layout do not change. Your changes apply to your PDFs at once.",
+    intro: "You can change the colours, the paper, the map symbols' dimensions and the line width of the course. The map file, the placement of the courses and the layout do not change. Your changes apply to your PDFs at once.",
     validUntil: (iso: string) => `The link is valid until and including ${lastDay(iso)}.`,
     steps: "Steps",
     stepColors: "1 Colours",

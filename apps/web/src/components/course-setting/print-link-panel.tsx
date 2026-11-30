@@ -143,7 +143,8 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, read
     {link && !form && <div className={styles.status} data-testid="print-link-status" data-status={link.status}>
       <p>{link.status === "EXPIRED" ? text.expired : link.status === "LOCKED" ? text.locked : text.activeUntil(link.expiresAt)}
         {link.recipient ? ` ${text.recipientIs(link.recipient)}` : ""}</p>
-      <p className={styles.muted}>{link.lastOpenedAt ? text.lastOpened(link.lastOpenedAt) : text.neverOpened} {text.changes(link.changedColors, link.courseChanged)}</p>
+      <p className={styles.muted}>{link.lastOpenedAt ? text.lastOpened(link.lastOpenedAt) : text.neverOpened} {text.changes(link.changedColors, link.courseChanged)}
+        {" "}{text.otherChanges(link.changedSymbols ?? 0, link.paperChanged === true, link.courseLineChanged === true)}</p>
       <p className={styles.muted}>{text.items}: {link.items.map(item => item.label).join(" · ")}</p>
       {link.jobs.length > 0 && <><h4>{text.jobsHeading}</h4>
         <ul className={styles.jobs}>{link.jobs.map(job => <JobLine key={job.id} raceId={raceId} job={job} />)}</ul></>}

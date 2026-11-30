@@ -80,3 +80,18 @@
 .profileChoice { display: flex; width: 100%; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 4px; border: 0;
   border-bottom: 1px solid var(--line); background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .profileChoice:hover, .profileChoice:focus-visible { background: var(--subtle); }
+
+/* Steg 2b: papperet (färgfliken), banans linjebredd (symbolfliken) och sidvalet vid PDF:en. */
+.paperBox, .courseBox { display: grid; gap: 6px; padding: 10px 14px; border: 1px solid var(--line-strong); }
+.paperBox[data-changed], .courseBox[data-changed] { box-shadow: inset 4px 0 0 var(--accent); }
+.paperBox h2, .courseBox h2 { margin: 0; font-size: var(--text-row); }
+.paperBox p, .courseBox p { margin: 0; }
+.paperFields { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.paperField { display: inline-flex; gap: 6px; align-items: center; font-family: var(--font-dense); font-weight: 600; }
+.courseRow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.courseRow label { font-weight: 600; }
+.courseSamples { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+.courseSamples figure { display: grid; gap: 2px; margin: 0; justify-items: center; }
+.courseSamples figcaption { color: var(--muted); font-size: var(--text-sm); }
+.sides { display: inline-flex; gap: 6px; align-items: center; }
+.sides select { min-height: 40px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); font: inherit; }

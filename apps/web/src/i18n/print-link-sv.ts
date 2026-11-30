@@ -9,7 +9,7 @@ const lastDay = (iso: string) => new Date(new Date(iso).getTime() - 1).toLocaleD
 export const printLinkSv = {
   share: {
     heading: "Skicka till tryck",
-    intro: "Den som trycker får en länk och en kod. Hen kan bara ändra färgerna och skapa egna PDF:er av utskrifterna du väljer – inte kartan, banorna eller layouten.",
+    intro: "Den som trycker får en länk och en kod. Hen kan bara ändra färgerna, papperet och linjernas mått och skapa egna PDF:er av utskrifterna du väljer – inte kartan, banorna eller layouten.",
     open: "Skicka till tryck",
     choose: "Utskrifter som skickas",
     noJobs: "Skapa först en PDF för tryck ovan. Klara PDF:er kan skickas.",
@@ -37,6 +37,10 @@ export const printLinkSv = {
     neverOpened: "Inte öppnad än.",
     changes: (colors: number, course: boolean) => colors === 0 && !course ? "Inga ändrade färger än."
       : `Tryckaren har ändrat ${[colors > 0 ? plural(colors, "färg", "färger") : "", course ? "banans färg" : ""].filter(Boolean).join(" och ")}.`,
+    otherChanges: (symbols: number, paper: boolean, line: boolean) => {
+      const parts = [symbols > 0 ? `måtten för ${plural(symbols, "symbol", "symboler")}` : "", paper ? "papperet" : "", line ? "banans linjebredd" : ""].filter(Boolean);
+      return parts.length === 0 ? "" : `Hen har också ändrat ${parts.join(", ").replace(/, ([^,]*)$/, " och $1")}.`;
+    },
     items: "I länken",
     jobsHeading: "Tryckarens PDF:er",
     download: "Ladda ner",
@@ -76,7 +80,7 @@ export const printLinkSv = {
     failed: "Det gick inte att läsa in. Försök igen.",
     retry: "Försök igen",
     loading: "Läser in …",
-    intro: "Du kan ändra färgerna och kartsymbolernas mått. Kartan, banorna och layouten ändras inte. Dina ändringar gäller dina PDF:er direkt.",
+    intro: "Du kan ändra färgerna, papperet, kartsymbolernas mått och banans linjebredd. Kartfilen, banornas placering och layouten ändras inte. Dina ändringar gäller dina PDF:er direkt.",
     validUntil: (iso: string) => `Länken gäller till och med ${lastDay(iso)}.`,
     steps: "Steg",
     stepColors: "1 Färger",

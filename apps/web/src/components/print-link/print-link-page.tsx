@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { PrintLinkJob, PrintLinkSavedProfile, PrintLinkView } from "@o-tid/contracts";
-import { applyPrinterChanges, validatePrintProfile, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
+import { applyPrinterChanges, validatePrintProfile, withPaper, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import {
   createPrinterPdf, downloadPrinterPdf, fetchPrintLinkJobs, fetchPrintLinkView, openSavedProfile, PrintLinkHttpError, savePrinterChanges,
   saveSavedProfile, type PrintLinkKey
 } from "../../lib/print-link-api";
-import { previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange } from "../../lib/print-link-colors";
+import { paperOf, previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange, withCourseLineChange, withPaperChange } from "../../lib/print-link-colors";
 import { paperScale } from "../../lib/print-link-symbols";
 import { LanguageSwitch } from "../language-switch";
 import { useLanguage, useTexts } from "../language-provider";
 import { Button, Notice, Tabs, WorkHead } from "../ui";
-import { PrinterPdfs } from "./print-link-pdfs";
+import { PrinterCourse } from "./print-link-course";
+import { PrinterPaper } from "./print-link-paper";
+import { PrinterPdfs, type PdfSides } from "./print-link-pdfs";
 import { PrinterPreview } from "./print-link-preview";
 import { PrinterProfiles } from "./print-link-profiles";
 import { PrinterSymbols } from "./print-link-symbols";
@@ -131,12 +133,12 @@ export function PrintLinkPage() {
     event.preventDefault();
     if (/^\d{6}$/.test(code.trim())) void open({ token, code: code.trim() }); else setCodeWrong(true);
   };
-  async function createPdf(item: string) {
+  async function createPdf(item: string, sides: PdfSides) {
     if (!key) return;
     setPdfBusy(true); setPdfMessage(undefined);
     try {
       if (!await flush()) { setPdfMessage(all.table.saveFailed); return; }
-      const job = await createPrinterPdf(key, item);
+      const job = await createPrinterPdf(key, item, sides === "ALL" ? undefined : sides);
       setJobs(current => [job, ...current.filter(row => row.id !== job.id)]);
     } catch (error) {
       if (!failedWith(error, key)) setPdfMessage(error instanceof PrintLinkHttpError && error.code === "BUSY" ? all.pdf.busy : all.pdf.failed);
@@ -206,6 +208,11 @@ export function PrintLinkPage() {
   const courseChanged = changes.course !== null && !sameCmyk(changes.course, base.course.cmyk);
   const steps = [{ id: "colors" as const, label: text.stepColors }, { id: "symbols" as const, label: text.stepSymbols }];
   const colorOf = (id: number): Cmyk100 | undefined => rows.find(row => row.ocadId === id)?.after;
+  const paper = paperOf(base, changes);
+  const courseCmyk = changes.course ?? base.course.cmyk;
+  // Banans linjebredd på papperet: utskrifternas mått (samma i alla, annars procent).
+  const lineMms = new Set(view.items.map(item => item.courseLineMm ?? null));
+  const baseLineMm = lineMms.size === 1 ? [...lineMms][0] ?? null : null;
   return <main className={`work-page ${styles.page}`} data-work-page data-testid="print-link-page">
     {head}
     <div className={styles.body}>
@@ -219,16 +226,25 @@ export function PrintLinkPage() {
       <Tabs tabs={steps} active={step} onChange={setStep} label={text.steps} idPrefix="print-link-" />
       <div className={styles.work}>
         <div className={styles.main} role="tabpanel" id={`print-link-panel-${step}`} aria-labelledby={`print-link-tab-${step}`}>
-        {step === "colors" ? <PrinterColorTable course={{ before: base.course.cmyk, cmyk: changes.course ?? base.course.cmyk, changed: courseChanged }} rows={rows}
-          onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
-          onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
-          onResetAll={() => change({ ...changes, course: null, colors: [] })} />
-          : <PrinterSymbols symbols={view.symbols} changes={changes} colorOf={colorOf} onChange={change}
-            scale={paperScale(view.mapScale, view.items.map(item => item.printScale))} />}
+        {step === "colors" ? <>
+          <PrinterColorTable course={{ before: base.course.cmyk, beforeShown: withPaper(base.course.cmyk, base.paper), cmyk: courseCmyk,
+            after: withPaper(courseCmyk, paper), changed: courseChanged }} rows={rows}
+            onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
+            onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
+            onResetAll={() => change({ ...changes, course: null, colors: [] })} />
+          <PrinterPaper paper={paper ?? { c: 0, m: 0, y: 0, k: 0 }} changed={changes.paper != null}
+            onChange={next => change(withPaperChange(changes, base, next))} />
+        </> : <>
+          <PrinterCourse baseMm={baseLineMm} mixed={lineMms.size > 1} scale={changes.courseLineScale ?? base.courseLineScale ?? 1}
+            changed={changes.courseLineScale != null} color={withPaper(courseCmyk, paper)}
+            onChange={value => change(withCourseLineChange(changes, base.courseLineScale, value))} />
+          <PrinterSymbols symbols={view.symbols} changes={changes} colorOf={colorOf} onChange={change}
+            scale={paperScale(view.mapScale, view.items.map(item => item.printScale))} />
+        </>}
         </div>
         <div className={styles.side}>
           <PrinterPreview linkKey={key} hasMap={view.map !== null} before={before} after={after} symbols={drawnSymbols} />
-          <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={item => void createPdf(item)}
+          <PrinterPdfs items={view.items} jobs={jobs} busy={pdfBusy} message={pdfMessage} onCreate={(item, sides) => void createPdf(item, sides)}
             onDownload={job => void download(job)} />
         </div>
       </div>

@@ -6,7 +6,7 @@ import { courseSettingEn } from "../../i18n/course-setting-en";
 import { courseSettingSuggestEn } from "../../i18n/course-setting-notes-en";
 import { useTexts } from "../language-provider";
 import {
-  descriptionSymbols, layoutDescription, symbolsForBox, type CourseSettingDocument, type CourseSettingEdit, type DescriptionKind,
+  DESCRIPTION_TITLE_REF, descriptionSymbols, layoutDescription, printedTitle, symbolsForBox, withPrintedTitle, type CourseSettingDocument, type CourseSettingEdit, type DescriptionKind,
   type DescriptionLayout, type DescriptionStandard, type DescriptionSymbol
 } from "@o-tid/course-setting";
 import { courseSettingDescriptionSv } from "../../i18n/course-setting-description-sv";
@@ -45,13 +45,15 @@ type Picking = { readonly ref: string; readonly control: string; readonly box: s
  * standard, språk och visningssätt. Ändringarna går genom editorns `applyEdit` (ångra och autosparande).
  */
 export function DescriptionPanel({ document, view, variant, selection, settings, onSettings, onSelect, onEdit, onPrint, suggestions, readOnly = false,
-  onHoverSuggestion }: {
+  onHoverSuggestion, raceTitle }: {
   document: CourseSettingDocument; view: string; variant: string | undefined; selection: Selection | undefined;
   settings: DescriptionSettings; onSettings: (settings: DescriptionSettings) => void; onSelect: (selection: Selection) => void;
   onEdit: (edits: readonly CourseSettingEdit[]) => void; onPrint: () => void;
   /** ADR-0180 beslut 13: förslagen ur kartfilen (förhandsvisas för kontroller utan detalj, godtas här). */
   suggestions?: SuggestionsState | undefined; readOnly?: boolean | undefined;
   onHoverSuggestion?: ((shapes: readonly (readonly Point[])[] | undefined) => void) | undefined;
+  /** Tävlingens namn: rubriken som på utskriften (`printedTitle`), om banläggningen inte har en egen. */
+  raceTitle?: string | undefined;
 }) {
   const text = useTexts(courseSettingDescriptionSv, courseSettingDescriptionEn);
   const courseText = useTexts(courseSettingSv, courseSettingEn);
@@ -60,8 +62,13 @@ export function DescriptionPanel({ document, view, variant, selection, settings,
   const symbols = useMemo(() => safely("Symbolerna", () => descriptionSymbols(standard), [] as readonly DescriptionSymbol[]), [standard]);
   const lookup = useMemo(() => symbolLookup(symbols), [symbols]);
   // Förslagen syns ljusare i rader utan detalj tills någon godtar dem (dokumentet här ritas bara, det sparas aldrig).
-  const shown = useMemo(() => suggestions ? previewDocument(document, suggestions.byControl) : { document, preview: new Set<string>() },
-    [document, suggestions?.byControl]);
+  // Rubriken som på utskriften: tävlingens namn, eller banläggningens egen när den är vald (ägaren 2026-11-30).
+  const shown = useMemo(() => {
+    const titled = withPrintedTitle(document, raceTitle);
+    return suggestions ? previewDocument(titled, suggestions.byControl) : { document: titled, preview: new Set<string>() };
+  }, [document, raceTitle, suggestions?.byControl]);
+  const title = printedTitle(document, raceTitle);
+  const [editingTitle, setEditingTitle] = useState(false);
   const layout = useMemo(() => safely("Kontrollbeskrivningen", () => layoutDescription(shown.document,
     { course: view, ...(variant ? { variant } : {}), kind: settings.kind, language: settings.language }), undefined as DescriptionLayout | undefined),
   [shown.document, view, variant, settings.kind, settings.language]);
@@ -89,6 +96,7 @@ export function DescriptionPanel({ document, view, variant, selection, settings,
     return symbol ? symbolName(symbol, settings.language) : value.ref;
   };
   const hitLabel = (hit: HitPrimitive) => {
+    if (hit.ref === DESCRIPTION_TITLE_REF) return text.title.hit(title.replace(/\|/g, " "));
     if (!document.controls[hit.ref]) return hit.ref;
     const name = label(hit.ref);
     if (hit.box === "before" || hit.box === "after") return text.textLine(name, hit.box === "before");
@@ -148,8 +156,11 @@ export function DescriptionPanel({ document, view, variant, selection, settings,
     {layout && <div className={styles.description}>
       <DescriptionSvg layout={layout} symbols={lookup} fluid label={text.label(course?.name ?? courseText.courses.all)}
         highlight={rowArea(layout, ref)} active={picking} onHit={onHit} hitLabel={hitLabel} testId="description-svg"
+        onDoubleHit={hit => { if (hit.ref === DESCRIPTION_TITLE_REF && !readOnly) { setPicking(undefined); setEditingTitle(true); } }}
         preview={shown.preview} previewLabel={suggestText.preview} />
     </div>}
+    {editingTitle && <TitleField title={title} raceTitle={raceTitle} own={!raceTitle || title.trim() !== raceTitle.trim()}
+      onClose={() => setEditingTitle(false)} onSave={changes => { setEditingTitle(false); onEdit([{ type: "SET_EVENT", changes }]); }} />}
     {shown.preview.size > 0 && <p className={styles.muted} data-testid="description-preview-count">{suggestText.previewHelp(shown.preview.size)}</p>}
     {picking && <DescriptionPicker label={label(picking.control)} box={picking.box} symbols={boxSymbols} recent={recent[picking.box] ?? []}
       current={boxValue(document.controls[picking.control]?.descriptions ?? [], picking.box)} language={settings.language}
@@ -204,5 +215,38 @@ function TextLines({ label, before, after, focus, onFocused, onSave }: {
     <label>{text.textLines.after}<input type="text" name="after" defaultValue={after} maxLength={200} /></label>
     <div className={styles.row}><Button type="submit" variant="secondary">{text.textLines.save}</Button>
       <span className={styles.muted}>{text.textLines.help}</span></div>
+  </form>;
+}
+
+/**
+ * Rubriken (ägaren 2026-11-30): dubbelklick på rubrikraden öppnar fältet. En egen rubrik sparas som banläggningens titel
+ * och väljs för utskriften (`printFileTitle`); samma text som tävlingens namn, ett tomt fält eller knappen går tillbaka till
+ * tävlingens namn. Gäller beskrivningarna, kartornas rubrik och {tävling} på papperet.
+ */
+function TitleField({ title, raceTitle, own, onSave, onClose }: {
+  title: string; raceTitle: string | undefined; own: boolean;
+  onSave: (changes: { title?: string; printFileTitle: boolean }) => void; onClose: () => void;
+}) {
+  const text = useTexts(courseSettingDescriptionSv, courseSettingDescriptionEn).title;
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
+  const save = (value: string) => {
+    const next = value.trim();
+    if (raceTitle && (next === "" || next === raceTitle.trim())) { onSave({ printFileTitle: false }); return; }
+    if (next === "") { onClose(); return; }
+    onSave({ title: next, printFileTitle: true });
+  };
+  return <form className={styles.textLines} aria-label={text.heading} data-testid="description-title" onSubmit={event => {
+    event.preventDefault();
+    save(input.current?.value ?? "");
+  }}>
+    <label>{text.heading}<input ref={input} type="text" name="title" defaultValue={title} maxLength={200} data-testid="description-title-input"
+      onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }} /></label>
+    <p className={styles.muted}>{own ? text.own : text.fromRace} {text.help}</p>
+    <div className={styles.row}>
+      <Button type="submit" variant="primary">{text.save}</Button>
+      {raceTitle && own && <Button variant="secondary" onClick={() => onSave({ printFileTitle: false })}>{text.race(raceTitle)}</Button>}
+      <Button variant="quiet" onClick={onClose}>{text.cancel}</Button>
+    </div>
   </form>;
 }

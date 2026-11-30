@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  courseVariants, layoutDescription, readPpen, type CourseSettingDocument, type DescriptionKind, type DescriptionLayout,
+  applyEdit, courseVariants, DESCRIPTION_TITLE_REF, layoutDescription, readPpen, type CourseSettingDocument, type DescriptionKind, type DescriptionLayout,
   type DescriptionPrimitive
 } from "../src";
 import { descriptionSvg } from "./description-svg";
@@ -65,6 +65,18 @@ describe("layoutDescription", () => {
     expect(hits.find(h => h.ref === "6" && h.box === "all")).toMatchObject({ x: 0.15, width: 48 });
     expect(hits.find(h => h.ref === "18" && h.box === "before")).toBeUndefined(); // banans kontrolls textrad
     expect(course4("TEXT").primitives.filter(p => p.kind === "hit" && p.box !== undefined && p.box.length === 1 && p.box !== "C")).toHaveLength(0);
+  });
+
+  it("ger rubrikraden en markerbar yta som går att dubbelklicka på i editorn (ägaren 2026-11-30)", () => {
+    const titles = course4("SYMBOLS").primitives.filter(p => p.kind === "hit" && p.ref === DESCRIPTION_TITLE_REF);
+    expect(titles).toHaveLength(1);
+    expect(titles[0]).toMatchObject({ x: 0.15, y: 0.15, width: 48, height: 6 });
+  });
+
+  it("sparar en egen rubrik med SET_EVENT och nekar för lång", () => {
+    const next = applyEdit(document, { type: "SET_EVENT", changes: { title: "Stockholm by Night", printFileTitle: true } });
+    expect(next.document.event).toMatchObject({ title: "Stockholm by Night", printFileTitle: true });
+    expect(() => applyEdit(document, { type: "SET_EVENT", changes: { title: "x".repeat(501) } })).toThrow();
   });
 
   it("skriver textbeskrivningen i text och båda", () => {

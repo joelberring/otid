@@ -622,7 +622,7 @@ export function CourseSettingEditor({ raceId, state, notice, noticeStays, onRelo
           if (at) mapHandle.current?.show(at); }}
         onEdit={edits => edit(current => applySteps(current, edits, applyEdit))}
         onPrint={() => void flush().finally(() => router.push(`/admin/${raceId}/course-setting/descriptions`))}
-        suggestions={suggestions} readOnly={readOnly} onHoverSuggestion={setSuggestionHover} />;
+        suggestions={suggestions} readOnly={readOnly} onHoverSuggestion={setSuggestionHover} raceTitle={state.raceTitle} />;
       case "selected": return <>
         <SelectedPanel state={editor} described={describedControl} readOnly={readOnly}
           onCode={(control, value) => edit(current => applySteps(current, [{ type: "SET_CONTROL_CODE", control, code: value }], applyEdit))}

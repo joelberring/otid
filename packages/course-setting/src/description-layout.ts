@@ -179,6 +179,9 @@ function columnF(painter: Painter, value: string, left: number, right: number): 
 
 const BOX_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
+/** Träffytans `ref` för beskrivningens rubrikrad (tävlingens namn eller banläggningens egen rubrik). */
+export const DESCRIPTION_TITLE_REF = "$title";
+
 function renderLine(painter: Painter, line: DescriptionLine, kind: DescriptionKind, last: boolean, thick: boolean, noTopLine: boolean, columnHScore: boolean): void {
   const fullWidth = (kind === "SYMBOLS_AND_TEXT" ? 13 : 8) * 100;
   if (!noTopLine) painter.line(0, 0, fullWidth, 0, line.kind !== "NORMAL" || thick ? THICK : THIN);
@@ -194,6 +197,8 @@ function renderLine(painter: Painter, line: DescriptionLine, kind: DescriptionKi
   switch (line.kind) {
     case "TITLE": case "SECONDARY_TITLE":
       painter.singleLine(asText(boxes[0]), FONTS.title, "center", 0, 0, fullWidth, 100);
+      // Ägaren 2026-11-30: rubriken går att ändra i editorn (dubbelklick på raden).
+      if (line.kind === "TITLE") painter.hit(0, fullWidth, DESCRIPTION_TITLE_REF);
       break;
     case "HEADER_2":
       vertical(300, THICK);

@@ -101,6 +101,16 @@ export const courseSettingDescriptionEn: Texts<typeof courseSettingDescriptionSv
     position: (label: string, index: number, count: number) => `${label} · ${index} of ${count}`,
     none: (count: number) => `${count} controls – Next starts at the first`
   },
+  title: {
+    hit: (title: string) => `Title: ${title}. Double-click to change.`,
+    heading: "Title",
+    help: "The title on the descriptions and maps. Enter saves, Escape cancels. | starts a new line.",
+    save: "Save the title",
+    cancel: "Cancel",
+    race: (name: string) => `Use the race name (${name})`,
+    own: "Own title in the course setting.",
+    fromRace: "The title is the race name."
+  },
   textLines: {
     heading: "Text lines",
     before: "Text before the control",

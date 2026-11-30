@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import type { DescriptionLayout } from "@o-tid/course-setting";
+import { DESCRIPTION_TITLE_REF, type DescriptionLayout } from "@o-tid/course-setting";
 import { CONDENSED_FONT, DESCRIPTION_FONT, descriptionNodes, mm, type SvgNode, type SymbolLookup } from "../../lib/course-setting-description-draw";
 import { hitAreas, type HitPrimitive } from "../../lib/course-setting-description";
 import { isPickerBox } from "../../lib/course-setting-description-picker";
@@ -30,13 +30,15 @@ function Shape({ node }: { node: SvgNode }) {
  * En beskrivning som egen SVG. I editorn är raderna och rutorna klickbara (och nåbara med Tab): `onHit` får ytan,
  * `highlight` markerar vald rad och `active` rutan som väljaren är öppen för.
  */
-export function DescriptionSvg({ layout, symbols, label, fluid, highlight, active, onHit, hitLabel, testId, preview, previewLabel }: {
+export function DescriptionSvg({ layout, symbols, label, fluid, highlight, active, onHit, onDoubleHit, hitLabel, testId, preview, previewLabel }: {
   layout: DescriptionLayout; symbols: SymbolLookup; label: string;
   /** Så bred som behållaren (editorn); annars verklig storlek i mm. */
   fluid?: boolean | undefined;
   highlight?: { x: number; y: number; width: number; height: number } | undefined;
   active?: { ref: string; box: string } | undefined;
   onHit?: ((hit: HitPrimitive) => void) | undefined; hitLabel?: ((hit: HitPrimitive) => string) | undefined; testId?: string | undefined;
+  /** Dubbelklick på en yta (och Enter, så att det går med tangentbordet): rubrikraden öppnar rubrikfältet. */
+  onDoubleHit?: ((hit: HitPrimitive) => void) | undefined;
   /** ADR-0180 beslut 13: kontrollerna vars rad visar ett förslag (ljusare symboler och `previewLabel` i ruta H). */
   preview?: ReadonlySet<string> | undefined; previewLabel?: string | undefined;
 }) {
@@ -47,6 +49,7 @@ export function DescriptionSvg({ layout, symbols, label, fluid, highlight, activ
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     onHit?.(hit);
+    if (event.key === "Enter") onDoubleHit?.(hit);
   };
   const box = active ? hits.find(hit => hit.ref === active.ref && hit.box === active.box) : undefined;
   // Klickbara rader och rutor: en grupp (en bild döljer sina delar för skärmläsare).
@@ -61,7 +64,7 @@ export function DescriptionSvg({ layout, symbols, label, fluid, highlight, activ
       <text key={`p${hit.ref}`} x={hit.x + hit.width / 2} y={hit.y + hit.height * 0.62} fontSize={hit.height * 0.3} textAnchor="middle"
         fontStyle="italic" fill="#555" data-testid="description-preview-label">{previewLabel}</text>)}
     {hits.map((hit, index) => <rect key={index} x={hit.x} y={hit.y} width={hit.width} height={hit.height} fill="transparent"
-      style={{ cursor: "pointer" }} tabIndex={!hit.box || isPickerBox(hit.box) ? 0 : -1} role="button" aria-label={hitLabel?.(hit)}
-      data-ref={hit.ref} data-box={hit.box} onClick={() => onHit?.(hit)} onKeyDown={key(hit)} />)}
+      style={{ cursor: hit.ref === DESCRIPTION_TITLE_REF ? "text" : "pointer" }} tabIndex={!hit.box || isPickerBox(hit.box) ? 0 : -1} role="button" aria-label={hitLabel?.(hit)}
+      data-ref={hit.ref} data-box={hit.box} onClick={() => onHit?.(hit)} onDoubleClick={() => onDoubleHit?.(hit)} onKeyDown={key(hit)} />)}
   </svg>;
 }

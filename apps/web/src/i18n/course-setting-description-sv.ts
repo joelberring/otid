@@ -36,6 +36,16 @@ export const courseSettingDescriptionSv = {
     position: (label: string, index: number, count: number) => `${label} · ${index} av ${count}`,
     none: (count: number) => `${count} kontroller – Nästa börjar på den första`
   },
+  title: {
+    hit: (title: string) => `Rubrik: ${title}. Dubbelklicka för att ändra.`,
+    heading: "Rubrik",
+    help: "Rubriken på beskrivningarna och kartorna. Enter sparar, Escape avbryter. | ger ny rad.",
+    save: "Spara rubriken",
+    cancel: "Avbryt",
+    race: (name: string) => `Använd tävlingens namn (${name})`,
+    own: "Egen rubrik i banläggningen.",
+    fromRace: "Rubriken är tävlingens namn."
+  },
   textLines: {
     heading: "Textrader",
     before: "Text före kontrollen",

@@ -237,7 +237,7 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
       ] },
       "The printer sees a colour table as in OCAD and changes CMYK and lightness per colour and the course colour. The changes are saved at once and apply only to the printer's PDFs.",
       [
-        "”Paper” above the colour table: percentage points per channel (−30…30) added to the inks already in each colour and the course, e.g. a little less yellow for Teslin; white and channels at 0 % do not change (K100 black gets no cyan).",
+        "”Paper” above the colour table: percentage points (−30…30) on the inks already in each colour; white and channels at 0 % do not change (K100 gets no cyan).",
         "”2 Symbols”: the map symbols' dimensions in mm on the map, as in OCAD's symbol editor. The map file and the course placement do not change.",
         "Lines: line width, main length, gap and end length, the double line's width and border lines, the framing and the distance between symbols along the line.",
         "Point symbols (e.g. the marsh minimum size) and the symbols along a line: element by element, line width and diameter, and enlarge/reduce the whole symbol.",

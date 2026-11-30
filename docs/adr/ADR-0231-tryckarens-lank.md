@@ -86,6 +86,15 @@ OCAD (Karta → Färger).
     färg, så en ökning av cyan gör inte K100-svart till två plåtar, och vitt (0/0/0/0, kartans vita täckfärger) förblir vitt.
     Samma regel i `adjustedColor` (kartans färger i Workerns förhandsvisning och i PDF:en) och `withPaper` (banan, tabellens
     Efter-rutor). Tidigare version (granskningen samma dag) undantog bara helt vita färger.
+13. **Levande bas (tillägg 2026-11-30, ägarens beslut).** Länken följer tävlingen: FÖRE är arrangörens profil i tävlingens
+    banläggning nu (`printProfileFor` med det aktuella dokumentet och det första jobbets förfrågan, som när länken skapas), inte
+    ögonblicksbilden. Arrangören behöver inte skicka en ny länk när färgerna ändras. Tryckarens ändringar (kartfärger, banans färg,
+    papper, symbolmått, banans linjebredd) sparas som ändringar i `course_setting_print_link.changes` (migration 0154) och läggs
+    ovanpå basen; hans rader vinner, övriga följer arrangören. Gäller vyn, sparandet, «Öppna profil…», PDF:en och «Använd
+    tryckarens ändringar». Jobbens dokument (layout, banor, skala) är fortfarande ögonblicksbilden. Länkar utan `changes` härleder
+    ändringarna ur `profile` mot `base_profile`; går basen inte att räkna fram (banläggningen eller profilen borta) gäller
+    `base_profile`. `profile` skrivs fortfarande (profilen på basen vid sparandet) men är inte sanningen. Ändringar som inte går
+    att lägga på den nya basen ger ingen PDF («invalid-request») tills tryckaren sparar om.
 
 **Hot och skydd.** Länken i ett vidarebefordrat mejl: koden krävs också och skickas separat; länken kan stängas av och går ut.
 Gissning av koden: tio fel låser länken, spärren per IP. En annan sajt som försöker skriva: huvudena kräver en förfrågan som

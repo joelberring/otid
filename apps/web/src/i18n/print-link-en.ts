@@ -10,6 +10,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
   share: {
     heading: "Send to printer",
     intro: "The printer gets a link and a code. They can only change the colours, the paper, the map symbols' dimensions and the course line width and create their own PDFs of the prints you choose – not the map, the courses or the layout.",
+    followsRace: "The link follows the competition's colours – you do not need to send a new one when you change them.",
     open: "Send to printer",
     choose: "Prints to send",
     noJobs: "First create a PDF for print above. Finished PDFs can be sent.",
@@ -84,6 +85,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     validUntil: (iso: string) => `The link is valid until and including ${lastDay(iso)}.`,
     steps: "Steps",
     stepColors: "1 Colours",
+    liveBase: "Before is the organiser's colours right now. Rows you have changed take precedence.",
     stepSymbols: "2 Symbols"
   },
   table: {

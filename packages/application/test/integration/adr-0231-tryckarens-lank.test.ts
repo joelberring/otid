@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate, schema } from "@o-tid/database";
-import { printableSymbols, readPpen } from "@o-tid/course-setting";
+import { applyPrinterChanges, BUILT_IN_PRINT_PROFILES, printableSymbols, readPpen, type PrintProfile } from "@o-tid/course-setting";
 import { readMapFile } from "@o-tid/map-file";
 import { FONT_FILE_NAMES, FONT_VARIANTS, type FontFiles } from "@o-tid/print-pdf";
 import { createOrganizerEvent } from "../../src/organizer-events";
@@ -251,6 +251,59 @@ describe("ADR-0231: tryckarens länk", () => {
       "select request, print_link_id from course_setting_print_job where id = $1", [first.job.id]);
     expect(rows[0]!.print_link_id).toBeTruthy();
     expect(rows[0]!.request.profile.mapColors[0]).toEqual({ match: { ocadIds: [4] }, cmyk: { c: 12.3, m: 45.6, y: 78.9, k: 1.2 }, lighten: 0 });
+  });
+
+  it("levande bas (tillägg 2026-11-30): FÖRE följer tävlingens profil, tryckarens rader ligger kvar ovanpå; gamla länkar och borttagen profil", { timeout: 120_000 }, async () => {
+    const owner = await race();
+    const asFile = BUILT_IN_PRINT_PROFILES.find(item => item.id === "as-file")!;
+    const ours: PrintProfile = { ...asFile, id: "var", name: "Vår", basedOn: "as-file" };
+    const setProfiles = (profiles: PrintProfile[]) => pool.query(
+      "update course_setting set document = jsonb_set(document, '{event,printProfiles}', $2::jsonb) where race_id = $1", [owner.raceId, JSON.stringify(profiles)]);
+    await setProfiles([ours]);
+    const job = await doneJob(owner, "var");
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job], recipient: "", lastDay, colors: COLORS } });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: created.response.token, code: created.response.code, clientKey: ip(40) };
+    const mine = { ocadId: 4, cmyk: { c: 12.3, m: 45.6, y: 78.9, k: 1.2 }, lighten: 0 };
+    expect(await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [mine], courseLineScale: 1.2 } }))
+      .toMatchObject({ status: "ok" });
+    const { rows: [stored] } = await pool.query<{ changes: { colors: unknown[] } }>("select changes from course_setting_print_link where race_id = $1", [owner.raceId]);
+    expect(stored!.changes.colors).toEqual([mine]);
+
+    // Arrangören ändrar profilen i tävlingen (banans färg, papperet, en kartfärg och banans linjebredd) utan ny länk.
+    const course = { c: 0, m: 80, y: 0, k: 0 }, paper = { c: 0, m: 0, y: 4, k: 0 };
+    const changed: PrintProfile = { ...ours, course: { ...ours.course, cmyk: course }, paper, courseLineScale: 0.9,
+      mapColors: [{ match: { ocadIds: [2] }, cmyk: { c: 90, m: 10, y: 0, k: 0 }, lighten: 0 }, ...ours.mapColors] };
+    await setProfiles([changed]);
+    const view = await readPrintLinkView(db, key);
+    if (view.status !== "ok") throw new Error("Vyn lästes inte");
+    expect(view.response.baseProfile).toMatchObject({ course: { cmyk: course }, paper, courseLineScale: 0.9 });
+    expect(view.response.changes).toMatchObject({ course: null, colors: [mine], courseLineScale: 1.2 });
+    // Arrangörens «Använd tryckarens ändringar»: hans rader på tävlingens profil nu.
+    const state = await readPrintLinkAsAdmin(db, owner);
+    expect(state.status === "ok" && state.response.link?.profile).toMatchObject({ course: { cmyk: course }, paper, courseLineScale: 1.2,
+      mapColors: [{ match: { ocadIds: [4] }, ...{ cmyk: mine.cmyk, lighten: 0 } }, changed.mapColors[0]] });
+    // PDF-jobbet: tävlingens profil med hans rader ovanpå (hans linjebredd vinner, arrangörens nya färger följer med).
+    const pdfJob = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: job } });
+    if (pdfJob.status !== "ok") throw new Error(`Inget jobb: ${JSON.stringify(pdfJob)}`);
+    const { rows: [queued] } = await pool.query<{ request: { profile: PrintProfile } }>("select request from course_setting_print_job where id = $1", [pdfJob.job.id]);
+    expect(queued!.request.profile).toMatchObject({ id: "var", course: { cmyk: course }, paper, courseLineScale: 1.2 });
+    expect(queued!.request.profile.mapColors.slice(0, 2)).toEqual([{ match: { ocadIds: [4] }, cmyk: mine.cmyk, lighten: 0 }, changed.mapColors[0]]);
+    expect(await work()).toBe("DONE");
+
+    // En länk från före kolumnen: bara hela profilen mot ögonblicksbilden; ändringarna härleds och läggs på den levande basen.
+    const old = applyPrinterChanges(ours, { course: { c: 10, m: 90, y: 0, k: 0 }, colors: [mine] });
+    await pool.query("update course_setting_print_link set changes = null, profile = $2::jsonb where race_id = $1", [owner.raceId, JSON.stringify(old)]);
+    const legacy = await readPrintLinkView(db, key);
+    expect(legacy.status === "ok" && legacy.response.changes).toMatchObject({ course: { c: 10, m: 90, y: 0, k: 0 }, colors: [mine] });
+    expect(legacy.status === "ok" && legacy.response.baseProfile).toMatchObject({ paper, courseLineScale: 0.9 });
+
+    // Profilen borttagen ur tävlingen: ögonblicksbilden gäller.
+    await setProfiles([]);
+    const fallback = await readPrintLinkView(db, key);
+    expect(fallback.status === "ok" && fallback.response.baseProfile).toEqual(JSON.parse(JSON.stringify(ours)));
+    expect(await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: job } })).toMatchObject({ status: "ok" });
+    expect(await work()).toBe("DONE");
   });
 
   it("utskrifter med olika profiler kan inte skickas tillsammans", { timeout: 60_000 }, async () => {

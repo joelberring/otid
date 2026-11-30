@@ -180,7 +180,8 @@ test("sträcktidsanalys: från resultatlistan, sortering på en sträcka och vä
   await expect(bodyRows.filter({ hasText: fullName(late) }).getByRole("link", { name: /^Vägval för/ })).toHaveCount(0);
   await bodyRows.filter({ hasText: fullName(middle) }).getByRole("link", { name: `Vägval för ${fullName(middle)} på sträcka 31–32` }).click();
   await visitor.waitForURL(`**/results/${raceId}/routes?**`);
-  await expect(visitor.getByRole("heading", { name: "Vägval 31–32", level: 1 })).toBeVisible();
+  // Översynen 2026-11-29 (B4): tävlingens namn är sidans rubrik (RacePageHead), sträckans vägval avsnittets.
+  await expect(visitor.getByRole("heading", { name: "Vägval 31–32", level: 2 })).toBeVisible();
   await expect(visitor.getByTestId("selected-route").locator("polyline").first()).toHaveAttribute("points", /\d/);
   const runners = visitor.getByRole("region", { name: "Löpare på sträckan" });
   await expect(runners.getByRole("listitem")).toHaveCount(2);

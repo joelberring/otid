@@ -360,13 +360,14 @@ impl EngineConfig {
         // Formerna förstärks något (`gain`), som kartritaren gör: en kulle vars topp når nästan upp till
         // en kurvnivå får sin ring, och en svacka blir bred nog att synas. Höjdvakten (en fjärdedel av
         // ekvidistansen) gäller fortfarande. Kalibrerat på Högdalen, Tyresta, Gömmaren, Lida och Djurgården.
-        // (base, rise, area, pit, gain, lift, lift_rise, line, loop, clearance, simplify, veg) för skog; sprint skalas nedan.
-        let (base, rise, area, pit, gain, lift, lift_rise, line, min_loop, clear, simplify, veg) = match profile {
-            ContourProfile::VeryDetailed => (6.0, 0.5, 40.0, 0.4, 1.3, 1.0, 0.5, 1.2, 15.0, 0.85, 0.12, 0.65),
-            ContourProfile::Detailed => (6.0, 0.65, 60.0, 0.5, 1.25, 0.9, 0.8, 1.4, 22.0, 1.15, 0.14, 0.65),
-            ContourProfile::Normal => (6.0, 0.8, 80.0, 0.6, 1.2, 0.8, 1.1, 1.5, 30.0, 1.45, 0.16, 1.05),
-            ContourProfile::Generalized => (6.5, 1.05, 120.0, 0.8, 1.1, 0.5, 1.55, 1.8, 58.0, 1.95, 0.2, 1.35),
-            ContourProfile::VeryGeneralized => (7.0, 1.35, 200.0, 1.0, 1.0, 0.0, 2.0, 2.2, 100.0, 2.40, 0.24, 1.60),
+        // Vegetationen följer inte kurvprofilen (ägaren 2026-12-01): `veg_smooth` har eget val, som i Karttapullautin-vägen.
+        // (base, rise, area, pit, gain, lift, lift_rise, line, loop, clearance, simplify) för skog; sprint skalas nedan.
+        let (base, rise, area, pit, gain, lift, lift_rise, line, min_loop, clear, simplify) = match profile {
+            ContourProfile::VeryDetailed => (6.0, 0.5, 40.0, 0.4, 1.3, 1.0, 0.5, 1.2, 15.0, 0.85, 0.12),
+            ContourProfile::Detailed => (6.0, 0.65, 60.0, 0.5, 1.25, 0.9, 0.8, 1.4, 22.0, 1.15, 0.14),
+            ContourProfile::Normal => (6.0, 0.8, 80.0, 0.6, 1.2, 0.8, 1.1, 1.5, 30.0, 1.45, 0.16),
+            ContourProfile::Generalized => (6.5, 1.05, 120.0, 0.8, 1.1, 0.5, 1.55, 1.8, 58.0, 1.95, 0.2),
+            ContourProfile::VeryGeneralized => (7.0, 1.35, 200.0, 1.0, 1.0, 0.0, 2.0, 2.2, 100.0, 2.40, 0.24),
         };
         let (k_len, k_rise, k_area) = if sprint { (0.5, 0.6, 0.4) } else { (1.0, 1.0, 1.0) };
         self.form_base_m = base * k_len;
@@ -381,7 +382,6 @@ impl EngineConfig {
         self.min_loop_area_m2 = min_loop * if sprint { 0.5 } else { 1.0 };
         self.min_clearance_m = clear * if sprint { 0.6 } else { 1.0 };
         self.simplify_m = simplify * if sprint { 0.5 } else { 1.0 };
-        self.veg_smooth = veg;
         self.apply_formline_mode(self.formline_mode);
     }
 

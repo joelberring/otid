@@ -218,8 +218,11 @@ export function mergeBaseMap(parts: readonly { readonly name: string; readonly d
   // Ägaren 2026-11-11 (Högdalen som facit: 282 punkthöjder mot kartritarens 153, många i sluttningar): finns laserns egna
   // små kullar (berg.dxf, prövade mot markmodellen) ersätter de Karttapullautins/otidgeos runda knollar; har berg.dxf även
   // formklassade avlånga kullar (`dotknoll_avlang`) ersätter de också knollar.dxf:s avlånga. Groparna behålls.
+  // Ägaren 2026-12-01 («hanterar inte punkthöjderna lika bra som Karttapullautin»): otidgeos avlånga knollar ersätts också av
+  // laserns kullar. De kom annars ovanpå dem (584 extra på Utö) och låg sällan där kartritarna har en avlång punkthöjd (0–37 %
+  // på bänkens fem kartor); avlånga blir i stället laserns kullar med avlång form (`elongateKnolls`), som för Karttapullautin.
   const laserKnolls = features.some(feature => feature.layer === "dotknoll_laser");
-  const laserElongated = features.some(feature => feature.layer === "dotknoll_avlang" && partOf.get(feature) === "berg.dxf");
+  const laserElongated = laserKnolls || features.some(feature => feature.layer === "dotknoll_avlang" && partOf.get(feature) === "berg.dxf");
   // Ägaren 2026-11-15 («ta bort stenar om de är så fel»): laserns stenar (geo-rock.ts) låg nästan aldrig där kartritarna har
   // en sten: 0 av 126 i Tyresta och 2 av 35 i Högdalen inom 6 m. De läggs inte i grundkartan.
   const knolls = features.filter(feature => !(feature.geometry.kind === "point" && (STONE_LAYER.test(feature.layer)

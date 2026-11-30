@@ -199,14 +199,15 @@ describe("grundkartan till kartans objekt", () => {
       return dupes;
     };
 
-    // (b) Äldre kullar.geojson UTAN aspect/angle: re-injicerade dotknoll_laser inom 6 m från knollar.dxf:s dotknoll_avlang tas bort.
+    // (b) Äldre kullar.geojson UTAN aspect/angle: berg.dxf har laserns kullar, så knollar.dxf:s runda och avlånga ersätts
+    // (ägaren 2026-12-01, samma punkthöjder i båda motorerna) och de re-injicerade dubbletteras inte.
     const legacyJson = knolls([[0, 0], [42, 1], [104, 2], [200, 0]]);
     const legacyRes = assembleBaseMap({ ...input, parts, knolls: { level: 5, body: legacyJson } });
     if ("problem" in legacyRes) throw new Error(legacyRes.problem);
     expect(countDupes6m(legacyRes.objects)).toBe(0);
-    // 2 runda (0,0 och 200,0) + 2 kvarvarande avlånga (40,0 och 100,0) + 1 grop (-120,50).
-    expect(legacyRes.summary.symbols.find(row => row.symbol === "109")?.objects).toBe(2);
-    expect(legacyRes.summary.symbols.find(row => row.symbol === "110")?.objects).toBe(2);
+    // 4 runda ur laserns kullar (0,0, 42,1, 104,2 och 200,0), inga avlånga ur knollar.dxf, 1 grop (-120,50).
+    expect(legacyRes.summary.symbols.find(row => row.symbol === "109")?.objects).toBe(4);
+    expect(legacyRes.summary.symbols.find(row => row.symbol === "110")?.objects).toBeUndefined();
     expect(legacyRes.summary.symbols.find(row => row.symbol === "111")?.objects).toBe(1);
 
     // (a) Enhetlig kullar.geojson MED aspect/angle: ersätter både dotknoll och dotknoll_avlang ur knollar.dxf, 0 dubbletter <= 6 m.

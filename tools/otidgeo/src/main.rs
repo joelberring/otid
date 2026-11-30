@@ -123,6 +123,18 @@ fn execute(cli: CliArgs) -> Result<RunSummary, String> {
     let ms_lidar = t_io.elapsed().as_secs_f64() * 1000.0;
 
     let t_dem = Instant::now();
+    // Samma lutning för vegetationen som `otidgeo veg` (Karttapullautin-vägen), så att grönt och gult blir lika i båda motorerna.
+    if mode_name == "run" {
+        veg_feat.slope_deg = compute_slope_2m_fast(
+            &dem_raw.z,
+            dem_raw.width,
+            dem_raw.height,
+            &dem_raw.world,
+            veg_feat.width,
+            veg_feat.height,
+            &veg_feat.world,
+        );
+    }
     let prepared = prepare_dem(&dem_raw, &cli.config);
     drop(dem_raw);
     if veg_feat.slope_deg.iter().any(|v| !v.is_finite()) {
@@ -337,11 +349,11 @@ mod tests {
     fn profiles_and_flag_override_precedence_work() {
         // (namn, profil, grundyta, minsta form, förstärkning, lyft, minsta ring, avstånd, förenkling, veg, hjälpkurvans glapp, maxlutning)
         let cases = [
-            ("very-detailed", ContourProfile::VeryDetailed, 6.0, 0.5, 1.3, 1.0, 15.0, 0.85, 0.12, 0.65, 3.0, 20.5),
-            ("detailed", ContourProfile::Detailed, 6.0, 0.65, 1.25, 0.9, 22.0, 1.15, 0.14, 0.65, 3.5, 19.0),
+            ("very-detailed", ContourProfile::VeryDetailed, 6.0, 0.5, 1.3, 1.0, 15.0, 0.85, 0.12, 1.05, 3.0, 20.5),
+            ("detailed", ContourProfile::Detailed, 6.0, 0.65, 1.25, 0.9, 22.0, 1.15, 0.14, 1.05, 3.5, 19.0),
             ("normal", ContourProfile::Normal, 6.0, 0.8, 1.2, 0.8, 30.0, 1.45, 0.16, 1.05, 4.0, 17.5),
-            ("generalized", ContourProfile::Generalized, 6.5, 1.05, 1.1, 0.5, 58.0, 1.95, 0.2, 1.35, 5.5, 14.5),
-            ("very-generalized", ContourProfile::VeryGeneralized, 7.0, 1.35, 1.0, 0.0, 100.0, 2.40, 0.24, 1.60, 7.6, 11.5),
+            ("generalized", ContourProfile::Generalized, 6.5, 1.05, 1.1, 0.5, 58.0, 1.95, 0.2, 1.05, 5.5, 14.5),
+            ("very-generalized", ContourProfile::VeryGeneralized, 7.0, 1.35, 1.0, 0.0, 100.0, 2.40, 0.24, 1.05, 7.6, 11.5),
         ];
         let mut prev_rise = 0.0;
         for (name, prof, base, rise, gain, lift, area, clr, simp, vs, fgap, fmax) in cases {
@@ -362,7 +374,7 @@ mod tests {
             assert!((c.min_loop_area_m2 - area).abs() < 1e-9, "{name} min_loop_area");
             assert!((c.min_clearance_m - clr).abs() < 1e-9, "{name} min_clearance");
             assert!((c.simplify_m - simp).abs() < 1e-9, "{name} simplify");
-            assert!((c.veg_smooth - vs).abs() < 1e-9, "{name} veg_smooth");
+            assert!((c.veg_smooth - vs).abs() < 1e-9, "{name}: vegetationen följer inte kurvprofilen");
             assert!((c.formline_min_gap_m - fgap).abs() < 1e-9, "{name} formline_min_gap_m");
             assert!((c.formline_max_slope_deg - fmax).abs() < 1e-9, "{name} formline_max_slope_deg");
         }
@@ -1024,6 +1036,26 @@ mod tests {
         assert!(!out.join("formlinjer.dxf").exists());
         assert!(!out.join("knollar.dxf").exists());
         let _ = std::fs::remove_dir_all(&out);
+    }
+
+    #[test]
+    fn run_gives_the_same_vegetation_as_veg_whatever_the_contour_profile() {
+        // Ägaren 2026-12-01: grönt och gult ska inte bero på motorn eller kurvprofilen (Karttapullautin-vägen kör `otidgeo veg`).
+        let laz = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/laser/kungshatt-300m.laz");
+        assert!(laz.exists(), "Missing fixture {}", laz.display());
+        let lz = laz.to_string_lossy().to_string();
+        let veg_out = temp_out("kungshatt-veg-same");
+        let run_out = temp_out("kungshatt-run-same");
+        let veg: Vec<String> = vec!["veg".into(), "--input".into(), lz.clone(), "--out".into(), veg_out.to_string_lossy().into()];
+        let run: Vec<String> = vec!["run".into(), "--input".into(), lz, "--out".into(), run_out.to_string_lossy().into(),
+            "--profile".into(), "very-detailed".into()];
+        execute(parse_args(&veg).unwrap()).unwrap();
+        execute(parse_args(&run).unwrap()).unwrap();
+        let a = std::fs::read(veg_out.join("vegetationsklasser.png")).unwrap();
+        let b = std::fs::read(run_out.join("vegetationsklasser.png")).unwrap();
+        assert!(a == b, "vegetationsklasser.png skiljer mellan `run` och `veg`");
+        let _ = std::fs::remove_dir_all(&veg_out);
+        let _ = std::fs::remove_dir_all(&run_out);
     }
 
     #[test]

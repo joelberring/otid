@@ -18,7 +18,8 @@ describe("grundkartan", () => {
   it("laserns små kullar ersätter Karttapullautins knollar, groparna finns kvar (ägaren 2026-11-11)", () => {
     const knolls = { name: "knollar.dxf", data: data("dotknoll", "dotknoll_avlang", "udepression") };
     expect(mergeBaseMap([knolls]).features.map(feature => feature.layer)).toEqual(["dotknoll", "dotknoll_avlang", "udepression"]);
-    expect(mergeBaseMap([knolls, { name: "berg.dxf", data: data("dotknoll_laser") }]).features.map(feature => feature.layer)).toEqual(["dotknoll_avlang", "udepression", "dotknoll_laser"]);
+    // Ägaren 2026-12-01: laserns kullar ersätter också knollar.dxf:s avlånga (samma punkthöjder i båda motorerna).
+    expect(mergeBaseMap([knolls, { name: "berg.dxf", data: data("dotknoll_laser") }]).features.map(feature => feature.layer)).toEqual(["udepression", "dotknoll_laser"]);
     // Har berg.dxf egna formklassade avlånga kullar ersätter de även knollar.dxf:s avlånga.
     expect(mergeBaseMap([knolls, { name: "berg.dxf", data: data("dotknoll_laser", "dotknoll_avlang") }]).features.map(feature => feature.layer))
       .toEqual(["udepression", "dotknoll_laser", "dotknoll_avlang"]);

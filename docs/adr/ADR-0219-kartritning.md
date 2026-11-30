@@ -811,3 +811,19 @@ Högdalen, Tyresta och Gömmaren drar kartritarna kurvan rakt över svackorna. M
 kurvpixlar och de genererade kurvorna, marken mot närmaste nivå i lagom lutning): andelen kurva mer än 0,5 m från nivån är
 9–11 % i Detaljerad mot kartritarnas 7 % (Högdalen) och 14 % (Tyresta); förut 3–6 %.
 
+### Tillägg 2026-12-01: samma övriga objekt i båda motorerna
+
+Ägaren: «hur hanteras andra objekt i otidgeo … det kändes som den inte hanterade det lika bra som de inställningar vi gjort för
+Karttapullautin». Kärr, branter, berg, diken, spår, vatten och laserns kullar (`kullar.geojson`, `dotknoll_laser` i `berg.dxf`)
+räknas i det gemensamma steget `otidgeo rasters` för båda motorerna, och grönt och gult med otidgeos vegetation också i
+Karttapullautin-vägen (`otidgeo veg`). Beslut: motorn får bara skilja i kurvor och hjälpkurvor.
+
+1. `otidgeo run` sätter inte längre `veg_smooth` efter kurvprofilen och räknar vegetationens lutning som `otidgeo veg`; utan
+   egna val blir `vegetationsklasser.png` byte för byte lika (test `run_gives_the_same_vegetation_as_veg_whatever_the_contour_profile`).
+2. `mergeBaseMap`: finns laserns kullar ersätter de också `knollar.dxf`:s avlånga knollar (110), inte bara de runda; avlånga
+   punkthöjder kommer då ur laserns kullar med avlång form (`elongateKnolls`), som för Karttapullautin. Groparna behålls.
+
+Kvar som skiljer: varje motors egna gropar (`udepression`, svaga i båda: högst 12 % av dem ligger nära en grop hos kartritaren på bänken) och gränsen där en
+liten ring blir punkthöjd (`ringGeneralize`). Karttapullautins egna reglage för vegetation (`yellowheight`, `greenground`,
+`greenhigh`) och knollar (`knolls`) påverkar inte längre grundkartan när otidgeo finns på servern.
+

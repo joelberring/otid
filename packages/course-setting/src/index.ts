@@ -85,6 +85,7 @@ export {
 // Steg 64 (ADR-0183): utskriftsprofil och layoutmall.
 export * from "./print-profile";
 export * from "./print-profile-printer";
+export * from "./print-profile-key";
 export * from "./print-reference";
 export * from "./print-symbols";
 export * from "./color-match";

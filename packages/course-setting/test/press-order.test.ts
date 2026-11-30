@@ -2,7 +2,7 @@
 import type { ColorUsage } from "@o-tid/map-file";
 import { describe, expect, it } from "vitest";
 import {
-  BUILT_IN_PRINT_PROFILES, courseLayerOf, detectPressNorm, lowerPurple, mapColorAdjust, officePrintProfile, overColorBands, pressColorKind, pressOrder,
+  BUILT_IN_PRINT_PROFILES, courseLayerOf, detectPressNorm, lowerPurple, numbersOnTopOf, mapColorAdjust, officePrintProfile, overColorBands, pressColorKind, pressOrder,
   type OverprintPrimitive, type PrintProfile, type SourceMapColor
 } from "../src";
 
@@ -281,9 +281,17 @@ describe("övre och undre lila (lowerPurple)", () => {
     }
   });
 
-  it("ISOM: numren i undre lila som i bilagan (förval), så att kurvorna korsar dem; \"Kontrollnummer och texter överst\" lägger dem överst", () => {
-    expect(lowerPurple(figure("NUMBER", "text"), "ISOM")).toBe(true);
+  it("ISOM: numren överst som förval (ADR-0215, 2026-11-30); uttryckligt false lägger dem i undre lila som i bilagan", () => {
+    expect(lowerPurple(figure("NUMBER", "text"), "ISOM")).toBe(false);
     expect(lowerPurple(figure("NUMBER", "text"), "ISOM", true)).toBe(false);
+    expect(lowerPurple(figure("NUMBER", "text"), "ISOM", false)).toBe(true);
+  });
+
+  it("numbersOnTopOf: saknas = på, bara uttryckligt false stänger av", () => {
+    expect(numbersOnTopOf({})).toBe(true);
+    expect(numbersOnTopOf(undefined)).toBe(true);
+    expect(numbersOnTopOf({ numbersOnTop: true })).toBe(true);
+    expect(numbersOnTopOf({ numbersOnTop: false })).toBe(false);
   });
 
   it("ISSprOM: numren alltid i övre lila (704 finns inte i listan för undre lila)", () => {

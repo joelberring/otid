@@ -1,5 +1,5 @@
 import {
-  detectPressNorm, effectiveSourceMapColors, mapColorAdjust, overColorBands, pressOrder, usageCodes, type OverColorBand, type PressNorm, type PrintProfile
+  detectPressNorm, effectiveSourceMapColors, mapColorAdjust, numbersOnTopOf, overColorBands, pressOrder, usageCodes, type OverColorBand, type PressNorm, type PrintProfile
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 
@@ -42,7 +42,7 @@ export function pressLayersFor(profile: PrintProfile, colors: readonly MapColor[
   const overSet = new Set(overIds);
   return {
     norm,
-    numbersOnTop: profile.numbersOnTop ?? false,
+    numbersOnTop: numbersOnTopOf(profile),
     over: overIds,
     overBands,
     overWhite: overBands.filter(band => band.kind === "WHITE").flatMap(band => band.ids),

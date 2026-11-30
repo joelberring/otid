@@ -72,7 +72,10 @@ export interface PrintProfile {
   readonly courseLayer?: "TOP" | "REFERENCE" | undefined;
   /** Normen för färgordningen; saknas = känns igen ur kartan (`detectPressNorm`). */
   readonly pressNorm?: "ISOM" | "ISSPROM" | undefined;
-  /** "Kontrollnummer och texter överst" i ISOM (i övre lila som i sprint); saknas = av (undre lila som i bilagan). ISSprOM har dem alltid överst. */
+  /**
+   * "Kontrollnummer och texter överst" i ISOM (i övre lila som i sprint); saknas = på (2026-11-30, ADR-0215), `false` = undre lila
+   * som i bilagan. ISSprOM har dem alltid överst. Läs med `numbersOnTopOf`.
+   */
   readonly numbersOnTop?: boolean | undefined;
   /** PDF:en för tryck i CMYK utan dekorfärger (BL); förval = kartans dekorfärger som i filen. */
   readonly processColors?: boolean | undefined;
@@ -102,6 +105,9 @@ export interface PrintProfile {
 export interface PaperAdjust { readonly c: number; readonly m: number; readonly y: number; readonly k: number }
 export const PAPER_ADJUST_LIMIT = 30;
 export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 2 } as const;
+
+/** "Kontrollnummer och texter överst": på om inget annat valts (ADR-0215, tillägg 2026-11-30); bara uttryckligt `false` stänger av. */
+export const numbersOnTopOf = (profile: Pick<PrintProfile, "numbersOnTop"> | undefined): boolean => profile?.numbersOnTop !== false;
 
 /** Har papperet någon justering? */
 export const hasPaperAdjust = (paper: PaperAdjust | undefined): paper is PaperAdjust =>

@@ -9,7 +9,7 @@
  */
 import { Duplex, PDFDocument, PDFName, type PDFRawStream, type PDFRef } from "pdf-lib";
 import {
-  cmykOfHex, courseLayerOf, descriptionSymbols, detectPressNorm, drawTrainingMap, effectiveSourceMapColors, mapColorAdjust, overColorBands, passesKey,
+  cmykOfHex, courseLayerOf, numbersOnTopOf, descriptionSymbols, detectPressNorm, drawTrainingMap, effectiveSourceMapColors, mapColorAdjust, overColorBands, passesKey,
   PDF_PRINT_CAPABILITIES, pressOrder, usageCodes,
   type DescriptionStandard, type OverColorBand, type OverprintPrimitive, type PressNorm, type PrintProfile, type Sheet, type SheetFrame
 } from "@o-tid/course-setting";
@@ -325,7 +325,7 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
   const overBands: readonly OverColorBand[] = input.map && over && mode === "OFFICE"
     ? overColorBands(input.map.colors, over, adjust) : [];
   const norm: PressNorm = input.map ? pressNormFor(input.map, input.profile) : "ISOM";
-  const numbersOnTop = input.profile.numbersOnTop ?? false;
+  const numbersOnTop = numbersOnTopOf(input.profile);
   if (input.map && over) {
     const names = input.map.colors.filter(color => over.has(color.id) && !hiddenColors.has(color.id)).sort((a, b) => a.rank - b.rank).map(color => color.name);
     const how = mode === "OFFICE" ? "(lila syns genom dem, som övertryck)" : mode === "PROCESS" ? "(ren CMYK-ordning utan övertryck)" : "med kartans övertryck";

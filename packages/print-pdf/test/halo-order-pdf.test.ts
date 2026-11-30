@@ -78,12 +78,12 @@ describe("kartfilens ordning inom varje sida av banan (ägarens provtryck)", () 
     expect(over).toContain(BLACK_STROKE);
   });
 
-  it("ISOM: numret i undre lila före kartans färger över banan; \"Kontrollnummer och texter överst\" lägger det efter", async () => {
+  it("ISOM: numret efter kartans färger över banan som förval; avstängt ligger det i undre lila före dem", async () => {
     const number = "0.2 1 0 0 k";
-    const lower = await write();
+    const lower = await write({ profile: { ...profile, numbersOnTop: false } });
     expect(lower.content.indexOf(number)).toBeGreaterThan(-1);
     expect(lower.content.indexOf(number)).toBeLessThan(lower.content.indexOf("/Fm1 Do"));
-    const top = await write({ profile: { ...profile, numbersOnTop: true } });
+    const top = await write();
     expect(top.content.lastIndexOf(number)).toBeGreaterThan(top.content.indexOf("/Fm1 Do"));
     const sprint = await write({ profile: { ...profile, pressNorm: "ISSPROM" } });
     expect(sprint.content.lastIndexOf(number)).toBeGreaterThan(sprint.content.indexOf("/Fm1 Do"));
@@ -118,7 +118,7 @@ describe("kartfilens ordning inom varje sida av banan (ägarens provtryck)", () 
   });
 
   // Ghostscript (bitcmyk, simulerar övertryck): pixlarna på sidan.
-  it.skipIf(!hasGhostscript())("Ghostscript: ringen är grön, järnvägen svart och kurvorna korsar numret i skog", async () => {
+  it.skipIf(!hasGhostscript())("Ghostscript: ringen är grön, järnvägen svart och kurvorna korsar numret i skog när numren inte ligger överst", async () => {
     const { result, sheets: list } = await write();
     const frame = list[0]!.frames[0]!;
     const raster = rasterize(result.bytes, list[0]!.paper.widthMm);
@@ -145,7 +145,7 @@ describe("kartfilens ordning inom varje sida av banan (ägarens provtryck)", () 
       }
       return count;
     };
-    expect(await brownPixels({})).toBeGreaterThan(await brownPixels({ profile: { ...profile, numbersOnTop: true } }) + 20);
+    expect(await brownPixels({ profile: { ...profile, numbersOnTop: false } })).toBeGreaterThan(await brownPixels({}) + 20);
   });
 });
 

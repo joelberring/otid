@@ -12,7 +12,7 @@ import { importCourseSettingAsAdmin } from "../../src/course-setting";
 import { claimPrintJob, createPrintJobAsAdmin, listPrintJobsAsAdmin, readPrintJobPdfAsAdmin, runPrintJob } from "../../src/course-setting-print";
 import {
   createPrintLinkAsAdmin, createPrintLinkJob, PRINT_LINK_MAX_FAILED_CODES, readPrintLinkAsAdmin, readPrintLinkJobPdf, readPrintLinkMapFile,
-  readPrintLinkView, revokePrintLinkAsAdmin, savePrintLinkProfile
+  listPrintLinkJobs, readPrintLinkView, revokePrintLinkAsAdmin, savePrintLinkProfile
 } from "../../src/course-setting-print-link";
 import {
   deletePrintLinkSavedProfileAsAdmin, openPrintLinkSavedProfile, savePrintLinkSavedProfile
@@ -86,10 +86,10 @@ async function race(given?: AccountProof): Promise<Proof> {
 }
 
 /** Ett klart jobb hos arrangören (arbetaren kör det). */
-async function doneJob(proof: Proof, profileId = "as-file"): Promise<string> {
+async function doneJob(proof: Proof, profileId = "as-file", duplex = false): Promise<string> {
   const setting = (await pool.query<{ document: { courses: { id: string }[] } }>("select document from course_setting where race_id = $1", [proof.raceId])).rows[0]!;
   const created = await createPrintJobAsAdmin(db, { ...proof, request: { formatVersion: 1, requestId: randomUUID(), kind: "PRESS", profileId,
-    layout: { kind: "PAGES", header: true }, perRunner: false, duplex: false, items: [{ course: setting.document.courses[0]!.id }], warningsConfirmed: true } });
+    layout: { kind: "PAGES", header: true }, perRunner: false, duplex, items: [{ course: setting.document.courses[0]!.id }], warningsConfirmed: true } });
   if (created.status !== "ok") throw new Error(`Jobbet skapades inte: ${JSON.stringify(created)}`);
   const outcome = await work();
   if (outcome !== "DONE") throw new Error(`Jobbet blev ${outcome}`);
@@ -381,5 +381,64 @@ describe("ADR-0231: tryckarens länk", () => {
     if (link2.status !== "ok") throw new Error("Länk 2");
     const opened = await openPrintLinkSavedProfile(db, { token: link2.response.token, code: link2.response.code, clientKey: ip(12), profileId: saved.saved.id });
     expect(opened.status === "ok" && opened.response).toMatchObject({ skippedSymbols: [], changes: { symbols: [row] } });
+  });
+
+  it("steg 2b: element, förstoring, streck, papper och banans linjebredd prövas och journalförs; bara fram- eller baksidor", { timeout: 180_000 }, async () => {
+    const owner = await race();
+    const job = await doneJob(owner);
+    const duplexJob = await doneJob(owner, "as-file", true);
+    const stone = SYMBOLS.find(symbol => symbol.code === "206.0")!;
+    const path = SYMBOLS.find(symbol => symbol.code === "505.0")!;
+    expect(stone.dimensions).toMatchObject({ editable: ["scale"], elements: [{ kind: "dot", editable: ["diameter"] }] });
+    expect(path.dimensions.editable).toEqual(expect.arrayContaining(["lineWidth", "dashLength", "dashGap"]));
+    const created = await createPrintLinkAsAdmin(db, { ...owner, request: { formatVersion: 1, jobIds: [job, duplexJob], recipient: "", lastDay, colors: COLORS, symbols: SYMBOLS } });
+    if (created.status !== "ok") throw new Error("Länken skapades inte");
+    const key = { token: created.response.token, code: created.response.code, clientKey: ip(21) };
+    const view = await readPrintLinkView(db, key);
+    if (view.status !== "ok") throw new Error("Vyn");
+    expect(view.response.items.map(item => item.backs)).toEqual([false, true]);
+    expect(view.response.items[0]!.courseLineMm).toBeGreaterThan(0);
+    const stoneRow = { code: "206.0", name: stone.name, scale: 120, elements: [{ index: 0, diameter: 0.5 }] };
+    const pathRow = { code: "505.0", name: path.name, dashLength: 3, dashGap: 0.5 };
+    const save = (extra: Record<string, unknown>) => savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [], ...extra } });
+    for (const bad of [
+      { symbols: [{ ...stoneRow, elements: [{ index: 3, diameter: 0.5 }] }] }, { symbols: [{ ...stoneRow, elements: [{ index: 0, lineWidth: 0.1 }] }] },
+      { symbols: [{ ...stoneRow, dashLength: 2 }] }, { symbols: [{ ...stoneRow, scale: 500 }] }, { symbols: [{ ...pathRow, symbolSpacing: 1 }] },
+      { paper: { c: 0, m: 0, y: 40, k: 0 } }, { paper: { c: 0, m: 0, y: 0.25, k: 0 } }, { courseLineScale: 3 }
+    ]) expect(await save(bad), JSON.stringify(bad)).toEqual({ status: "invalid-request" });
+    const paper = { c: 0, m: 0, y: -4, k: 0 };
+    expect((await save({ symbols: [stoneRow, pathRow], paper, courseLineScale: 1.25 })).status).toBe("ok");
+    const state = await readPrintLinkAsAdmin(db, owner);
+    expect(state.status === "ok" && state.response.link).toMatchObject({ changedSymbols: 2, paperChanged: true, courseLineChanged: true,
+      profile: { paper, courseLineScale: 1.25, symbols: [stoneRow, pathRow] } });
+    const reread = await readPrintLinkView(db, key);
+    expect(reread.status === "ok" && reread.response.changes).toEqual({ course: null, colors: [], symbols: [stoneRow, pathRow], paper, courseLineScale: 1.25 });
+    const { rows: [entry] } = await pool.query<{ after: { colors: Record<string, unknown> } }>(
+      "select after from audit_event where race_id = $1 and action = 'PRINT_LINK_COLORS'", [owner.raceId]);
+    expect(entry!.after.colors).toEqual({ paper: { before: null, after: "0/0/-4/0" }, courseLineScale: { before: null, after: "1.25" },
+      "206.0 scale": { before: null, after: "120" }, "206.0 element 1 diameter": { before: null, after: "0.5" },
+      "505.0 dashLength": { before: null, after: "3" }, "505.0 dashGap": { before: null, after: "0.5" } });
+
+    // Bara framsidorna: sidvalet följer bara med för en utskrift med baksidor; filnamnet säger vilket.
+    const single = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: job, sides: "FRONT" } });
+    if (single.status !== "ok") throw new Error("Inget jobb");
+    const { rows: [plain] } = await pool.query<{ request: { sides?: string; profile: Record<string, unknown> } }>(
+      "select request from course_setting_print_job where id = $1", [single.job.id]);
+    expect(plain!.request.sides).toBeUndefined();
+    expect(plain!.request.profile).toMatchObject({ paper, courseLineScale: 1.25 });
+    expect(await work()).toBe("DONE");
+    const fronts = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: duplexJob, sides: "FRONT" } });
+    if (fronts.status !== "ok") throw new Error("Inget jobb");
+    expect(fronts.job.label).toMatch(/\(framsidor\)$/);
+    expect(await work()).toBe("DONE");
+    const all = await createPrintLinkJob(db, { ...key, request: { formatVersion: 1, requestId: randomUUID(), item: duplexJob } });
+    if (all.status !== "ok") throw new Error("Inget jobb");
+    expect(await work()).toBe("DONE");
+    const jobs = await listPrintLinkJobs(db, key);
+    const pages = (id: string) => jobs.status === "ok" ? jobs.jobs.find(row => row.id === id)?.pages : undefined;
+    expect(pages(fronts.job.id)).toBeGreaterThan(0);
+    expect(pages(fronts.job.id)!).toBeLessThan(pages(all.job.id)!);
+    const file = await readPrintLinkJobPdf(db, { ...key, jobId: fronts.job.id });
+    expect(file.status === "ok" && file.fileName).toMatch(/^tryck-\d{8}-\d{4}-framsidor\.pdf$/);
   });
 });

@@ -1643,9 +1643,12 @@ som hör till trycket (färgerna och kartsymbolernas mått) och skapar PDF:erna 
 - [x] T2a – Symbolernas mått (2026-11-30): fliken «2 Symboler» (motorn ur grenen `symbolmatt`, `print-symbols.ts`): lista som
   OCAD:s symbolfönster, redigeringsruta per typ, förhandsvisning och PDF med måtten, i de sparade profilerna. Benämningarna och
   rastrets avstånd (mitt till mitt) ska bekräftas mot förbundets OCAD.
-- [ ] T2b – Det som återstår: punktsymboler, streck och mellanrum, dubbellinjer; banans linjetjocklek som bara verkar vid
-  ritningen (`courseLineScale`); pappersjustering som profilfält; PDF med bara fram- eller baksidor; provbit av symbolen i listan
-  och hopp till ett ställe i kartan där symbolen finns; e-post från servern.
+- [x] T2b – Punktsymboler, streck och dubbellinjer m.m. (2026-11-30, ADR-0231 beslut 11): punktsymbolernas element (linjebredd,
+  diameter) och «Förstora/förminska»; linjens strecklängd, mellanrum, ändlängd och gruppens mellanrum, dubbellinjen, ramen,
+  avståndet mellan symbolerna längs linjen och deras element; en rad om varför en symbol inte kan ändras; «Banan» (linjebredd för
+  banans linjer och ringar, `courseLineScale`, bara ritningen); «Papper» i färgfliken (`paper`); PDF med bara fram- eller baksidor.
+- [ ] T2c – Det som återstår: provbit av symbolen i listan och hopp till ett ställe i kartan där symbolen finns; linjens hörn-,
+  start- och slutsymboler; text; e-post från servern.
 
 ## Efter målet (inte nu)
 

@@ -37,7 +37,7 @@ describe("tryckläget steg 2b: profilens nya fält", () => {
     expect(validatePrintProfile(profile)).toBe(profile);
     expect(() => validatePrintProfile({ ...office, paper: { c: 0, m: 0, y: -31, k: 0 } })).toThrow();
     expect(() => validatePrintProfile({ ...office, paper: { c: 0, m: 0, y: 0.25, k: 0 } })).toThrow();
-    expect(() => validatePrintProfile({ ...office, courseLineScale: 2 })).toThrow();
+    expect(() => validatePrintProfile({ ...office, courseLineScale: 2.5 })).toThrow();
     const adjust = mapColorAdjust(profile, [{ id: 1, name: "Svart" }, { id: 7, name: "Grön 100%" }]);
     expect(adjust[1]).toEqual({ paper: { c: 0, m: 0, y: -0.05, k: 0.025 } });
     expect(adjust[7]).toEqual({ lighten: 0.3, paper: { c: 0, m: 0, y: -0.05, k: 0.025 } });

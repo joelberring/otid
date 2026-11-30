@@ -10,12 +10,13 @@ import { useLanguage, useTexts } from "../language-provider";
 import { Button } from "../ui";
 import styles from "./print-link-page.module.css";
 
-/** Ett ringutsnitt med en sträcka i verklig storlek (mm), för att se linjebredden före och efter. */
+/** Ett ringutsnitt med en sträcka, tre gånger förstorat (mm på papperet × 3), för att se linjebredden före och efter. */
+const ENLARGE = 3;
 function Sample({ lineMm, ringMm, color, label }: { lineMm: number; ringMm: number; color: string; label: string }) {
   const language = useLanguage();
   const ring = ringMm;
   return <figure>
-    <svg width={`${ring + 12}mm`} height={`${ring + 2}mm`} viewBox={`0 0 ${ring + 12} ${ring + 2}`} role="img" aria-label={label}>
+    <svg width={`${(ring + 12) * ENLARGE}mm`} height={`${(ring + 2) * ENLARGE}mm`} viewBox={`0 0 ${ring + 12} ${ring + 2}`} role="img" aria-label={label}>
       <circle cx={1 + ring / 2} cy={1 + ring / 2} r={(ring - lineMm) / 2} fill="none" stroke={color} strokeWidth={lineMm} />
       <line x1={1 + ring + 0.35} y1={1 + ring / 2} x2={ring + 12} y2={1 + ring / 2} stroke={color} strokeWidth={lineMm} />
     </svg>
@@ -56,14 +57,15 @@ export function PrinterCourse({ baseMm, mixed, scale, changed, color, onChange }
         aria-describedby="print-link-course-note" onChange={event => input(event.target.value)} data-testid="print-link-course-line" />
         {" "}<span className={styles.muted}>{inMm ? text.onPaper : "%"}</span></span>
       <span id="print-link-course-note" className={styles.muted}>{problem
-        ? <span role="alert" className={styles.changed}>{inMm ? text.error(mmText(baseMm * min, language), mmText(baseMm * max, language)) : text.errorPercent(min * 100, max * 100)}</span>
+        ? <span role="alert" className={styles.error}>{inMm ? text.error(mmText(baseMm * min, language), mmText(baseMm * max, language)) : text.errorPercent(min * 100, max * 100)}</span>
         : <>{inMm && text.inSetting(mmText(baseMm, language))}{inMm && scale !== 1 && ` · ${text.percent(scale * 100)}`}</>}</span>
       {changed && <Button variant="quiet" onClick={() => onChange(null)}>{text.reset}</Button>}
     </div>
     {mixed && <p className={styles.muted}>{text.mixed}</p>}
-    {inMm && <div className={styles.courseSamples} aria-label={text.sample}>
+    {inMm && <div className={styles.courseSamples} role="group" aria-label={text.sample}>
       <Sample lineMm={baseMm} ringMm={baseMm / 0.35 * 5} color={css} label={text.before} />
       <Sample lineMm={baseMm * scale} ringMm={baseMm / 0.35 * 5} color={css} label={text.after} />
+      <p className={styles.muted}>{text.sample}</p>
     </div>}
   </section>;
 }

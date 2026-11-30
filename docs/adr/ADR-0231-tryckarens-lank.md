@@ -1,6 +1,6 @@
 # ADR-0231: Tryckarens länk (tryckläget, steg 1)
 
-Status: beslutad 2026-11-30 (ägarens beslut samma dag; tillägget om sparade tryckprofiler samma kväll). Bygger på ADR-0214
+Status: beslutad 2026-11-30 (ägarens beslut samma dag; tilläggen om sparade tryckprofiler och steg 2b samma kväll). Bygger på ADR-0214
 (kartritarens länk, förlagan), ADR-0183/0184 (utskriftsprofilen och PDF-kön) och ADR-0188 beslut 6 (inget avslöjar om något
 finns). Migration 0153. AGENTS.md förbjuder nya koder och credentials utan beslut: det här är det beslutet.
 
@@ -54,7 +54,28 @@ OCAD (Karta → Färger).
     listan som OCAD:s symbolfönster och en redigeringsruta per typ; förhandsvisningen och PDF:en ritar måtten, banans utläggning
     räknas alltid på originalkartan. Sparade profiler tar med måtten och matchar dem på nummer och namn. Två osäkerheter tills de
     jämförts med förbundets OCAD: (a) de svenska benämningarna är förslag; (b) rastrets avstånd ritas mitt till mitt, som O-Tid
-    redan ritar filens eget värde. Punktsymboler, text, streck och mellanrum och dubbellinjer ändras inte.
+    redan ritar filens eget värde. Punktsymboler, text, streck och mellanrum och dubbellinjer ändrades inte i första versionen (se 11).
+
+11. **Steg 2b (tillägg 2026-11-30, `PLAN.md` T2b).** Tryckaren ändrar också, sparat i samma profil och giltigt i förhandsvisningen
+    och PDF:en, utan att kartfilen eller banans utläggning ändras (utläggningen räknas alltid på originalkartan):
+    (a) *punktsymboler* element för element som i OCAD (linjebredd för linjer och cirklar, diameter för cirklar och punkter;
+    `elements: [{ index, lineWidth?, diameter? }]`) och «Förstora/förminska» för hela symbolen (`scale`, 25–400 %, en decimal;
+    ett element som tryckaren skrivit gäller som det står efter förstoringen); (b) *linjesymboler* som OCAD:s flikar: huvudlinjens
+    streck (`dashLength`, `dashGap`, `dashEndLength`, `dashSecondaryGap`; mellanrum får vara 0), dubbellinjen (`doubleWidth`,
+    `doubleLeftWidth`, `doubleRightWidth`), ramen (`framingWidth`), avståndet mellan symbolerna längs linjen (`symbolSpacing`,
+    inte när huvudlinjen är streckad – då följer symbolerna strecken, som i OCAD) och elementen i symbolen längs linjen; (c) *banans
+    linjebredd* (`courseLineScale`, faktor 0,5–2, visas i mm på papperet utifrån banläggningens mått): bara banans linjer och ringar
+    (COURSE och COURSE_LOWER) när de ritas, i PDF:en (`figureOps`) och arrangörens förhandsvisning (`pageNodes`); ringarnas
+    diameter, siffrorna och utläggningen räknas med banläggningens mått; (d) *papperet* (`paper`, procentenheter −30…30 per kanal,
+    en decimal) som läggs sist på alla kartfärger (`mapColorAdjust` → `adjustedColor`) och banan (`coursePaint`) i CMYK, klippt till
+    0–100; dekorfärgernas plåtar ändras inte (PDF:en säger det i en notis); förhandskontrollen och färgordningen räknar utan papperet;
+    (e) *bara framsidor eller bara baksidor* (`sides` i jobbets förfrågan, filtrerat på arkets `back` i `printJobSheets`), bara för en
+    utskrift med baksidor; filnamnet och jobbets namn säger vilket. Servern prövar allt (`printerChangesAllowed`,
+    `validatePrintProfile`, `fitPrintSymbolOverride` mot symbolen i länken: bara dess ändringsbara mått och element som finns),
+    journalen får före och efter per mått («308.1 element 1 lineWidth», `paper`, `courseLineScale`), sparade profiler bär fälten och
+    matchar symbolerna på nummer och namn och elementen på plats i symbolen. En profil utan de nya fälten ger samma PDF byte för
+    byte. Text ändras inte (teckenhöjden visas). Länkar skapade före tillägget saknar elementen och de nya måtten i sin ögonblicksbild
+    av kartans symboler: skapa en ny länk.
 
 **Hot och skydd.** Länken i ett vidarebefordrat mejl: koden krävs också och skickas separat; länken kan stängas av och går ut.
 Gissning av koden: tio fel låser länken, spärren per IP. En annan sajt som försöker skriva: huvudena kräver en förfrågan som

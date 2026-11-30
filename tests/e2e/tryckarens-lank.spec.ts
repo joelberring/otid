@@ -5,9 +5,10 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createRace, daysFromToday, registerAccount, reviewScreenshots, unique, warmCourseSetting, warmRoute } from "./helpers";
 
 /**
- * ADR-0231: tryckarens länk (tryckläget, steg 1). Arrangören skapar en PDF för tryck och skickar den med «Skicka till tryck»:
+ * ADR-0231: tryckarens länk (tryckläget, steg 1 och 2b). Arrangören skapar PDF:er för tryck och skickar dem med «Skicka till tryck»:
  * länken och koden visas en gång. Tryckaren öppnar länken utan konto, skriver fel och sedan rätt kod, ändrar en färg i
- * tabellen (Sparat), sparar sina färger som en profil och skapar en PDF med de ändrade färgerna. Arrangören ser ändringen och
+ * tabellen (Sparat), sparar sina färger som en profil, ändrar banans linjebredd, stigens streck, stenens diameter och papperet,
+ * skapar en PDF med de ändrade färgerna och en med bara framsidorna. Arrangören ser ändringen och
  * tryckarens PDF i panelen. PDF-stegen kräver utskriftsarbetaren (som utskrift-bl). Skärmbilder med E2E_SCREENSHOT_DIR.
  */
 const fixture = (path: string) => fileURLToPath(new URL(`../../fixtures/${path}`, import.meta.url));
@@ -29,7 +30,7 @@ async function csrf(page: Page): Promise<string> {
   return (await page.context().cookies()).find(row => /otid[-_]organizer[-_]csrf$/.test(row.name))?.value ?? "";
 }
 
-/** Kartfilen och banorna, och en klar PDF för tryck (via kön, som «Skapa PDF för tryck»). */
+/** Kartfilen och banorna, och två klara PDF:er för tryck (via kön): först en dubbelsidig, sedan en enkelsidig (den nyaste). */
 async function setUp(owner: Page, raceId: string): Promise<void> {
   await warmCourseSetting(owner, raceId);
   await warmRoute(owner, `/admin/${raceId}/course-setting/print`);
@@ -44,12 +45,14 @@ async function setUp(owner: Page, raceId: string): Promise<void> {
   const admin = `/api/admin/races/${raceId}/administrator/course-setting`;
   const document = ((await (await owner.request.get(admin)).json()) as { setting: { document: { courses: { id: string }[] } } }).setting.document;
   const headers = { origin: new URL(owner.url()).origin, "x-otid-csrf": await csrf(owner), "content-type": "application/json" };
-  const created = await owner.request.post(`${admin}/print-jobs`, { headers, data: { formatVersion: 1, requestId: crypto.randomUUID(), kind: "PRESS",
-    profileId: "as-file", layout: { kind: "PAGES", header: true }, perRunner: false, duplex: false, items: [{ course: document.courses[0]!.id }],
-    warningsConfirmed: true } });
-  expect(created.ok(), await created.text()).toBe(true);
-  await expect.poll(async () => ((await (await owner.request.get(`${admin}/print-jobs`)).json()) as { jobs: { status: string }[] }).jobs[0]?.status,
-    { timeout: 180_000, intervals: [2_000] }).toBe("DONE");
+  for (const duplex of [true, false]) {
+    const created = await owner.request.post(`${admin}/print-jobs`, { headers, data: { formatVersion: 1, requestId: crypto.randomUUID(), kind: "PRESS",
+      profileId: "as-file", layout: { kind: "PAGES", header: true }, perRunner: false, duplex, items: [{ course: document.courses[0]!.id }],
+      warningsConfirmed: true } });
+    expect(created.ok(), await created.text()).toBe(true);
+    await expect.poll(async () => ((await (await owner.request.get(`${admin}/print-jobs`)).json()) as { jobs: { status: string }[] }).jobs[0]?.status,
+      { timeout: 180_000, intervals: [2_000] }).toBe("DONE");
+  }
 }
 
 /** Tryckarens webbläsare: ny kontext utan session. */
@@ -69,8 +72,9 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await owner.goto(`/admin/${raceId}/course-setting/print`);
   const panel = owner.getByTestId("print-link-panel");
   await panel.getByTestId("print-link-open").click();
-  await expect(panel.getByTestId("print-link-job")).toHaveCount(1);
-  await expect(panel.getByTestId("print-link-job")).toBeChecked();
+  await expect(panel.getByTestId("print-link-job")).toHaveCount(2);
+  await expect(panel.getByTestId("print-link-job").first()).toBeChecked();
+  await panel.getByTestId("print-link-job").nth(1).check();
   await panel.getByTestId("print-link-recipient").fill("BL Idrottsservice");
   await expect(panel.getByLabel("Gäller till och med")).toHaveValue(daysFromToday(8));
   await panel.getByTestId("print-link-create").click();
@@ -92,7 +96,8 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await page.getByTestId("print-link-code-input").fill(code);
   await page.getByRole("button", { name: "Öppna" }).click();
   await expect(page.getByRole("heading", { name: /Stockholm by Night/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Du kan ändra färgerna och kartsymbolernas mått. Kartan, banorna och layouten ändras inte.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Du kan ändra färgerna, papperet, kartsymbolernas mått och banans linjebredd. Kartfilen, banornas placering och layouten ändras inte.",
+    { exact: false })).toBeVisible();
   const rows = page.getByTestId("print-link-color-row");
   await expect(rows).toHaveCount(5);
   await expect(page.getByTestId("print-link-course-row")).toContainText("Banan (violett)");
@@ -139,8 +144,42 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await expect(page.getByText("Profilen BL skog vinter är öppnad.")).toBeVisible();
   await expect(editor.getByTestId("print-link-symbol-hatchWidth")).toHaveValue("0,08");
   await expect(editor.getByTestId("print-link-symbol-hatchSpacing")).toHaveValue("0,33");
+  // Steg 2b: banans linjebredd (mm på papperet), streckad linje (stigen), punktsymbolens element, en yta som inte kan ändras.
+  const course = page.getByTestId("print-link-course");
+  const lineMm = Number((await course.getByTestId("print-link-course-line").inputValue()).replace(",", "."));
+  expect(lineMm).toBeGreaterThan(0.2);
+  await course.getByTestId("print-link-course-line").fill(String(Math.round(lineMm * 1.2 * 1000) / 1000).replace(".", ","));
+  await expect(course).toContainText(/1(19,9|20|20,1) % av banläggningens/);
+  await course.getByTestId("print-link-course-line").fill("9");
+  await expect(course.getByRole("alert")).toBeVisible();
+  await course.getByTestId("print-link-course-line").fill(String(Math.round(lineMm * 1.2 * 1000) / 1000).replace(".", ","));
+  await expect(course.getByRole("alert")).toHaveCount(0);
+  await reviewScreenshots(page, "tryckare-banan", [1440, 1100, 390]);
+  await page.getByTestId("print-link-symbol").filter({ hasText: "Stig" }).first().click();
+  await expect(editor.locator('[data-group="line"] legend')).toHaveText("Huvudlinje");
+  await editor.getByTestId("print-link-symbol-dashLength").fill("3");
+  await editor.getByTestId("print-link-symbol-dashGap").fill("0,5");
+  await expect(editor).toContainText("Strecklängd");
+  await reviewScreenshots(page, "tryckare-streckad", [1440, 1100, 390]);
+  await page.getByTestId("print-link-symbol").filter({ hasText: "Sten" }).first().click();
+  await expect(editor.getByTestId("print-link-element").first()).toContainText("Element 1: punkt");
+  await editor.getByTestId("print-link-symbol-element-1-diameter").fill("0,5");
+  await expect(page.getByTestId("print-link-symbol").filter({ hasText: "Sten" }).first()).toContainText("ändrad");
+  await reviewScreenshots(page, "tryckare-punktsymbol", [1440, 1100, 390]);
+  await page.getByTestId("print-link-symbol").filter({ hasText: "Sjö" }).first().click();
+  await expect(editor.getByTestId("print-link-symbol-why")).toHaveText("Ren färgyta – ändra färgen under 1 Färger.");
+  await reviewScreenshots(page, "tryckare-kan-inte-andras", [1440, 1100, 390]);
+  await expect(page.getByTestId("print-link-save")).toHaveText("Sparat", { timeout: 10_000 });
+
+  // Papperet: gult −4 procentenheter på alla färger; fältens värden står kvar.
   await page.getByRole("tab", { name: "1 Färger" }).click();
   await expect(page.locator('[data-testid="print-link-color-row"][data-ocad="4"]')).toContainText("ändrad");
+  await page.getByTestId("print-link-paper-y").fill("-4");
+  await expect(page.getByTestId("print-link-paper")).toContainText("Efter-rutorna i tabellen visar färgerna med papperet.");
+  await expect(page.getByTestId("print-link-4-y")).toHaveValue("78,9");
+  await expect(page.getByTestId("print-link-save")).toHaveText("Sparat", { timeout: 10_000 });
+  await page.getByTestId("print-link-paper").scrollIntoViewIfNeeded();
+  await reviewScreenshots(page, "tryckare-papper", [1440, 1100, 390]);
 
   // Skapa PDF och ladda ner den.
   await page.getByTestId("print-link-create-pdf").first().click();
@@ -152,7 +191,22 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await job.getByTestId("print-link-download").click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^tryck-\d{8}-\d{4}\.pdf$/);
-  expect(pdfStreams(readFileSync(await file.path()))).toMatch(/0\.123 0\.456 0\.789 0\.012 k/);
+  // Grön med papperet (Y 78,9 − 4) och banans linjer 1,2 gånger bredare.
+  const content = pdfStreams(readFileSync(await file.path()));
+  expect(content).toMatch(/0\.123 0\.456 0\.749 0\.012 k/);
+
+  // Bara framsidorna av den dubbelsidiga utskriften: valet syns bara där, filnamnet säger det.
+  await expect(page.getByTestId("print-link-sides")).toHaveCount(1);
+  await page.getByTestId("print-link-sides").selectOption("FRONT");
+  await page.getByTestId("print-link-pdfs").scrollIntoViewIfNeeded();
+  await reviewScreenshots(page, "tryckare-sidval", [1440, 1100, 390]);
+  await page.getByTestId("print-link-create-pdf").nth(1).click();
+  const fronts = page.getByTestId("print-link-job").first();
+  await expect(fronts).toContainText("(framsidor)");
+  await expect(fronts).toHaveAttribute("data-status", "DONE", { timeout: 180_000 });
+  const frontDownload = page.waitForEvent("download");
+  await fronts.getByTestId("print-link-download").click();
+  expect((await frontDownload).suggestedFilename()).toMatch(/^tryck-\d{8}-\d{4}-framsidor\.pdf$/);
   await page.setViewportSize({ width: 1440, height: 900 });
   await reviewScreenshots(page, "tryckare-pdf", [1440, 1100, 390]);
 
@@ -161,17 +215,29 @@ test("arrangören skickar till tryck och tryckaren ändrar en färg och skapar e
   await english.goto(url);
   await english.getByTestId("print-link-code-input").fill(code);
   await english.getByRole("button", { name: "Open" }).click();
-  await expect(english.getByText("You can change the colours and the map symbols", { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(english.getByText("You can change the colours, the paper, the map symbols", { exact: false })).toBeVisible({ timeout: 30_000 });
   await expect(english.getByTestId("print-link-preview").getByRole("img")).toBeVisible({ timeout: 60_000 });
   await reviewScreenshots(english, "tryckare-en", [1440, 1100, 390]);
+  await english.getByTestId("print-link-paper").scrollIntoViewIfNeeded();
+  await reviewScreenshots(english, "tryckare-papper-en", [1440, 1100, 390]);
+  await english.getByTestId("print-link-sides").scrollIntoViewIfNeeded();
+  await reviewScreenshots(english, "tryckare-sidval-en", [1440, 1100, 390]);
   await english.getByRole("tab", { name: "2 Symbols" }).click();
   await expect(english.getByTestId("print-link-symbol-editor")).toBeVisible();
-  await reviewScreenshots(english, "tryckare-symboler-en", [1440, 1100, 390]);
+  await expect(english.getByTestId("print-link-course")).toContainText("Line width");
+  await reviewScreenshots(english, "tryckare-banan-en", [1440, 1100, 390]);
+  for (const [name, shot] of [["Stig", "tryckare-streckad-en"], ["Sten", "tryckare-punktsymbol-en"], ["Sjö", "tryckare-kan-inte-andras-en"]] as const) {
+    await english.getByTestId("print-link-symbol").filter({ hasText: name }).first().click();
+    await reviewScreenshots(english, shot, [1440, 1100, 390]);
+  }
+  await expect(english.getByTestId("print-link-symbol-why")).toHaveText("Plain colour area – change the colour under 1 Colours.");
 
   // Arrangören ser ändringen, tryckarens PDF och den sparade profilen.
   await owner.reload();
   await expect(panel.getByTestId("print-link-status")).toContainText("Tryckaren har ändrat 1 färg.");
-  await expect(panel.getByTestId("print-link-admin-job")).toHaveAttribute("data-status", "DONE");
+  await expect(panel.getByTestId("print-link-status")).toContainText("Hen har också ändrat måtten för 3 symboler, papperet och banans linjebredd.");
+  await expect(panel.getByTestId("print-link-admin-job")).toHaveCount(2);
+  await expect(panel.getByTestId("print-link-admin-job").first()).toHaveAttribute("data-status", "DONE");
   await expect(panel.getByTestId("print-link-saved-row")).toContainText("BL skog vinter");
   await panel.scrollIntoViewIfNeeded();
   await reviewScreenshots(owner, "arrangor-lage", [1440, 1100, 390]);

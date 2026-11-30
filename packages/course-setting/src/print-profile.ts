@@ -89,7 +89,7 @@ export interface PrintProfile {
    */
   readonly paper?: PaperAdjust | undefined;
   /**
-   * Tryckläget steg 2b: banans linjer och ringar ritas med den här faktorn på linjebredden (0,5–1,6). Bara ritningen: ringarnas
+   * Tryckläget steg 2b: banans linjer och ringar ritas med den här faktorn på linjebredden (0,5–2). Bara ritningen: ringarnas
    * diameter, siffrorna och utläggningen (sträckornas ändar, ringavbrott, nummerplacering) räknas med banläggningens mått.
    */
   readonly courseLineScale?: number | undefined;
@@ -100,7 +100,7 @@ export interface PrintProfile {
 /** Papperets justering: procentenheter per kanal, −30…30. */
 export interface PaperAdjust { readonly c: number; readonly m: number; readonly y: number; readonly k: number }
 export const PAPER_ADJUST_LIMIT = 30;
-export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 1.6 } as const;
+export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 2 } as const;
 
 /** Har papperet någon justering? */
 export const hasPaperAdjust = (paper: PaperAdjust | undefined): paper is PaperAdjust =>

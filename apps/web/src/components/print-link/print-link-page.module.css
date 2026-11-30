@@ -95,3 +95,4 @@
 .courseSamples figcaption { color: var(--muted); font-size: var(--text-sm); }
 .sides { display: inline-flex; gap: 6px; align-items: center; }
 .sides select { min-height: 40px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); font: inherit; }
+.error { color: var(--mp); font-weight: 600; }

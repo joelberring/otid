@@ -173,7 +173,7 @@ export const printLinkSv = {
     perSpot: (count: number, value: string) => `${count} symboler per ställe, ${value} mm isär`,
     decorations: (names: string) => `${names} ändras inte här.`,
     decorationNames: { between: "Mellansymbolen", corner: "Hörnsymbolen", start: "Startsymbolen", end: "Slutsymbolen" },
-    noMainLine: "Linjen har ingen huvudlinje; den ritas med symbolerna längs linjen.",
+    noMainLine: "Linjen har ingen huvudlinje (linjebredd 0 i OCAD).",
     whyNot: {
       AREA: "Ren färgyta – ändra färgen under 1 Färger.",
       LINE: "Linjen har inga mått som kan ändras här – ändra färgen under 1 Färger.",
@@ -212,7 +212,7 @@ export const printLinkSv = {
     reset: "Återställ",
     before: "Före",
     after: "Efter",
-    sample: "Banans ring och linje i verklig storlek på papperet"
+    sample: "Banans ring och sträcka, tre gånger förstorade."
   },
   paper: {
     heading: "Papper",

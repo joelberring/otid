@@ -173,7 +173,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     perSpot: (count: number, value: string) => `${count} symbols per position, ${value} mm apart`,
     decorations: (names: string) => `${names} cannot be changed here.`,
     decorationNames: { between: "The secondary symbol", corner: "The corner symbol", start: "The start symbol", end: "The end symbol" },
-    noMainLine: "The line has no main line; it is drawn with the symbols along the line.",
+    noMainLine: "The line has no main line (line width 0 in OCAD).",
     whyNot: {
       AREA: "Plain colour area – change the colour under 1 Colours.",
       LINE: "The line has no dimensions that can be changed here – change the colour under 1 Colours.",
@@ -212,7 +212,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     reset: "Reset",
     before: "Before",
     after: "After",
-    sample: "The course's circle and line at actual size on paper"
+    sample: "The course's circle and leg, enlarged three times."
   },
   paper: {
     heading: "Paper",

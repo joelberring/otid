@@ -86,9 +86,9 @@ function SymbolEditor({ symbol, changes, scale, onChange }: { symbol: PrintLinkS
     <p className={styles.muted}>{text.kinds[symbol.kind]} · {text.count(symbol.count)}</p>
     {!symbolEditable(symbol) ? <p className={styles.why} data-testid="print-link-symbol-why">{text.whyNot[symbol.kind]}
       {dimensions.textSize !== undefined && <> {text.textSize(mmText(dimensions.textSize, language))}</>}</p>
-      : groups.map(group => <fieldset key={group.group} className={styles.group} data-group={group.group}>
+      : <>{symbol.kind === "LINE" && !editable.has("lineWidth") && <p className={styles.readOnly}>{text.noMainLine}</p>}
+      {groups.map(group => <fieldset key={group.group} className={styles.group} data-group={group.group}>
         <legend>{text.groups[group.group]}</legend>
-        {group.group === "line" && !editable.has("lineWidth") && <p className={styles.readOnly}>{text.noMainLine}</p>}
         {group.fields.filter(name => editable.has(name)).map(field)}
         {group.group === "along" && <>
           {dimensions.symbolFollowsDash && <p className={styles.readOnly}>{text.followsDash}</p>}
@@ -101,7 +101,7 @@ function SymbolEditor({ symbol, changes, scale, onChange }: { symbol: PrintLinkS
         {group.group === "hatch" && angles && angles.length > 0 && <p className={styles.readOnly}>{text.angle}: {angles.map(angle => `${mmText(angle, language)}°`).join(", ")}</p>}
         {group.group === "structure" && dimensions.structureAngle !== undefined && <p className={styles.readOnly}>
           {text.angle}: {mmText(dimensions.structureAngle, language)}°{dimensions.structureShifted ? ` · ${text.shifted}` : ""}</p>}
-      </fieldset>)}
+      </fieldset>)}</>}
     {dimensions.decorations && dimensions.decorations.length > 0 && <p className={styles.readOnly}>
       {text.decorations(dimensions.decorations.map(name => text.decorationNames[name]).join(", ").replace(/, ([^,]*)$/, language === "sv" ? " och $1" : " and $1"))}</p>}
     {rowOf(changes, symbol) && <div><Button onClick={() => onChange(withoutSymbol(changes, symbol))}>{text.resetSymbol}</Button></div>}

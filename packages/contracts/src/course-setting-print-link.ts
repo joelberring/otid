@@ -73,7 +73,7 @@ export const printerChangesSchema = z.object({
   symbols: z.array(symbolOverrideSchema).max(300).optional(),
   /** Steg 2b: papperet (procentenheter per kanal) och faktorn på banans linjebredd; null eller saknas = arrangörens. */
   paper: z.object({ c: paperPoints, m: paperPoints, y: paperPoints, k: paperPoints }).strict().nullable().optional(),
-  courseLineScale: z.number().finite().min(0.5).max(1.6).nullable().optional()
+  courseLineScale: z.number().finite().min(0.5).max(2).nullable().optional()
 }).strict();
 
 /** ADR-0231, tillägg: en sparad tryckprofil (ägaren är arrangemangets klubb eller kontot som skapade länken). */

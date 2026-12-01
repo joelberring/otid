@@ -105,3 +105,13 @@ ges till `web-public` (e-post, Google, Hetzner) används inte av läsvägarna.
    `web-public`. Funktionärens vy där (hemliga banor, förhandsvisning) prövas som förut, men den cachade listan har ingen
    ändringsgeneration i `web-public`, så efter en ändring i arbetsytan som inte ändrar tävlingens version kan den vara
    några sekunder äldre än i arbetsytan. Arbetsytan, speakern, avläsningen och Kvar i skogen går till `web` som förut.
+
+## Tillägg 2026-12-01: minnestaken och OOM-ordningen (beslut 3)
+
+Taken summerades till 4,75 GB på en server med 4 GB, så kärnans OOM-killer kunde välja vilken tjänst som helst, också
+databasen eller `web`. Nu ca 3,7 GB: `postgres` och `web` 1 GB som förut, publikens instanser 384 MB (Node 256 MB),
+utskriftsarbetaren 640 MB, Caddy 192 MB, backupen 128 MB och hälsokontrollen 32 MB. `oom_score_adj` gör att
+utskriftsarbetaren (800) och publikens instanser (500) dödas först och databasen och `web` (-800) sist; ett eget tak som nås
+dödar bara en process i den behållaren. PostgreSQL får `max_connections=60` (poolerna tar ca 40). 2 GB swap rekommenderas
+(docs/drift.md, Swap). Utskrifterna skjuts inte upp under en tävling (reservkartor skrivs ut då); taket och den lägsta
+CPU-vikten räcker. Ej provat i Docker här (ingen Docker i utvecklingsmiljön); ett enhetstest kontrollerar summan och ordningen.

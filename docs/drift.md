@@ -155,6 +155,22 @@ free -h                               # Swap ska visa 3,0Gi
 
 Samma sätt gäller en ARM-server (CAX11, Oracle): de färdiga avbildningarna finns bara för x86.
 
+### Swap
+
+Rekommenderat på CX23 (4 GB) även när servern inte bygger (2026-12-01): 2 GB swap gör att en minnestopp (en publik instans,
+en stor utskrift) går långsammare i stället för att kärnans OOM-killer stoppar en tjänst. Med `vm.swappiness=10` används den
+bara när minnet verkligen tar slut. Kör en gång på värden (inte på en tävlingsdag), som root eller med sudo:
+
+```bash
+swapon --show                         # tomt = ingen swap; finns /swapfile redan (3 GB för bygget ovan) behövs inget mer
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-otid-swap.conf && sudo sysctl -p /etc/sysctl.d/99-otid-swap.conf
+free -m                               # Swap ska visa ca 2047
+```
+
+Swap tar 2 GB av disken; kontrollera först med `df -h /` att minst 5 GB är lediga.
+
 ## Loggar och äldre övergångar
 
 Loggarna begränsas till fem filer på 10 MB per tjänst (`logging` i `docker-compose.prod.yml`), så de fyller inte disken.
@@ -206,12 +222,19 @@ långsammare. Servern skalas inte upp (CX23 räcker), utan tävlingen får gå f
   `web-public` och `web-public2`, 128 för backupen och 64 för utskriftsarbetaren (`print-worker`, steg 65, som dessutom
   kör med nice 19). Vikterna gäller bara när processorn inte räcker till alla: då går
   tävlingen och databasen före publiken. Annars får publiken all ledig tid.
-- **Minne (CX23, 4 GB):** `postgres` 1 GB, `web` 1 GB (Node 768 MB), `web-public` och `web-public2` 640 MB var (Node
-  448 MB), utskriftsarbetaren 640 MB (huvudprocessen 96 MB, varje jobb i en barnprocess med 256 MB; 300 kartor per löpare
-  på Högdalen 2026 tog 130 MB; ADR-0219 K2: ett kartjobb åt AI-kopplingen kan köras samtidigt i en egen barnprocess med
-  256 MB), Caddy och backupen 192 MB var, hälsokontrollen 64 MB. Summan 4,4 GB (taken är gränser, inte reserverat minne;
-  kartjobben är korta och sällsynta). Servern bygger inget (ADR-0195); bygger den ändå (reserv) behövs swap, se
-  [Bygga på servern](#bygga-på-servern-reserv).
+- **Minne (CX23, 4 GB; ändrat inför tävlingskvällen 2026-12-01):** `postgres` 1 GB, `web` 1 GB (Node 768 MB), `web-public` och
+  `web-public2` 384 MB var (Node 256 MB; förut 640/448), utskriftsarbetaren 640 MB (förut 1024; huvudprocessen 96 MB, varje
+  jobb i en barnprocess med 256 MB; 300 kartor per löpare på Högdalen 2026 tog 130 MB; ADR-0219 K2: ett kartjobb åt
+  AI-kopplingen kan köras samtidigt i en egen barnprocess med 256 MB, nivåmätningen och grundkartan 512 MB), Caddy 192 MB,
+  backupen 128 MB, hälsokontrollen 32 MB. Summan ca 3,7 GB (förut 4,75 GB); taken är gränser, inte reserverat minne. Når en
+  tjänst sitt eget tak dödas en process i just den behållaren (en utskrift eller ett kartjobb blir FAILED med en förklaring,
+  en publik instans startar om och Caddy tar den andra). Tar minnet ändå slut på värden väljer kärnan efter `oom_score_adj`:
+  utskriftsarbetaren (800) och publikens instanser (500) först, Caddy (-500), `web` och databasen (-800) sist. En stor
+  nivåmätning mitt i en utskrift kan nå utskriftsarbetarens tak; `OTID_PRINT_WORKER_MEM_LIMIT=1024m` i `.env` ger det gamla
+  taket (inte på tävlingskvällen). `OTID_PUBLIC_MEM_LIMIT` och `OTID_PUBLIC_NODE_HEAP_MB` ändrar publikens. Databasen:
+  `shared_buffers` 192 MB, `work_mem` 8 MB och `max_connections` 60 (poolerna tar högst ca 40), så att värsta fallet ryms i 1 GB.
+  Lägg till swap på värden (se [Swap](#swap)), så att en topp inte väcker OOM-killern alls. Servern bygger inget
+  (ADR-0195); bygger den ändå (reserv) behövs swap, se [Bygga på servern](#bygga-på-servern-reserv).
 - **Utskrift (steg 65, ADR-0184):** PDF:er för tryck skrivs av `print-worker`, ett jobb i taget ur tabellen
   `course_setting_print_job`. Klara PDF:er sparas 7 dagar (högst 10 per tävling) och tas inte med i säkerhetskopian;
   raden om jobbet sparas 30 dagar. ADR-0186: varje jobb körs i en barnprocess med tidsgräns (`OTID_PRINT_JOB_TIMEOUT_MS`,

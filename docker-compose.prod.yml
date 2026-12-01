@@ -77,6 +77,10 @@ services:
       - wal_compression=zstd
       - -c
       - synchronous_commit=on
+      # Tävlingskvällen (2026-12-01): taket för anslutningar följer poolerna (web 10 + 3, web-public 8 + 8, utskriften 4 + 2,
+      # backup och migrering ca 3 = ca 40), så att värsta fallet (anslutningar × work_mem) ryms i mem_limit 1g.
+      - -c
+      - max_connections=60
     environment:
       POSTGRES_USER: otid
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}
@@ -85,8 +89,11 @@ services:
       - postgres-data:/var/lib/postgresql/data
     # Steg 54 (ADR-0177, docs/drift.md): databasen och tävlingens webb går före publiken när processorn inte räcker
     # (cpu_shares är vikter: 1024 mot web-publics 256), och varje tjänst har ett minnestak på CX23 (4 GB).
+    # Tävlingskvällen (2026-12-01, docs/drift.md "Minne"): taken summeras till ca 3,7 GB, och tar minnet ändå slut på värden
+    # väljer kärnans OOM-killer utskriftsarbetaren och publikens instanser först (oom_score_adj), databasen och web sist.
     cpu_shares: 1024
     mem_limit: 1g
+    oom_score_adj: -800
     shm_size: 256m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U otid -d otid"]
@@ -104,7 +111,7 @@ services:
     image: *backup-image
     restart: "no"
     cpu_shares: 128
-    mem_limit: 192m
+    mem_limit: 128m
     depends_on:
       postgres:
         condition: service_healthy
@@ -136,6 +143,7 @@ services:
     restart: unless-stopped
     cpu_shares: 1024
     mem_limit: 1g
+    oom_score_adj: -800
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -295,7 +303,10 @@ services:
     image: *web-image
     restart: unless-stopped
     cpu_shares: 256
-    mem_limit: 640m
+    # Tävlingskvällen (2026-12-01): 384m var och Node 256 MB (förut 640m och 448), dödas först om minnet tar slut på värden.
+    # OTID_PUBLIC_MEM_LIMIT och OTID_PUBLIC_NODE_HEAP_MB i .env ändrar dem (docs/drift.md "Minne").
+    mem_limit: ${OTID_PUBLIC_MEM_LIMIT:-384m}
+    oom_score_adj: 500
     depends_on:
       web:
         condition: service_healthy
@@ -357,7 +368,7 @@ services:
       OTID_ARCHIVE_REGION: ${OTID_ARCHIVE_REGION:-}
       OTID_MAP_QUOTA_ACCOUNT_MB: ${OTID_MAP_QUOTA_ACCOUNT_MB:-}
       OTID_MAP_QUOTA_TOTAL_MB: ${OTID_MAP_QUOTA_TOTAL_MB:-}
-      NODE_OPTIONS: --max-old-space-size=448
+      NODE_OPTIONS: --max-old-space-size=${OTID_PUBLIC_NODE_HEAP_MB:-256}
     command: ["node", "apps/web/server.js"]
     volumes:
       - ./map-cache:/cache
@@ -380,9 +391,14 @@ services:
     image: *web-image
     restart: unless-stopped
     cpu_shares: 64
-    # Föräldern (96 MB heap) + utskriftsbarnet (256 MB) + kartjobbsbarnet (256 MB, 512 MB för COURSE_LEVEL/BASE_MAP) körs
-    # samtidigt, plus canvasens minne utanför heapen. 640m räckte inte för det värsta fallet.
-    mem_limit: 1024m
+    # Föräldern (96 MB heap) + utskriftsbarnet (256 MB) + kartjobbsbarnet (256 MB, 512 MB för COURSE_LEVEL/BASE_MAP) kan köras
+    # samtidigt, plus canvasens minne utanför heapen. Tävlingskvällen (2026-12-01): 640m (förut 1024m) räcker för en utskrift
+    # med ett vanligt kartjobb (t.ex. en automatisk kartbild) samtidigt; en stor nivåmätning eller grundkarta mitt i en utskrift
+    # kan nå taket, och då dödas barnet i den här behållaren (jobbet blir FAILED med en förklaring och kön går vidare) – aldrig
+    # databasen eller web. Den dödas också först om minnet tar slut på värden. OTID_PRINT_WORKER_MEM_LIMIT=1024m i .env ger
+    # det gamla taket (docs/drift.md "Minne").
+    mem_limit: ${OTID_PRINT_WORKER_MEM_LIMIT:-640m}
+    oom_score_adj: 800
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -422,6 +438,7 @@ services:
         condition: service_healthy
     cpu_shares: 1024
     mem_limit: 192m
+    oom_score_adj: -500
     ports:
       - "80:80"
       - "443:443"
@@ -439,7 +456,7 @@ services:
     image: *backup-image
     restart: unless-stopped
     cpu_shares: 128
-    mem_limit: 192m
+    mem_limit: 128m
     depends_on:
       backup-before-migrate:
         condition: service_completed_successfully
@@ -459,7 +476,7 @@ services:
     image: *backup-image
     restart: unless-stopped
     cpu_shares: 64
-    mem_limit: 64m
+    mem_limit: 32m
     depends_on:
       web:
         condition: service_healthy

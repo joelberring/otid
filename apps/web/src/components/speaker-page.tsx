@@ -15,7 +15,8 @@ import { speakerSv } from "../i18n/speaker-sv";
 import { radioControlName, radioSv } from "../i18n/radio-sv";
 import { passageTime } from "./radio/radio-live";
 import { formatClockTime, formatDuration } from "../lib/clock-time";
-import { startPublicResultEventStream } from "../lib/public-result-event-stream-client";
+import { STAFF_QUERY } from "../lib/public-paths";
+import { PUBLIC_WAKE_UP_PACING, startPublicResultEventStream } from "../lib/public-result-event-stream-client";
 import { awaitingStartCount, classLeaders, forestByClass, isOnTheWay, latestFinishers, onTheWayKeys, radioLeaders, relayLegs, type Finisher } from "../lib/speaker";
 import styles from "./speaker-page.module.css";
 import { inLanguage } from "../lib/in-language";
@@ -71,10 +72,11 @@ export function SpeakerPage({ raceId }: { raceId: string }) {
       // Kontots session gäller speakern direkt (ADR-0173 beslut 4); alla fem oberoende anrop körs parallellt.
       const settled = await Promise.allSettled([
         get(`${base}/speaker-board`, value => speakerBoardResponseSchema.parse(value)),
-        get(`/api/public/races/${encodeURIComponent(raceId)}/results?splits=0`, value => publicResultListResponseV7Schema.parse(value)),
+        // ADR-0177 tillägg 2026-12-01: `STAFF_QUERY` får Caddy att skicka speakerns publika anrop till `web` (tävlingens instans).
+        get(`/api/public/races/${encodeURIComponent(raceId)}/results?splits=0&${STAFF_QUERY}`, value => publicResultListResponseV7Schema.parse(value)),
         get(`${base}/forest-watch`, value => administratorForestWatchResponseSchema.parse(value)),
         get(`${base}/relay`, value => relayOverviewSchema.parse(value)),
-        get(`/api/public/races/${encodeURIComponent(raceId)}/radio`, value => publicRadioResponseSchema.parse(value))
+        get(`/api/public/races/${encodeURIComponent(raceId)}/radio?${STAFF_QUERY}`, value => publicRadioResponseSchema.parse(value))
       ]);
       const rejected = settled.filter((item): item is PromiseRejectedResult => item.status === "rejected");
       if (rejected.length > 0) {
@@ -103,7 +105,7 @@ export function SpeakerPage({ raceId }: { raceId: string }) {
     const refresh = () => { if (document.visibilityState === "visible") void loadRef.current(); };
     refresh();
     const timer = window.setInterval(refresh, REFRESH_MS);
-    const stop = startPublicResultEventStream(raceId, EventSource, refresh);
+    const stop = startPublicResultEventStream(raceId, EventSource, refresh, PUBLIC_WAKE_UP_PACING, undefined, true);
     const network = () => setOnline(navigator.onLine);
     network();
     document.addEventListener("visibilitychange", refresh);

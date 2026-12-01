@@ -79,3 +79,29 @@ tänker att vi inte skalar upp än".
 - En besökare som har en sessionskaka från O-Tid räknas som inloggad av Caddy. Det ger ingen behörighet (tjänsterna
   kontrollerar sessionen), bara att anropet går till `web`.
 - Docker-läget (cpu_shares, mem_limit) provas första gången i CI:s driftjobb; lasttestet efterliknar det med cgroups.
+
+## Tillägg 2026-12-01: inloggade åskådare till publikens instanser
+
+Inför nattävlingen 9 december (100–300 åskådare på mobilen). Beslut 2 skickade *allt* för den som har en sessionskaka till
+`web`, och beslut 5 släppte förbi varje inloggad i lastavlastningen. En klubbmedlem som är inloggad och tittar på Live
+eller resultaten hamnade därför i samma process och pool som avläsningen, utan kö och utan tak för strömmar.
+
+Varför inloggade gick till `web`: (a) arrangörens och funktionärernas listor och Kvar i skogen har tävlingens
+ändringsgeneration i nyckeln (beslut 7), och den räknas bara upp i `web`; (b) speakern läser de publika API:erna;
+(c) det var enklast i Caddy. Inget annat hindrar: grinden (`publicRaceGate`), funktionärskontrollen (`isRaceStaff`) och
+medlemssidorna prövar sessionen i databasen, publikens instanser har kakans namn och databasen, och hemligheterna som inte
+ges till `web-public` (e-post, Google, Hetzner) används inte av läsvägarna.
+
+1. **Caddy** (`deploy/Caddyfile`), i ordning: `@staffread` – `/api/public/races/*` med frågan `staff=1` och sessionskaka –
+   till `web` (speakerns resultat, radio och resultatström, `STAFF_QUERY`); `@publicread` – `PUBLIC_READ_PATHS`
+   (`/results…`, `/starts…`, `/t/…`, `/api/public/races/*`, den publika startlistan, statiska filer) – till
+   `web-public`/`web-public2` med eller utan kaka; `@public` som förut för övriga publika sökvägar utan kaka. `/` (Mitt O-Tid),
+   `/g/`, `/fest/`, `/kartfel/`, kartlänkens läsning och bilderna går med kaka till `web` som förut. Testet kräver att båda
+   listorna stämmer med koden och att ordningen är den här. Kräver omstart av Caddy vid driftsättningen.
+2. **Undantaget i lastavlastningen** gäller bara tävlingens arrangörer och funktionärer (`hasVerifiedRaceStaffSession`,
+   minns 30 s per tävling och kaka, ett nej 10 s, högst 8 kontroller samtidigt), både för kön och taket för strömmar och i
+   alla instanser. Vanliga inloggade köar som publiken.
+3. **Kvar:** en arrangör eller funktionär som öppnar de publika sidorna (t.ex. länken "Publika resultat") läses nu av
+   `web-public`. Funktionärens vy där (hemliga banor, förhandsvisning) prövas som förut, men den cachade listan har ingen
+   ändringsgeneration i `web-public`, så efter en ändring i arbetsytan som inte ändrar tävlingens version kan den vara
+   några sekunder äldre än i arbetsytan. Arbetsytan, speakern, avläsningen och Kvar i skogen går till `web` som förut.

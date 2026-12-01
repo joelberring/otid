@@ -128,7 +128,8 @@ services:
     command: ["node", "migrate.mjs"]
 
   # Steg 54: tävlingens instans – arbetsytan, avläsningen, funktionärerna, inloggningen och admin-API:t. Startar när
-  # databasen är migrerad och hämtar radiostämplingar. Caddy skickar hit allt utom publika sidor för besökare utan inloggning.
+  # databasen är migrerad och hämtar radiostämplingar. Caddy skickar hit allt utom publika sidor (för inloggade: allt utom de
+  # publika läsvägarna, ADR-0177 tillägg 2026-12-01).
   web:
     logging: *logging
     image: *web-image

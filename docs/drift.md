@@ -190,9 +190,14 @@ långsammare. Servern skalas inte upp (CX23 räcker), utan tävlingen får gå f
 - **Uppdelning (Caddy, `deploy/Caddyfile`):** publika sökvägar (`/`, `/om`, `/integritet`, `/results/…`, `/starts/…`, `/t/…`,
   `/fest/…`, `/g/…`, `/kartfel/…`, `/api/public/…`, den publika startlistan, Nexts statiska filer, ikonerna och manifestet;
   listan är `PUBLIC_PATHS` i `apps/web/src/lib/public-paths.ts`, och ett test kräver att Caddyfile har samma) går till `web-public` eller `web-public2`
-  (färst pågående anrop; svarar den ena inte prövas den andra) för den som inte är inloggad. Allt annat, och allt för
-  den som är inloggad (arrangörer och funktionärer, även speakern och de publika sidorna), går till `web`. Varje instans
-  klarar alla sökvägar: lokalt och med `pnpm dev` finns bara en (`OTID_INSTANCE_ROLE` saknas, `all`).
+  (färst pågående anrop; svarar den ena inte prövas den andra) för den som inte är inloggad. Sedan 2026-12-01
+  ([ADR-0177](adr/ADR-0177-tavlingen-forst.md) tillägg) går de publika *läsvägarna* (`/results…`, `/starts…`, `/t/…`,
+  `/api/public/races/…`, den publika startlistan, Nexts statiska filer, ikonerna; `PUBLIC_READ_PATHS`) dit också för den som
+  är inloggad: en klubbmedlem som tittar på Live tar inte `web`. Speakerns publika anrop (frågan `staff=1`) med sessionskaka
+  går till `web`. Allt annat för den som är inloggad (`/`, `/g/…`, `/fest/…`, `/kartfel/…`, arbetsytan, admin) går till `web`
+  som förut. Varje instans klarar alla sökvägar: lokalt och med `pnpm dev` finns bara en (`OTID_INSTANCE_ROLE` saknas, `all`).
+  **En ändring i `deploy/Caddyfile` kräver att Caddy startas om:** `sh deploy/update.sh` gör det, annars
+  `docker compose -f docker-compose.prod.yml restart caddy`.
 - **AI-kopplingen (`/api/mcp`) går till `web-public`.** Verktygen som startar laserkörningar och lägger in grundkartan
   behöver därför samma kartuppgifter som `web`: `OTID_EVENTOR_MASTER_KEY` (öppnar kontots uppgifter till Lantmäteriet),
   `OTID_LM_*`, `OTID_OVERPASS_URL`, `OTID_SKS_AVVERKNING_URL`, `OTID_SGU_JORDARTER_URL`, `OTID_GEO_TILES_PER_MONTH` och `OTID_GEO_SPLIT_KM2`. De ges i
@@ -222,7 +227,8 @@ långsammare. Servern skalas inte upp (CX23 räcker), utan tävlingen får gå f
   sekund, resultatströmmen väcker publiken högst var tredje sekund och sidan ombeds hämta igen först efter 5 s. Högst 24
   publika anrop åt gången; nästa väntar i kö (högst 600, högst 8 s). Som sista utväg svarar servern 503 med Retry-After
   och sidan försöker igen tyst med det den redan visar. Högst 3 000 öppna resultatströmmar per instans; nästa får 503,
-  och sidan hämtar själv tills den ansluter igen efter 10–30 s.
+  och sidan hämtar själv tills den ansluter igen efter 10–30 s. Bara tävlingens arrangörer och funktionärer (inte alla inloggade) går
+  före kön och räknas inte mot taket för strömmar.
 - **Avläsningar går aldrig förlorade:** avläsningsdatorn lägger varje avläsning i sin lokala kö och tar bort den först
   när servern har kvitterat den. Avläsningen läser bara löparens eller lagets del av tävlingen (steg 54).
 

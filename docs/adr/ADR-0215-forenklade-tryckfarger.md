@@ -68,3 +68,7 @@ men gillar tryckarens OCAD-lika tabell (ADR-0231). Beslut (ändrar beslut 2–6 
    PDF:en, nyckeln och kryssrutan. Tävlingar som inte valt något får numren i övre lila i nästa PDF; redan skrivna PDF:er ändras inte.
 5. Borttaget: radlistan med kartbitar och lagerbild, läget «Tryck hos BL», Avancerat med profilväljare, Ny/Ta bort profil, dekorfärg
    och övertryck för hand och förhandskontrollen i rutan (den står vid PDF:en). Kvar: före/efter-jämförelsen (hopfälld) och JSON under «Mer».
+
+**Tillägg 2026-12-01 (passagen över vägen).** Ägaren: «vägpassagen hamnar under vägen». I skog (ISOM) ligger passagens bågar
+(708, kontrollslaget CROSSING_POINT) nu i övre lila, så att vägens svarta kanter (svart 100 %, över banan enligt normen) inte skär
+dem (`lowerPurple`). Sprint (ISSprOM) har dem kvar i undre lila enligt sin lista. Specialobjektet «valfri passage» är oförändrat.

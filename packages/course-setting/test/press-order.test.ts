@@ -271,7 +271,9 @@ describe("övre och undre lila (lowerPurple)", () => {
       expect(lowerPurple(figure("FINISH", "circle"), norm)).toBe(true);
       expect(lowerPurple(figure("LEG", "polyline"), norm)).toBe(true);
       expect(lowerPurple(figure("FLAGGING", "polyline"), norm)).toBe(true);
-      expect(lowerPurple(figure("CROSSING_POINT", "polyline"), norm)).toBe(true);
+      // Passagen: undre lila i ISSprOM, övre i ISOM (ägaren 2026-12-01), också med färgen COURSE_LOWER som overprint ger den.
+      expect(lowerPurple(figure("CROSSING_POINT", "polyline"), norm)).toBe(norm === "ISSPROM");
+      expect(lowerPurple(figure("CROSSING_POINT", "polyline", "COURSE_LOWER"), norm)).toBe(norm === "ISSPROM");
       expect(lowerPurple(figure("NUMBER", "text"), norm, true)).toBe(false);
       expect(lowerPurple(figure("SPECIAL", "polygon"), norm)).toBe(false);
       // 710.1 optional-crossing-point, first-aid, water och lower-purple-linjer/texter:

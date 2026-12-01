@@ -6,18 +6,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CP210X_USB_FILTERS, WebSerialTransport, WebUsbCp210xPort, type WebSerialPortLike } from "@o-tid/device-transport";
 import type { SiCardData } from "@o-tid/sportident";
 import { FakeStationTransport } from "../readout/fake-transport";
-import { READER_BT_REQUEST, ReaderBtController, type BluetoothLike } from "../readout/reader-bt";
+import { bluetoothApi } from "../readout/bluetooth-api";
+import { READER_BT_REQUEST, ReaderBtController } from "../readout/reader-bt";
 import { StationController, type StationLink, type StationStatus } from "../readout/station";
 import type { SerialApi, UsbApi, UsbStation } from "../readout/station-auto";
 
 type SerialNavigator = Navigator & { serial?: SerialApi };
 type UsbNavigator = Navigator & { usb?: UsbApi };
-type BluetoothNavigator = Navigator & { bluetooth?: BluetoothLike };
 const BAUD_RATES = [38_400, 4_800];
 
 export const hasSerial = typeof navigator !== "undefined" && !!(navigator as SerialNavigator).serial;
 export const hasUsb = typeof navigator !== "undefined" && !!(navigator as UsbNavigator).usb;
-export const hasBluetooth = typeof navigator !== "undefined" && !!(navigator as BluetoothNavigator).bluetooth;
+export const hasBluetooth = bluetoothApi() !== undefined;
 
 export type CardEvent =
   | { readonly kind: "inserted"; readonly cardNumber: number }
@@ -94,7 +94,7 @@ export function useGameStation(onCard: (event: CardEvent) => void, messages: {
 
   /** Reader BT: webbläsaren frågar efter stationen varje gång (ingen automatisk anslutning). */
   async function connectBluetooth() {
-    const bluetooth = (navigator as BluetoothNavigator).bluetooth;
+    const bluetooth = bluetoothApi();
     if (!bluetooth) { setStatus({ kind: "error", message: messages.bluetoothUnsupported }); return; }
     let device;
     try { device = await bluetooth.requestDevice(READER_BT_REQUEST); }

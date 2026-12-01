@@ -27,6 +27,17 @@ const config: CapacitorConfig = {
     errorPath: "index.html",
     // Okrypterat bara för provkörning mot en lokal server.
     cleartext: serverUrl.protocol === "http:"
+  },
+  plugins: {
+    // Bluetooth (Reader BT och kvittoskrivaren, ADR-0227 tillägg 2026-12-01): texterna i appens egen väljare.
+    BluetoothLe: {
+      displayStrings: {
+        scanning: "Söker …",
+        cancel: "Avbryt",
+        availableDevices: "Enheter i närheten",
+        noDeviceFound: "Ingen enhet hittades"
+      }
+    }
   }
 };
 

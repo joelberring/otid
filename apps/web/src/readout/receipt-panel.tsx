@@ -6,14 +6,14 @@ import type { LocalVerdict } from "./evaluate";
 import { BluetoothPrinter } from "./bluetooth-printer";
 import { receiptToEscPos } from "./escpos";
 import { buildReceipt } from "./receipt";
-import type { BluetoothLike } from "./reader-bt";
+import { bluetoothApi } from "./bluetooth-api";
 import { ReceiptView } from "./receipt-view";
 import { receiptPageCss, type ReceiptSettings } from "./receipt-settings";
 import { readoutText } from "./text-sv";
 
 const PAGE_STYLE_ID = "otid-receipt-page";
-/** Web Bluetooth (Chrome/Edge på dator och Android, Bluefy på iPhone/iPad): kvittoskrivare över Bluetooth. */
-const bluetooth = typeof navigator !== "undefined" ? (navigator as Navigator & { bluetooth?: BluetoothLike }).bluetooth : undefined;
+/** Kvittoskrivare över Bluetooth: Web Bluetooth (Chrome/Edge på dator och Android, Bluefy) eller O-Tids app (bryggan). */
+const bluetooth = bluetoothApi();
 
 /**
  * Avläsningen som kvittot gäller: det senaste beskedet med underlag. Steg 57: `placement` är placeringens rader ur

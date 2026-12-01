@@ -23,7 +23,8 @@
     "apps/si-tools": { "project": ["src/**/*.ts"] },
     // Knips Capacitor-plugin räknar med capacitor.config.ts, core och android men inte ios, som läses av Xcode-projektet.
     // I android/ och ios/ ligger bara kopior av www som `cap sync` skriver.
-    "apps/mobile": { "ignore": ["android/**", "ios/**"], "ignoreDependencies": ["@capacitor/ios"] },
+    // Bluetooth-modulen läses av `cap sync` (Gradle och Swift-paketet) och nås i webbvyn som Capacitor.Plugins.BluetoothLe.
+    "apps/mobile": { "ignore": ["android/**", "ios/**"], "ignoreDependencies": ["@capacitor/ios", "@capacitor-community/bluetooth-le"] },
     "packages/*": { "project": ["src/**/*.ts"] },
     // Integrationstestet för tryckjobbet startar skriptet med `--import tsx`.
     "packages/application": { "project": ["src/**/*.ts"], "ignoreDependencies": ["tsx"] }

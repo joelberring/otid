@@ -47,6 +47,10 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>O-Tid följer din position under ett lopp som du själv startar, även när skärmen är låst, för att se vilka kontroller du når. Spåret sparas i telefonen och skickas till arrangemanget.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>O-Tid använder Bluetooth för att ansluta till SPORTidents Reader BT och kvittoskrivaren vid avläsningen.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>O-Tid läser telefonens magnetfältsgivare under ett lopp med magnetstämpling, för att känna när du håller telefonen mot kontrollens magnet.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>Orientering</key>

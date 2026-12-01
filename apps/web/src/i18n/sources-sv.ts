@@ -75,22 +75,34 @@ export const sourcesSv = {
     removeClub: (name: string) => `Ta bort ${name}`,
     unknownClub: "Välj en klubb ur listan.",
     wholeCountry: "Ta med hela Sverige (stor hämtning)",
-    wholeCountryHelp: "Kan ta flera minuter. Hela landet söks på servern; utan nät finns bara klubbarna ovan.",
+    wholeCountryHelp: "Hämtas packad från Eventor och sparas på servern i bakgrunden; det kan ta några minuter och du kan lämna sidan " +
+      "under tiden. Hela landet söks på servern; utan nät finns bara klubbarna ovan.",
     refresh: "Uppdatera löpardatabasen från Eventor",
-    refreshing: "Hämtar löpare från Eventor …",
+    refreshing: "Startar uppdateringen …",
+    progress: {
+      FETCHING: "Hämtar från Eventor …",
+      UNPACKING: (runners: number) => `Packar upp och läser … ${runners.toLocaleString("sv-SE")} löpare hittills`,
+      SAVING: (runners: number) => `Sparar … ${runners.toLocaleString("sv-SE")} löpare`
+    },
+    progressWholeCountry: "Hela Sverige tar några minuter. Du kan lämna sidan; uppdateringen fortsätter på servern.",
+    interrupted: "Uppdateringen avbröts (servern kan ha startats om). Den gamla löpardatabasen finns kvar. Försök igen.",
     remove: "Radera löpardatabasen",
     removeConfirm: "Radera löpardatabasen? Löparna och klubbarna tas bort från servern. Anmälda och avläsningar påverkas inte.",
     removeYes: "Ja, radera",
     removed: "Löpardatabasen är raderad.",
     outcome: {
       REFRESHED: "Löpardatabasen är uppdaterad.",
+      STARTED: "Uppdateringen har startat.",
+      ALREADY_RUNNING: "En uppdatering för klubben pågår redan. Läget visas här.",
       NO_ORGANISATION: "Testa anslutningen till Eventor först, så att klubben är känd.",
       NOT_CONFIGURED: "Eventor är inte påslaget på servern (se drift-instruktionen).",
       NO_KEY: "Spara klubbens API-nyckel först.",
       KEY_UNREADABLE: "Den sparade nyckeln kan inte läsas. Spara klubbens nyckel igen.",
       REJECTED: "Eventor godkände inte nyckeln.",
-      UNAVAILABLE: "Eventor svarar inte just nu, eller svarade med något som inte gick att läsa. Försök igen om en stund.",
-      TOO_LARGE: "Svaret från Eventor var för stort. Hämta bara klubbarna, utan hela Sverige."
+      UNAVAILABLE: "Eventor svarar inte just nu. Försök igen om en stund. Den gamla löpardatabasen finns kvar.",
+      INVALID: "Svaret från Eventor gick inte att läsa (trasig eller oväntad fil). Försök igen om en stund. Den gamla löpardatabasen finns kvar.",
+      TIMEOUT: "Eventor hann inte skicka alla löpare inom tidsgränsen (10 minuter för hela Sverige). Försök igen senare, eller hämta bara klubbarna.",
+      TOO_LARGE: "Svaret från Eventor var större än gränsen (128 MB packat, 512 MB uppackat). Hämta bara klubbarna, utan hela Sverige."
     } satisfies Record<RunnerDatabaseRefreshOutcome, string>,
     failed: "Det gick inte att nå servern. Försök igen."
   },

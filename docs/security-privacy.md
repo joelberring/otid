@@ -55,7 +55,8 @@ med klubbens riktiga nyckel: klubbnyckeln, tävlingslistan och klubbens löpare 
 - **Varför**: förslag vid okänd bricka i avläsningen (namn, klubb, klass och anmälda utan bricka), även utan nät, och i
   Ny deltagare; Eventors id följer med till IOF-exporten.
 - **Var och hur länge**: en databas per Eventor-organisation (`runner_database*`), delad av klubbens tävlingar. Den
-  ersätts helt i en transaktion varje gång den uppdateras och finns kvar tills den uppdateras eller raderas
+  ersätts helt i en transaktion varje gång den uppdateras (som jobb i bakgrunden; jobbets läge i `runner_database_job` har
+  bara steg och antal) och finns kvar tills den uppdateras eller raderas
   ("Radera löpardatabasen"). Auditposten har bara antal, aldrig namn eller brickor.
 - **Vem**: administratören av en tävling vars sparade nyckel tillhör klubben uppdaterar och raderar
   (`requireRaceRole` ADMIN). Administratörer och funktionärer i klubbens tävlingar får förslag: avläsningspaketet har

@@ -159,8 +159,8 @@ Gemensamma hjälpare: UUID-mönstret och idempotensnycklarnas form (`UUID_PATTER
   (`POST …/administrator/readout-registrations`, `application/src/readout-registration.ts`); servern kopplar
   en redan mottagen okänd avläsning via bricknumret, och är brickan anmäld någon annanstans gäller den anmälan.
 - Löpardatabasen (PLAN.md steg 29, `application/src/runner-database.ts`): en per Eventor-organisation, hämtad med tävlingens
-  nyckel (`eventor`: `competitors`, `organisations`, strömmande läsning av stora svar i `eventor/src/stream.ts`) och
-  ersatt i en transaktion. Avläsningspaketet har `runnerLookup` (egna och tillagda klubbars löpare, högst 10 000, och
+  nyckel (`eventor`: `competitors`, `organisations`, strömmande läsning av stora svar i `eventor/src/stream.ts`, zip i `eventor/src/zip.ts`) och
+  ersatt i en transaktion av ett jobb i serverprocessen (`runner-database-refresh.ts`, läget i `runner_database_job`). Avläsningspaketet har `runnerLookup` (egna och tillagda klubbars löpare, högst 10 000, och
   klubbarna; ingår inte i paketversionen) och `readOutEntryIds`. Vid okänd bricka (`readout/runner-lookup.ts`) fylls
   namn och klubb i ur paketet, klasserna rangordnas med domänens `rankClassesByCourseFit` och anmälda utan bricka eller
   avläsning föreslås; en vald koppling köas som direktanmälan med `target: "EXISTING_ENTRY"` (utfallet `LINKED`).

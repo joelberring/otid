@@ -254,22 +254,34 @@ export const sourcesEn: Texts<typeof sourcesSv> = {
     removeClub: name => `Remove ${name}`,
     unknownClub: "Choose a club from the list.",
     wholeCountry: "Include all of Sweden (large fetch)",
-    wholeCountryHelp: "Can take several minutes. The whole country is searched on the server; without a network only the clubs above are available.",
+    wholeCountryHelp: "Fetched compressed from Eventor and saved on the server in the background; it can take a few minutes and you can " +
+      "leave the page meanwhile. The whole country is searched on the server; without a network only the clubs above are available.",
     refresh: "Update the runner database from Eventor",
-    refreshing: "Fetching runners from Eventor …",
+    refreshing: "Starting the update …",
+    progress: {
+      FETCHING: "Fetching from Eventor …",
+      UNPACKING: runners => `Unpacking and reading … ${runners.toLocaleString("en-GB")} runners so far`,
+      SAVING: runners => `Saving … ${runners.toLocaleString("en-GB")} runners`
+    },
+    progressWholeCountry: "All of Sweden takes a few minutes. You can leave the page; the update continues on the server.",
+    interrupted: "The update was interrupted (the server may have restarted). The old runner database is still there. Try again.",
     remove: "Delete the runner database",
     removeConfirm: "Delete the runner database? The runners and clubs are removed from the server. Entries and readouts are not affected.",
     removeYes: "Yes, delete",
     removed: "The runner database is deleted.",
     outcome: {
       REFRESHED: "The runner database is updated.",
+      STARTED: "The update has started.",
+      ALREADY_RUNNING: "An update for the club is already running. Its progress is shown here.",
       NO_ORGANISATION: "Test the connection to Eventor first, so that the club is known.",
       NOT_CONFIGURED: "Eventor is not switched on on the server (see the operations guide).",
       NO_KEY: "Save the club's API key first.",
       KEY_UNREADABLE: "The saved key cannot be read. Save the club's key again.",
       REJECTED: "Eventor did not accept the key.",
-      UNAVAILABLE: "Eventor is not answering right now, or answered with something that could not be read. Try again in a while.",
-      TOO_LARGE: "The answer from Eventor was too large. Fetch only the clubs, without all of Sweden."
+      UNAVAILABLE: "Eventor is not answering right now. Try again in a while. The old runner database is still there.",
+      INVALID: "The answer from Eventor could not be read (broken or unexpected file). Try again in a while. The old runner database is still there.",
+      TIMEOUT: "Eventor did not send all runners within the time limit (10 minutes for all of Sweden). Try again later, or fetch only the clubs.",
+      TOO_LARGE: "The answer from Eventor was larger than the limit (128 MB compressed, 512 MB unpacked). Fetch only the clubs, without all of Sweden."
     },
     failed: "Could not reach the server. Try again."
   },

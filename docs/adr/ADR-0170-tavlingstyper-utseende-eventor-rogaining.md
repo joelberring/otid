@@ -86,6 +86,21 @@ appen visar skillnaderna (nya, ändrade, strukna) och arrangören godkänner dem
 Ändringar som påverkar resultat går genom samma besked och omräkning som
 "Redigera bana" (ADR-0169). Detta lyfter Eventor ur parkeringen i ADR-0168.
 
+Tillägg 2026-12-01 (löpardatabasen, PLAN.md steg 29; ägaren: «bygg det»): «Ta med hela Sverige» föll eftersom allt
+gjordes i ett enda anrop från webbläsaren (arbetsytan avbryter anrop efter 15 s) med okomprimerad export.
+- `cachedcompetitors` hämtas med `zip=true&version=3.0` (som MeOS; IOF XML 3.0 är samma format som vi redan läser, provat
+  2026-10-19 utan `version`). Zip-filen packas upp medan den kommer med en egen strömmande läsare (`eventor/src/zip.ts`:
+  lokala filhuvuden, stored/deflate med `zlib.createInflateRaw`, datadeskriptor, ZIP64, CRC och storlek kontrolleras;
+  första `.xml`-filen). Ett okomprimerat XML-svar godtas också; typen avgörs av de första bytesen («PK»). Gränser: hela
+  landet 128 MB packat och 512 MB uppackat, klubbar 32 MB; tidsgränsen för hela landet är 10 minuter.
+- Uppdateringen är ett jobb i serverprocessen: POST kontrollerar behörighet (admin, CSRF), tar klubbens rad i
+  `runner_database_job` (migration 0155; ett jobb per klubb, `run_id` byts vid varje start) och svarar STARTED direkt.
+  Läget (RUNNING/DONE/FAILED, steg FETCHING/UNPACKING/SAVING, antal löpare, utfall) står i tabellen och webben frågar
+  var 2:a sekund. Ett jobb som stått RUNNING i mer än 20 minuter räknas som avbrutet och får startas om; det gamla
+  jobbet sparar då inget. Löparna skrivs i omgångar i en transaktion, så att den gamla databasen finns kvar tills den
+  nya är klar. Bara projektionen (inte XML-texten) hålls i minnet. Ingen kö som tål omstart: avbryts servern startar
+  administratören om. Inte provat mot riktiga Eventor (zip-svarets form och storlek).
+
 ### 5. Rogaining
 Ny klasstyp med tidsgräns och poäng per kontroll. Löparen stämplar valfria
 kontroller; resultat = summan av unika kontrollers poäng minus straffpoäng per

@@ -2343,3 +2343,10 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Utskriftsprofilens `numberOutlineMm` (0,05–1 mm, förval 0,2): vit kontur under varje kontrollnummer i samma lager, i PDF:en (`1 Tr`, knockout), arkens förhandsvisning och tryckarens länk (får ändras där).
 - Kryssruta «Vit kant runt kontrollnumren» med bredd under Färgordning i «Färger för tryck» och under Banan hos tryckaren (sv/en).
 - Verifierat: enhetstester (profil, lager, PDF-operatorer, förhandsvisning), typecheck, lint, hela testsviten. Inte provat i webbläsare eller e2e; serverns banbilder (MCP) har ingen kant.
+
+## Löpardatabasen som zip och jobb (grenen `lopardatabas-zip`, 2026-12-01, ADR-0170 tillägg)
+
+- `cachedcompetitors` med `zip=true&version=3.0`, uppackad medan den kommer (egen zip-läsare); okomprimerat svar godtas också. Gränser 128 MB packat/512 MB uppackat, 10 min för hela landet.
+- Uppdateringen är ett jobb i serverprocessen (migration 0155 `runner_database_job`): POST svarar direkt, webben visar «Hämtar från Eventor …», «Packar upp … N löpare», «Sparar …» och utfallet; ett jobb per klubb, avbrutet efter 20 min.
+- Verifierat: enhetstester (zip-läsaren, klienten), integration `steg-29-lopardatabas` och schemadrift mot PostgreSQL 16, typecheck, lint, hela testsviten.
+- Inte provat: riktiga Eventor (zip-svarets form, hela landets storlek och tid), e2e och webbläsare.

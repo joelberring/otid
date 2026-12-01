@@ -14,7 +14,9 @@ export type PrintNode =
       readonly role: string }
   | { readonly tag: "text"; readonly x: number; readonly y: number; readonly text: string; readonly size: number; readonly fill: string;
       readonly anchor: "start" | "middle"; readonly family: string; readonly bold: boolean; readonly italic: boolean; readonly ref?: string | undefined;
-      readonly role: string; readonly opacity?: number | undefined }
+      readonly role: string; readonly opacity?: number | undefined;
+      /** Numrets vita kant: texten bara med linje av den här bredden (papperets mm), rund fog (`withNumberOutlines`). */
+      readonly outline?: number | undefined }
   | { readonly tag: "image"; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly href: string;
       readonly ref?: string | undefined; readonly role: string }
   /** Beskrivningen: noderna i kartans mm (y nedåt) flyttade och skalade till sidan. */
@@ -77,7 +79,8 @@ export function pageNodes(page: FrameLike, symbols: SymbolLookup, courseColor?: 
         const at = toPage(page, primitive.at);
         return { tag: "text", x: r3(at.x), y: r3(at.y), text: primitive.text, size: r3(primitive.heightMm * s), fill: color, anchor: primitive.align === "left" ? "start" : "middle",
           family: primitive.font ? `"${primitive.font.family.replace(/"/g, "")}", Arial, Helvetica, sans-serif` : "Arial, Helvetica, sans-serif",
-          bold: primitive.font?.bold ?? false, italic: primitive.font?.italic ?? false, ...base };
+          bold: primitive.font?.bold ?? false, italic: primitive.font?.italic ?? false, ...base,
+          ...(primitive.outlineMm !== undefined && primitive.outlineMm > 0 ? { outline: r3(2 * primitive.outlineMm) } : {}) };
       }
       case "description": {
         const at = toPage(page, primitive.topLeft);

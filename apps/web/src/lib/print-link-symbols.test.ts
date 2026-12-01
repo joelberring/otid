@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PrintLinkSymbol } from "@o-tid/contracts";
 import { BUILT_IN_PRINT_PROFILES } from "@o-tid/course-setting";
 import { measureProblem, measureValue, mmProblem, mmText, paperScale, parseMm, parsePercent, shownSymbols, symbolEditable, withMeasure, withSymbolChange } from "./print-link-symbols";
-import { parsePaper, withCourseLineChange, withPaperChange } from "./print-link-colors";
+import { parsePaper, withCourseLineChange, withNumberOutlineChange, withPaperChange } from "./print-link-colors";
 import { printLinkSv } from "../i18n/print-link-sv";
 
 const marsh: PrintLinkSymbol = { code: "308.0", name: "Sankmark", kind: "AREA", colors: [{ id: 2, name: "Blå" }], count: 3,
@@ -90,5 +90,10 @@ describe("steg 2b: element, förstoring, streck och procent", () => {
     expect(withPaperChange({ ...none, paper: { c: 0, m: 0, y: -4, k: 0 } }, base, { c: 0, m: 0, y: 0, k: 0 })).toEqual(none);
     expect(withCourseLineChange(none, undefined, 1.2)).toEqual({ ...none, courseLineScale: 1.2 });
     expect(withCourseLineChange({ ...none, courseLineScale: 1.2 }, undefined, 1)).toEqual(none);
+    // Numrens vita kant (2026-12-01): lika med arrangörens tas bort, och den följer med när linjebredden ändras.
+    expect(withNumberOutlineChange(none, undefined, 0.2)).toEqual({ ...none, numberOutlineMm: 0.2 });
+    expect(withNumberOutlineChange({ ...none, numberOutlineMm: 0.2 }, 0.2, 0.2)).toEqual(none);
+    expect(withNumberOutlineChange({ ...none, numberOutlineMm: 0.3 }, 0.2, null)).toEqual(none);
+    expect(withCourseLineChange({ ...none, numberOutlineMm: 0.3 }, undefined, 1.2)).toEqual({ ...none, numberOutlineMm: 0.3, courseLineScale: 1.2 });
   });
 });

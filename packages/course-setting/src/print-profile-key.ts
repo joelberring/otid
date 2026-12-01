@@ -4,7 +4,7 @@
  * och symbolernas mått). Namn, id, beskrivning, förhandskontrollens regler och kraven ingår inte, så att kontorsskrivarens kopia
  * (`officePrintProfile` utan ljusning) får samma nyckel. Används för att säga att en PDF gjordes med äldre färger; ingen lagring.
  */
-import { hasPaperAdjust, numbersOnTopOf, type PrintProfile } from "./print-profile";
+import { hasPaperAdjust, numberOutlineOf, numbersOnTopOf, type PrintProfile } from "./print-profile";
 
 /** JSON med nycklarna i bokstavsordning och utan `undefined`, så att samma innehåll alltid ger samma text. */
 function stable(value: unknown): string {
@@ -32,7 +32,9 @@ export function printProfileColorKey(profile: PrintProfile): string {
     reference: profile.reference ? `${profile.reference.family}@${profile.reference.version}` : null, decisions,
     courseLayer: profile.courseLayer ?? "TOP", pressNorm: profile.pressNorm ?? null, numbersOnTop: numbersOnTopOf(profile),
     processColors: profile.processColors === true, paper: hasPaperAdjust(profile.paper) ? profile.paper : null,
-    courseLineScale: profile.courseLineScale ?? 1, symbols: profile.symbols ?? []
+    courseLineScale: profile.courseLineScale ?? 1, symbols: profile.symbols ?? [],
+    // Den vita kanten runt numren bara när den finns: nycklarna för profiler utan den är som förut.
+    ...(numberOutlineOf(profile) > 0 ? { numberOutlineMm: numberOutlineOf(profile) } : {})
   });
   return `${fnv(text, 0x811c9dc5)}${fnv(text, 0x9e3779b9)}`;
 }

@@ -2336,3 +2336,9 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - .ppen i kartfilens mm med vridningen i `otid:map-rotation`; överföringen till tävlingen och arkivets IOF XML i kartfilens mm.
 - Kvar: notiser/kartfel ligger i de mm de skrevs i (vrids inte med), kartritarens länk och tryckarens färgförhandsvisning visar kartfilen ovriden, bingon ritar på tävlingens kartbild (ovriden), en nedladdningsskyddad karta (rasterbild) kan inte rätas upp.
 - Inte provat i webbläsare eller e2e.
+
+## Vit kant runt kontrollnumren (grenen `vit-kant`, 2026-12-01, ADR-0215 tillägg)
+
+- Utskriftsprofilens `numberOutlineMm` (0,05–1 mm, förval 0,2): vit kontur under varje kontrollnummer i samma lager, i PDF:en (`1 Tr`, knockout), arkens förhandsvisning och tryckarens länk (får ändras där).
+- Kryssruta «Vit kant runt kontrollnumren» med bredd under Färgordning i «Färger för tryck» och under Banan hos tryckaren (sv/en).
+- Verifierat: enhetstester (profil, lager, PDF-operatorer, förhandsvisning), typecheck, lint, hela testsviten. Inte provat i webbläsare eller e2e; serverns banbilder (MCP) har ingen kant.

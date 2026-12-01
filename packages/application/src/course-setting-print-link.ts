@@ -372,6 +372,8 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   if (paperText(before) !== paperText(changes)) diff.paper = { before: paperText(before), after: paperText(changes) };
   const lineText = (value: PrinterChanges) => value.courseLineScale != null ? String(value.courseLineScale) : null;
   if (lineText(before) !== lineText(changes)) diff.courseLineScale = { before: lineText(before), after: lineText(changes) };
+  const outlineText = (value: PrinterChanges) => value.numberOutlineMm != null ? String(value.numberOutlineMm) : null;
+  if (outlineText(before) !== outlineText(changes)) diff.numberOutlineMm = { before: outlineText(before), after: outlineText(changes) };
   // Symbolernas mått: före och efter per mått ("308.0 hatchWidth", "308.1 element 1 lineWidth").
   for (const [key, values] of symbolMeasures(before.symbols, changes.symbols)) if (values.before !== values.after) diff[key] = values;
   const empty = !hasPrinterChanges(changes);
@@ -431,7 +433,8 @@ export async function savePrintLinkProfile(db: Database, input: PrintLinkInput &
   const parsed = printLinkProfileRequestSchema.safeParse(input.request);
   if (!parsed.success) return { status: "invalid-request" };
   const changes: PrinterChanges = { course: parsed.data.course, colors: parsed.data.colors, symbols: parsed.data.symbols ?? [],
-    ...(parsed.data.paper ? { paper: parsed.data.paper } : {}), ...(parsed.data.courseLineScale != null ? { courseLineScale: parsed.data.courseLineScale } : {}) };
+    ...(parsed.data.paper ? { paper: parsed.data.paper } : {}), ...(parsed.data.courseLineScale != null ? { courseLineScale: parsed.data.courseLineScale } : {}),
+    ...(parsed.data.numberOutlineMm != null ? { numberOutlineMm: parsed.data.numberOutlineMm } : {}) };
   return withLink(db, input, now, async (tx, link) => await storePrinterChanges(tx, link, changes, now) === "ok"
     ? { status: "ok" as const, profileUpdatedAt: now.toISOString() } : { status: "invalid-request" as const });
 }

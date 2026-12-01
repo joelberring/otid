@@ -77,6 +77,12 @@ export interface PrintProfile {
    * som i bilagan. ISSprOM har dem alltid överst. Läs med `numbersOnTopOf`.
    */
   readonly numbersOnTop?: boolean | undefined;
+  /**
+   * Vit kant runt kontrollnumren (ägaren 2026-12-01, som Condes «White outline on control numbers»): kantens bredd på papperet
+   * i mm (0,05–1). Numret ritas först i vitt med en linje av dubbla bredden och rund hörnfog, direkt under den lila siffran i
+   * samma lager. Saknas eller 0 = ingen kant. Läs med `numberOutlineOf`.
+   */
+  readonly numberOutlineMm?: number | undefined;
   /** PDF:en för tryck i CMYK utan dekorfärger (BL); förval = kartans dekorfärger som i filen. */
   readonly processColors?: boolean | undefined;
   /** Den inbyggda profil som kopian bygger på. */
@@ -105,6 +111,14 @@ export interface PrintProfile {
 export interface PaperAdjust { readonly c: number; readonly m: number; readonly y: number; readonly k: number }
 export const PAPER_ADJUST_LIMIT = 30;
 export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 2 } as const;
+/** Den vita kanten runt kontrollnumren: mm på papperet (förval 0,2 när den slås på). */
+export const NUMBER_OUTLINE_LIMITS = { min: 0.05, max: 1, initial: 0.2 } as const;
+
+/** Den vita kantens bredd på papperet i mm; 0 = ingen kant. */
+export const numberOutlineOf = (profile: Pick<PrintProfile, "numberOutlineMm"> | undefined): number => {
+  const value = profile?.numberOutlineMm;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+};
 
 /** "Kontrollnummer och texter överst": på om inget annat valts (ADR-0215, tillägg 2026-11-30); bara uttryckligt `false` stänger av. */
 export const numbersOnTopOf = (profile: Pick<PrintProfile, "numbersOnTop"> | undefined): boolean => profile?.numbersOnTop !== false;
@@ -283,6 +297,13 @@ export function validatePrintProfile(value: unknown): PrintProfile {
   if (profile.processColors !== undefined && typeof profile.processColors !== "boolean") throw invalid("processfärgerna");
   if (profile.pressNorm !== undefined && profile.pressNorm !== "ISOM" && profile.pressNorm !== "ISSPROM") throw invalid("normen är ISOM eller ISSPROM");
   if (profile.numbersOnTop !== undefined && typeof profile.numbersOnTop !== "boolean") throw invalid("nummer överst anges som ja eller nej");
+  if (profile.numberOutlineMm !== undefined) {
+    const value = profile.numberOutlineMm as unknown;
+    if (typeof value !== "number" || !Number.isFinite(value) || (value !== 0 && (value < NUMBER_OUTLINE_LIMITS.min - 1e-9 || value > NUMBER_OUTLINE_LIMITS.max + 1e-9))
+      || Math.abs(Math.round(value * 100) - value * 100) > 1e-6) {
+      throw invalid(`den vita kanten runt numren: ${NUMBER_OUTLINE_LIMITS.min}–${NUMBER_OUTLINE_LIMITS.max} mm med högst två decimaler (0 = ingen)`);
+    }
+  }
   if (profile.reference !== undefined) checkReference(profile.reference);
   if (profile.symbols !== undefined) validatePrintSymbolOverrides(profile.symbols);
   if (profile.paper !== undefined) {

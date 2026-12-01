@@ -179,14 +179,14 @@ export function LayoutSheets({ raceId, document, layout, focus, canEdit, save, m
     <PrintOverview cards={cards} selected={openKey} onOpen={openCard} templates={view.event.paperTemplates ?? []} readOnly={!canEdit}
       onApplyTemplate={applyTemplate} onPrintMarked={keys => setPrintOnly(new Set(keys))}
       thumb={card => <SheetView sheet={sheets[card.index]!.sheet} index={1000 + card.index} symbols={symbols} images={images} colorsKey={colors.colorsKey}
-        courseColor={colors.courseColor} courseLine={colors.courseLine} label={card.label} pressLayers={colors.pressLayers} testId="print-thumb" paper={{ ...paperSpace.interaction, editable: false }} />} />
+        courseColor={colors.courseColor} courseLine={colors.courseLine} numberOutline={colors.numberOutline} label={card.label} pressLayers={colors.pressLayers} testId="print-thumb" paper={{ ...paperSpace.interaction, editable: false }} />} />
     {adjustable && <AdjustPanel document={document} layout={layout} course={focus} scale={sheets[0]?.sheet.frames[0]?.printScale} canEdit={canEdit} save={save} />}
     <div className={printStyles.editorBody}>
       <div className={printStyles.sheets}>
         {sheets.map((item, index) => <div key={item.key} id={`print-sheet-${index}`} className={`${printStyles.sheetSlot} ${styles.sheetWrap}`}
           data-open={openKey === item.key ? "" : undefined} data-target={targetSlot === item ? "" : undefined}
           data-noprint={printOnly && !printOnly.has(item.key) ? "" : undefined}>
-          <SheetView sheet={item.sheet} index={index} symbols={symbols} images={images} colorsKey={colors.colorsKey} courseColor={colors.courseColor} courseLine={colors.courseLine}
+          <SheetView sheet={item.sheet} index={index} symbols={symbols} images={images} colorsKey={colors.colorsKey} courseColor={colors.courseColor} courseLine={colors.courseLine} numberOutline={colors.numberOutline}
             label={item.label} onPlace={canEdit ? placeDescription : undefined} paper={interaction} pressLayers={colors.pressLayers} />
           {adjustable && canEdit && item.sheet.frames[0]?.course && item.sheet.frames[0].course !== ALL_CONTROLS && !item.sheet.back
             && <NumberLayer sheet={item.sheet} onMove={(courseControl, at) => void save([{ type: "MOVE_NUMBER", course: item.sheet.frames[0]!.course, courseControl, at,

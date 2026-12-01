@@ -36,6 +36,8 @@ export const printColorsEn: Texts<typeof printColorsSv> = {
   norms: { ISOM: "Forest (ISOM)", ISSPROM: "Sprint (ISSprOM)" },
   normAuto: (detected: string) => `From the map: ${detected}`,
   numbersOnTop: "Control numbers and texts on top",
+  numberOutline: "White outline on control numbers",
+  numberOutlineWidth: "Outline width (mm)",
   orderHelp: {
     ISOM: "Forest (ISOM 2017-2): circles, lines, start and finish below black, brown 100 % and blue 100 % for lines and points, above asphalt, large building fills and all screened colours. Control numbers, texts and markings are on top. Map colours above the course overprint; on each side they keep the map file's order.",
     ISSPROM: "Sprint (ISSprOM 2019-2): circles, lines, start and finish below black 100 % and green for points, above blue, brown and everything else. Numbers and markings are always on top. Map colours above the course overprint."

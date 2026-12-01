@@ -210,7 +210,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
 
   // Utskriftsprofilen: vald här, annars tävlingens, annars kartans egna färger i normens ordning (ADR-0215 beslut 1).
   const printColors = usePrintColors(document, profileId, map);
-  const { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, courseColor, courseLine } = printColors;
+  const { savedProfiles, profile, adjust, pressLayers, pressNorm, colorsKey, courseColor, courseLine, numberOutline } = printColors;
   // ADR-0215 (2026-11-30): PDF-jobben, så att statusraden kan säga vilka som gjordes med äldre färger.
   const [printJobs, setPrintJobs] = useState<PrintJobs["jobs"]>([]);
   function chooseProfile(wanted: string) {
@@ -431,7 +431,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
       <div className={styles.sheets}>
         {sheets.map((item, index) => <div key={item.key} id={`print-sheet-${index}`} className={styles.sheetSlot} data-open={openKey === item.key ? "" : undefined}>
           <SheetView sheet={item.sheet} index={index} symbols={symbols} images={images} colorsKey={colorsKey}
-            courseColor={courseColor} courseLine={courseLine} label={item.label} pressLayers={pressLayers} paper={shownPaper} /></div>)}
+            courseColor={courseColor} courseLine={courseLine} numberOutline={numberOutline} label={item.label} pressLayers={pressLayers} paper={shownPaper} /></div>)}
       </div>
     </section>
   </main>;

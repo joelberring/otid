@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PrintJob } from "@o-tid/contracts";
 import {
-  BUILT_IN_PRINT_PROFILES, hasPaperAdjust, numbersOnTopOf, parsePrintProfile, PURPLE_PEN_COURSE, withPaper, type CourseSettingEdit, type PressNorm,
+  BUILT_IN_PRINT_PROFILES, hasPaperAdjust, numberOutlineOf, numbersOnTopOf, parsePrintProfile, PURPLE_PEN_COURSE, withPaper, type CourseSettingEdit, type PressNorm,
   type PrintProfile
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
@@ -18,12 +18,13 @@ import {
 import { prepareImportedProfile } from "../../lib/course-setting-print-settings";
 import { useTexts } from "../language-provider";
 import { PrinterPaper } from "../print-link/print-link-paper";
+import { NumberOutlineField } from "./course-setting-number-outline";
 import { PrinterColorTable } from "../print-link/print-link-table";
 import { Button, Notice } from "../ui";
 import styles from "./course-setting-print-page.module.css";
 
 /** Profilen utan ett valfritt fält (papperet, normen). */
-const withoutKey = (profile: PrintProfile, key: "paper" | "pressNorm") => Object.fromEntries(Object.entries(profile).filter(([name]) => name !== key)) as unknown as PrintProfile;
+const withoutKey = (profile: PrintProfile, key: "paper" | "pressNorm" | "numberOutlineMm") => Object.fromEntries(Object.entries(profile).filter(([name]) => name !== key)) as unknown as PrintProfile;
 
 /** Fälten sparas när man slutat skriva en stund (som tryckarens tabell); val och kryssrutor sparas direkt. */
 const SAVE_DELAY_MS = 800;
@@ -176,6 +177,8 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
         </select></label>
       {norm === "ISOM" && <label className={styles.check}><input type="checkbox" checked={numbersTop} disabled={readOnly || !normOrdered}
         data-testid="print-colors-numbers-top" onChange={event => change(current => ({ ...current, numbersOnTop: event.target.checked }), true)} />{text.numbersOnTop}</label>}
+      <NumberOutlineField value={numberOutlineOf(active)} disabled={readOnly} label={text.numberOutline} widthLabel={text.numberOutlineWidth}
+        onChange={value => change(current => value > 0 ? { ...current, numberOutlineMm: value } : withoutKey(current, "numberOutlineMm"), true)} />
     </fieldset>
     <p className={styles.muted} data-testid="print-colors-order-help">{normOrdered ? orderHelp : text.orderTop}</p>
     {compare && <details onToggle={event => setCompareOpen(event.currentTarget.open)} data-testid="print-colors-compare">

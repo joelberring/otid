@@ -212,6 +212,8 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     error: (min: string, max: string) => `Enter ${min}–${max} mm.`,
     errorPercent: (min: number, max: number) => `Enter ${min}–${max} % of the course setting's.`,
     percentLabel: "Line width in per cent",
+    numberOutline: "White outline on control numbers",
+    numberOutlineWidth: "Outline width (mm)",
     reset: "Reset",
     before: "Before",
     after: "After",

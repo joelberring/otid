@@ -1,5 +1,5 @@
 /**
- * ADR-0231: tryckarens länk (tryckläget, steg 1). Den som trycker får ändra exakt två saker i arrangörens utskriftsprofil:
+ * ADR-0231: tryckarens länk (tryckläget, steg 1; papperet, linjebredden och numrens vita kant tillkom senare). Den som trycker får ändra exakt två saker i arrangörens utskriftsprofil:
  * kartfärgernas CMYK och ljushet (en rad per kartfärg, OCAD-id), banans CMYK och kartsymbolernas mått (`symbols`, kontrollerade
  * av `printSymbolOverridesAllowed`). Allt annat – dold, dekorfärg, banans lager,
  * normen, processfärgerna, tryckeriets tabell och besluten, reglerna och kraven – är arrangörens och måste vara oförändrat.
@@ -23,6 +23,8 @@ export interface PrinterChanges {
   readonly paper?: PaperAdjust | null | undefined;
   /** Steg 2b: faktorn på banans linjebredd (null/saknas = arrangörens). */
   readonly courseLineScale?: number | null | undefined;
+  /** Den vita kanten runt kontrollnumren i mm på papperet (0 = ingen; null/saknas = arrangörens). */
+  readonly numberOutlineMm?: number | null | undefined;
 }
 
 export const NO_PRINTER_CHANGES: PrinterChanges = { course: null, colors: [], symbols: [] };
@@ -78,9 +80,10 @@ export function applyPrinterChanges(base: PrintProfile, changes: PrinterChanges)
   const symbols = (changes.symbols?.length ?? 0) > 0 ? mergedSymbols(base.symbols, changes.symbols) : base.symbols;
   const paper = changes.paper ? { c: changes.paper.c, m: changes.paper.m, y: changes.paper.y, k: changes.paper.k } : base.paper;
   const courseLineScale = changes.courseLineScale ?? base.courseLineScale;
+  const numberOutlineMm = changes.numberOutlineMm ?? base.numberOutlineMm;
   return { ...base, course: changes.course ? { ...base.course, cmyk: { c: changes.course.c, m: changes.course.m, y: changes.course.y, k: changes.course.k } }
     : base.course, mapColors: [...rows, ...base.mapColors], ...(symbols !== undefined ? { symbols } : {}), ...(paper !== undefined ? { paper } : {}),
-    ...(courseLineScale !== undefined ? { courseLineScale } : {}) };
+    ...(courseLineScale !== undefined ? { courseLineScale } : {}), ...(numberOutlineMm !== undefined ? { numberOutlineMm } : {}) };
 }
 
 /** Ändringarna i en tryckarens profil (motsatsen till `applyPrinterChanges`); undefined om profilen inte är en sådan. */
@@ -91,7 +94,8 @@ export function printerChangesOf(base: PrintProfile, next: PrintProfile): Printe
   const symbols = (next.symbols ?? []).filter(row => !(base.symbols ?? []).some(other => same(other, row)));
   return { course: same(next.course.cmyk, base.course.cmyk) ? null : next.course.cmyk, colors, symbols,
     ...(next.paper !== undefined && !same(next.paper, base.paper) ? { paper: next.paper } : {}),
-    ...(next.courseLineScale !== undefined && next.courseLineScale !== base.courseLineScale ? { courseLineScale: next.courseLineScale } : {}) };
+    ...(next.courseLineScale !== undefined && next.courseLineScale !== base.courseLineScale ? { courseLineScale: next.courseLineScale } : {}),
+    ...(next.numberOutlineMm !== undefined && next.numberOutlineMm !== base.numberOutlineMm ? { numberOutlineMm: next.numberOutlineMm } : {}) };
 }
 
 /**
@@ -100,12 +104,12 @@ export function printerChangesOf(base: PrintProfile, next: PrintProfile): Printe
  */
 export function printerChangesAllowed(base: PrintProfile, next: PrintProfile): boolean {
   if (typeof next !== "object" || next === null || !Array.isArray(next.mapColors) || typeof next.course !== "object" || next.course === null) return false;
-  const { course: baseCourse, mapColors: baseRows, symbols: baseSymbols, paper: basePaper, courseLineScale: baseLine, ...baseRest } = base;
-  const { course: nextCourse, mapColors: nextRows, symbols: nextSymbols, paper: nextPaper, courseLineScale: nextLine, ...nextRest } = next;
+  const { course: baseCourse, mapColors: baseRows, symbols: baseSymbols, paper: basePaper, courseLineScale: baseLine, numberOutlineMm: baseOutline, ...baseRest } = base;
+  const { course: nextCourse, mapColors: nextRows, symbols: nextSymbols, paper: nextPaper, courseLineScale: nextLine, numberOutlineMm: nextOutline, ...nextRest } = next;
   if (!same(baseRest, nextRest)) return false;
-  // Papperet och banans linjebredd (steg 2b): fritt inom gränserna, som `validatePrintProfile` prövar.
-  if (!same(basePaper, nextPaper) || baseLine !== nextLine) {
-    try { validatePrintProfile({ ...base, paper: nextPaper, courseLineScale: nextLine }); } catch { return false; }
+  // Papperet, banans linjebredd (steg 2b) och numrens vita kant (2026-12-01): fritt inom gränserna, som `validatePrintProfile` prövar.
+  if (!same(basePaper, nextPaper) || baseLine !== nextLine || baseOutline !== nextOutline) {
+    try { validatePrintProfile({ ...base, paper: nextPaper, courseLineScale: nextLine, numberOutlineMm: nextOutline }); } catch { return false; }
   }
   // Symbolernas mått: tryckaren får ändra dem inom gränserna; en symbol i arrangörens profil behåller sitt namn.
   if (!same(baseSymbols, nextSymbols) && !printSymbolOverridesAllowed(baseSymbols, nextSymbols).ok) return false;
@@ -132,6 +136,7 @@ export interface SavedPrinterColors {
   readonly symbols?: readonly PrintSymbolOverride[] | undefined;
   readonly paper?: PaperAdjust | undefined;
   readonly courseLineScale?: number | undefined;
+  readonly numberOutlineMm?: number | undefined;
 }
 
 /** Ändringarna med färgernas namn ur kartans tabell (för att spara). */
@@ -139,18 +144,19 @@ export function savedPrinterColors(changes: PrinterChanges, colors: readonly { o
   const names = new Map(colors.map(color => [color.ocadId, color.name]));
   return { course: changes.course, colors: changes.colors.map(change => ({ ocadId: change.ocadId, name: names.get(change.ocadId) ?? "", cmyk: change.cmyk,
     lighten: change.lighten })), ...((changes.symbols?.length ?? 0) > 0 ? { symbols: changes.symbols } : {}),
-    ...(changes.paper ? { paper: changes.paper } : {}), ...(changes.courseLineScale != null ? { courseLineScale: changes.courseLineScale } : {}) };
+    ...(changes.paper ? { paper: changes.paper } : {}), ...(changes.courseLineScale != null ? { courseLineScale: changes.courseLineScale } : {}),
+    ...(changes.numberOutlineMm != null ? { numberOutlineMm: changes.numberOutlineMm } : {}) };
 }
 
 /** Är värdet en sparad profil (som servern skrev)? Kontrolleras innan den öppnas. */
 export function isSavedPrinterColors(value: unknown): value is SavedPrinterColors {
   if (typeof value !== "object" || value === null) return false;
-  const { course, colors, symbols, paper, courseLineScale, ...rest } = value as Record<string, unknown>;
+  const { course, colors, symbols, paper, courseLineScale, numberOutlineMm, ...rest } = value as Record<string, unknown>;
   if (Object.keys(rest).length > 0 || !(course === null || isCmyk(course)) || !Array.isArray(colors) || colors.length > 500) return false;
   if (symbols !== undefined) { try { validatePrintSymbolOverrides(symbols); } catch { return false; } }
-  if (paper !== undefined || courseLineScale !== undefined) {
+  if (paper !== undefined || courseLineScale !== undefined || numberOutlineMm !== undefined) {
     try { validatePrintProfile({ schemaVersion: 1, id: "x", name: "x", course: { cmyk: { c: 0, m: 0, y: 0, k: 0 }, spotName: "", overprint: false }, mapColors: [], rules: [],
-      requirements: { pdfX: false, icc: false, trueOverprint: false }, paper, courseLineScale }); } catch { return false; }
+      requirements: { pdfX: false, icc: false, trueOverprint: false }, paper, courseLineScale, numberOutlineMm }); } catch { return false; }
   }
   return colors.every(color => typeof color === "object" && color !== null && Number.isInteger((color as { ocadId?: unknown }).ocadId)
     && typeof (color as { name?: unknown }).name === "string" && isCmyk((color as { cmyk?: unknown }).cmyk) && isLighten((color as { lighten?: unknown }).lighten));
@@ -186,5 +192,6 @@ export function matchSavedPrinterColors(saved: SavedPrinterColors, colors: reado
     if (fitted) keptSymbols.push(fitted); else skippedSymbols.push(`${row.code} ${row.name}`);
   }
   return { changes: { course: saved.course, colors: out.sort((a, b) => a.ocadId - b.ocadId), symbols: keptSymbols,
-    ...(saved.paper ? { paper: saved.paper } : {}), ...(saved.courseLineScale !== undefined ? { courseLineScale: saved.courseLineScale } : {}) }, skipped, skippedSymbols };
+    ...(saved.paper ? { paper: saved.paper } : {}), ...(saved.courseLineScale !== undefined ? { courseLineScale: saved.courseLineScale } : {}),
+    ...(saved.numberOutlineMm !== undefined ? { numberOutlineMm: saved.numberOutlineMm } : {}) }, skipped, skippedSymbols };
 }

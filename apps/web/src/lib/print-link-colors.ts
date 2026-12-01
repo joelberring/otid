@@ -65,7 +65,7 @@ const NO_PAPER: PaperAdjust = { c: 0, m: 0, y: 0, k: 0 };
 /** Nytt papper (null = arrangörens). Lika med arrangörens tas bort, så att «ändrad» bara visas när något skiljer. */
 export function withPaperChange(changes: PrinterChanges, base: PrintProfile, paper: PaperAdjust | null): PrinterChanges {
   const rest: PrinterChanges = { course: changes.course, colors: changes.colors, ...(changes.symbols ? { symbols: changes.symbols } : {}),
-    ...(changes.courseLineScale != null ? { courseLineScale: changes.courseLineScale } : {}) };
+    ...(changes.courseLineScale != null ? { courseLineScale: changes.courseLineScale } : {}), ...(changes.numberOutlineMm != null ? { numberOutlineMm: changes.numberOutlineMm } : {}) };
   const before = base.paper ?? NO_PAPER;
   if (!paper || (paper.c === before.c && paper.m === before.m && paper.y === before.y && paper.k === before.k)) return rest;
   return { ...rest, paper };
@@ -126,6 +126,12 @@ export function linkColors(colors: readonly { id: number; name: string; rank: nu
 /** Ny faktor på banans linjebredd (null = arrangörens). Lika med arrangörens tas bort. */
 export function withCourseLineChange(changes: PrinterChanges, base: number | undefined, scale: number | null): PrinterChanges {
   const rest: PrinterChanges = { course: changes.course, colors: changes.colors, ...(changes.symbols ? { symbols: changes.symbols } : {}),
-    ...(changes.paper ? { paper: changes.paper } : {}) };
+    ...(changes.paper ? { paper: changes.paper } : {}), ...(changes.numberOutlineMm != null ? { numberOutlineMm: changes.numberOutlineMm } : {}) };
   return scale === null || Math.abs(scale - (base ?? 1)) < 1e-9 ? rest : { ...rest, courseLineScale: scale };
+}
+
+/** Ny vit kant runt kontrollnumren (mm; 0 = ingen, null = arrangörens). Lika med arrangörens tas bort. */
+export function withNumberOutlineChange(changes: PrinterChanges, base: number | undefined, value: number | null): PrinterChanges {
+  const rest = Object.fromEntries(Object.entries(changes).filter(([key]) => key !== "numberOutlineMm")) as unknown as PrinterChanges;
+  return value === null || Math.abs(value - (base ?? 0)) < 1e-9 ? rest : { ...rest, numberOutlineMm: value };
 }

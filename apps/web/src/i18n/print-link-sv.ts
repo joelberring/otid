@@ -212,6 +212,8 @@ export const printLinkSv = {
     error: (min: string, max: string) => `Skriv ${min}–${max} mm.`,
     errorPercent: (min: number, max: number) => `Skriv ${min}–${max} % av banläggningens.`,
     percentLabel: "Linjebredd i procent",
+    numberOutline: "Vit kant runt kontrollnumren",
+    numberOutlineWidth: "Kantens bredd (mm)",
     reset: "Återställ",
     before: "Före",
     after: "Efter",

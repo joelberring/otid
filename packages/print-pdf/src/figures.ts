@@ -13,6 +13,8 @@ export type Matrix = readonly [number, number, number, number, number, number];
 type Pt = { readonly x: number; readonly y: number };
 
 const apply = (m: Matrix, p: Pt): [number, number] => [m[0] * p.x + m[2] * p.y + m[4], m[1] * p.x + m[3] * p.y + m[5]];
+/** Punkter per mm på papperet (figurernas mått på papperet, t.ex. numrets vita kant). */
+const PT_PER_PAPER_MM = 72 / 25.4;
 /** Skalan i en likformig transform (linjebredder). */
 const scaleOf = (m: Matrix) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
 
@@ -70,7 +72,7 @@ function paintOf(context: FigureContext, primitive: Exclude<OverprintPrimitive, 
 
 /** Text i en transform med y uppåt: `at` = baslinjens punkt (efter justering), storleken i samma enheter. */
 export function textOps(context: FigureContext, m: Matrix, text: string, at: Pt, size: number, variant: Parameters<Fonts["get"]>[0],
-  align: "left" | "center" | "right", options: { yDown?: boolean; rotation?: number; maxWidth?: number | undefined; tracking?: number | undefined } = {})
+  align: "left" | "center" | "right", options: { yDown?: boolean; rotation?: number; maxWidth?: number | undefined; tracking?: number | undefined; stroke?: boolean } = {})
   : string | undefined {
   const clean = printable(text);
   if (clean.trim() === "" || !(size > 0)) return undefined;
@@ -87,7 +89,8 @@ export function textOps(context: FigureContext, m: Matrix, text: string, at: Pt,
   const up = options.yDown ? [sin, -cos] : [-sin, cos];
   const local: Matrix = [size * squeeze * cos, size * squeeze * sin, size * up[0]!, size * up[1]!, at.x + dx * cos, at.y + dx * sin];
   const matrix = multiply(m, local);
-  return `BT /${font.name} 1 Tf ${tracking ? `${num(tracking)} Tc ` : ""}${matrix.map(num).join(" ")} Tm ${font.font.encodeText(clean).toString()} Tj ${tracking ? "0 Tc " : ""}ET`;
+  // `stroke`: bara textens kontur (PDF-textläge `1 Tr`, som `PdfCanvas.strokeText`).
+  return `BT ${options.stroke ? "1 Tr " : ""}/${font.name} 1 Tf ${tracking ? `${num(tracking)} Tc ` : ""}${matrix.map(num).join(" ")} Tm ${font.font.encodeText(clean).toString()} Tj ${tracking ? "0 Tc " : ""}${options.stroke ? "0 Tr " : ""}ET`;
 }
 
 /** En symbolform (ruta 200 × 200, y uppåt) med rutans mitt i `center` (mm, y nedåt) och sidan `size`. */
@@ -216,8 +219,15 @@ export function figureOps(context: FigureContext, m: Matrix, figures: readonly O
         const variant = primitive.font ? variantForFamily(primitive.font.family, primitive.font.bold, primitive.font.italic) : "regular";
         const font = context.fonts.get(variant);
         const baseline = { x: primitive.at.x, y: primitive.at.y - (font.ascent + font.descent) / 2 * primitive.heightMm };
-        const ops = textOps(context, m, primitive.text, baseline, primitive.heightMm, variant, primitive.align === "left" ? "left" : "center");
-        if (ops) { content.fill(paint); content.op(ops); }
+        const outline = primitive.outlineMm !== undefined && primitive.outlineMm > 0 ? primitive.outlineMm : 0;
+        const ops = textOps(context, m, primitive.text, baseline, primitive.heightMm, variant, primitive.align === "left" ? "left" : "center", { stroke: outline > 0 });
+        if (!ops) break;
+        if (outline > 0) {
+          // Numrets vita kant (`withNumberOutlines`): linjen är 2 × kanten på papperet (mm → punkter), rund fog och ände.
+          content.stroke(paint);
+          content.lineStyle(2 * outline * PT_PER_PAPER_MM, 1, 1);
+        } else content.fill(paint);
+        content.op(ops);
         break;
       }
       case "description": {

@@ -184,13 +184,34 @@ export function lowerPurple(figure: OverprintPrimitive, norm: PressNorm, numbers
   // svarta kanter inte skär dem. ISSprOM har dem kvar i undre lila enligt sin lista.
   if (figure.role === "CROSSING_POINT" && norm === "ISOM") return false;
   if (figure.color === "COURSE_LOWER") return true;
-  if (figure.color !== "COURSE") return false;
+  // Numrets vita kant (`withNumberOutlines`) ligger i numrets lager.
+  if (figure.color !== "COURSE" && !isNumberOutline(figure)) return false;
   switch (figure.role) {
     case "START": case "CONTROL": case "FINISH": case "CROSSING_POINT": case "MAP_EXCHANGE": case "LEG": case "FLAGGING": case "OVERLAP": case "TRAINING":
       return figure.kind !== "text" || (norm === "ISOM" && !numbersOnTop);
     case "NUMBER": return norm === "ISOM" && !numbersOnTop;
     default: return false;
   }
+}
+
+/** Är figuren den vita kanten under ett nummer (`withNumberOutlines`)? */
+export const isNumberOutline = (figure: OverprintPrimitive): boolean => figure.kind === "text" && figure.outlineMm !== undefined && figure.outlineMm > 0;
+
+/**
+ * Vit kant runt kontrollnumren (ägaren 2026-12-01; utskriftsprofilens `numberOutlineMm`, mm på papperet): före varje nummer
+ * (text med role NUMBER i banans färg) samma text i vitt med `outlineMm`, så att kanten ritas direkt under siffran och i samma
+ * lager (`courseLayerOf`, «Kontrollnummer och texter överst»). Utan kant (0 eller saknas) är listan orörd.
+ */
+export function withNumberOutlines(figures: readonly OverprintPrimitive[], outlineMm: number | undefined): readonly OverprintPrimitive[] {
+  if (!(typeof outlineMm === "number" && Number.isFinite(outlineMm) && outlineMm > 0)) return figures;
+  const out: OverprintPrimitive[] = [];
+  for (const figure of figures) {
+    // Tonade nummer (överlappet vid ett kartbyte) får ingen kant: den skulle synas starkare än siffran.
+    if (figure.kind === "text" && figure.role === "NUMBER" && (figure.color === "COURSE" || figure.color === "COURSE_LOWER")
+      && !isNumberOutline(figure) && (figure.fade === undefined || figure.fade >= 1)) out.push({ ...figure, color: "WHITE", outlineMm });
+    out.push(figure);
+  }
+  return out;
 }
 
 /**

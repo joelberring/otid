@@ -72,3 +72,13 @@ men gillar tryckarens OCAD-lika tabell (ADR-0231). Beslut (ändrar beslut 2–6 
 **Tillägg 2026-12-01 (passagen över vägen).** Ägaren: «vägpassagen hamnar under vägen». I skog (ISOM) ligger passagens bågar
 (708, kontrollslaget CROSSING_POINT) nu i övre lila, så att vägens svarta kanter (svart 100 %, över banan enligt normen) inte skär
 dem (`lowerPurple`). Sprint (ISSprOM) har dem kvar i undre lila enligt sin lista. Specialobjektet «valfri passage» är oförändrat.
+
+**Tillägg 2026-12-01 (vit kant runt kontrollnumren).** Ägaren: «Kontrollnumren skulle behöva se ut som sprint med en vit kant runt
+texten» (skogskartan; Condes «White outline on control numbers»). Utskriftsprofilen får valfritt `numberOutlineMm` (kantens bredd på
+papperet, 0,05–1 mm, två decimaler; saknas eller 0 = av; `numberOutlineOf`). `withNumberOutlines` lägger före varje nummer (role
+NUMBER i banans färg, inte tonade) samma text i vitt med `outlineMm`; den ritas bara med linje av 2 × kanten och rund fog och ligger i
+numrets lager (`lowerPurple`), så att den följer «Kontrollnummer och texter överst». PDF:en skriver den med textläge `1 Tr` i vitt med
+knockout (aldrig övertryck), förhandsvisningen som SVG-text med linje. Kryssruta och bredd (förval 0,2 mm) under Färgordning; tryckaren
+får ändra kanten i länken (`PrinterChanges.numberOutlineMm`, prövas av `printerChangesAllowed`). Nyckeln (`printProfileColorKey`) är
+oförändrad utan kant. Purple Pens `course-appearance number-outline-width` följer med i .ppen orörd men tolkas inte: inställningen
+hör till O-Tids utskriftsprofil. Serverns banbilder (`course-render.ts`, MCP) ritar utan profil och har ingen kant.

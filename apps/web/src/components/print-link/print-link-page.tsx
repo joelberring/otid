@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { PrintLinkJob, PrintLinkSavedProfile, PrintLinkView } from "@o-tid/contracts";
-import { applyPrinterChanges, validatePrintProfile, withPaper, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
+import { applyPrinterChanges, numberOutlineOf, validatePrintProfile, withPaper, type Cmyk100, type PrinterChanges } from "@o-tid/course-setting";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import {
   createPrinterPdf, downloadPrinterPdf, fetchPrintLinkJobs, fetchPrintLinkView, openSavedProfile, PrintLinkHttpError, savePrinterChanges,
   saveSavedProfile, type PrintLinkKey
 } from "../../lib/print-link-api";
-import { paperOf, previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange, withCourseLineChange, withPaperChange } from "../../lib/print-link-colors";
+import { paperOf, previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange, withCourseLineChange, withNumberOutlineChange, withPaperChange } from "../../lib/print-link-colors";
 import { paperScale } from "../../lib/print-link-symbols";
 import { LanguageSwitch } from "../language-switch";
 import { useLanguage, useTexts } from "../language-provider";
@@ -239,7 +239,9 @@ export function PrintLinkPage() {
         </> : <>
           <PrinterCourse baseMm={baseLineMm} mixed={lineMms.size > 1} scale={changes.courseLineScale ?? base.courseLineScale ?? 1}
             changed={changes.courseLineScale != null} color={withPaper(courseCmyk, paper)}
-            onChange={value => change(withCourseLineChange(changes, base.courseLineScale, value))} />
+            onChange={value => change(withCourseLineChange(changes, base.courseLineScale, value))}
+            outline={{ value: numberOutlineOf({ numberOutlineMm: changes.numberOutlineMm ?? base.numberOutlineMm }), changed: changes.numberOutlineMm != null,
+              onChange: value => change(withNumberOutlineChange(changes, base.numberOutlineMm, value)) }} />
           <PrinterSymbols symbols={view.symbols} changes={changes} colorOf={colorOf} onChange={change}
             scale={paperScale(view.mapScale, view.items.map(item => item.printScale))} />
         </>}

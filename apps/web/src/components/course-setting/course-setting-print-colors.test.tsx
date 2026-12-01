@@ -42,6 +42,17 @@ describe("Färger för tryck (ADR-0215, tillägg 2026-11-30)", () => {
     expect(numbersTop(render({ ...mapOwn, numbersOnTop: false }))).not.toContain('checked=""');
   });
 
+  it("vit kant runt kontrollnumren: kryssruta, och bredden i mm när den är på (ägaren 2026-12-01)", () => {
+    const box = (markup: string) => /<input[^>]*data-testid="print-colors-number-outline"[^>]*>/.exec(markup)![0];
+    const off = render(mapOwn);
+    expect(off).toContain("Vit kant runt kontrollnumren");
+    expect(box(off)).not.toContain('checked=""');
+    expect(off).not.toContain('data-testid="print-colors-number-outline-mm"');
+    const on = render({ ...mapOwn, numberOutlineMm: 0.3 });
+    expect(box(on)).toContain('checked=""');
+    expect(/<input[^>]*data-testid="print-colors-number-outline-mm"[^>]*>/.exec(on)![0]).toContain('value="0.3"');
+  });
+
   it("BL: kolumnen BL-rad och antalet ändrade för hand; en egen profil står som Egen", () => {
     const filled = fillProfile(mapOwn, "BL_FOREST", colors, usage);
     const hand = withColor(filled, { ocadId: 2, name: "Brun 100%", cmyk: { c: 0, m: 56, y: 100, k: 18 } }, { c: 0, m: 60, y: 100, k: 20 });

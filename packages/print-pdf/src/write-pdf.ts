@@ -9,7 +9,7 @@
  */
 import { Duplex, PDFDocument, PDFName, type PDFRawStream, type PDFRef } from "pdf-lib";
 import {
-  cmykOfHex, courseLayerOf, numbersOnTopOf, descriptionSymbols, detectPressNorm, drawTrainingMap, effectiveSourceMapColors, mapColorAdjust, overColorBands, passesKey,
+  cmykOfHex, courseLayerOf, numberOutlineOf, numbersOnTopOf, withNumberOutlines, descriptionSymbols, detectPressNorm, drawTrainingMap, effectiveSourceMapColors, mapColorAdjust, overColorBands, passesKey,
   PDF_PRINT_CAPABILITIES, pressOrder, usageCodes,
   type DescriptionStandard, type OverColorBand, type OverprintPrimitive, type PressNorm, type PrintProfile, type Sheet, type SheetFrame
 } from "@o-tid/course-setting";
@@ -326,6 +326,8 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
     ? overColorBands(input.map.colors, over, adjust) : [];
   const norm: PressNorm = input.map ? pressNormFor(input.map, input.profile) : "ISOM";
   const numbersOnTop = numbersOnTopOf(input.profile);
+  const numberOutline = numberOutlineOf(input.profile);
+  if (numberOutline > 0) notes.add(`Kontrollnumren har en vit kant på ${String(numberOutline).replace(".", ",")} mm (vitt utsparat, utan övertryck).`);
   if (input.map && over) {
     const names = input.map.colors.filter(color => over.has(color.id) && !hiddenColors.has(color.id)).sort((a, b) => a.rank - b.rank).map(color => color.name);
     const how = mode === "OFFICE" ? "(lila syns genom dem, som övertryck)" : mode === "PROCESS" ? "(ren CMYK-ordning utan övertryck)" : "med kartans övertryck";
@@ -424,6 +426,8 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
       `${num(x * PT_PER_MM)} ${num((H - y - h) * PT_PER_MM)} ${num(w * PT_PER_MM)} ${num(h * PT_PER_MM)} re`;
     for (const frame of sheet.frames) {
       const { clip } = frame;
+      // Vit kant runt kontrollnumren (profilens `numberOutlineMm`): en vit kontur direkt före varje nummer i samma lager.
+      const frameFigures = withNumberOutlines(frame.figures, numberOutline);
       const frameRect = rect(clip.x, clip.y, clip.width, clip.height);
       // "Vitt på utskriften" (ADR-0211 beslut 8): en separat `frameRect wp W* n` per polygon så överlappande ytor aldrig tar ut varandra.
       const whitePaths = (frame.whiteAreas ?? []).map(polygon =>
@@ -495,7 +499,7 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
       };
       if (over) {
         const layer = (figure: OverprintPrimitive) => courseLayerOf(figure, norm, numbersOnTop);
-        const beneath = frame.figures.filter(figure => layer(figure) === "BENEATH");
+        const beneath = frameFigures.filter(figure => layer(figure) === "BENEATH");
         const covers = beneath.map(figure => ({ ref: figure.ref, path: coverPath(figure, mapMatrix) })).filter(cover => cover.path !== "");
         const unmarkedCoverClips = covers.filter(cover => !marked.has(cover.ref ?? "")).map(cover => `${frameRect} ${cover.path} W* n`);
         const baseForm = mode !== "OFFICE"
@@ -504,7 +508,7 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
         place(baseForm);
         paintWhite();
         figures(beneath);
-        figures(frame.figures.filter(figure => layer(figure) === "LOWER"));
+        figures(frameFigures.filter(figure => layer(figure) === "LOWER"));
         const placeOver = (excludeWhite: boolean, clips: readonly string[]) => {
           if (mode === "OFFICE") {
             overBands.forEach((band, index) => {
@@ -537,11 +541,11 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
             placeOver(true, [`${cover.path} W* n`, `${frameRect} ${markingPolygon} W* n`, ...unmarkedCoverClips]);
           }
         }
-        figures(frame.figures.filter(figure => layer(figure) === "UPPER"));
+        figures(frameFigures.filter(figure => layer(figure) === "UPPER"));
       } else {
         place(buildMapForm(frame, { suffix: "ALL", background: true, forceKnockout: mode === "OFFICE", isolatedGroup: false }));
         paintWhite();
-        figures(frame.figures);
+        figures(frameFigures);
       }
     }
     for (const box of sheet.boxes) {

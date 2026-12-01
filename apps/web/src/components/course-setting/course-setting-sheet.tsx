@@ -3,7 +3,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { coursePrintEn } from "../../i18n/course-setting-print-en";
 import { useTexts } from "../language-provider";
-import { courseLayerOf, passesKey, type OverColorBand, type PaperRect, type PressNorm, type Sheet, type SheetDescription, type SheetFrame } from "@o-tid/course-setting";
+import { courseLayerOf, passesKey, withNumberOutlines, type OverColorBand, type PaperRect, type PressNorm, type Sheet, type SheetDescription, type SheetFrame } from "@o-tid/course-setting";
 import { overBandImageKey, type PressLayers } from "../../lib/course-setting-press-layers";
 import { coursePrintSv } from "../../i18n/course-setting-print-sv";
 import { DESCRIPTION_FONT, descriptionNodes, type SymbolLookup } from "../../lib/course-setting-description-draw";
@@ -28,10 +28,12 @@ export interface OverBandImage {
  * och banpåtrycket klippta till ramen, sedan vita ytor (remsan), logotyper, beskrivningar, texter och skärmarker, och
  * raden om att det är ett utkast. Webbläsarens utskrift ger ett ark per sida (`@page` per pappersstorlek).
  */
-export function SheetView({ sheet, index, symbols, images, colorsKey, courseColor, courseLine, label, onPlace, paper, pressLayers, testId = "print-sheet" }: {
+export function SheetView({ sheet, index, symbols, images, colorsKey, courseColor, courseLine, numberOutline, label, onPlace, paper, pressLayers, testId = "print-sheet" }: {
   sheet: Sheet; index: number; symbols: SymbolLookup; images: Readonly<Record<string, string>>; colorsKey: string; courseColor?: string | undefined;
   /** Profilens faktor på banans linjebredd (tryckläget steg 2b). */
   courseLine?: number | undefined;
+  /** Profilens vita kant runt kontrollnumren (mm på papperet). */
+  numberOutline?: number | undefined;
   label: string;
   /** Papperet (ägaren 2026-11-03): beskrivningen dras och ändras i storlek här; ger rutans nya läge och rutstorlek. */
   onPlace?: ((description: SheetDescription, frame: SheetFrame, rect: PaperRect, boxMm: number) => void) | undefined;
@@ -59,7 +61,7 @@ export function SheetView({ sheet, index, symbols, images, colorsKey, courseColo
         ? pressLayers.overBands.map((band, bandIndex) => ({ kind: band.kind, url: images[overBandImageKey(baseKey, bandIndex)] }))
         : undefined;
       return <FrameView key={frameIndex} id={`s${index}f${frameIndex}`} frame={frame} symbols={symbols}
-        image={images[baseKey]} overBandImages={overBandImages} layers={pressLayers} courseColor={courseColor} courseLine={courseLine} />;
+        image={images[baseKey]} overBandImages={overBandImages} layers={pressLayers} courseColor={courseColor} courseLine={courseLine} numberOutline={numberOutline} />;
     })}
     {sheet.boxes.map((box, boxIndex) => <rect key={boxIndex} x={box.x} y={box.y} width={box.width} height={box.height} fill="#fff"
       stroke={box.border ? "#000" : undefined} strokeWidth={box.border ? 0.25 : undefined} data-testid="print-strip" />)}
@@ -85,14 +87,17 @@ export function SheetView({ sheet, index, symbols, images, colorsKey, courseColo
  * `LOWER`, bandade `OVER`-bilder i exakt `rank`-ordning med `mask` direkt på `<image>` (ingen isolerande `<g mask>` runt
  * `mix-blend-mode: darken`) och `UPPER` överst.
  */
-export function FrameView({ id, frame, symbols, image, overBandImages, layers, courseColor, courseLine, markTestIds = true }: {
+export function FrameView({ id, frame: drawnFrame, symbols, image, overBandImages, layers, courseColor, courseLine, numberOutline, markTestIds = true }: {
   id: string; frame: SheetFrame; symbols: SymbolLookup; image: string | undefined;
   overBandImages?: readonly OverBandImage[] | undefined;
   layers?: { readonly norm: PressNorm; readonly numbersOnTop: boolean } | undefined;
   courseColor?: string | undefined;
   courseLine?: number | undefined;
+  /** Profilens vita kant runt kontrollnumren (mm på papperet; 0 eller saknas = ingen), som PDF:en. */
+  numberOutline?: number | undefined;
   markTestIds?: boolean;
 }) {
+  const frame = numberOutline ? { ...drawnFrame, figures: withNumberOutlines(drawnFrame.figures, numberOutline) } : drawnFrame;
   const { clip } = frame;
   const nodes = pageNodes(frame, symbols, courseColor, courseLine);
   // Figurerna och noderna står i samma ordning (`pageNodes`): vita specialobjekt och bilder och undre lila mellan kartans
@@ -166,7 +171,9 @@ function Node({ node }: { node: PrintNode }) {
   switch (node.tag) {
     case "path": return <path d={node.d} fill={node.fill ?? "none"} fillRule="evenodd" stroke={node.stroke} strokeWidth={node.width} strokeDasharray={node.dash}
       strokeLinecap={node.cap} strokeLinejoin="round" opacity={node.opacity} data-ref={node.ref} data-role={node.role} />;
-    case "text": return <text x={node.x} y={node.y} fontSize={node.size} fill={node.fill} textAnchor={node.anchor} dominantBaseline="middle" opacity={node.opacity}
+    case "text": return <text x={node.x} y={node.y} fontSize={node.size} textAnchor={node.anchor} dominantBaseline="middle" opacity={node.opacity}
+      {...(node.outline !== undefined ? { fill: "none", stroke: node.fill, strokeWidth: node.outline, strokeLinejoin: "round" as const, strokeLinecap: "round" as const,
+        "data-outline": "" } : { fill: node.fill })}
       fontFamily={node.family} fontWeight={node.bold ? "bold" : undefined} fontStyle={node.italic ? "italic" : undefined} data-ref={node.ref} data-role={node.role}>{node.text}</text>;
     case "image": return <image href={node.href} x={node.x} y={node.y} width={node.width} height={node.height} preserveAspectRatio="none" data-ref={node.ref} data-role={node.role} />;
     case "description": return <g transform={`translate(${node.x} ${node.y}) scale(${node.scale})`} data-ref={node.ref} data-role="SPECIAL" data-testid="print-description">

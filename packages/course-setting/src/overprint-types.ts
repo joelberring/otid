@@ -43,7 +43,12 @@ export type OverprintPrimitive =
   | (Paint & { readonly kind: "polyline"; readonly points: readonly Point[]; readonly width: number; readonly dash?: readonly number[] | undefined; readonly closed?: boolean | undefined; readonly cap?: "round" | undefined })
   | (Paint & { readonly kind: "polygon"; readonly rings: readonly (readonly Point[])[]; readonly tint?: number | undefined })
   | (Paint & { readonly kind: "text"; readonly at: Point; readonly text: string; readonly heightMm: number; readonly align: "center" | "left";
-      readonly font?: { readonly family: string; readonly bold: boolean; readonly italic: boolean } | undefined })
+      readonly font?: { readonly family: string; readonly bold: boolean; readonly italic: boolean } | undefined;
+      /**
+       * Den vita kanten runt ett nummer (`withNumberOutlines`, utskriftsprofilens `numberOutlineMm`): texten ritas bara med
+       * linje (inte fylld) av bredden 2 × `outlineMm` mm på papperet med rund hörnfog, i figurens färg (WHITE).
+       */
+      readonly outlineMm?: number | undefined })
   | { readonly kind: "image"; readonly role: "SPECIAL"; readonly color?: undefined; readonly rect: MapRect; readonly mediaType: string; readonly data: string; readonly ref?: string | undefined }
   | (Paint & { readonly kind: "description"; readonly topLeft: Point; readonly layout: DescriptionLayout });
 

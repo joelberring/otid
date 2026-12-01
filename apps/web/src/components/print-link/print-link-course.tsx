@@ -7,6 +7,7 @@ import { printLinkSv } from "../../i18n/print-link-sv";
 import { cssOfCmyk } from "../../lib/course-setting-bl-proposal";
 import { mmText, parseMm, parsePercent } from "../../lib/print-link-symbols";
 import { useLanguage, useTexts } from "../language-provider";
+import { NumberOutlineField } from "../course-setting/course-setting-number-outline";
 import { Button } from "../ui";
 import styles from "./print-link-page.module.css";
 
@@ -29,8 +30,10 @@ function Sample({ lineMm, ringMm, color, label }: { lineMm: number; ringMm: numb
  * banläggningens mått i utskriftens skala), sparad som faktor (`courseLineScale`). Bara ritningen: ringarnas storlek, siffrorna
  * och utläggningen ändras inte. Utan känt mått (olika skalor) skrivs procent av banläggningens.
  */
-export function PrinterCourse({ baseMm, mixed, scale, changed, color, onChange }: { baseMm: number | null; mixed: boolean; scale: number; changed: boolean;
-  color: Cmyk100; onChange: (scale: number | null) => void }) {
+export function PrinterCourse({ baseMm, mixed, scale, changed, color, onChange, outline }: { baseMm: number | null; mixed: boolean; scale: number; changed: boolean;
+  color: Cmyk100; onChange: (scale: number | null) => void;
+  /** Den vita kanten runt kontrollnumren (mm på papperet, 0 = ingen); `onChange(null)` = arrangörens. */
+  outline?: { readonly value: number; readonly changed: boolean; readonly onChange: (value: number | null) => void } | undefined }) {
   const text = useTexts(printLinkSv.course, printLinkEn.course);
   const language = useLanguage();
   const inMm = baseMm !== null;
@@ -62,6 +65,11 @@ export function PrinterCourse({ baseMm, mixed, scale, changed, color, onChange }
       {changed && <Button variant="quiet" onClick={() => onChange(null)}>{text.reset}</Button>}
     </div>
     {mixed && <p className={styles.muted}>{text.mixed}</p>}
+    {outline && <div className={styles.courseRow} data-changed={outline.changed || undefined}>
+      <NumberOutlineField value={outline.value} disabled={false} label={text.numberOutline} widthLabel={text.numberOutlineWidth}
+        onChange={outline.onChange} testId="print-link-number-outline" />
+      {outline.changed && <Button variant="quiet" onClick={() => outline.onChange(null)}>{text.reset}</Button>}
+    </div>}
     {inMm && <div className={styles.courseSamples} role="group" aria-label={text.sample}>
       <Sample lineMm={baseMm} ringMm={baseMm / 0.35 * 5} color={css} label={text.before} />
       <Sample lineMm={baseMm * scale} ringMm={baseMm / 0.35 * 5} color={css} label={text.after} />

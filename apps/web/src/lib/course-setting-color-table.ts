@@ -58,7 +58,7 @@ export function colorStatus(profile: PrintProfile, builtIn: readonly PrintProfil
 }
 
 /** Inställningar som inte är färger och följer med när man fyller i på nytt. */
-const KEPT = ["courseLayer", "pressNorm", "numbersOnTop", "paper", "courseLineScale", "symbols"] as const;
+const KEPT = ["courseLayer", "pressNorm", "numbersOnTop", "numberOutlineMm", "paper", "courseLineScale", "symbols"] as const;
 
 /** BL:s val för kartans använda färger: säker matchning ger BL:s rad, övriga filens värde (`row: null`). Bara färger utan beslut med `only`. */
 export function fillDecisions(table: ReferenceTable, colors: readonly MapColor[], usage: ReadonlyMap<number, ColorUsage>,

@@ -42,8 +42,9 @@ function appRoutes(dir = appDir): { url: string; source: string }[] {
 }
 
 /** Översta delar under src/app som aldrig är publika: arbetsytan, admin, konto och inloggningens flöden (ADR-0177). */
-/** Mastermind med kontroller är ett statiskt skal som avläsningen (`/mastermind/`), och går liksom den till `web`. */
-const NOT_PUBLIC_SECTIONS = ["admin", "organizer", "superadmin", "konto", "inbjudan", "kartlank", "tryck", "recover", "verify", "oauth", "mastermind"];
+/** Mastermind med kontroller är ett statiskt skal som avläsningen (`/mastermind/`), och går liksom den till `web`. Mätsidan
+ * för magnetstämpling (`/magnetprov`, bara i appen) går också till `web`. */
+const NOT_PUBLIC_SECTIONS = ["admin", "organizer", "superadmin", "konto", "inbjudan", "kartlank", "tryck", "recover", "verify", "oauth", "mastermind", "magnetprov"];
 /** API:er som aldrig är publika; `/api/public/…` och startlistan är det. */
 /** Demoläget del 2: "Prova arbetsytan" skapar ett konto och loggar in, så det går till `web` (som inloggningen). */
 const NOT_PUBLIC_API = ["account", "admin", "club-import", "demo", "geo-worker", "health", "invitation", "map-link", "map-project-link", "oauth", "organizer", "print-link", "superadmin"];

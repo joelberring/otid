@@ -237,7 +237,6 @@ export const bingoEn: Texts<typeof bingoSv> = {
     magnetRunner: "Hold the magnet against the phone at the control. The phone beeps when it counts, also when it is locked.",
     magnetBrowser: "Magnet punching requires the O-Tid app. Here you punch with the button.",
     magnetOff: "The magnetometer is not running. Punch with the button or restart the GPS.",
-    magnetOutside: "The magnet was sensed, but you are not at a control (or the position is too uncertain).",
     punchMethod: "Punching",
     pointsPerControl: "Points per control (duel, score course)",
     pointsHelp: "E.g. 31=20, 32=15. Other controls: the course setting's points, otherwise 10.",

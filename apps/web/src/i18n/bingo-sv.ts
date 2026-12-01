@@ -236,7 +236,6 @@ export const bingoSv = {
     magnetRunner: "Håll magneten mot telefonen vid kontrollen. Telefonen piper när det räknas, även när den är låst.",
     magnetBrowser: "Magnetstämpling kräver O-Tids app. Här stämplar du med knappen.",
     magnetOff: "Magnetometern är inte igång. Stämpla med knappen eller starta GPS igen.",
-    magnetOutside: "Magneten kändes, men du är inte vid en kontroll (eller positionen är för osäker).",
     punchMethod: "Stämpling",
     pointsPerControl: "Poäng per kontroll (duell, poängbana)",
     pointsHelp: "T.ex. 31=20, 32=15. Andra kontroller: banläggningens poäng, annars 10.",

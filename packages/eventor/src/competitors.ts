@@ -132,13 +132,18 @@ function readCompetitor(competitor: XmlRecord): EventorCompetitor | undefined {
     ...(club ? { club } : {}), cardNumbers: cards(competitor) };
 }
 
-/** Läser `CompetitorList` som ström (hela landet kan vara tiotals MB). */
-export async function parseEventorCompetitorStream(chunks: AsyncIterable<string>): Promise<EventorCompetitorList> {
+/**
+ * Läser `CompetitorList` som ström (hela landet kan vara tiotals MB). Bara projektionen behålls. `onProgress` får antalet
+ * lästa löpare var 1 000:e löpare.
+ */
+export async function parseEventorCompetitorStream(chunks: AsyncIterable<string>, onProgress?: (competitors: number) => void)
+  : Promise<EventorCompetitorList> {
   const competitors: EventorCompetitor[] = [];
   let skipped = 0;
   await streamElements(chunks, "CompetitorList", "Competitor", { maxElements: MAX_COMPETITORS }, (element) => {
     const competitor = readCompetitor(element);
     if (competitor) competitors.push(competitor); else skipped += 1;
+    if (onProgress && (competitors.length + skipped) % 1_000 === 0) onProgress(competitors.length);
   });
   return { competitors, skipped };
 }

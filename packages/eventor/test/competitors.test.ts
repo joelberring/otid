@@ -143,8 +143,8 @@ describe("eventorClient: löpardatabasen", () => {
     expect((await client.competitors({ wholeCountry: true })).competitors).toHaveLength(5);
     expect(await client.organisations()).toHaveLength(6);
     expect(urls).toEqual([
-      "https://eventor.orientering.se/api/export/cachedcompetitors?organisationIds=9321,9400&includePreselectedClasses=false",
-      "https://eventor.orientering.se/api/export/cachedcompetitors?includePreselectedClasses=false",
+      "https://eventor.orientering.se/api/export/cachedcompetitors?organisationIds=9321,9400&includePreselectedClasses=false&zip=true&version=3.0",
+      "https://eventor.orientering.se/api/export/cachedcompetitors?includePreselectedClasses=false&zip=true&version=3.0",
       "https://eventor.orientering.se/api/organisations"]);
     expect(await code(() => client.competitors({ organisationIds: [] }))).toBe("INVALID_INPUT");
     expect(await code(() => client.competitors({ organisationIds: ["../x"] }))).toBe("INVALID_INPUT");
@@ -165,7 +165,7 @@ describe("eventorClient: löpardatabasen", () => {
     });
     const fetch = (async () => new Response(body, { headers: { "content-type": "text/xml" } })) as unknown as typeof globalThis.fetch;
     expect(await code(() => eventorClient({ apiKey: KEY, fetch }).competitors({ organisationIds: ["9321"] }))).toBe("RESPONSE_TOO_LARGE");
-    const declared = (async () => new Response("x", { headers: { "content-type": "text/xml", "content-length": String(300 * 1024 * 1024) } })) as
+    const declared = (async () => new Response("x", { headers: { "content-type": "text/xml", "content-length": String(600 * 1024 * 1024) } })) as
       unknown as typeof globalThis.fetch;
     expect(await code(() => eventorClient({ apiKey: KEY, fetch: declared }).competitors({ wholeCountry: true }))).toBe("RESPONSE_TOO_LARGE");
   });

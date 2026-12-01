@@ -2,6 +2,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import { geoJobMemoryGb, type GeoServerView } from "@o-tid/contracts";
 import { schema, type Database } from "@o-tid/database";
+import type { GeoRaceBlockSettings } from "@o-tid/domain";
+import { geoRaceBlockSettings, geoRaceBlockWith } from "./geo-race-block";
 import { releaseStaleGeoJobs } from "./map-project-geo-jobs";
 import type { ServerMessage } from "./server-status";
 import type { DbExecutor } from "./snapshot";
@@ -39,6 +41,8 @@ export interface GeoServerSettings {
   /** Ägaren 2026-11-22: högst så många geo-servrar samtidigt (förval 10, t.ex. för en kurs), och tomgången för de extra. */
   readonly maxServers: number; readonly extraIdleMinutes: number;
   readonly image: string; readonly origin: string; readonly label: string;
+  /** ADR-0219 tillägg 2026-12-01: tävlingsspärren (`OTID_GEO_RACE_BLOCK*`); inget = avstängd. */
+  readonly raceBlock?: GeoRaceBlockSettings | undefined;
 }
 
 /** Inställningarna ur miljön; inget när Hetzner-nyckeln saknas (då startas ingen geo-server). */
@@ -62,7 +66,7 @@ export function geoServerSettings(environment: Record<string, string | undefined
     maxHours: number(environment.OTID_GEO_MAX_HOURS, 8, 1, 48),
     maxServers: Math.round(number(environment.OTID_GEO_MAX_SERVERS, 10, 1, 20)), extraIdleMinutes: number(environment.OTID_GEO_EXTRA_IDLE_MINUTES, 10, 2, 240),
     image: environment.OTID_GEO_IMAGE?.trim() || `ghcr.io/joelberring/otid-geo:${/^[A-Za-z0-9_.-]{1,128}$/.test(tag) ? tag : "main"}`,
-    origin, label: host.replace(/[^a-z0-9.-]/gi, "-").slice(0, 63) || "otid" };
+    origin, label: host.replace(/[^a-z0-9.-]/gi, "-").slice(0, 63) || "otid", raceBlock: geoRaceBlockSettings(environment) };
 }
 
 // --- Hetzner ---------------------------------------------------------------------------------------------------------
@@ -260,8 +264,12 @@ export async function manageGeoServer(db: Database, hetzner: Hetzner, settings: 
 
 async function manageRound(db: Database, hetzner: Hetzner, settings: GeoServerSettings, mail: GeoMailer, now: Date): Promise<ManageResult> {
   await releaseStaleGeoJobs(db, now);
-  const [{ waiting } = { waiting: 0 }] = await db.select({
-    waiting: sql<number>`count(*)::int` }).from(schema.mapProjectGeoJobs).where(eq(schema.mapProjectGeoJobs.status, "QUEUED"));
+  const [{ queuedCount } = { queuedCount: 0 }] = await db.select({
+    queuedCount: sql<number>`count(*)::int` }).from(schema.mapProjectGeoJobs).where(eq(schema.mapProjectGeoJobs.status, "QUEUED"));
+  // ADR-0219 tillägg 2026-12-01 (tävlingsspärren): under en tävling räknas kön som tom. Ingen ny server startas, och en
+  // server utan jobb raderas efter tomgången som vanligt (den får inga jobb förrän fönstret är slut). Servrar med ett
+  // pågående jobb står kvar tills jobbet är klart.
+  const waiting = await geoRaceBlockWith(db, now, settings.raceBlock) ? 0 : queuedCount;
   const active = await db.select().from(servers).where(ne(servers.status, "DELETED"));
   // Ägaren 2026-11-22: flera servrar samtidigt. Varje jobb vet vilken server som kör det (`worker`).
   const busy = new Set((await db.select({ worker: schema.mapProjectGeoJobs.worker }).from(schema.mapProjectGeoJobs)

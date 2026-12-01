@@ -75,6 +75,7 @@ export function SuperadminGeoJobs() {
     {!data && !failed && <p role="status">{text.loading}</p>}
     {failed && <Notice tone="error" role="alert">{text.failed}</Notice>}
     {data && <>
+      {data.raceBlock && <Notice tone="info" role="status" data-testid="superadmin-geo-race-block">{text.raceBlock(data.raceBlock.clock)}</Notice>}
       <section className={styles.stack} aria-labelledby="superadmin-geo-active">
         <h3 id="superadmin-geo-active">{text.activeTitle}</h3>
         {data.servers.length === 0 ? <p className={styles.muted}>{text.serversEmpty}</p>

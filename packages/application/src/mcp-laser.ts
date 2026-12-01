@@ -7,6 +7,7 @@ import type { Database } from "@o-tid/database";
 import { clipWgs84 } from "@o-tid/map-revision/base-map";
 import { aiGate } from "./map-project-access";
 import { mapProjectAreaViews } from "./map-project-areas";
+import { geoRaceBlock, geoRaceBlockMessage } from "./geo-race-block";
 import { createGeoJobAsAi, findGeoVectorOutput, listGeoJobsForAccount } from "./map-project-geo-jobs";
 import { runMapJobAndWait, type MapJobOutcome } from "./map-project-jobs";
 import { lantmaterietRuntimeFromEnvironment } from "./map-project-lantmateriet";
@@ -109,6 +110,7 @@ export async function callMcpLaserTool(db: Database, accountId: string, name: st
     if (listed.status !== "ok") return toolError(refusal(listed));
     const areas = await db.transaction(tx => mapProjectAreaViews(tx, project));
     return { content: [text({ server: listed.list.server, rawLaserAvailable: listed.list.rawLaserAvailable ?? false, ...(listed.list.otidgeoBlocked ? { otidgeoBlocked: true } : {}),
+      ...(listed.list.raceBlock ? { raceBlock: { until: listed.list.raceBlock.until, message: geoRaceBlockMessage(listed.list.raceBlock) } } : {}),
       areas: areas.map(area => ({ areaId: area.areaId, name: area.name, status: area.status })),
       jobs: listed.list.jobs.map(view => jobView(view, listed.workerVersions.get(view.jobId) ?? null)) })] };
   }
@@ -171,10 +173,13 @@ export async function callMcpLaserTool(db: Database, accountId: string, name: st
       if (created.status === "not-found" && rerunOf) return toolError("Körningen i rerun_of finns inte i projektet eller saknar laserrutor (list_laser_jobs visar jobben).");
       return toolError(refusal(created));
     }
+    // ADR-0219 tillägg 2026-12-01: under en tävling väntar körningen i kön tills fönstret är slut.
+    const block = await geoRaceBlock(db, now, runtime.environment);
+    const waitNote = block ? ` ${geoRaceBlockMessage(block)}` : "";
     if (created.split) {
-      return { content: [text({ ...jobView(created.job, null), stages: created.split.total, message: `Området är för stort för en körning och har delats i ${created.split.total} etapper, som ligger i kön och körs efter varandra (den här är den första). Följ dem med list_laser_jobs. Kartan ändras inte av körningarna.` })] };
+      return { content: [text({ ...jobView(created.job, null), stages: created.split.total, ...(block ? { raceBlock: block } : {}), message: `Området är för stort för en körning och har delats i ${created.split.total} etapper, som ligger i kön och körs efter varandra (den här är den första). Följ dem med list_laser_jobs. Kartan ändras inte av körningarna.${waitNote}` })] };
     }
-    return { content: [text({ ...jobView(created.job, null), message: "Laserkörningen är köad. Geo-servern startas vid behov och en körning tar ofta 10–60 minuter; följ den med list_laser_jobs. Kartan ändras inte av körningen." })] };
+    return { content: [text({ ...jobView(created.job, null), ...(block ? { raceBlock: block } : {}), message: `Laserkörningen är köad. Geo-servern startas vid behov och en körning tar ofta 10–60 minuter; följ den med list_laser_jobs. Kartan ändras inte av körningen.${waitNote}` })] };
   }
   if (name === "read_laser_output") {
     const file = await findGeoVectorOutput(db, project, String(input.file), typeof input.job_id === "string" ? input.job_id : undefined);

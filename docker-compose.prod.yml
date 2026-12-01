@@ -195,6 +195,12 @@ services:
       OTID_GEO_SPLIT_KM2: ${OTID_GEO_SPLIT_KM2:-}
       # Ägaren 2026-12-01: O-Tids egen lasermotor är öppen igen (som «experimentell»). Spärra med OTID_GEO_OTIDGEO=off i .env.
       OTID_GEO_OTIDGEO: ${OTID_GEO_OTIDGEO:-on}
+      # ADR-0219 tillägg 2026-12-01 (docs/drift.md, Geo-arbetaren): tävlingsspärren – inga geo-jobb lämnas ut och ingen geo-server
+      # startas från 60 min före första start till 150 min efter sista start, för tävlingar med minst 20 deltagare. off = av.
+      OTID_GEO_RACE_BLOCK: ${OTID_GEO_RACE_BLOCK:-}
+      OTID_GEO_RACE_BLOCK_BEFORE_MIN: ${OTID_GEO_RACE_BLOCK_BEFORE_MIN:-60}
+      OTID_GEO_RACE_BLOCK_AFTER_MIN: ${OTID_GEO_RACE_BLOCK_AFTER_MIN:-150}
+      OTID_GEO_RACE_BLOCK_MIN_ENTRIES: ${OTID_GEO_RACE_BLOCK_MIN_ENTRIES:-20}
       # ADR-0219 K5b: geo-servern hos Hetzner (startas när geo-jobb väntar, raderas efter tomgång). Tom nyckel = ingen geo-server.
       OTID_HETZNER_TOKEN: ${OTID_HETZNER_TOKEN:-}
       OTID_GEO_SERVER_TYPES: ${OTID_GEO_SERVER_TYPES:-}
@@ -333,6 +339,11 @@ services:
       OTID_GEO_SPLIT_KM2: ${OTID_GEO_SPLIT_KM2:-}
       # Ägaren 2026-12-01: O-Tids egen lasermotor är öppen igen (som «experimentell»). Spärra med OTID_GEO_OTIDGEO=off i .env.
       OTID_GEO_OTIDGEO: ${OTID_GEO_OTIDGEO:-on}
+      # Tävlingsspärren (samma värden som web): AI-kopplingen säger när en köad körning startar.
+      OTID_GEO_RACE_BLOCK: ${OTID_GEO_RACE_BLOCK:-}
+      OTID_GEO_RACE_BLOCK_BEFORE_MIN: ${OTID_GEO_RACE_BLOCK_BEFORE_MIN:-60}
+      OTID_GEO_RACE_BLOCK_AFTER_MIN: ${OTID_GEO_RACE_BLOCK_AFTER_MIN:-150}
+      OTID_GEO_RACE_BLOCK_MIN_ENTRIES: ${OTID_GEO_RACE_BLOCK_MIN_ENTRIES:-20}
       # ADR-0229: förrådet. Publikens instanser läser kartinnehåll ur förrådet och mellanlagret och sparar det som
       # AI-kopplingen skapar, så de behöver objektlagringens uppgifter och samma mellanlager som web.
       OTID_STORE_MODE: ${OTID_STORE_MODE:-}

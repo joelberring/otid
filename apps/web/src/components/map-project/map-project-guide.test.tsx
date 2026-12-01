@@ -18,12 +18,12 @@ const view = (canDecide = true) => ({ projectId: "p", viewer: { canPropose: true
 
 /** Hooken som den ser ut för guiden, med det som testet behöver. */
 function laser(patch: { jobs?: GeoJobView[]; ready?: boolean; credential?: boolean; box?: typeof small; clip?: typeof clip; queue?: GeoJobList["queue"];
-  message?: ReturnType<Laser["messageFor"]> } = {}): Laser {
+  raceBlock?: GeoJobList["raceBlock"]; message?: ReturnType<Laser["messageFor"]> } = {}): Laser {
   const ready = patch.ready ?? true;
   const credential = { formatVersion: 1, provider: "LANTMATERIET", available: true,
     saved: ready ? { method: "BASIC", hint: "abcd", updatedAt: "2026-11-17T08:00:00.000Z", readable: true } : null };
   return { credential: patch.credential === false ? undefined : credential, ready, busy: false, active: false,
-    list: { formatVersion: 1, jobs: patch.jobs ?? [], server: { state: "READY", detail: null }, queue: patch.queue },
+    list: { formatVersion: 1, jobs: patch.jobs ?? [], server: { state: "READY", detail: null }, queue: patch.queue, raceBlock: patch.raceBlock },
     busyFor: () => undefined, messageFor: () => patch.message, boxOf: () => patch.box ?? small, clipOf: () => patch.clip ?? clip,
     baseMapFiles: (row: GeoJobView) => row.outputs.map(output => output.name), baseMapName: (row: GeoJobView) => `${row.name} – Grundkartan`,
     stagesOf: () => undefined, stagesName: (row: GeoJobView) => `${row.name} – alla etapper – Grundkartan` } as unknown as Laser;
@@ -108,6 +108,12 @@ describe("guiden Ny grundkarta på sidan", () => {
     expect(html).toContain("grov gissning");
     const running = render(laser({ jobs: [job({ status: "RUNNING", progress: { step: "Karttapullautin", done: 2, total: 5 } })] }));
     expect(running).toContain("Körningen pågår. Steg i körningen: Karttapullautin (2 av 5).");
+  });
+
+  it("säger när körningen startar under en tävling (ADR-0219 tillägg 2026-12-01)", () => {
+    const html = render(laser({ jobs: [job({ status: "QUEUED" })], raceBlock: { until: "2026-12-09T20:10:00.000Z", clock: "21:10" } }));
+    expect(html).toContain("En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca 21:10.");
+    expect(render(laser({ jobs: [job({ status: "QUEUED" })] }))).not.toContain("En tävling pågår");
   });
 
   it("erbjuder Läs in grundkartan när körningen är klar, och pekar på utkastet och reglagen när den är inläst", () => {

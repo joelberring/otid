@@ -213,7 +213,7 @@ export async function geoWorkerClaimRoute(db: Database, request: Request, enviro
     });
   }
   return guarded(async () => {
-    const job = await claimGeoJob(db, name);
+    const job = await claimGeoJob(db, name, new Date(), environment);
     return job ? privateJson({ formatVersion: 1, job }) : new Response(null, { status: 204, headers: privateHeaders });
   });
 }

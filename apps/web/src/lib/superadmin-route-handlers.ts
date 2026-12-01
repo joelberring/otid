@@ -68,7 +68,7 @@ export async function superadminGeoJobsRoute(db: Database, request: Request, env
   if (!policy) return accountFailure(500, "INTERNAL_ERROR");
   if (!await hasNoRequestBody(request)) return accountFailure(400, "INVALID_REQUEST");
   try {
-    const result = await readSuperadminGeoJobs(db, sessionProof(request, policy, false));
+    const result = await readSuperadminGeoJobs(db, sessionProof(request, policy, false), new Date(), environment);
     if (result.status !== "ok") return failure(result.status);
     return privateJson(superadminGeoJobsSchema.parse(result.response));
   } catch (error) { logServerError("superadmin", "superadminGeoJobsRoute", error); return accountFailure(500, "INTERNAL_ERROR"); }

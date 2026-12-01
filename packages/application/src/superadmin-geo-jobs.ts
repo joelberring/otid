@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { SuperadminGeoJob, SuperadminGeoJobs } from "@o-tid/contracts";
 import type { Database } from "@o-tid/database";
+import { geoRaceBlock } from "./geo-race-block";
 import { GEO_JOB_COUNTS } from "./map-project-geo-jobs";
 import { requireSuperadmin } from "./superadmin";
 import type { UserAccountSessionProof } from "./user-account";
@@ -34,7 +35,8 @@ const jobColumns = sql`j.id, j.account_id, a.email, a.display_name, j.project_id
   j.worker, j.error, j.created_at, j.started_at, j.finished_at
   from map_project_geo_job j left join user_account a on a.id = j.account_id join map_project p on p.id = j.project_id`;
 
-export async function readSuperadminGeoJobs(db: Database, proof: UserAccountSessionProof, now = new Date()):
+export async function readSuperadminGeoJobs(db: Database, proof: UserAccountSessionProof, now = new Date(),
+  environment: Record<string, string | undefined> = process.env):
   Promise<{ status: "unauthorized" | "forbidden" } | { status: "ok"; response: SuperadminGeoJobs }> {
   return db.transaction(async tx => {
     const auth = await requireSuperadmin(tx, proof, now, "read");
@@ -60,12 +62,14 @@ export async function readSuperadminGeoJobs(db: Database, proof: UserAccountSess
     const servers = (await tx.execute<{ name: string; server_type: string; status: "STARTING" | "READY"; created_at: Date | string;
       last_job_at: Date | string | null }>(sql`select name, server_type, status, created_at, last_job_at from geo_server
       where status <> 'DELETED' order by created_at asc limit 50`)).rows;
+    const raceBlock = await geoRaceBlock(tx, now, environment);
     return { status: "ok", response: {
       active: active.map(job), recent: recent.map(job),
       month: months.map(row => ({ accountId: row.account_id, email: clip(row.email, 320), displayName: clip(row.display_name, 200),
         jobs: Number(row.jobs), failed: Number(row.failed), tiles: Number(row.tiles), minutes: Math.max(0, Number(row.minutes)), lastAt: iso(row.last_at) })),
       servers: servers.map(row => ({ name: clip(row.name, 200) ?? "", serverType: clip(row.server_type, 100) ?? "", status: row.status,
         createdAt: iso(row.created_at), lastJobAt: isoOrNull(row.last_job_at) })),
+      ...(raceBlock ? { raceBlock } : {}),
       generatedAt: now.toISOString()
     } } as const;
   });

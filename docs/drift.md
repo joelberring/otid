@@ -1152,6 +1152,7 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_HETZNER_TOKEN`, `OTID_GEO_SERVER_TYPES`, `OTID_GEO_SERVER_LOCATIONS` | tom, `cx33,cx23,cax11,cpx32,cpx22`, `fsn1,nbg1,hel1` | Geo-servern hos Hetzner: nyckeln och typerna och platserna som provas i tur och ordning ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)). |
 | `OTID_GEO_IDLE_MINUTES`, `OTID_GEO_BUDGET_EUR_PER_MONTH`, `OTID_GEO_MAX_HOURS`, `OTID_GEO_IMAGE` | 60, 10, 8, `ghcr.io/joelberring/otid-geo:<OTID_TAG>` | Tomgång innan geo-servern raderas, månadens budget, längsta tid per server och avbildningen. |
 | `OTID_GEO_MAX_SERVERS`, `OTID_GEO_EXTRA_IDLE_MINUTES` | 10, 10 | Ägaren 2026-11-22: geo-servrar samtidigt. En ny startas för varje jobb som väntar utöver de lediga (etapperna i en körning går samtidigt). Medan någon server arbetar raderas de lediga efter den korta tomgången; när alla är lediga behåller den som arbetade senast `OTID_GEO_IDLE_MINUTES`. Budgeten gäller alla tillsammans. Hetzner-projektets gräns för antal servrar kan behöva höjas hos Hetzner. |
+| `OTID_GEO_RACE_BLOCK`, `_BEFORE_MIN`, `_AFTER_MIN`, `_MIN_ENTRIES` | på, 60, 150, 20 | Tävlingsspärren för laserkörningarna: inga geo-jobb lämnas ut och ingen geo-server startas från 60 min före första start till 150 min efter sista start, för tävlingar med minst 20 deltagare. `off` = av ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)). |
 | `OTID_LM_STAC_BILD_URL`, `OTID_LM_TOKEN_URL` | tomma = `https://api.lantmateriet.se/stac-bild/v1` och `https://apimanager.lantmateriet.se/oauth2/token` | Ortofoton från Lantmäteriet med användarens egna uppgifter (K4c, provas). Uppgifterna krypteras med `OTID_EVENTOR_MASTER_KEY`; utan den kan de inte sparas. CI pekar på en falsk STAC. |
 
 ## Prova driftuppsättningen lokalt
@@ -1244,3 +1245,14 @@ Karttapullautin på laserdata körs av geo-arbetaren på en egen geo-server, ald
   upplösning, och bilden krymps tills den ryms som underlag (högst 40 MB och 30000 px).
 - **Gränser:** två jobb per konto åt gången, högst 16 rutor per jobb och `OTID_GEO_TILES_PER_MONTH` rutor per konto och
   månad. Resultaten räknas mot kontots kartkvot.
+- **Tävlingsspärren (ADR-0219 tillägg 2026-12-01):** all geo-trafik (laserfiler, resultat) går genom `web`, så under en
+  tävling lämnas inga geo-jobb ut och ingen ny geo-server startas. Fönstret är från `OTID_GEO_RACE_BLOCK_BEFORE_MIN` (60)
+  minuter före tävlingens första start till `OTID_GEO_RACE_BLOCK_AFTER_MIN` (150) minuter efter den sista planerade starten
+  (fasta starttider, stafettens masstarter och omstarter, och "Första start" i inställningarna; vid masstart alltså första
+  start + 2,5 h). Bara tävlingar med minst `OTID_GEO_RACE_BLOCK_MIN_ENTRIES` (20) deltagare som inte är strukna räknas, och
+  inte gästdemons övningstävlingar, så att en liten träning inte stoppar allas kartjobb. En tävling utan några starttider
+  spärrar inte. Nya jobb tas emot och läggs i kön; laserpanelen, guiden, AI-kopplingen (`start_laser_job`, `list_laser_jobs`) och
+  superadmins "Laserkörningar" säger "En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca HH:MM." Jobb som redan
+  körs får köra klart; en geo-server utan jobb raderas efter tomgången som vanligt. När fönstret är slut tas kön av den
+  vanliga pollningen. Stäng av spärren med `OTID_GEO_RACE_BLOCK=off` i `.env` och starta om `web` och publikens instanser
+  (`docker compose -f docker-compose.prod.yml up -d`).

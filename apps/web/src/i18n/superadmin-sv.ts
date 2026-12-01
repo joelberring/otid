@@ -158,6 +158,7 @@ export const superadminSv = {
   geo: {
     title: "Laserkörningar",
     help: "Vilka som kör laser just nu, varje kontos månad och de senaste körningarna. Rutorna räknas som mot kontots månadsgräns.",
+    raceBlock: (clock: string) => `En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca ${clock}. Inga jobb lämnas ut och ingen ny geo-server startas förrän då (OTID_GEO_RACE_BLOCK=off i .env stänger av spärren).`,
     refresh: "Uppdatera",
     updated: (time: string) => `Hämtat ${time}.`,
     loading: "Hämtar körningarna …",

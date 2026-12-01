@@ -27,7 +27,8 @@ export const readoutText = {
   // Översynen 2026-11-02: servern svarar inte, men avläsningarna ligger tryggt på datorn och skickas automatiskt.
   serverDown: "Servern svarar inte",
   queueServerDown: (count: number) => `${count} köas här – skickas när servern svarar`,
-  serverDownNotice: (status: number, seconds: number) => `Servern svarar inte (${status}). Avläsningarna köas på den här datorn `
+  // Granskningen 2026-12-01: status 0 = inget svar inom tidsgränsen (halvöppen anslutning på mobildata).
+  serverDownNotice: (status: number, seconds: number) => `Servern svarar inte (${status === 0 ? "inget svar" : status}). Avläsningarna köas på den här datorn `
     + `och skickas automatiskt; nästa försök om ${seconds} s. Fortsätt läsa ut som vanligt.`,
   packageMissing: "Saknas",
   // Paketversionen syns alltid (AGENTS.md) men som en liten detalj; rubriken är när datan hämtades (PLAN.md steg 24).
@@ -243,8 +244,13 @@ export const readoutText = {
   exerciseUnknown: "Läs av: okänd bricka",
   /** PLAN.md steg 29: en bricka som finns i löpardatabasen men inte är anmäld, för att öva förifyllningen. */
   exerciseRunnerDatabase: "Läs av: bricka ur löpardatabasen",
-  loginNeeded: "Inloggningen har gått ut. Logga in igen för att skicka kön. Avläsningar sparas under tiden.",
-  login: "Logga in",
+  // Granskningen 2026-12-01: inloggningen öppnas i en ny flik, så att stationen (USB, Reader BT) inte kopplas ner.
+  loginNeeded: "Inloggningen har gått ut. Avläsningar sparas under tiden. Logga in i en ny flik och stäng inte den här; kön skickas när du är inloggad.",
+  login: "Logga in (ny flik)",
+  sessionExpiresSoon: (time: string) => `Inloggningen går ut kl. ${time}. Logga in igen i en ny flik innan dess; stäng inte den här fliken.`,
+  registrationFailed: (card: string, status: number) => `Direktanmälan av bricka ${card} gick inte fram (${status === 0 ? "inget svar" : `servern svarade ${status}`}). `
+    + "Den ligger kvar och skickas igen; brickans senare avläsningar väntar på den. Andra avläsningar skickas som vanligt.",
+  wakeLockFailed: "Skärmen kan släckas och då stannar avläsningen. Stäng av skärmlåset i telefonen.",
   manage: "Hantera tävling",
   results: "Resultat",
   syncFailed: (status: number) => `Servern svarade ${status}. Kön ligger kvar och skickas igen.`,

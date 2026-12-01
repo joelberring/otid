@@ -1,23 +1,38 @@
 import { deviceBatchAcknowledgementSchema, readoutRegistrationResponseSchema, sportidentReadoutPayloadSchema, type DeviceBatch } from "@o-tid/contracts";
 import { CardDecodeError, decodeRecordedFrames, framesFromHex, SiTimeError } from "@o-tid/sportident";
 import { buildReadoutPayload, payloadHash } from "./payload";
-import type { QueuedReadout, ReadoutStore } from "./store";
+import type { QueuedReadout, QueuedRegistration, ReadoutStore } from "./store";
 import { inLanguage } from "../lib/in-language";
+import { fetchWithTimeout, RequestTimeoutError, UPLOAD_TIMEOUT_MS } from "./network";
 
 export type SyncOutcome =
   | { readonly kind: "idle" }
-  /** `registered`: direktanmälningar som servern kvitterade nu (avläsningspaketet behöver hämtas igen). */
-  | { readonly kind: "synced"; readonly count: number; readonly registered?: number }
+  /**
+   * `registered`: direktanmälningar som servern kvitterade nu (avläsningspaketet behöver hämtas igen).
+   * `registrationFailed`: en direktanmälan fick ett oväntat svar (status, 0 = inget svar inom tidsgränsen). Den ligger kvar
+   * och skickas igen nästa synk; avläsningar av andra brickor skickades ändå.
+   */
+  | { readonly kind: "synced"; readonly count: number; readonly registered?: number; readonly registrationFailed?: RegistrationFailure }
   | { readonly kind: "offline" }
   | { readonly kind: "unauthorized" }
   /** Steg 45: servern bad oss vänta (429). Inget markeras; kön skickas igen vid nästa försök. */
   | { readonly kind: "throttled" }
   /**
-   * Översynen 2026-11-02: servern svarar inte (502, 503, 504 även efter omförsöken). Inget hålls åt sidan; kön ligger
+   * Översynen 2026-11-02: servern svarar inte (502, 503, 504 även efter omförsöken, eller status 0: inget svar inom
+   * tidsgränsen, granskningen 2026-12-01). Inget hålls åt sidan; kön ligger
    * kvar och skickas igen automatiskt med växande väntan. `count` är det som hann kvitteras före felet.
    */
   | { readonly kind: "unavailable"; readonly status: number; readonly count: number }
   | { readonly kind: "failed"; readonly status: number };
+
+/** En direktanmälan som inte gick fram: brickan och svaret (0 = inget svar inom tidsgränsen). */
+export interface RegistrationFailure {
+  readonly cardNumber: string;
+  readonly status: number;
+}
+
+/** Status i `unavailable` när servern inte svarade inom tidsgränsen. */
+export const TIMEOUT_STATUS = 0;
 
 export interface SyncDependencies {
   readonly fetch: typeof fetch;
@@ -113,27 +128,48 @@ function redecoded(item: QueuedReadout, timeZone: string): QueuedReadout["payloa
   }
 }
 
-type RegistrationOutcome = { readonly kind: "done"; readonly count: number } | Exclude<SyncOutcome, { kind: "idle" | "synced" }>;
+type RegistrationOutcome =
+  | { readonly kind: "done"; readonly count: number; readonly held: ReadonlyMap<string, number>; readonly failure?: RegistrationFailure }
+  | Exclude<SyncOutcome, { kind: "idle" | "synced" }>;
 
 /**
  * Direktanmälningar (PLAN.md steg 25) skickas först, i den ordning de gjordes, så att servern känner brickan när
  * avläsningen kommer. En anmälan ändrar status först när servern svarat: kvitto (stored) eller avvisad (rejected, till
  * exempel full klass). Vid nätfel ligger den kvar och avläsningarna väntar till nästa försök.
+ *
+ * Granskningen 2026-12-01: ett oväntat svar (t.ex. 500) eller inget svar inom tidsgränsen för en anmälan stoppar inte
+ * längre hela kön. Anmälan ligger kvar som väntande och skickas igen nästa synk; samma brickas senare anmälningar och
+ * avläsningar (efter den avläsning anmälan gjordes för) väntar med den (`held`: bricka → avläsningens löpnummer), så att
+ * ordningen för brickan består. Servern klarar båda ordningarna (`readout-registration.ts`: en avläsning som redan finns som
+ * okänd bricka bedöms när anmälan kommer), så avläsningar av brickan från före anmälan skickas som vanligt. Efter en
+ * tidsgräns skickas inga fler anmälningar i den här synken (deras brickor väntar också), så att en tyst server inte
+ * kostar en tidsgräns per anmälan.
  */
 async function syncRegistrations(store: ReadoutStore, raceId: string, deps: SyncDependencies): Promise<RegistrationOutcome> {
   let count = 0;
+  const held = new Map<string, number>();
+  let failure: RegistrationFailure | undefined;
+  let silent = false;
+  const hold = (item: QueuedRegistration) => {
+    const card = item.request.cardNumber;
+    held.set(card, Math.min(held.get(card) ?? Infinity, item.localSequence));
+  };
   for (const item of (await store.listRegistrations(raceId)).filter((row) => row.status === "pending")) {
+    if (silent || held.has(item.request.cardNumber)) { hold(item); continue; }
     const csrf = deps.csrf();
     if (!csrf) return { kind: "unauthorized" };
     let response: Response;
     try {
-      response = await deps.fetch(`/api/admin/races/${encodeURIComponent(raceId)}/administrator/readout-registrations`, {
+      response = await fetchWithTimeout(deps.fetch, `/api/admin/races/${encodeURIComponent(raceId)}/administrator/readout-registrations`, {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "content-type": "application/json", "x-otid-csrf": csrf, "idempotency-key": `readout-registration:${item.requestId}` },
         body: JSON.stringify(item.request)
-      });
-    } catch {
-      return { kind: "offline" };
+      }, UPLOAD_TIMEOUT_MS);
+    } catch (error) {
+      if (!(error instanceof RequestTimeoutError)) return { kind: "offline" };
+      failure ??= { cardNumber: item.request.cardNumber, status: TIMEOUT_STATUS };
+      hold(item); silent = true;
+      continue;
     }
     if (response.status === 401 || response.status === 403) return { kind: "unauthorized" };
     if (response.status === 400 || response.status === 404 || response.status === 409) {
@@ -144,27 +180,40 @@ async function syncRegistrations(store: ReadoutStore, raceId: string, deps: Sync
     // att visa ett synkfel och försöka igen var femte sekund.
     if (response.status === 429) return { kind: "throttled" };
     if (TRANSIENT_STATUSES.has(response.status)) return { kind: "unavailable", status: response.status, count: 0 };
-    if (!response.ok) return { kind: "failed", status: response.status };
+    if (!response.ok) {
+      failure ??= { cardNumber: item.request.cardNumber, status: response.status };
+      hold(item);
+      continue;
+    }
     const receipt = readoutRegistrationResponseSchema.parse(await response.json());
     if (receipt.requestId !== item.requestId || receipt.raceId !== raceId) throw new Error(inLanguage("Direktanmälans kvitto gäller en annan begäran", "The entry receipt belongs to a different request"));
     await store.updateRegistration({ ...item, status: "stored", response: receipt });
     count += 1;
   }
-  return { kind: "done", count };
+  return { kind: "done", count, held, ...(failure ? { failure } : {}) };
 }
 
-/** Skickar en sats; vid 502/503/504 görs samma begäran om efter en växande väntan. Undefined = nätfel. */
-async function post(raceId: string, batch: DeviceBatch, csrf: string, deps: SyncDependencies): Promise<Response | undefined> {
+/** Väntar avläsningen på en direktanmälan av samma bricka som inte gått fram (gjord före avläsningen)? */
+function waitsForRegistration(item: QueuedReadout, held: ReadonlyMap<string, number>): boolean {
+  const from = held.get(item.payload.cardNumber);
+  return from !== undefined && item.localSequence > from;
+}
+
+/**
+ * Skickar en sats; vid 502/503/504 görs samma begäran om efter en växande väntan. Undefined = nätfel, "timeout" = inget
+ * svar inom tidsgränsen (ingen omförsök inom synken; appen väntar allt längre som när servern svarar 503).
+ */
+async function post(raceId: string, batch: DeviceBatch, csrf: string, deps: SyncDependencies): Promise<Response | "timeout" | undefined> {
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   for (let attempt = 0; ; attempt += 1) {
     let response: Response;
     try {
-      response = await deps.fetch(`/api/admin/races/${encodeURIComponent(raceId)}/administrator/readouts`, {
+      response = await fetchWithTimeout(deps.fetch, `/api/admin/races/${encodeURIComponent(raceId)}/administrator/readouts`, {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "content-type": "application/json", "x-otid-csrf": csrf }, body: JSON.stringify(batch)
-      });
-    } catch {
-      return undefined;
+      }, UPLOAD_TIMEOUT_MS);
+    } catch (error) {
+      return error instanceof RequestTimeoutError ? "timeout" : undefined;
     }
     const delay = TRANSIENT_RETRY_DELAYS_MS[attempt];
     if (!TRANSIENT_STATUSES.has(response.status) || delay === undefined) return response;
@@ -185,8 +234,11 @@ export async function syncPending(store: ReadoutStore, raceId: string, deps: Syn
   const registrations = await syncRegistrations(store, raceId, deps);
   if (registrations.kind !== "done") return registrations;
   const registered = registrations.count;
-  const batches = pendingBatches(await store.list(raceId));
-  if (batches.length === 0) return registered > 0 ? { kind: "synced", count: 0, registered } : { kind: "idle" };
+  const registrationFailed = registrations.failure;
+  const done = (count: number): SyncOutcome => ({ kind: "synced", count, ...(registered > 0 ? { registered } : {}),
+    ...(registrationFailed ? { registrationFailed } : {}) });
+  const batches = pendingBatches((await store.list(raceId)).filter((item) => !waitsForRegistration(item, registrations.held)));
+  if (batches.length === 0) return registered > 0 || registrationFailed ? done(0) : { kind: "idle" };
   let count = 0;
   const queue = [...batches];
   let serverError: number | undefined;
@@ -204,9 +256,10 @@ export async function syncPending(store: ReadoutStore, raceId: string, deps: Syn
     if (!csrf) return { kind: "unauthorized" };
     const response = await post(raceId, batch, csrf, deps);
     if (!response) return { kind: "offline" };
+    if (response === "timeout") return { kind: "unavailable", status: TIMEOUT_STATUS, count };
     if (response.status === 401 || response.status === 403) return { kind: "unauthorized" };
     // Steg 45: 429 = vänta och försök igen med nästa synk, utan att hålla något åt sidan.
-    if (response.status === 429) return count > 0 ? { kind: "synced", count, ...(registered > 0 ? { registered } : {}) } : { kind: "throttled" };
+    if (response.status === 429) return count > 0 ? done(count) : { kind: "throttled" };
     if (TRANSIENT_STATUSES.has(response.status)) return { kind: "unavailable", status: response.status, count };
     const itemProblem = response.status === 500 || ITEM_STATUSES.has(response.status);
     if (itemProblem && items.length > 1) { queue.unshift(...items.map((item) => [item])); continue; }
@@ -235,7 +288,7 @@ export async function syncPending(store: ReadoutStore, raceId: string, deps: Syn
   // 500 för en enskild avläsning medan andra gick igenom: den första gången noteras, nästa gång hålls den.
   if (count > 0) for (const item of serverErrors) await strike(store, item, 500);
   if (count === 0 && serverError !== undefined) return { kind: "failed", status: serverError };
-  return { kind: "synced", count, ...(registered > 0 ? { registered } : {}) };
+  return done(count);
 }
 
 /** Första gången: svaret noteras och avläsningen skickas igen nästa synk. Samma svar igen: den hålls åt sidan. */

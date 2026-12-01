@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapGeoreference } from "@o-tid/map-file";
 import { toMapPosition, type MapPosition, type PositionFix } from "../../lib/course-setting-geo";
+import { useScreenWakeLock } from "../../lib/use-screen-wake-lock";
 
 /**
  * ADR-0219 tillägget om rekningen (K3): telefonens position i kartprojektet. Positionen följs när den visas eller när ett spår
@@ -39,19 +40,7 @@ export function useMapProjectPosition(input: { georeference: MapGeoreference | n
   }, [watching]);
 
   // Skärmen tänd medan spåret spelas in (släpps när sidan göms och tas igen när den syns).
-  useEffect(() => {
-    if (!recording || !("wakeLock" in navigator)) return;
-    let lock: WakeLockSentinel | undefined;
-    let closed = false;
-    const take = async () => {
-      try { lock = await navigator.wakeLock.request("screen"); } catch { lock = undefined; }
-      if (closed) void lock?.release();
-    };
-    const visible = () => { if (document.visibilityState === "visible") void take(); };
-    void take();
-    document.addEventListener("visibilitychange", visible);
-    return () => { closed = true; document.removeEventListener("visibilitychange", visible); void lock?.release(); };
-  }, [recording]);
+  useScreenWakeLock(recording);
 
   const located = useMemo<{ position?: MapPosition; problem?: PositionProblem }>(() => {
     if (!fix || !georeference) return {};

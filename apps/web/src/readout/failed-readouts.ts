@@ -1,6 +1,7 @@
 import { uninterpretedReadoutReceiptSchema, type UninterpretedReadoutRequest } from "@o-tid/contracts";
 import type { SyncDependencies } from "./sync";
 import { inLanguage } from "../lib/in-language";
+import { fetchWithTimeout, UPLOAD_TIMEOUT_MS } from "./network";
 
 /**
  * Steg 31: avläsningar vars tider inte gick att tolka ens med datorns klocka. De kan inte köas som vanliga avläsningar
@@ -80,11 +81,12 @@ export async function syncFailedReadouts(raceId: string, identity: { deviceId: s
     if (!csrf) return { kind: "unauthorized" };
     let response: Response;
     try {
-      response = await deps.fetch(`/api/admin/races/${encodeURIComponent(raceId)}/administrator/uninterpreted-readouts`, {
+      response = await fetchWithTimeout(deps.fetch, `/api/admin/races/${encodeURIComponent(raceId)}/administrator/uninterpreted-readouts`, {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "content-type": "application/json", "x-otid-csrf": csrf }, body: JSON.stringify(request)
-      });
+      }, UPLOAD_TIMEOUT_MS);
     } catch {
+      // Nätfel eller inget svar inom tidsgränsen: raden ligger kvar och skickas igen nästa synk.
       return { kind: "offline" };
     }
     if (response.status === 401 || response.status === 403) return { kind: "unauthorized" };

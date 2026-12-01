@@ -34,6 +34,7 @@ import { useReadoutSound, useVerdictSound } from "./use-readout-sound";
 import { useReadoutRegistration } from "./use-readout-registration";
 import { useCurrentVerdict } from "./use-current-verdict";
 import { ReadoutRaceSwitch } from "./race-switch";
+import { useScreenWakeLock } from "../lib/use-screen-wake-lock";
 
 /** Större klockskillnad mellan stationen och datorn än så visas som en varning (PLAN.md steg 22). */
 const CLOCK_SKEW_WARNING_MS = 5 * 60_000;
@@ -81,7 +82,7 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
   // Skalet är statiskt med svensk <title> (scripts/build-shells.mjs); sidans språk sätter titeln och lang när appen startat.
   useEffect(() => { document.title = t.title; document.documentElement.lang = language; }, [t.title, language]);
   const [raceId] = useState(raceIdFromHash);
-  const { pkg, pkgRef, items, itemsRef, elsewhere, registrations, registrationsRef, online, loginNeeded, syncProblem, serverDown,
+  const { pkg, pkgRef, items, itemsRef, elsewhere, registrations, registrationsRef, online, loginNeeded, sessionExpiresAt, syncProblem, serverDown,
     failedReadouts, setFailedReadouts, persistent, storeRef, partyActions, reload, sync, addPartyAction } = useReadoutQueue(raceId, store, partyStore);
   const [current, setCurrent] = useState<Current>();
   const [incoming, setIncoming] = useState<Extract<Current, { phase: "done" }>>();
@@ -91,6 +92,10 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
   const [runnerId, setRunnerId] = useState("");
   const [receiptSettings, setReceiptSettings] = useState<ReceiptSettings>(() => loadReceiptSettings());
   const { sound, soundOn, setSoundOn, soundUnlocked, setSoundUnlocked } = useReadoutSound();
+  // Granskningen 2026-12-01: skärmen hålls tänd medan stationen är öppen; en låst telefon fryser fliken och USB/Reader BT.
+  // Beskedet bara på en pekskärm (telefon, platta) där låsningen inte gick; en dator släcker sällan skärmen mitt i avläsningen.
+  const { failed: wakeLockFailed } = useScreenWakeLock(true);
+  const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
 
   useEffect(() => {
     if (!confirmClearFailed) return;
@@ -285,7 +290,13 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
   </>;
 
   const alerts = <>
-    {loginNeeded ? <p className="notice" role="alert">{t.loginNeeded} <a href="/organizer">{t.login}</a></p> : null}
+    {/* Granskningen 2026-12-01: inloggningen i en ny flik; i samma flik försvann stationen (USB och Reader BT kopplades ner). */}
+    {loginNeeded ? <p className="notice" role="alert" data-testid="login-needed">{t.loginNeeded}{" "}
+      <a href="/organizer" target="_blank" rel="noopener">{t.login}</a></p> : null}
+    {!loginNeeded && sessionExpiresAt && expiresSoon(sessionExpiresAt) ? <p className="notice" role="status" data-testid="session-expires">
+      {t.sessionExpiresSoon(new Date(sessionExpiresAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))}{" "}
+      <a href="/organizer" target="_blank" rel="noopener">{t.login}</a></p> : null}
+    {wakeLockFailed && touch ? <p className="notice" role="status" data-testid="wake-lock-failed">{t.wakeLockFailed}</p> : null}
     {syncProblem ? <p className="notice" role="alert">{syncProblem}</p> : null}
     {serverDown ? <p className="notice" role="status" data-testid="server-down">{t.serverDownNotice(serverDown.status,
       Math.round(serverDown.retryInMs / 1_000))}</p> : null}
@@ -474,6 +485,12 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
 }
 
 /** Första brickan i löpardatabasen som varken är anmäld eller direktanmäld här, eller undefined. */
+/** Inloggningen går ut inom en timme (och har inte redan gått ut; då visas beskedet om att logga in). */
+function expiresSoon(expiresAt: string, now = Date.now()): boolean {
+  const left = Date.parse(expiresAt) - now;
+  return left > 0 && left < 60 * 60 * 1000;
+}
+
 function unusedDatabaseCard(pkg: ReadoutPackage, registrations: readonly QueuedRegistration[]): number | undefined {
   const used = new Set([...pkg.raceSnapshot.cardAssignments.map((assignment) => assignment.cardNumber),
     ...registrations.map((row) => row.request.cardNumber)]);

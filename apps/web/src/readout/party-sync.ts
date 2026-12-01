@@ -2,6 +2,7 @@ import { partyDeskEventResponseSchema, partyStateResponseSchema, type PartyState
 import type { PartyActionStore } from "./party-store";
 import type { SyncDependencies, SyncOutcome } from "./sync";
 import { inLanguage } from "../lib/in-language";
+import { fetchWithTimeout, SMALL_REQUEST_TIMEOUT_MS } from "./network";
 
 /**
  * Skickar bardiskens väntande in-/utcheckningar och gästnamn (PLAN.md steg 40), i den ordning de gjordes. En post ändrar
@@ -16,11 +17,12 @@ export async function syncPartyActions(store: PartyActionStore, raceId: string, 
     const path = item.action.kind === "desk" ? "party-desk-events" : "party-guests";
     let response: Response;
     try {
-      response = await deps.fetch(`/api/admin/races/${encodeURIComponent(raceId)}/administrator/${path}`, {
+      response = await fetchWithTimeout(deps.fetch, `/api/admin/races/${encodeURIComponent(raceId)}/administrator/${path}`, {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "content-type": "application/json", "x-otid-csrf": csrf }, body: JSON.stringify(item.action.request)
-      });
+      }, SMALL_REQUEST_TIMEOUT_MS);
     } catch {
+      // Nätfel eller inget svar inom tidsgränsen: posten ligger kvar och skickas igen nästa synk.
       return { kind: "offline" };
     }
     if (response.status === 401 || response.status === 403) return { kind: "unauthorized" };
@@ -49,7 +51,8 @@ export type PartyStateOutcome =
 export async function fetchPartyState(raceId: string, fetcher: typeof fetch = fetch): Promise<PartyStateOutcome> {
   let response: Response;
   try {
-    response = await fetcher(`/api/admin/races/${encodeURIComponent(raceId)}/administrator/party`, { credentials: "same-origin", cache: "no-store" });
+    response = await fetchWithTimeout(fetcher, `/api/admin/races/${encodeURIComponent(raceId)}/administrator/party`,
+      { credentials: "same-origin", cache: "no-store" }, SMALL_REQUEST_TIMEOUT_MS);
   } catch {
     return { kind: "offline" };
   }

@@ -153,5 +153,30 @@ export const superadminEn: Texts<typeof superadminSv> = {
   log: "Log",
   logHelp: "Latest actions, newest first. The log cannot be changed.",
   logEmpty: "No actions yet.",
-  logColumns: { when: "When", who: "Who", what: "What", target: "Target", reason: "Reason" }
+  logColumns: { when: "When", who: "Who", what: "What", target: "Target", reason: "Reason" },
+  geo: {
+    title: "Laser runs",
+    help: "Who is running laser jobs right now, each account's month and the latest runs. Tiles count as against the account's monthly limit.",
+    refresh: "Refresh",
+    updated: (time: string) => `Fetched ${time}.`,
+    loading: "Fetching the runs …",
+    failed: "The runs could not be fetched.",
+    activeTitle: "Right now",
+    activeEmpty: "No runs are running or waiting.",
+    serversTitle: "Geo servers",
+    serversEmpty: "No geo server is running.",
+    server: (name: string, type: string, status: string) => `${name} (${type}) – ${status}`,
+    serverStatus: { STARTING: "starting", READY: "running" } as Record<string, string>,
+    lastJob: (time: string) => `latest run ${time}`,
+    monthTitle: "This month per account",
+    monthEmpty: "No runs this month.",
+    recentTitle: "Latest runs",
+    recentEmpty: "No runs yet.",
+    removedAccount: "deleted account",
+    columns: { when: "Created", account: "Account", project: "Map project", run: "Run", status: "Status", tiles: "Tiles", time: "Run time",
+      server: "Server", jobs: "Runs", failed: "Failed", minutes: "Run time", last: "Latest" },
+    status: { QUEUED: "Waiting", RUNNING: "Running", DONE: "Done", FAILED: "Failed", CANCELLED: "Cancelled" } as Record<string, string>,
+    kind: { PULLAUTIN: "Laser", DWG: "DXF" } as Record<string, string>,
+    minutes: (value: number) => value < 1 ? "under 1 min" : value < 60 ? `${value} min` : `${Math.floor(value / 60)} h ${value % 60} min`
+  }
 };

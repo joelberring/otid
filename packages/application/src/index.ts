@@ -17,6 +17,7 @@ export { changeRacePersonRoleAsAdmin, type RacePersonRoleResult } from "./race-p
 export * from "./purge";
 export * from "./superadmin";
 export * from "./account-storage";
+export { readSuperadminGeoJobs } from "./superadmin-geo-jobs";
 export * from "./public-race-visibility";
 export * from "./public-races";
 export * from "./race-publication";

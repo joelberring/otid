@@ -17,6 +17,7 @@ import { actionRequest, ResetLink, SuperadminActionPanel, type LimitValues, type
 import { AccountStorageSection } from "../account-storage";
 import { SuperadminInstallation } from "./superadmin-installation";
 import { SuperadminClubs } from "./superadmin-clubs";
+import { SuperadminGeoJobs } from "./superadmin-geo-jobs";
 import { NewsEditor } from "../news/news-editor";
 import styles from "../account-pages.module.css";
 import { raceTitle, shownRaceName } from "@o-tid/domain";
@@ -121,7 +122,7 @@ export function SuperadminPage() {
     defaultRegenerableQuotaMb: overview?.limits.defaultRegenerableQuotaMb ?? 10_240 });
 
   const sections: SectionPageItem[] = [{ id: "tavlingar", label: text.races }, { id: "konton", label: text.accounts },
-    { id: "granser", label: text.limits }, { id: "nyheter", label: text.news }, { id: "logg", label: text.log }];
+    { id: "granser", label: text.limits }, { id: "laser", label: text.geo.title }, { id: "nyheter", label: text.news }, { id: "logg", label: text.log }];
   const active = sections.some(item => item.id === chosen) ? chosen! : "tavlingar";
   return <main className={styles.page}>
     {/* Översynen 2026-11-29 (C): skalet har menyn och kontot; sidan har bara sitt namn. */}
@@ -226,6 +227,9 @@ export function SuperadminPage() {
       </Section>
       {storageFor && <AccountStorageSection id="superadmin-lagring" url={`/api/superadmin/accounts/${storageFor.accountId}/storage`}
         canPrune={false} title={text.storageOf(storageFor.email)} />}</>}
+
+      {/* Ägaren 2026-12-01: laserkörningarna, hämtas först när avsnittet öppnas. */}
+      {active === "laser" && <Section id="superadmin-laser" title={text.geo.title} help={text.geo.help}><SuperadminGeoJobs /></Section>}
 
       {/* ADR-0230: allmänna nyheter till startsidan och moderering av klubbarnas. */}
       {active === "nyheter" && <NewsEditor base="/api/superadmin/news" scope="superadmin" />}

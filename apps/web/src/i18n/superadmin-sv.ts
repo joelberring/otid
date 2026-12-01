@@ -153,5 +153,31 @@ export const superadminSv = {
   log: "Logg",
   logHelp: "Senaste åtgärderna, nyast först. Loggen kan inte ändras.",
   logEmpty: "Inga åtgärder ännu.",
-  logColumns: { when: "När", who: "Vem", what: "Vad", target: "Mot", reason: "Skäl" }
+  logColumns: { when: "När", who: "Vem", what: "Vad", target: "Mot", reason: "Skäl" },
+  /** Ägaren 2026-12-01: laserkörningarna. */
+  geo: {
+    title: "Laserkörningar",
+    help: "Vilka som kör laser just nu, varje kontos månad och de senaste körningarna. Rutorna räknas som mot kontots månadsgräns.",
+    refresh: "Uppdatera",
+    updated: (time: string) => `Hämtat ${time}.`,
+    loading: "Hämtar körningarna …",
+    failed: "Körningarna kunde inte hämtas.",
+    activeTitle: "Just nu",
+    activeEmpty: "Inga körningar pågår eller väntar.",
+    serversTitle: "Geo-servrar",
+    serversEmpty: "Ingen geo-server är igång.",
+    server: (name: string, type: string, status: string) => `${name} (${type}) – ${status}`,
+    serverStatus: { STARTING: "startar", READY: "igång" } as Record<string, string>,
+    lastJob: (time: string) => `senaste körning ${time}`,
+    monthTitle: "Den här månaden per konto",
+    monthEmpty: "Inga körningar den här månaden.",
+    recentTitle: "Senaste körningarna",
+    recentEmpty: "Inga körningar ännu.",
+    removedAccount: "borttaget konto",
+    columns: { when: "Skapad", account: "Konto", project: "Kartprojekt", run: "Körning", status: "Status", tiles: "Rutor", time: "Körtid",
+      server: "Server", jobs: "Körningar", failed: "Misslyckade", minutes: "Körtid", last: "Senast" },
+    status: { QUEUED: "Väntar", RUNNING: "Pågår", DONE: "Klar", FAILED: "Misslyckad", CANCELLED: "Avbruten" } as Record<string, string>,
+    kind: { PULLAUTIN: "Laser", DWG: "DXF" } as Record<string, string>,
+    minutes: (value: number) => value < 1 ? "under 1 min" : value < 60 ? `${value} min` : `${Math.floor(value / 60)} h ${value % 60} min`
+  }
 } as const;

@@ -79,3 +79,7 @@
 }
 .details { display: grid; gap: 12px; max-width: 620px; }
 .details > p { margin: 0; }
+/* Superadmins laserkörningar (2026-12-01): breda tabeller under egna rubriker, inte i en smal panel. */
+.stack { display: grid; gap: 16px; }
+.stack h3 { font-size: var(--text-md); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

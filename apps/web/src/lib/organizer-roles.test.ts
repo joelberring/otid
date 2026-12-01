@@ -253,6 +253,7 @@ const ROUTES: Record<string, Partial<Record<Method, Rule>>> = {
   // --- Superadmin (ADR-0172) ---------------------------------------------------------------------------------------------------
   "superadmin": { GET: { allow: ["SUPERADMIN"] } },
   "superadmin/accounts/[accountId]/storage": { GET: { allow: ["SUPERADMIN"] } },
+  "superadmin/geo-jobs": { GET: { allow: ["SUPERADMIN"] } },
   // ADR-0230: allmänna nyheter och moderering.
   "superadmin/news": { GET: { allow: ["SUPERADMIN"] }, POST: { allow: ["SUPERADMIN"], body: () => ({ formatVersion: 1, requestId: id(), title: "Behörighetstest", body: "", link: "" }) } },
   "superadmin/news/[newsId]": { PUT: { allow: ["SUPERADMIN"], body: () => ({ formatVersion: 1, requestId: id(), title: "Behörighetstest", body: "", link: "" }) }, DELETE: { allow: ["SUPERADMIN"] } },

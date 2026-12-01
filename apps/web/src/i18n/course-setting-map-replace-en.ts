@@ -3,7 +3,7 @@ import type { mapReplaceSv } from "./course-setting-map-replace-sv";
 
 /** English: replace the map file in course setting. */
 export const mapReplaceEn: Texts<typeof mapReplaceSv> = {
-  menu: "Replace map file …",
+  menu: "Replace or straighten the map …",
   heading: "Replace map file",
   current: (fileName: string, scale: string) => `Now: ${fileName} · 1:${scale}`,
   help: "For a new version of the map, e.g. from the mapper or the course setter. Courses and controls stay at the same map coordinates: if it is the same map, revised, they end up right. The map image in Map and route choice is replaced at the same time.",

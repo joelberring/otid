@@ -54,7 +54,7 @@ import { AppearancePanel, LabelPanel } from "./course-setting-appearance";
 import { CircleCuttingPanel, useDetailGaps } from "./course-setting-circle-cutting";
 import { useFieldMode, useLockedPage } from "./course-setting-field";
 import { FilePanel, type ReadFile } from "./course-setting-file";
-import { MapReplacePanel } from "./course-setting-map-replace"; import { RaceMapProtectionPanel } from "./race-map-protection";
+import { MapReplacePanel } from "./course-setting-map-replace"; import { MapRotationPanel } from "./course-setting-map-rotation"; import { RaceMapProtectionPanel } from "./race-map-protection";
 import { mapReplaceSv } from "../../i18n/course-setting-map-replace-sv";
 import { mapReplaceEn } from "../../i18n/course-setting-map-replace-en";
 import { importedImageHashes } from "../../lib/course-setting-paper-api";
@@ -779,6 +779,7 @@ export function CourseSettingEditor({ raceId, state, notice, noticeStays, onRelo
     </Dialog>}
     {dialog === "map" && access.admin && <Dialog title={mapReplaceText.heading} onClose={() => setDialog(undefined)}>
       <MapReplacePanel raceId={raceId} mapFile={state.mapFile} document={document} flush={flush} onReplaced={next => { setDialog(undefined); onReload(next); }} onLockChanged={() => { setDialog(undefined); onReload(); }} />
+      <MapRotationPanel document={document} session={vectorSession} locked={mapLocked} readOnly={readOnly} onEdits={edits => edit(current => applySteps(current, edits, applyEdit))} />
     </Dialog>}
     {dialog === "transfer" && access.admin && <Dialog title={text.transfer.heading} onClose={() => setDialog(undefined)}>
       <TransferPanel raceId={raceId} ready={!busy} flush={flush} version={() => sync.version} />

@@ -229,3 +229,30 @@ schemaändring och ingen ny lagring på servern; datorvyn och bredder över 640 
 - Spårningen godkänns ändå aktivt inför varje pass, med högst 2,5 timmar (tillägget ovan). Inställningen ersätter aldrig
   godkännandet.
 - Öppet: hur valet görs för barn (målsman).
+
+## Tillägg 2026-12-01 – länkar och svep i appen (TestFlight bygge 4)
+
+Ägaren provade 1.0.0 (bygge 4) i TestFlight på iPhone och såg två fel.
+
+- **Flikraden nertill «hoppade upp» vid svep uppåt.** Capacitor sätter redan `scrollView.bounces = false` på iOS, så vanlig
+  studs är inte hela förklaringen; iOS 26:s WebKit har ett känt fel där `position: fixed` flyttar sig när svepets riktning
+  ändras (WebKit bugg 297779, också i WKWebView, särskilt efter att tangentbordet varit uppe). Orsaken är inte bekräftad på
+  telefon. Rättat på tre sätt: (1) i appen har `html` och `body` `overscroll-behavior: none` (WebKit och Chrome stänger då själva
+  av studsen och sträckningen för sidan; inre rullbara ytor och nyp i kartredigeraren påverkas inte); (2) i iPhone-appen räknar
+  flikraden, tävlingsraden och sidans bottenmarginal inte med `env(safe-area-inset-bottom)`, eftersom webbvyn redan slutar ovanför
+  hemstrecket (`OTidRootViewController`) – inget värde som kan ändras under svepet; (3) inbyggt: iOS `alwaysBounceVertical`/
+  `Horizontal = false` utöver Capacitors `bounces = false`, Android `OVER_SCROLL_NEVER` (Android 12+ sträcker annars hela webbvyn).
+- **Länkar till O-Tid öppnades i Safari.** Länkar med `target="_blank"` och `window.open` (Öppna avläsning, avläsningen och
+  speakern i arbetsytan, avläsningens «‹» och Resultat, Byt funktion med ansluten station, hjälpens Om O-Tid m.fl.) går i Capacitors
+  `createWebViewWith` till `UIApplication.open`. Nu öppnas adresser med samma schema, värd och port som appens server i appen
+  själv; andra domäner, `mailto:` och `tel:` som förut utanför. Gemensamt, inte per länk: webben (`lib/app-links.ts`, rotlayouten
+  och tävlingsradens smala rad för de statiska skalen) fångar sådana länkar och `window.open` bara i appen och byter sida i samma
+  vy; iOS-delen (`OTidLinkDelegate`) gör samma sak för det som ändå når `createWebViewWith`. Android laddade redan samma värd i
+  webbvyn (Capacitor slår inte på flera fönster).
+- **Ingen ny flik i appen:** en sida som har något igång säger det med `beforeunload` som i webbläsaren (kartredigeraren och
+  banläggningen med osparat; nu också avläsningen med ansluten station, bara i appen). Appen frågar då innan sidan lämnas;
+  arbetsytans länkar som förut öppnades i ny flik går genom arbetsytans vanliga «osparat»-prov. Tillbaka med «Byt funktion»,
+  «‹ Mitt O-Tid» eller flikraden. Webbvyns svep bakåt slås inte på (kartredigeraren och banläggningen har egna svep vid kanten).
+- Inte omfattat: PDF:er som öppnas som `blob:` (kartprojektets utskrift) öppnas inte i appen; det är som förut.
+- Webbändringen kräver serveruppdatering och hjälper redan bygge 4 (avläsningens och Masterminds skal byggs om med servern). Den
+  inbyggda delen kräver ny appversion (bygge 5).

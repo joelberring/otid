@@ -9,6 +9,10 @@ plus Bluetooth-modulen `@capacitor-community/bluetooth-le` för Reader BT och kv
 > `kotlinc`, utan Android) och jämförd prov för prov med webbens förlaga. Inget är provat på en telefon. Allt i appen är
 > `untested` tills provlistan nedan är genomgången på riktiga telefoner.
 
+> **Nästa bygge är 5** (iOS *Build* 5, Android `versionCode` 5; *Version*/`versionName` 1.0.0 kan stå kvar). Bygge 4 gick till
+> TestFlight 2026-12-01; bygge 5 har rättningarna för flikraden vid svep och länkarna som öppnades i Safari (ADR-0227 tillägg
+> 2026-12-01, «Länkar och svep i appen»). Projekten står fortfarande på 3; höj till 5 vid uppladdningen.
+
 ## Vad som finns
 
 ```text
@@ -167,7 +171,7 @@ nätet är ingen säker kontext, så webbläsarens egen GPS och service worker f
    *Background Modes → Location updates* finns (den står i `Info.plist`).
 4. Bygg mot en ansluten iPhone (⌘R) och rätta kompileringsfel: Swift-koden har aldrig byggts. På telefonen första gången:
    *Inställningar → Integritet och säkerhet → Utvecklarläge*. Gå igenom provlistan så långt det går med kabeln i.
-5. Höj byggnumret för varje uppladdning: målet **App** → *General* → *Build* (står på 3; nästa 4). *Version* 1.0.0 kan stå
+5. Höj byggnumret för varje uppladdning: målet **App** → *General* → *Build* (står på 3 i repot; bygge 4 är uppladdat, nästa 5). *Version* 1.0.0 kan stå
    kvar för fler byggen.
 6. Välj *Any iOS Device (arm64)* som mål, *Product → Archive*. När arkivet är klart öppnas *Organizer*: *Distribute App →
    App Store Connect → Upload*, låt Xcode sköta signeringen.
@@ -185,7 +189,7 @@ nätet är ingen säker kontext, så webbläsarens egen GPS och service worker f
 2. `pnpm --filter @o-tid/mobile open:android`. Låt Gradle synka (Android Gradle Plugin 8.13 och Kotlin 2.2.21; föreslår
    Studio nyare versioner går det bra att ta dem). Bygg (*Build → Make Project*) och rätta kompileringsfel: Kotlin-koden har
    aldrig byggts. Kör på en telefon med USB-felsökning och gå igenom provlistan så långt det går.
-3. Höj `versionCode` i `android/app/build.gradle` för varje uppladdning (står på 3; nästa 4). `versionName` 1.0.0 kan stå kvar.
+3. Höj `versionCode` i `android/app/build.gradle` för varje uppladdning (står på 3 i repot; nästa 5). `versionName` 1.0.0 kan stå kvar.
 4. *Build → Generate Signed App Bundle or APK → Android App Bundle*. Första gången: *Create new…* uppladdningsnyckel. Spara
    nyckelfilen och lösenorden **utanför repot** (t.ex. i lösenordshanteraren); utan dem går appen inte att uppdatera. Välj
    *release*. Filen hamnar i `android/app/release/app-release.aab` (ignoreras av git).
@@ -232,6 +236,14 @@ systemversion och appversion (1.0.0, bygge …) vid varje punkt. Allt är `untes
 - [ ] **Batteri:** notera batteriprocent före och efter timmen med låst skärm, med och utan magnetstämpling.
 - [ ] Avslag: neka plats, välj ungefärlig plats, neka notiser (Android 13+). Webben ska visa att appen inte spårar.
 - [ ] Ikonen och startbilden ser rätt ut (Android: rund, fyrkantig och med tema; iOS hemskärm och TestFlight).
+- [ ] **Flikraden står still vid svep (bygge 5):** på Mitt O-Tid, Kartor och en tävlings sida (tävlingsraden), svep uppåt och
+      nedåt snabbt, också förbi sidans slut och början, och efter att tangentbordet varit uppe (t.ex. efter inloggningen). Raden
+      nertill ska stå still och sidan inte studsa. Kartor, listor och kartredigeraren (nyp för att zooma) rullar som förut.
+- [ ] **Länkar stannar i appen (bygge 5):** «Öppna avläsning» (Tävlingsdagen), avläsningen och speakern i arbetsytans spalt,
+      Resultat och «‹» i avläsningen, «Om O-Tid» i hjälpen och Publicera → Öppna sidan öppnas i appen, inte i Safari/Chrome.
+      Tillbaka med «Byt funktion», «‹ Mitt O-Tid» eller flikraden. Med ansluten Reader BT: «Byt funktion» säger att stationen
+      kopplas från, och appen frågar innan avläsningen lämnas (Avbryt = stationen är kvar). Länken till OpenStreetMap och
+      e-postlänkar öppnas fortfarande utanför appen.
 
 **Bluetooth i appen (Reader BT och kvittoskrivaren)**
 

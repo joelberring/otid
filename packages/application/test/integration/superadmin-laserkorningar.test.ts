@@ -66,7 +66,7 @@ describe("superadmin: laserkörningar", () => {
 
     const boss = await registerTestAccount(db, `super.${randomUUID().slice(0, 6)}`, NOW);
     await setSuperadmin(db, { email: boss.email, superadmin: true });
-    const login = await loginUserAccount(db, { formatVersion: 1, email: boss.email, password: boss.password });
+    const login = await loginUserAccount(db, { formatVersion: 1, email: boss.email, password: boss.password }, { now: NOW });
     if (login.status !== "authenticated") throw new Error(login.status);
     const result = await readSuperadminGeoJobs(db, { sessionToken: login.sessionToken, csrfCookie: login.csrfToken, csrfHeader: login.csrfToken }, NOW);
     if (result.status !== "ok") throw new Error(result.status);

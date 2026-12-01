@@ -95,7 +95,7 @@ export async function createRelayClassAsAdmin(db: Database, input: Authenticatio
   const key = relayClassCreateIdempotencyKeySchema.safeParse(input.idempotencyKey);
   if (!intent || !key.success || key.data !== `relay-class:${intent.requestId}` || !uuid.test(input.raceId)) return { status: "invalid-request" };
   if (relayLegRuleProblem(relayLegRules(intent.legs))) return { status: "invalid-request" };
-  return mutate(db, input, "CLASS", intent, value => relayClassCreateResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
+  return mutate<RelayClassCreateResponse>(db, input, "CLASS", intent, value => relayClassCreateResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
     // Steg 56: klassens bana är sträcka 1:s (ADR-0174 beslut 10); den visas inte i formuläret.
     const version = await latestCourseVersion(tx, raceId, intent.legs[0]?.courseId ?? intent.courseId);
     if (!version) return { status: "not-found" };
@@ -127,7 +127,7 @@ export async function registerRelayTeamAsAdmin(db: Database, input: Authenticati
   const intent = parseIntent(relayTeamCreateRequestSchema, input.request);
   const key = relayTeamCreateIdempotencyKeySchema.safeParse(input.idempotencyKey);
   if (!intent || !key.success || key.data !== `relay-team:${intent.requestId}` || !uuid.test(input.raceId)) return { status: "invalid-request" };
-  return mutate(db, input, "TEAM", intent, value => relayTeamCreateResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
+  return mutate<RelayTeamCreateResponse>(db, input, "TEAM", intent, value => relayTeamCreateResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
     const config = (await loadRelayClassConfigs(tx, raceId)).get(intent.classId);
     if (!config) return { status: "not-found" };
     const slots = relayTeamSlots(config, intent.runners);
@@ -176,7 +176,7 @@ export async function changeRelayLegRunnerAsAdmin(db: Database, input: Authentic
   const intent = parseIntent(relayLegRunnerRequestSchema, input.request);
   const key = relayLegRunnerIdempotencyKeySchema.safeParse(input.idempotencyKey);
   if (!intent || !key.success || key.data !== `relay-leg-runner:${intent.requestId}` || !uuid.test(input.raceId)) return { status: "invalid-request" };
-  return mutate(db, input, "LEG_RUNNER", intent, value => relayLegRunnerResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
+  return mutate<RelayLegRunnerResponse>(db, input, "LEG_RUNNER", intent, value => relayLegRunnerResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
     const [entry] = await tx.select({ id: schema.entries.id, classId: schema.entries.classId, version: schema.entries.version,
       cardEntryId: schema.entries.relayCardEntryId })
       .from(schema.entries).where(and(eq(schema.entries.raceId, raceId), eq(schema.entries.teamId, intent.teamId),
@@ -242,7 +242,7 @@ export async function setRelayStartTimesAsAdmin(db: Database, input: Authenticat
   const key = relayStartTimesIdempotencyKeySchema.safeParse(input.idempotencyKey);
   if (!intent || !key.success || key.data !== `relay-start-times:${intent.requestId}` || !uuid.test(input.raceId) ||
       new Set(intent.legs.map(leg => leg.leg)).size !== intent.legs.length) return { status: "invalid-request" };
-  return mutate(db, input, "START_TIMES", intent, value => relayStartTimesResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
+  return mutate<RelayStartTimesResponse>(db, input, "START_TIMES", intent, value => relayStartTimesResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
     const config = (await loadRelayClassConfigs(tx, raceId)).get(intent.classId);
     if (!config) return { status: "not-found" };
     for (const change of intent.legs) {

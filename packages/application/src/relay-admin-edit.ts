@@ -296,7 +296,7 @@ export async function editRelayTeamAsAdmin(db: Database, input: Input, now = new
   const intent = parseIntent(relayTeamEditRequestSchema, input.request);
   const key = relayTeamEditIdempotencyKeySchema.safeParse(input.idempotencyKey);
   if (!intent || !key.success || key.data !== `relay-team-edit:${intent.requestId}` || !uuid.test(input.raceId)) return { status: "invalid-request" };
-  return mutate(db, input, "TEAM_EDIT", intent, value => relayTeamEditResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
+  return mutate<RelayTeamEditResponse>(db, input, "TEAM_EDIT", intent, value => relayTeamEditResponseSchema.parse(value), now, async (tx, raceId, snapshotVersionAfter) => {
     const [team] = await tx.select({ id: schema.teams.id, classId: schema.teams.classId }).from(schema.teams)
       .where(and(eq(schema.teams.id, intent.teamId), eq(schema.teams.raceId, raceId), isNull(schema.teams.struckAt))).for("update");
     if (!team) return { status: "not-found" };
@@ -318,7 +318,7 @@ export async function setRelayTeamDidNotStartAsAdmin(db: Database, input: Input,
   const intent = parseIntent(relayTeamDidNotStartRequestSchema, input.request);
   const key = relayTeamDidNotStartIdempotencyKeySchema.safeParse(input.idempotencyKey);
   if (!intent || !key.success || key.data !== `relay-team-dns:${intent.requestId}` || !uuid.test(input.raceId)) return { status: "invalid-request" };
-  return mutate(db, input, "TEAM_DID_NOT_START", intent, value => relayTeamDidNotStartResponseSchema.parse(value), now,
+  return mutate<RelayTeamDidNotStartResponse>(db, input, "TEAM_DID_NOT_START", intent, value => relayTeamDidNotStartResponseSchema.parse(value), now,
     async (tx, raceId, snapshotVersionAfter, actorAccountId) => {
       const [team] = await tx.select({ id: schema.teams.id, classId: schema.teams.classId }).from(schema.teams)
         .where(and(eq(schema.teams.id, intent.teamId), eq(schema.teams.raceId, raceId), isNull(schema.teams.struckAt)));

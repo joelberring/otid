@@ -138,7 +138,8 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
       setRaceTitle(state.raceTitle);
       setPaperLinks(state.paperLinks);
       setHasMap(state.mapFile !== null); setMapSha256(state.mapFile?.sha256);
-      if (state.mapFile?.bounds) setMapBounds(state.mapFile.bounds);
+      // ADR-0223 del 3: med «Räta upp kartan» gäller den vridna kartans gränser (ur Workern), inte kartfilens.
+      if (state.mapFile?.bounds && !next?.event.mapRotation) setMapBounds(state.mapFile.bounds);
       if (next && first) {
         const wanted = new URLSearchParams(window.location.search).get("course");
         setChosen(wanted && (wanted === ALL_CONTROLS || next.courses.some(course => course.id === wanted)) ? [wanted]
@@ -148,8 +149,10 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
   }, [raceId]);
   useEffect(() => { void load(true); }, [load]);
 
-  // Kartfilen i en Worker; sidornas bilder ritas en i taget (gemensamt med Layout).
-  const map = usePrintMap(raceId, hasMap && (mapSha256 ?? true), bounds => setMapBounds(current => current ?? bounds));
+  // Kartfilen i en Worker; sidornas bilder ritas en i taget (gemensamt med Layout). ADR-0223 del 3: vriden som i banläggningen.
+  const loadedRotation = loaded?.event.mapRotation;
+  const map = usePrintMap(raceId, hasMap && (mapSha256 ?? true),
+    bounds => setMapBounds(current => loadedRotation ? bounds : current ?? bounds), loadedRotation);
   const { session, mapState, colors, usage, mapScale, renderImage } = map;
 
   // Kartbuntarna (steg 61) när en karta per löpare skrivs ut.

@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { schema, type Database } from "@o-tid/database";
 import { consumeAccountRequestAllowance } from "./account-throttle";
-import type { CourseSettingDocument } from "@o-tid/course-setting";
+import { mapForDocument, type CourseSettingDocument } from "@o-tid/course-setting";
 import { readMapFile } from "@o-tid/map-file";
 import type { RouteChoiceSettings } from "@o-tid/route-choice";
 import { measureCourseLevels } from "./course-level";
@@ -345,7 +345,8 @@ async function runCourseRenderJob(db: Database, job: ClaimedMapJob, deps: { work
   try {
     if (job.kind === "COURSE_LEVEL") {
       if (!file || !source) { await failMapJob(db, job.id, deps.worker, "Tävlingen har ingen kartfil; nivån kan inte mätas"); return "FAILED"; }
-      const map = readMapFile(new Uint8Array(file), source.fileName);
+      // ADR-0223 del 3: kartan vriden som banläggningen visar den.
+      const map = mapForDocument(readMapFile(new Uint8Array(file), source.fileName), request.document as CourseSettingDocument);
       const result = measureCourseLevels(map, request.document as CourseSettingDocument, (job.request.settings ?? { version: 1 }) as RouteChoiceSettings,
         typeof request.course === "string" ? request.course : undefined);
       await finish(db, job.id, deps.worker, { status: "DONE", result: { courses: result }, image: null }, now);

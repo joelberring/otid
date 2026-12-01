@@ -201,6 +201,7 @@ export function editTouches(edit: CourseSettingEdit): string[] {
     // ADR-0199: per varning, så att två som godtar olika varningar samtidigt inte krockar.
     case "SET_ACCEPTED_CHECKS": return Object.keys(edit.checks).sort().map(key => `event:acceptedChecks:${key}`);
     case "SET_ROUTE_HINTS": return Object.keys(edit.hints).sort().map(key => `event:routeHints:${key}`);
+    case "SET_MAP_ROTATION": return ["event:mapRotation"];
     case "PUT_PAPER_TEMPLATE": return [`event:paperTemplates:${edit.template.id}`];
     case "DELETE_PAPER_TEMPLATE": return [`event:paperTemplates:${edit.id}`, "event:paperLayouts"];
     case "PUT_OBJECTS": return [

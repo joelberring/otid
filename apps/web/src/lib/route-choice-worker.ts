@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { MapFileError, readMapFile, type ParsedMap } from "@o-tid/map-file";
+import { MapFileError, readMapFile, rotateParsedMap, type ParsedMap } from "@o-tid/map-file";
 import { controlFeatures, legFeatures, prepareLevelMap, type LegLevelFeatures } from "@o-tid/course-setting";
 import { analyseLeg, buildCostModel, calibrateSpeeds, resolveSettings, type CostModel, type RouteChoiceSettings } from "@o-tid/route-choice";
 import type { RouteChoiceWorkerRequest, RouteChoiceWorkerResponse } from "./route-choice-worker-protocol";
@@ -95,7 +95,7 @@ function handle(request: RouteChoiceWorkerRequest): Promise<void> | void {
     case "load":
       activeRun += 1;
       settings = request.settings;
-      map = readMapFile(new Uint8Array(request.bytes), request.fileName);
+      map = rotateParsedMap(readMapFile(new Uint8Array(request.bytes), request.fileName), request.rotation);
       build();
       return;
     case "settings":

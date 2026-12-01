@@ -1,4 +1,5 @@
 import type { CostModel, LegAnalysis, LegInput, RouteChoiceSettings } from "@o-tid/route-choice";
+import type { MapRotation } from "@o-tid/map-file";
 import type { CalibrationResult, CalibrationSample, LevelLegRequest, LevelMeasured, RouteChoiceWorkerErrorCode, RouteChoiceWorkerRequest,
   RouteChoiceWorkerResponse, SpeedFactors } from "./route-choice-worker-protocol";
 import type { LevelControlInput } from "@o-tid/course-setting";
@@ -57,10 +58,10 @@ export class RouteChoiceSession {
 
   /** Läser kartfilen och bygger kostnadsmodellen; `onModel` får okända symboler och farterna. */
   load(bytes: ArrayBuffer, fileName: string, settings: RouteChoiceSettings, onModel: (model: RouteChoiceModel) => void,
-    onError: (code: RouteChoiceWorkerErrorCode) => void) {
+    onError: (code: RouteChoiceWorkerErrorCode) => void, rotation?: MapRotation) {
     this.onModel = onModel; this.onError = onError;
     this.cancel();
-    this.send({ type: "load", bytes, fileName, settings }, [bytes]);
+    this.send({ type: "load", bytes, fileName, settings, ...(rotation ? { rotation } : {}) }, [bytes]);
   }
 
   /** Nya inställningar: modellen byggs om (och `onModel` anropas igen). Pågående körning avbryts. */

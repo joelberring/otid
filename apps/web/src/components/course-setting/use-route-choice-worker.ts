@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { RouteChoiceSettings } from "@o-tid/route-choice";
+import { mapRotationKey, type MapRotation } from "@o-tid/map-file";
 import type { FieldStore } from "../../lib/course-setting-offline";
 import { controlledWorker } from "../../lib/course-setting-worker";
 import { fetchRouteChoice } from "../../lib/route-choice-api";
@@ -18,8 +19,10 @@ const createRouteWorker = () => controlledWorker(() => new Worker(new URL("../..
  * annars från servern), i stället för att en kopia hålls i minnet hela tiden.
  */
 export function useRouteChoiceWorker(input: { raceId: string; mapSha256: string | undefined; admin: boolean; storage: FieldStore;
-  wanted: boolean }) {
+  wanted: boolean; rotation?: MapRotation | undefined }) {
   const { raceId, mapSha256, admin, storage, wanted } = input;
+  // ADR-0223 del 3: kartan vriden som i banläggningen; en ny vinkel läser kartan igen.
+  const rotation = input.rotation, rotationKey = mapRotationKey(rotation);
   const session = useRef<RouteChoiceSession | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -40,7 +43,7 @@ export function useRouteChoiceWorker(input: { raceId: string; mapSha256: string 
         const worker = new RouteChoiceSession(createRouteWorker);
         session.current = worker;
         worker.load(file.bytes, file.fileName, settings, () => { if (!closed) setReady(true); },
-          () => { if (!closed) { setReady(false); setFailed(true); } });
+          () => { if (!closed) { setReady(false); setFailed(true); } }, rotation);
       } catch (error) {
         if (closed) return;
         console.error("Vägvalen kunde inte startas", error);
@@ -48,6 +51,6 @@ export function useRouteChoiceWorker(input: { raceId: string; mapSha256: string 
       }
     })();
     return () => { closed = true; controller.abort(); session.current?.close(); session.current = undefined; setReady(false); };
-  }, [started, raceId, mapSha256, admin, storage]);
+  }, [started, raceId, mapSha256, admin, storage, rotationKey]);
   return { session, ready, failed, started };
 }

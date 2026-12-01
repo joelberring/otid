@@ -1,7 +1,7 @@
 import type {
   CircleArc, DescriptionSuggestion, DetailCircle, NumberObstaclesData, PrintableSymbol, PrintSymbolOverride, SuggestOptions, SymbolCatalogEntry, TrainingMapPass
 } from "@o-tid/course-setting";
-import type { ColorAdjust, ColorUsage, MapColor, MapGeoreference, Point } from "@o-tid/map-file";
+import type { ColorAdjust, ColorUsage, MapColor, MapGeoreference, MapRotation, Point } from "@o-tid/map-file";
 import type { Bounds } from "./course-setting-viewport";
 
 /**
@@ -9,7 +9,8 @@ import type { Bounds } from "./course-setting-viewport";
  * Kartfilen läses en gång; varje ny vy ger en ny bild (en äldre beställning som inte hunnit ritas hoppas över).
  */
 export type MapRenderRequest =
-  | { readonly type: "load"; readonly bytes: ArrayBuffer; readonly fileName: string }
+  /** ADR-0223 del 3: `rotation` = banläggningens «Räta upp kartan» (kartan vrids när den läses, filen ändras inte). */
+  | { readonly type: "load"; readonly bytes: ArrayBuffer; readonly fileName: string; readonly rotation?: MapRotation | undefined }
   | { readonly type: "render"; readonly id: number; readonly width: number; readonly height: number; readonly pxPerMm: number;
       readonly origin: Point;
       /** Steg 64: kartans färger enligt utskriftsprofilen (kartfilen ändras inte). */
@@ -37,8 +38,17 @@ export type MapRenderRequest =
   | { readonly type: "detailGaps"; readonly id: number; readonly circles: readonly DetailCircle[]; readonly sprint: boolean;
       /** ADR-0211 beslut 4: kontrollerna vars nummer placeras; svaret får kartans hinder för numren. */
       readonly points?: readonly { readonly id: string; readonly at: Point }[] | undefined }
+  /** ADR-0223 del 3: «Räta upp kartan» – nordlinjernas lutning och dagens magnetiska nord i kartfilen (utan vridning). */
+  | { readonly type: "north"; readonly id: number }
   /** ADR-0180 beslut 13: förslag på kontrollbeskrivning för punkterna (kontrollens id och läge). */
   | { readonly type: "suggest"; readonly id: number; readonly points: readonly SuggestPoint[]; readonly options: SuggestOptions };
+
+export interface MapNorth {
+  readonly lines?: { readonly degrees: number; readonly lines: number } | undefined;
+  readonly magnetic?: number | undefined;
+  /** Kartfilens mitt (originalkartans mm): vridpunkten när vinkeln sätts första gången. */
+  readonly center?: Point | undefined;
+}
 
 export interface SuggestPoint { readonly id: string; readonly at: Point }
 export type SuggestionsByControl = Readonly<Record<string, readonly DescriptionSuggestion[]>>;
@@ -59,6 +69,11 @@ export type MapRenderResponse =
   /** Tomt när kartan inte är inläst; `failed` när uträkningen misslyckades (editorn säger det). */
   | { readonly type: "suggestions"; readonly id: number; readonly suggestions: SuggestionsByControl; readonly failed?: boolean }
   | { readonly type: "symbols"; readonly id: number; readonly symbols: readonly SymbolCatalogEntry[] }
+  /**
+   * Kartfilens nordlinjer (lutning medurs, antal linjer) och hur många grader moturs kartan behöver vridas för att peka mot
+   * dagens magnetiska nord ur georeferensen (`magnetic`); saknas när kartan inte har dem.
+   */
+  | { readonly type: "north"; readonly id: number; readonly facts: MapNorth }
   /** Tomt när kartan inte är inläst. */
   | { readonly type: "printableSymbols"; readonly id: number; readonly symbols: readonly PrintableSymbol[] }
   | { readonly type: "error"; readonly code: MapRenderErrorCode };
@@ -78,6 +93,8 @@ export class MapRenderSession {
   private onSuggestions: ((suggestions: SuggestionsByControl, failed: boolean) => void) | undefined;
   private latestSymbols = 0;
   private onSymbols: ((symbols: readonly SymbolCatalogEntry[]) => void) | undefined;
+  private latestNorth = 0;
+  private onNorth: ((facts: MapNorth) => void) | undefined;
   private latestPrintable = 0;
   private onPrintable: ((symbols: readonly PrintableSymbol[]) => void) | undefined;
 
@@ -91,6 +108,7 @@ export class MapRenderSession {
       else if (message.type === "error") this.onError(message.code);
       else if (message.type === "detailGaps") { if (message.id === this.latestGaps) this.onGaps?.(message.gaps, message.failed === true, message.obstacles ?? {}); }
       else if (message.type === "suggestions") { if (message.id === this.latestSuggest) this.onSuggestions?.(message.suggestions, message.failed === true); }
+      else if (message.type === "north") { if (message.id === this.latestNorth) this.onNorth?.(message.facts); }
       else if (message.type === "symbols") { if (message.id === this.latestSymbols) this.onSymbols?.(message.symbols); }
       else if (message.type === "printableSymbols") { if (message.id === this.latestPrintable) this.onPrintable?.(message.symbols); }
       else if (message.type === "renderedPng") { if (message.id === this.latest && this.onRenderedPng) this.onRenderedPng(message.id, message.blob); }
@@ -100,7 +118,9 @@ export class MapRenderSession {
     this.worker.onerror = event => { event.preventDefault(); this.onError("FAILED"); };
   }
 
-  load(bytes: ArrayBuffer, fileName: string) { this.worker.postMessage({ type: "load", bytes, fileName } satisfies MapRenderRequest, [bytes]); }
+  load(bytes: ArrayBuffer, fileName: string, rotation?: MapRotation) {
+    this.worker.postMessage({ type: "load", bytes, fileName, ...(rotation ? { rotation } : {}) } satisfies MapRenderRequest, [bytes]);
+  }
 
   render(request: Omit<Extract<MapRenderRequest, { type: "render" }>, "type" | "id">, onRendered: (id: number, bitmap: ImageBitmap) => void): number {
     const id = ++this.latest;
@@ -133,6 +153,13 @@ export class MapRenderSession {
     const id = ++this.latestSuggest;
     this.onSuggestions = onSuggestions;
     this.worker.postMessage({ type: "suggest", id, points, options } satisfies MapRenderRequest);
+  }
+
+  /** ADR-0223 del 3: kartfilens nordlinjer och dagens magnetiska nord (utan vridning). */
+  north(onNorth: (facts: MapNorth) => void): void {
+    const id = ++this.latestNorth;
+    this.onNorth = onNorth;
+    this.worker.postMessage({ type: "north", id } satisfies MapRenderRequest);
   }
 
   /** Kartans symboler (träningslägets symbolfilter); bara svaret på den senaste beställningen används. */

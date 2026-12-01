@@ -27,6 +27,7 @@ import { enumerateCourseControls, findCourse } from "./walk";
 import { el } from "./xml";
 import { applyLayoutEdit, setLayoutSheetArea, setLayoutSheetNumber, setLayoutSheetPaper, type LayoutEdit } from "./print-layout-edit";
 import { MAIN_LAYOUT } from "./print-layouts";
+import { rotateDocument, validMapRotation } from "./map-rotation";
 
 const LAYOUT_EDIT_TYPES: ReadonlySet<string> = new Set(["ADD_LAYOUT", "UPDATE_LAYOUT", "DELETE_LAYOUT", "PUT_LAYOUT_SHEET", "SET_LAYOUT_CIRCLE_GAPS",
   "SET_LAYOUT_LEG_GAPS", "CLEAR_LAYOUT_ADJUSTMENTS", "SET_CLASS_LAYOUTS", "SAVE_LAYOUT_STATE", "RESTORE_LAYOUT_STATE", "DELETE_LAYOUT_STATE"]);
@@ -441,7 +442,7 @@ export function normalizeDegrees(degrees: number): number {
 const NO_BRANCH_EDITS: ReadonlySet<CourseSettingEdit["type"]> = new Set<CourseSettingEdit["type"]>(["ADD_CONTROL", "MOVE_CONTROL",
   "SET_CONTROL_CODE", "SET_CONTROL_ORIENTATION", "ADD_COURSE", "MOVE_NUMBER", "SET_LEG_BENDS", "SET_LEG_GAPS", "SET_CIRCLE_GAPS", "SET_EVENT",
   "SET_DESCRIPTION", "SET_DESCRIPTION_TEXT_LINE", "SET_POINTS", "SET_ACCEPTED_CHECKS", "SET_ROUTE_HINTS", "SET_APPEARANCE",
-  "RENUMBER_FORK_LETTERS", "SET_FORK_LETTER_LOCK"]);
+  "RENUMBER_FORK_LETTERS", "SET_FORK_LETTER_LOCK", "SET_MAP_ROTATION"]);
 
 /**
  * Gör en ändring. ADR-0175, tillägg 2026-11-12 (c) och 2026-11-21 (b): ändras en banas grenar står de gamla bokstäverna kvar
@@ -465,6 +466,8 @@ function applyDocumentEditOnly(document: CourseSettingDocument, edit: CourseSett
   }
   if (edit.type === "PUT_OBJECTS") return { document: putObjects(document, edit) };
   if (edit.type === "SET_APPEARANCE") return { document: setAppearance(document, edit.changes) };
+  // ADR-0223 del 3: «Räta upp kartan» – banorna vrids en gång med kartan (ändra vinkel = vrid med skillnaden).
+  if (edit.type === "SET_MAP_ROTATION") return { document: rotateDocument(document, document.event.mapRotation, validMapRotation(edit.rotation) ?? undefined) };
   if (edit.type === "ADD_SPECIAL" || edit.type === "MOVE_SPECIAL" || edit.type === "UPDATE_SPECIAL" || edit.type === "DELETE_SPECIAL" ||
     edit.type === "SET_PRINT_AREA" || edit.type === "PUT_PRINT_PROFILE" || edit.type === "DELETE_PRINT_PROFILE" || edit.type === "PUT_LAYOUT_TEMPLATE" ||
     edit.type === "DELETE_LAYOUT_TEMPLATE" || edit.type === "SET_PAPER_LAYOUT" || edit.type === "SET_RUNNER_BACK" ||

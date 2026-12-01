@@ -1,5 +1,5 @@
 import type { RaceMapSourceMetadata } from "@o-tid/contracts";
-import { controlBounds, moveDocumentPoints, type CourseSettingDocument } from "@o-tid/course-setting";
+import { controlBounds, moveDocumentPoints, rotateDocument, toOriginalMap, type CourseSettingDocument } from "@o-tid/course-setting";
 import { mapPointToProjected, projectedToMapPoint, type Point } from "@o-tid/map-file";
 
 /**
@@ -51,7 +51,11 @@ export function checkAlignment(from: VersionFacts, to: VersionFacts): AlignmentC
 /** Dokumentet på den nya kartversionen: kontrollerna genom `check.move` och förskjutningen (mm). */
 export function alignedDocument(document: CourseSettingDocument, check: AlignmentCheck, offset: { dx: number; dy: number }): CourseSettingDocument {
   if (check.alignment.kind === "SAME" && offset.dx === 0 && offset.dy === 0) return document;
-  return moveDocumentPoints(document, point => { const moved = check.move(point); return { x: moved.x + offset.dx, y: moved.y + offset.dy }; });
+  const move = (point: Point) => { const moved = check.move(point); return { x: moved.x + offset.dx, y: moved.y + offset.dy }; };
+  // ADR-0223 del 3: «Räta upp kartan» följer med. Kartversionerna jämförs i originalkartans mm; vridpunkten flyttas med.
+  const rotation = document.event.mapRotation;
+  if (!rotation) return moveDocumentPoints(document, move);
+  return rotateDocument(moveDocumentPoints(toOriginalMap(document), move), undefined, { degrees: rotation.degrees, pivot: move(rotation.pivot) });
 }
 
 /** Hamnar någon kontroll utanför den nya kartans yta? */

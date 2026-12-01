@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { offlineEn } from "../../i18n/course-setting-collab-en";
 import { useTexts } from "../language-provider";
 import type { CourseSettingState } from "@o-tid/contracts";
-import type { MapGeoreference } from "@o-tid/map-file";
+import { mapRotationKey, type MapGeoreference, type MapRotation } from "@o-tid/map-file";
 import { offlineSv } from "../../i18n/course-setting-offline-sv";
 import type { FieldStore } from "../../lib/course-setting-offline";
 import { MapRenderSession } from "../../lib/course-setting-map-protocol";
@@ -24,7 +24,9 @@ type MapFileStatus = "none" | "reading" | "ready" | "failed";
  * i stället används tävlingens färdigritade PNG via `createRasterMapRenderSession`.
  */
 export function useCourseSettingMapFile(input: { readonly raceId: string; readonly mapFile: CourseSettingState["mapFile"];
-  readonly storage: FieldStore; readonly say: (message: { tone: "attention"; text: string }) => void }) {
+  readonly storage: FieldStore; readonly say: (message: { tone: "attention"; text: string }) => void;
+  /** ADR-0223 del 3: banläggningens «Räta upp kartan»; en ny vinkel läser kartan igen vriden (filen ändras inte). */
+  readonly rotation?: MapRotation | undefined }) {
   const offlineText = useTexts(offlineSv, offlineEn);
   const { raceId, mapFile, storage } = input;
   const locked = mapFile?.sourceDownloadLocked === true;
@@ -36,6 +38,7 @@ export function useCourseSettingMapFile(input: { readonly raceId: string; readon
   const [bytes, setBytes] = useState<number>();
   const [progress, setProgress] = useState<number>();
   const say = input.say;
+  const rotation = input.rotation, rotationKey = mapRotationKey(rotation);
   useEffect(() => {
     if (!mapFile) return;
     const controller = new AbortController();
@@ -93,13 +96,13 @@ export function useCourseSettingMapFile(input: { readonly raceId: string; readon
         setProgress(undefined);
         setBytes(file.bytes.byteLength);
         // Kartfilen går över till Workern (ingen kopia stannar här).
-        created.load(file.bytes, file.fileName);
+        created.load(file.bytes, file.fileName, rotation);
         setSession(created);
         setVectorSession(created);
       } catch { if (!closed) { setProgress(undefined); setStatus("failed"); } }
     })();
     return () => { closed = true; controller.abort(); created.close(); };
-  // Bara en ny kartfil (sha256), låsstatus eller tävling läser om kartan, inte ett nytt tillstånd med samma fil.
-  }, [raceId, mapFile?.sha256, mapFile?.sourceDownloadLocked]);
+  // Bara en ny kartfil (sha256), låsstatus, tävling eller vridning läser om kartan, inte ett nytt tillstånd med samma fil.
+  }, [raceId, mapFile?.sha256, mapFile?.sourceDownloadLocked, rotationKey]);
   return { session, vectorSession, locked, bounds, status, georeference, bytes, progress };
 }

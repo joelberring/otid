@@ -1,4 +1,4 @@
-import type { Point } from "@o-tid/map-file";
+import type { MapRotation, Point } from "@o-tid/map-file";
 import type { Appearance } from "./appearance";
 import type { DescriptionEdit } from "./description-types";
 import type { SheetLayout } from "./sheet-layout";
@@ -77,6 +77,11 @@ export type CourseSettingEdit =
   | LayoutEdit
   /** ADR-0199: godta (värdet) eller ångra (null) varningar per nyckel; övriga godtagna står kvar. */
   | { readonly type: "SET_ACCEPTED_CHECKS"; readonly checks: Readonly<Record<string, AcceptedCheck | null>> }
+  /**
+   * ADR-0223 del 3: «Räta upp kartan» – kartan visas vriden (kartfilen ändras inte) och allt i dokumentet vrids med; null tar
+   * bort vridningen (allt vrids tillbaka). Ändras vinkeln vrids allt med skillnaden.
+   */
+  | { readonly type: "SET_MAP_ROTATION"; readonly rotation: MapRotation | null }
   /** Vägvalens troliga vägar nära kontrollerna, per sträcka (null = ta bort). */
   | { readonly type: "SET_ROUTE_HINTS"; readonly hints: Readonly<Record<string, RouteHint | null>> };
 

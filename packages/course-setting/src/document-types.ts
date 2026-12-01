@@ -1,4 +1,4 @@
-import type { Point } from "@o-tid/map-file";
+import type { MapRotation, Point } from "@o-tid/map-file";
 import type { SheetLayout } from "./sheet-layout";
 import type { CoursePaperLayout, PaperItem, PaperTemplate, PaperValues } from "./paper-items";
 import type { PrintProfile } from "./print-profile";
@@ -357,6 +357,12 @@ export interface CourseSettingDocument {
     readonly classLayouts?: Readonly<Record<string, string>> | undefined;
     readonly mainLayout?: MainLayoutSettings | undefined;
     readonly layoutStates?: readonly LayoutState[] | undefined;
+    /**
+     * ADR-0223 del 3 (ägaren 2026-11-30): «Räta upp kartan». Kartan visas vriden så här mycket (grader moturs runt `pivot` i
+     * originalkartans mm); kartfilen ändras inte och allt annat i dokumentet ligger i den vridna kartans mm. Bara O-Tid; .ppen
+     * och IOF XML får originalkartans mm respektive riktiga koordinater. Saknas = ingen vridning.
+     */
+    readonly mapRotation?: MapRotation | undefined;
     /** Resten av `<event>` (utskriftsyta, kortlayout, färg …), orört. */
     readonly raw?: readonly RawXml[] | undefined;
   };

@@ -169,6 +169,9 @@ export const courseSettingEditSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("SET_ACCEPTED_CHECKS"), checks: z.record(z.string().min(1).max(400),
     z.object({ at: z.record(z.string().min(1).max(80), point).refine(record => Object.keys(record).length <= 20) }).strict().nullable())
     .refine(record => Object.keys(record).length <= 5000) }).strict(),
+  // ADR-0223 del 3: «Räta upp kartan» (null = ta bort); gränserna (±20°) kontrolleras av paketet.
+  z.object({ type: z.literal("SET_MAP_ROTATION"), rotation: z.object({ degrees: z.number().finite().min(-360).max(360), pivot: point }).strict()
+    .nullable() }).strict(),
   // Ägaren 2026-11-08: vägvalens vägar nära kontrollerna (null = ta bort); gränserna kontrolleras av paketet.
   z.object({ type: z.literal("SET_ROUTE_HINTS"), hints: z.record(z.string().min(1).max(80), z.object({ from: point, to: point,
     lines: z.array(z.array(point).min(2).max(400)).max(10) }).strict().nullable())

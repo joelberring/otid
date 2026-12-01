@@ -8,7 +8,7 @@ import { mapLinkEn } from "../../i18n/course-setting-link-en";
 import { mapLinkSv } from "../../i18n/map-link-sv";
 import type { CourseSettingNote } from "@o-tid/contracts";
 import type { CourseSettingDocument } from "@o-tid/course-setting";
-import type { MapGeoreference } from "@o-tid/map-file";
+import { mapRotationKey, type MapGeoreference } from "@o-tid/map-file";
 import { collaborationSv } from "../../i18n/course-setting-collaboration-sv";
 import { notesSv } from "../../i18n/course-setting-notes-sv";
 import {
@@ -118,6 +118,7 @@ export function MapErrorsPage({ raceId }: { raceId: string }) {
   }, [raceId, listening]);
 
   // Kartfilen i en Worker (som i förhandsvisningen av utskriften).
+  const rotation = document?.event.mapRotation, rotationKey = mapRotationKey(rotation);
   const [session, setSession] = useState<MapRenderSession>();
   const [georeference, setGeoreference] = useState<MapGeoreference | null>(null);
   const [mapState, setMapState] = useState<"none" | "reading" | "ready" | "failed">("none");
@@ -129,13 +130,14 @@ export function MapErrorsPage({ raceId }: { raceId: string }) {
     void cachedMapFile(mapFileCache, mapSha256, known => fetchMapSource(raceId, controller.signal, { sha256: known }), controller.signal).then(file => {
       created = new MapRenderSession(createMapWorker, (_bounds, _scale, georef) => { setGeoreference(georef); setSession(created); setMapState("ready"); },
         () => setMapState("failed"));
-      created.load(file.bytes, file.fileName);
+      // ADR-0223 del 3: kartan som i banläggningen («Räta upp kartan»); georeferensen följer med till GeoJSON-exporten.
+      created.load(file.bytes, file.fileName, rotation);
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof Error && error.message === "404") { setHasMap(false); setMapState("none"); } else setMapState("failed");
     });
     return () => { controller.abort(); created?.close(); };
-  }, [raceId, hasMap, mapSha256]);
+  }, [raceId, hasMap, mapSha256, rotationKey]);
 
   const [status, setStatus] = useState<NoteFilter>("OPEN");
   const [seed] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0]! || 1);

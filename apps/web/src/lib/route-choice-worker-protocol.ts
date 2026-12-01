@@ -1,4 +1,5 @@
 import type { ControlLevelFeatures, LegLevelFeatures, LevelControlInput } from "@o-tid/course-setting";
+import type { MapRotation } from "@o-tid/map-file";
 import type { CalibrationSample as EngineCalibrationSample, CostModel, LegAnalysis, LegInput, RouteChoiceSettings, SpeedClass }
   from "@o-tid/route-choice";
 
@@ -32,7 +33,9 @@ export interface LevelMeasured {
 }
 
 export type RouteChoiceWorkerRequest =
-  | { readonly type: "load"; readonly bytes: ArrayBuffer; readonly fileName: string; readonly settings: RouteChoiceSettings }
+  /** ADR-0223 del 3: `rotation` = banläggningens «Räta upp kartan» (kartan vrids när den läses). */
+  | { readonly type: "load"; readonly bytes: ArrayBuffer; readonly fileName: string; readonly settings: RouteChoiceSettings;
+      readonly rotation?: MapRotation | undefined }
   | { readonly type: "settings"; readonly settings: RouteChoiceSettings }
   | { readonly type: "analyse"; readonly runId: number; readonly legs: readonly LegInput[] }
   | { readonly type: "cancel"; readonly runId: number }

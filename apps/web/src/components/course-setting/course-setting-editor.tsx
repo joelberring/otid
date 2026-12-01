@@ -233,7 +233,7 @@ export function CourseSettingEditor({ raceId, state, notice, noticeStays, onRelo
   const edit = (change: (current: EditorState) => EditorState) => { if (!readOnly) apply(change); };
 
   // Kartfilen: en Worker ritar kartan; vägvalens Worker startas först när en sträcka väljs (`useRouteChoiceWorker`).
-  const mapFile = useCourseSettingMapFile({ raceId, mapFile: state.mapFile, storage: offline.storage, say });
+  const mapFile = useCourseSettingMapFile({ raceId, mapFile: state.mapFile, storage: offline.storage, say, rotation: editor.document.event.mapRotation });
   const { session: mapSession, vectorSession, locked: mapLocked, bounds: mapBounds, status: mapStatus, georeference, bytes: mapBytes } = mapFile;
 
   const { document, view, selection } = editor, settledDocument = editor.dragBase ?? document;
@@ -320,7 +320,7 @@ export function CourseSettingEditor({ raceId, state, notice, noticeStays, onRelo
   const inputKey = input?.key;
   const [lengthWanted, setLengthWanted] = useState(false);
   const routeWorker = useRouteChoiceWorker({ raceId, mapSha256: mapLocked ? undefined : state.mapFile?.sha256, admin: access.admin, storage: offline.storage,
-    wanted: input !== undefined || lengthWanted || forbidden.wanted || levelStore.wanted });
+    wanted: input !== undefined || lengthWanted || forbidden.wanted || levelStore.wanted, rotation: document.event.mapRotation });
   const routes = routeWorker.session, routeReady = routeWorker.ready;
   useRouteHints({ session: routes, ready: routeReady, enabled: !readOnly, edit });
   // ADR-0190 beslut 6: banans längd längs vägval (samma Worker; en vald sträcka avbryter och sparas i samma tabell).

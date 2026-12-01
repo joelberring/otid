@@ -13,6 +13,8 @@ import { attr, childElements, el, serializeXml, textOf, type XmlElement, type Xm
 import { trainingElement } from "./training-ppen";
 import { variantsElement } from "./variants-ppen";
 import { lettersElement } from "./letters-ppen";
+import { toOriginalMap } from "./map-rotation";
+import { rotationElement } from "./rotation-ppen";
 
 const CONTROL_KIND_TEXT = invertRecord(CONTROL_KINDS);
 const LABEL_KIND_TEXT = invertRecord(LABEL_KINDS);
@@ -259,7 +261,9 @@ function specialElement(special: SpecialObject): XmlElement {
 }
 
 /** Hela filen. */
-export function writePpenDocument(document: CourseSettingDocument): string {
+export function writePpenDocument(rotated: CourseSettingDocument): string {
+  // ADR-0223 del 3: lägena i originalkartans mm (filen ska passa med kartfilen i Purple Pen); vridningen i eget element sist.
+  const document = toOriginalMap(rotated);
   const raws = document.raw.map(fromRaw);
   const rootStub = raws.find(element => element.name === ROOT);
   const kids: XmlElement[] = [eventElement(document)];
@@ -291,5 +295,7 @@ export function writePpenDocument(document: CourseSettingDocument): string {
   // Grenarnas bokstäver (ADR-0175, tillägg 2026-11-12 c), också i O-Tid:s namnrymd.
   const letters = lettersElement(document);
   if (letters) kids.push(letters);
+  const rotation = rotationElement(rotated.event.mapRotation);
+  if (rotation) kids.push(rotation);
   return `${serializeXml(el(ROOT, rootStub?.attrs ?? [], kids), "")}\n`;
 }

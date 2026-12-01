@@ -59,7 +59,8 @@ export function CourseLayoutPage({ raceId }: { raceId: string }) {
       setRaceTitle(state.raceTitle);
       setPaperLinks(state.paperLinks);
       setHasMap(state.mapFile !== null); setMapSha256(state.mapFile?.sha256);
-      if (state.mapFile?.bounds) setMapBounds(state.mapFile.bounds);
+      // ADR-0223 del 3: med «Räta upp kartan» gäller den vridna kartans gränser (ur Workern), inte kartfilens.
+      if (state.mapFile?.bounds && !next?.event.mapRotation) setMapBounds(state.mapFile.bounds);
     } catch { setFailed(true); }
   }, [raceId]);
   useEffect(() => { void load(); }, [load]);
@@ -75,7 +76,8 @@ export function CourseLayoutPage({ raceId }: { raceId: string }) {
   useEffect(() => { fetchMapBundles(raceId).then(setBundles, () => setBundles(undefined)); }, [raceId]);
 
   // Kartan och färgerna som i Utskrift (ADR-0217 fas 3: arken redigeras här).
-  const map = usePrintMap(raceId, hasMap && (mapSha256 ?? true), bounds => setMapBounds(current => current ?? bounds));
+  const map = usePrintMap(raceId, hasMap && (mapSha256 ?? true),
+    bounds => setMapBounds(current => document?.event.mapRotation ? bounds : current ?? bounds), document?.event.mapRotation);
 
   const save = useCallback((edits: CourseSettingEdit[], record = true): Promise<boolean> => serial(async () => {
     let attempts = 0;

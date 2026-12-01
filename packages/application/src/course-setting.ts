@@ -7,7 +7,7 @@ import {
   type CourseSettingDocumentDto, type CourseSettingRevision, type CourseSettingRevisions, type CourseSettingSaved, type CourseSettingState,
   type CourseSettingTransferProblem, type SyncPreviewResponse
 } from "@o-tid/contracts";
-import { paperLinksFor, writePpen, type CourseSettingDocument, type PaperLinks } from "@o-tid/course-setting";
+import { paperLinksFor, toOriginalMap, writePpen, type CourseSettingDocument, type PaperLinks } from "@o-tid/course-setting";
 import { raceTitle } from "@o-tid/domain";
 import { schema, type Database } from "@o-tid/database";
 import { courseSettingProjection } from "./course-setting-transfer";
@@ -350,7 +350,9 @@ export async function previewCourseSettingTransferAsAdmin(db: Database, input: R
   });
   if (read.status !== "read") return read;
   const document = read.row.document as unknown as CourseSettingDocument;
-  const built = courseSettingProjection(document, { georeference: read.georeference ?? undefined, rogaining: read.rogaining,
+  // ADR-0223 del 3: tävlingens kartbilder ritas ur kartfilen, så banorna förs över i originalkartans mm («Räta upp kartan»
+  // vrids tillbaka) med kartfilens georeferens; koordinaterna blir desamma.
+  const built = courseSettingProjection(toOriginalMap(document), { georeference: read.georeference ?? undefined, rogaining: read.rogaining,
     classPerCourse: read.classPerCourse });
   if ("problem" in built) return { status: "problem", problem: { formatVersion: 1, ...built.problem, controls: [...built.problem.controls] } };
   const title = document.event.title.trim();

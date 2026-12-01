@@ -1,6 +1,6 @@
 import type { PrintJobRequest } from "@o-tid/contracts";
 import {
-  BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, colorPreflight, excludedVariantCodes, layoutScaleOf, printDetailGaps, printNumberObstacles, printSheetGroups, sourceMapColors, validateSheetLayout,
+  BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, colorPreflight, documentMapBounds, mapForDocument, excludedVariantCodes, layoutScaleOf, printDetailGaps, printNumberObstacles, printSheetGroups, sourceMapColors, validateSheetLayout,
   validatePrintProfile, type CourseSettingDocument, type PaperLinks, type SheetLayout, type MapRect, type PrintProfile, type Sheet, type SheetItem
 } from "@o-tid/course-setting";
 import { colorUsage, readMapFile, withSymbolDimensions } from "@o-tid/map-file";
@@ -87,7 +87,8 @@ export interface RenderPrintJobInput {
 export async function renderPrintJob(input: RenderPrintJobInput): Promise<WritePdfResult & { preflight: string[] }> {
   const { document, request } = input;
   const profile = printProfileFor(document, request);
-  const map = input.map ? readMapFile(input.map.bytes, input.map.fileName) : null;
+  // ADR-0223 del 3: kartan vriden som banläggningen visar den («Räta upp kartan»); kartfilen ändras inte.
+  const map = input.map ? mapForDocument(readMapFile(input.map.bytes, input.map.fileName), document) : null;
   // Förhandskontrollen igen i servern för tryckfiler, mot kartans färger och PDF:ens förmåga (ColorPreflight).
   // Kontorsutskrift (OFFICE) behåller profilens BL-färgbeslut (`reference`) utan att stoppas av tryckeriregler.
   const preflight: string[] = [];
@@ -104,7 +105,7 @@ export async function renderPrintJob(input: RenderPrintJobInput): Promise<WriteP
   // ADR-0217: ark i en annan layout har layoutens skala.
   const ownScales = [...new Set(request.items.flatMap(item => item.printScale ? [item.printScale]
     : item.layout ? [layoutScaleOf(document, item.layout, item.course)] : []))];
-  const sheets = printJobSheets(document, request, input.map?.bounds ?? map?.bounds ?? undefined, map ? printDetailGaps(document, map, ownScales) : undefined,
+  const sheets = printJobSheets(document, request, documentMapBounds(input.map?.bounds, document, map), map ? printDetailGaps(document, map, ownScales) : undefined,
     map ? printNumberObstacles(document, map) : undefined, input.raceTitle, input.paperLinks);
   const { skipped } = printableItems(document, request.items as readonly SheetItem[]);
   if (skipped.length > 0) preflight.push(`Bortvalda varianter skrivs inte ut: ${skipped.slice(0, 20).join(", ")}${skipped.length > 20 ? " …" : ""}.`);

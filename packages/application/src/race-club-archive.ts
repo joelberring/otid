@@ -4,7 +4,7 @@ import {
   CLUB_ARCHIVE_COURSE_FILE_MAX_BYTES, raceClubArchiveAutoRequestSchema, raceClubArchiveLiftRequestSchema, raceOrganiserRequestSchema,
   type RaceClubArchiveView
 } from "@o-tid/contracts";
-import { hasIofCourses, writeIofCourseData, writePpen, type CourseSettingDocument } from "@o-tid/course-setting";
+import { hasIofCourses, toOriginalMap, writeIofCourseData, writePpen, type CourseSettingDocument } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import { localRaceDate, raceFinishedForArchive, raceTitle } from "@o-tid/domain";
 import { clubJournal, clubMembership, clubRoleAtLeast } from "./club-access";
@@ -235,8 +235,9 @@ export async function liftInTransaction(tx: DbExecutor, input: { raceId: string;
   if (courseSetting) {
     const document = courseSetting.document as unknown as CourseSettingDocument;
     files.push({ kind: "PPEN", fileName: `${safeName(title)}.ppen`, bytes: Buffer.from(writePpen(document), "utf8") });
+    // ADR-0223 del 3: arkivets filer passar med den arkiverade kartfilen (originalkartans mm; .ppen gör det själv).
     // Banor utan start och mål (t.ex. bingons grupper) ger ingen giltig IOF XML; då arkiveras bara .ppen (ägaren 2026-11-15).
-    if (hasIofCourses(document)) files.push({ kind: "COURSE_DATA", fileName: `${safeName(title)} IOF.xml`, bytes: Buffer.from(writeIofCourseData(document,
+    if (hasIofCourses(document)) files.push({ kind: "COURSE_DATA", fileName: `${safeName(title)} IOF.xml`, bytes: Buffer.from(writeIofCourseData(toOriginalMap(document),
       { mapBounds: source?.bounds, createTime: now }), "utf8") });
   } else {
     const imported = await latestCourseFile(tx, raceId);

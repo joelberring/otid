@@ -2,7 +2,9 @@
 import {
   computeNumberObstacles, detailCircleGaps, drawTrainingMap, printableSymbols, suggestAt, symbolCatalog, type DescriptionSuggestion
 } from "@o-tid/course-setting";
-import { colorUsage, MapFileError, readMapFile, type ParsedMap } from "@o-tid/map-file";
+import {
+  colorUsage, MapFileError, mapNorthFacts, northLineTilt, readMapFile, rotateParsedMap, type MapGeoreference, type MapRotation, type ParsedMap
+} from "@o-tid/map-file";
 import { PrintedMapCache } from "./printed-map-cache";
 import { MAX_RENDER_SIDE, type MapRenderRequest, type MapRenderResponse } from "./course-setting-map-protocol";
 
@@ -15,6 +17,10 @@ declare const self: DedicatedWorkerGlobalScope;
 
 const post = (message: MapRenderResponse, transfer: Transferable[] = []) => self.postMessage(message, transfer);
 let map: ParsedMap | undefined;
+/** ADR-0223 del 3: vridningen kartan lästes med, och kartfilens egen georeferens och mitt (utan vridning). */
+let loadedRotation: MapRotation | undefined;
+let fileGeoreference: MapGeoreference | null = null;
+let fileCenter: { x: number; y: number } | undefined;
 let queued: Extract<MapRenderRequest, { type: "render" }> | undefined;
 let drawing = false;
 /** Tryckläget steg 2: kartan med profilens symbolmått, bara för att rita (ringklipp och förslag har `map`). */
@@ -83,6 +89,16 @@ self.onmessage = (event: MessageEvent<MapRenderRequest>) => {
     post({ type: "printableSymbols", id: request.id, symbols: map ? printableSymbols(map) : [] });
     return;
   }
+  if (request.type === "north") {
+    // Lutningen i den vridna kartan plus vridningen = lutningen i kartfilen.
+    const tilt = map ? northLineTilt(map) : undefined, turned = loadedRotation?.degrees ?? 0;
+    let magnetic: number | undefined;
+    try { magnetic = fileGeoreference ? mapNorthFacts(fileGeoreference, new Date())?.difference : undefined; }
+    catch (error) { console.error("Missvisningen kunde inte räknas", error); }
+    post({ type: "north", id: request.id, facts: { ...(tilt ? { lines: { degrees: Math.round((tilt.degrees + turned) * 100) / 100, lines: tilt.lines } } : {}),
+      ...(magnetic !== undefined ? { magnetic: Math.round(magnetic * 100) / 100 } : {}), ...(fileCenter ? { center: fileCenter } : {}) } });
+    return;
+  }
   if (request.type === "suggest") {
     // ADR-0180 beslut 13: förslagen på kartfilen som redan är inläst (indexeras första gången, sparas per karta).
     const suggestions: Record<string, DescriptionSuggestion[]> = {};
@@ -93,7 +109,12 @@ self.onmessage = (event: MessageEvent<MapRenderRequest>) => {
     return;
   }
   try {
-    map = readMapFile(new Uint8Array(request.bytes), request.fileName);
+    // ADR-0223 del 3: banläggningens vridning («Räta upp kartan»); georeferensen och ytan följer med.
+    const file = readMapFile(new Uint8Array(request.bytes), request.fileName);
+    fileGeoreference = file.georeference;
+    fileCenter = file.bounds ? { x: (file.bounds.minX + file.bounds.maxX) / 2, y: (file.bounds.minY + file.bounds.maxY) / 2 } : undefined;
+    loadedRotation = request.rotation;
+    map = rotateParsedMap(file, request.rotation);
     if (!map.bounds || map.objects.length === 0) { post({ type: "error", code: "EMPTY" }); return; }
     post({ type: "loaded", bounds: map.bounds, scale: map.scale, georeference: map.georeference, colors: map.colors, usage: colorUsage(map) });
   } catch (error) {

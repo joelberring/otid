@@ -17,6 +17,7 @@ import { enumerateCourseControls } from "./walk";
 import { readTrainingElement, TRAINING_ELEMENT } from "./training-ppen";
 import { readVariantsElement, VARIANTS_ELEMENT } from "./variants-ppen";
 import { LETTERS_ELEMENT, readLettersElement } from "./letters-ppen";
+import { readRotationElement, ROTATION_ELEMENT } from "./rotation-ppen";
 import { attr, childElements, parseXml, textOf, type XmlElement } from "./xml";
 
 class Warnings {
@@ -63,6 +64,7 @@ export function readPpenDocument(xml: string): { readonly document: CourseSettin
   let trainingXml: XmlElement | undefined;
   let variantsXml: XmlElement | undefined;
   let lettersXml: XmlElement | undefined;
+  let rotationXml: XmlElement | undefined;
   const seen = new Map<string, Set<string>>();
   const unique = (kind: string, id: string) => {
     const ids = seen.get(kind) ?? new Set<string>();
@@ -123,6 +125,10 @@ export function readPpenDocument(xml: string): { readonly document: CourseSettin
         // Grenarnas bokstäver (ADR-0175, tillägg 2026-11-12 c) läses när banorna finns; ett andra element sparas orört.
         if (lettersXml) raw.push(toRaw(child)); else lettersXml = child;
         break;
+      case ROTATION_ELEMENT:
+        // «Räta upp kartan» (ADR-0223 del 3): banorna vrids med kartan när allt annat är läst.
+        if (rotationXml) raw.push(toRaw(child)); else rotationXml = child;
+        break;
       default:
         raw.push(toRaw(child));
         warnings.add("UNKNOWN_ELEMENT", "Element som O-Tid inte känner till sparas orörda");
@@ -178,6 +184,13 @@ export function readPpenDocument(xml: string): { readonly document: CourseSettin
     catch {
       document = { ...document, raw: [...document.raw, toRaw(lettersXml)] };
       warnings.add("LETTERS_UNREADABLE", "Grenarnas bokstäver i filen gick inte att läsa och sparas orörda; bokstäverna blir i Purple Pens ordning");
+    }
+  }
+  if (rotationXml) {
+    try { document = readRotationElement(rotationXml, document); }
+    catch {
+      document = { ...document, raw: [...document.raw, toRaw(rotationXml)] };
+      warnings.add("ROTATION_UNREADABLE", "Kartans vridning i filen gick inte att läsa och sparas orörd; banorna visas på kartan som den är i filen");
     }
   }
   const used = new Set<string>();

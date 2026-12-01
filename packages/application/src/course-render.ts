@@ -1,5 +1,5 @@
 import { MCP_MAX_IMAGE_SIDE_PX } from "@o-tid/contracts";
-import { layoutOverprint, type CourseSettingDocument, type OverprintPrimitive } from "@o-tid/course-setting";
+import { layoutOverprint, mapForDocument, type CourseSettingDocument, type OverprintPrimitive } from "@o-tid/course-setting";
 import { drawMap, readMapFile, type Point } from "@o-tid/map-file";
 import type { CreateMapJobCanvas, MapJobCanvas } from "./map-project-job-run";
 
@@ -102,7 +102,7 @@ export function renderCourse(map: { bytes: Uint8Array; fileName: string } | null
   const width = Math.max(1, Math.round(widthMm * pxPerMm)), height = Math.max(1, Math.round(heightMm * pxPerMm));
   const canvas = createCanvas(width, height);
   const origin = { x: extent.minX, y: extent.maxY };
-  if (map) drawMap(canvas.context, readMapFile(map.bytes, map.fileName), { pxPerMm, origin, cull: true, hiddenSymbols: new Set() });
+  if (map) drawMap(canvas.context, mapForDocument(readMapFile(map.bytes, map.fileName), document), { pxPerMm, origin, cull: true, hiddenSymbols: new Set() });
   drawOverprint(canvas, primitives, point => [(point.x - origin.x) * pxPerMm, (origin.y - point.y) * pxPerMm], pxPerMm);
   if (request.grid !== false) drawGrid(canvas, extent, pxPerMm, width, height);
   const round = (value: number) => Math.round(value * 10) / 10;

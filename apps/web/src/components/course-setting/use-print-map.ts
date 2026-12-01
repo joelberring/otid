@@ -5,7 +5,7 @@ import {
   BUILT_IN_PRINT_PROFILES, mapColorAdjust, MAP_OWN_PRINT_PROFILE_ID, withPaper, type CourseSettingDocument, type MapColorAdjust, type MapRect, type PrintSymbolOverride,
   type Sheet
 } from "@o-tid/course-setting";
-import type { ColorUsage, MapColor, MapGeoreference } from "@o-tid/map-file";
+import { mapRotationKey, type ColorUsage, type MapColor, type MapGeoreference, type MapRotation } from "@o-tid/map-file";
 import { MapRenderSession } from "../../lib/course-setting-map-protocol";
 import { mapRenderRequest } from "../../lib/course-setting-print";
 import { controlledWorker } from "../../lib/course-setting-worker";
@@ -37,6 +37,8 @@ export function startPrintMapSession<S extends Pick<MapRenderSession, "load" | "
     onError: () => void
   ) => S;
   readonly fetchFile: (signal: AbortSignal) => Promise<{ readonly bytes: ArrayBuffer; readonly fileName: string }>;
+  /** ADR-0223 del 3: banläggningens «Räta upp kartan» (kartan vrids när den läses). */
+  readonly rotation?: MapRotation | undefined;
   readonly onReady: (session: S, loaded: {
     readonly bounds: MapRect; readonly scale: number; readonly colors: readonly MapColor[]; readonly usage: ReadonlyMap<number, ColorUsage>;
   }) => void;
@@ -50,7 +52,7 @@ export function startPrintMapSession<S extends Pick<MapRenderSession, "load" | "
   }, () => { if (!closed) input.onFailed(); });
   void input.fetchFile(controller.signal).then(file => {
     if (closed) return;
-    created.load(file.bytes, file.fileName);
+    created.load(file.bytes, file.fileName, input.rotation);
   }, () => { if (!closed && !controller.signal.aborted) input.onFailed(); });
   return () => { closed = true; controller.abort(); created.close(); };
 }
@@ -67,9 +69,11 @@ export interface PrintMap {
 /**
  * Kartfilen i en Worker (kartans gränser till `onBounds` när de inte är kända). `map` är kartfilens sha256 ur banläggningens
  * tillstånd (filen hämtas då ur webbläsarens lager eller en gång per sha256, ADR-0218), `true` för en karta med okänd sha256
- * (hämtas utan cache) eller `false` för ingen karta.
+ * (hämtas utan cache) eller `false` för ingen karta. `rotation` = banläggningens «Räta upp kartan» (ADR-0223 del 3): en ny
+ * vinkel läser kartan igen och ger nya gränser till `onBounds`.
  */
-export function usePrintMap(raceId: string, map: boolean | string, onBounds: (bounds: MapRect) => void): PrintMap {
+export function usePrintMap(raceId: string, map: boolean | string, onBounds: (bounds: MapRect) => void, rotation?: MapRotation): PrintMap {
+  const rotationKey = mapRotationKey(rotation);
   const hasMap = map !== false && map !== "";
   const sha256 = typeof map === "string" ? map : undefined;
   const [session, setSession] = useState<MapRenderSession>();
@@ -90,12 +94,14 @@ export function usePrintMap(raceId: string, map: boolean | string, onBounds: (bo
     return startPrintMapSession({
       createSession: (onLoaded, onError) => new MapRenderSession(createMapWorker, onLoaded, onError),
       fetchFile: signal => cachedMapFile(mapFileCache, sha256, known => fetchMapSource(raceId, signal, { sha256: known }), signal),
+      rotation,
       onReady: (created, loaded) => {
         boundsRef.current(loaded.bounds); setColors(loaded.colors); setUsage(loaded.usage); setMapScale(loaded.scale); setSession(created); setMapState("ready");
       },
       onFailed: () => setMapState("failed")
     });
-  }, [raceId, hasMap, sha256]);
+  // Vridningen jämförs på sitt värde (`rotationKey`), inte objektet.
+  }, [raceId, hasMap, sha256, rotationKey]);
   return { session, mapState, colors, usage, mapScale, renderImage };
 }
 

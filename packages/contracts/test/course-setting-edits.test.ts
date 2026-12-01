@@ -9,6 +9,12 @@ describe("banläggningens åtgärder", () => {
       gaps: [{ scale: null, startDegrees: 10, endDegrees: 40 }, { scale: 10000, startDegrees: 200, endDegrees: 220 }] }).success).toBe(true);
   });
 
+  it("tar «Räta upp kartan» (ADR-0223 del 3) och att den tas bort", () => {
+    expect(courseSettingEditSchema.safeParse({ type: "SET_MAP_ROTATION", rotation: { degrees: 4.8, pivot: { x: 100, y: -20 } } }).success).toBe(true);
+    expect(courseSettingEditSchema.safeParse({ type: "SET_MAP_ROTATION", rotation: null }).success).toBe(true);
+    expect(courseSettingEditSchema.safeParse({ type: "SET_MAP_ROTATION", rotation: { degrees: 4.8 } }).success).toBe(false);
+  });
+
   it("avvisar okända fält", () => {
     expect(courseSettingEditSchema.safeParse({ type: "SET_EVENT", changes: { circleCutting: { overlap: true, details: false, extra: 1 } } }).success)
       .toBe(false);

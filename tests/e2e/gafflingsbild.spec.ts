@@ -168,6 +168,9 @@ test("bygg en gafflad bana i bilden, fördela, läs av och se gafflingarna i res
 
   // Sträcktidsanalysen: per sträcka (kontrollpar) för alla, oavsett variant; per variant som val.
   await visitor.goto(`/results/${raceId}/splits?class=D21`);
+  // Sedan 2026-12-01 är «Samlat» förval för en gafflad klass (89988e5); per sträcka är ett val.
+  await expect(visitor.getByRole("button", { name: "Samlat" })).toHaveAttribute("aria-pressed", "true");
+  await visitor.getByRole("button", { name: "Per sträcka" }).click();
   await expect(visitor.getByRole("button", { name: "Per sträcka" })).toHaveAttribute("aria-pressed", "true");
   await expect(visitor.getByRole("columnheader", { name: /50–41/ })).toBeVisible();
   // Fördelningen avgör om löparna fick 61 eller 63; sträckan efter 32 finns i alla fall.

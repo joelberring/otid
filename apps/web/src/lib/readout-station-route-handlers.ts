@@ -1,4 +1,5 @@
-import { ingestReadoutsAsAdmin, readReadoutPackageAsAdmin, requireRaceRole, type RacePrincipal } from "@o-tid/application";
+import { ingestReadoutsAsAdmin, READOUT_SESSION_EXTEND_BELOW_MS, readReadoutPackageAsAdmin, renewShortSessionForReadout, requireRaceRole,
+  type RacePrincipal } from "@o-tid/application";
 import { deviceBatchAcknowledgementSchema, deviceBatchSchema, readoutPackageSchema, type DeviceBatchAcknowledgement } from "@o-tid/contracts";
 import type { Database } from "@o-tid/database";
 import { DeviceBatchRequestError, readBoundedDeviceBatchJson } from "./readout-batch-body";
@@ -8,7 +9,9 @@ import {
   hasExpectedOrigin,
   privateJson as json,
   securityPolicy,
-  sessionProof
+  sessionProof,
+  setSessionCookies,
+  type SecurityPolicy
 } from "./security-policy";
 import { principalAllows, raceRoleFor } from "./race-roles";
 import { bumpReadoutGeneration } from "./race-change-generation";
@@ -28,7 +31,34 @@ async function placeReadouts(db: Database, raceId: string, acknowledgement: Devi
 }
 
 const services = { authenticate: requireRaceRole, readPackage: readReadoutPackageAsAdmin,
-  ingest: ingestReadoutsAsAdmin, place: placeReadouts };
+  ingest: ingestReadoutsAsAdmin, place: placeReadouts, renew: renewShortSessionForReadout };
+
+/** Rubriken med när stationens inloggning går ut (ISO-tid), så att avläsningen kan varna i tid. */
+export const SESSION_EXPIRES_HEADER = "x-otid-session-expires";
+
+/**
+ * ADR-0205 tillägg 2026-12-01: en station som används loggas inte ut mitt i tävlingen. Har en kort session mindre än sex timmar
+ * kvar får svaret en förnyad session som sessionskaka (`renewShortSessionForReadout`). Går förnyelsen inte loggas felet och
+ * svaret går ut som det är: avläsningen är redan mottagen och den gamla sessionen gäller till sitt slut.
+ */
+async function withRenewedSession(db: Database, response: Response, principal: RacePrincipal, configured: SecurityPolicy,
+  renew: typeof services.renew, now = Date.now()): Promise<Response> {
+  let expiresAt = principal.expiresAt;
+  const left = Date.parse(expiresAt) - now;
+  if (left > 0 && left < READOUT_SESSION_EXTEND_BELOW_MS) {
+    try {
+      const renewed = await renew(db, principal.sessionId, new Date(now));
+      if (renewed) {
+        setSessionCookies(response, configured, renewed);
+        expiresAt = renewed.expiresAt;
+      }
+    } catch (error) {
+      logServerError("readout", "renew-session", error);
+    }
+  }
+  response.headers.set(SESSION_EXPIRES_HEADER, expiresAt);
+  return response;
+}
 
 function policy(environment: Environment) {
   return securityPolicy(environment);
@@ -60,7 +90,7 @@ export async function readoutPackageRoute(db: Database, request: Request, raceId
     if (!principalAllows(auth.principal, raceId, role)) return authFailure("forbidden");
     const result = await dependencies.readPackage(db, { ...proof, raceId, authorized: auth.principal });
     if (result.status !== "ok") return authFailure(result.status);
-    return json(readoutPackageSchema.parse(result.response));
+    return await withRenewedSession(db, json(readoutPackageSchema.parse(result.response)), auth.principal, configured, dependencies.renew);
   } catch (error) {
     logServerError("readout", "package", error);
     return unavailableOrFailure(error);
@@ -101,7 +131,8 @@ export async function readoutIngestRoute(db: Database, request: Request, raceId:
     const result = await retryTransactionConflicts(() => dependencies.ingest(db, { ...proof, raceId, batch: parsed.data, authorized: principal }));
     if (result.status !== "ok") return authFailure(result.status);
     if (result.response.acknowledgements.some(ack => ack.status !== "rejected")) bumpReadoutGeneration(raceId);
-    return json(deviceBatchAcknowledgementSchema.parse(await dependencies.place(db, raceId, result.response)));
+    const response = json(deviceBatchAcknowledgementSchema.parse(await dependencies.place(db, raceId, result.response)));
+    return await withRenewedSession(db, response, principal, configured, dependencies.renew);
   } catch (error) {
     logServerError("readout", "ingest", error);
     return unavailableOrFailure(error);

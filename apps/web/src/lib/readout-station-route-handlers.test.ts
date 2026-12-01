@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { readoutGeneration } from "./race-change-generation";
-import { readoutIngestRoute, readoutPackageRoute } from "./readout-station-route-handlers";
+import { readoutIngestRoute, readoutPackageRoute, SESSION_EXPIRES_HEADER } from "./readout-station-route-handlers";
 import { db, dependencies, environment, id, other, request } from "./race-administrator-route-test-helpers";
 
 describe("readout-station-route-handlers: enkel behörighetskontroll", () => {
@@ -62,5 +62,47 @@ describe("readout-station-route-handlers: enkel behörighetskontroll", () => {
     const res = await readoutPackageRoute(db, request("GET"), id, { authenticate, readPackage }, environment);
     expect(res.status).toBe(403);
     expect(readPackage).not.toHaveBeenCalled();
+  });
+
+  it("ADR-0205 tillägg 2026-12-01: en kort session med under sex timmar kvar förnyas som sessionskaka; annars bara rubriken", async () => {
+    const pkg = {
+      formatVersion: 1 as const, raceId: id, packageVersion: 1, resultEngineVersion: "1",
+      event: { id, name: "Event", startsOn: "2026-10-08", timeZone: "Europe/Stockholm" },
+      raceSnapshot: { race: { id, eventId: id, name: "Lopp", raceDate: "2026-10-08", snapshotVersion: 1 }, classes: [], courses: [], entries: [], cardAssignments: [] },
+      publicLinks: { shortCode: "234567", published: false, participants: [] },
+      readOutEntryIds: [], massStarts: [], fetchedAt: "2026-10-08T10:00:00.000Z"
+    };
+    const readPackage = vi.fn<typeof import("@o-tid/application").readReadoutPackageAsAdmin>(async () => ({ status: "ok" as const, response: pkg }));
+    const principal = (expiresAt: string) => vi.fn<typeof import("@o-tid/application").requireRaceRole>().mockResolvedValue({ status: "authenticated",
+      principal: { accountId: id, sessionId: id, raceId: id, eventId: id, grantId: id, grantRole: "OWNER", role: "ADMIN", expiresAt } });
+    const renewedAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+    const renew = vi.fn<typeof import("@o-tid/application").renewShortSessionForReadout>(async () => ({
+      sessionToken: `otid_user_session_v1.${other}.${"t".repeat(43)}`, csrfToken: "d".repeat(43), expiresAt: renewedAt }));
+
+    const soon = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    const res = await readoutPackageRoute(db, request("GET"), id, { authenticate: principal(soon), readPackage, renew }, environment);
+    expect(res.status).toBe(200);
+    expect(renew).toHaveBeenCalledWith(db, id, expect.any(Date));
+    expect(res.headers.get(SESSION_EXPIRES_HEADER)).toBe(renewedAt);
+    const cookies = res.headers.getSetCookie();
+    expect(cookies).toHaveLength(2);
+    // Fortfarande en sessionskaka: ingen Expires.
+    for (const cookie of cookies) expect(cookie).not.toMatch(/Expires=/);
+
+    renew.mockClear();
+    const later = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+    const untouched = await readoutPackageRoute(db, request("GET"), id, { authenticate: principal(later), readPackage, renew }, environment);
+    expect(renew).not.toHaveBeenCalled();
+    expect(untouched.headers.getSetCookie()).toHaveLength(0);
+    expect(untouched.headers.get(SESSION_EXPIRES_HEADER)).toBe(later);
+
+    // Går förnyelsen inte svarar stationen ändå (felet loggas), med den gamla tiden.
+    const failing = vi.fn<typeof import("@o-tid/application").renewShortSessionForReadout>(async () => { throw new Error("nere"); });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const still = await readoutPackageRoute(db, request("GET"), id, { authenticate: principal(soon), readPackage, renew: failing }, environment);
+    expect(still.status).toBe(200);
+    expect(still.headers.get(SESSION_EXPIRES_HEADER)).toBe(soon);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
   });
 });

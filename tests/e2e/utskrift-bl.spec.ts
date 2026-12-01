@@ -139,7 +139,7 @@ test("utskrift-bl: Fyll i från BL skog, BL-rad för grönt och PDF:en får BL:s
   expect(content).not.toContain("0.2 1 0 0 K");
 
   // En ändring för hand: raden blir ändrad, statusraden räknar den och säger att PDF:en gjordes med äldre färger.
-  const brownK = brown.getByLabel("Brun för höjdkurvor mm, K");
+  const brownK = brown.getByLabel("Brun, K");
   await brownK.fill("30");
   await expect(brown).toHaveAttribute("data-changed", "true");
   await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: BL skog · 1 ändrade för hand", { timeout: 30_000 });

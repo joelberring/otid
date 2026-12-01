@@ -10,7 +10,7 @@ import type { Texts } from "../../lib/language";
 import { useListTexts } from "../lists/use-list-texts";
 import { formatDuration } from "../../lib/clock-time";
 import { Explain } from "../ui";
-import { legSplitGroup, resultListFromPublic, splitGroups, type ResultRow, type SplitGroup } from "../../lib/lists/result-list-model";
+import { commonSplitGroup, legSplitGroup, resultListFromPublic, splitGroups, type ResultRow, type SplitGroup } from "../../lib/lists/result-list-model";
 import { forkingSv } from "../../i18n/forking-sv";
 import { forkingEn } from "../../i18n/forking-en";
 import { analysisClassNames, legLabel, routeHref } from "../../lib/split-analysis";
@@ -19,6 +19,8 @@ import { RadioLive } from "../radio/radio-live";
 import styles from "./split-analysis.module.css";
 
 type View = "SPLITS" | "LOSS";
+/** Gafflad klass: samlad tabell (förval, ägaren 2026-12-01), per sträcka (steg 49) eller per variant. */
+type ForkMode = "COMMON" | "LEG" | "VARIANT";
 type Props = { raceId: string; initial?: ResultListData | undefined; routeLegs: Record<string, string[]>; initialClass: string | null };
 
 const duration = (ms: number | null | undefined) => ms === null || ms === undefined ? "" : formatDuration(ms);
@@ -28,6 +30,12 @@ type SplitTexts = Texts<typeof splitAnalysisSv>;
 const useSplitTexts = () => useTexts(splitAnalysisSv, splitAnalysisEn);
 
 function columnLabel(text: SplitTexts, forking: Texts<typeof forkingSv>, column: SplitTableColumn, index: number) {
+  // Samlad tabell: en gafflad sträcka mellan två gemensamma kontroller.
+  if (column.forked && column.fromCode !== undefined) {
+    const from = column.fromCode === "START" ? forking.start : String(column.fromCode);
+    const to = column.kind === "FINISH" ? text.finish : String(column.controlCode);
+    return { number: text.legNumber(index), control: forking.legHeading(from, to), forked: forking.forkedLeg, forkedLabel: forking.forkedLegLabel(from, to) };
+  }
   // Steg 49: tabell per sträcka: kolumnen är kontrollparet.
   if (column.fromCode !== undefined) {
     const from = column.fromCode === "START" ? forking.start : String(column.fromCode);
@@ -86,6 +94,7 @@ function SplitGroupTable({ group, raceId, routeLegs, title }: { group: SplitGrou
             return <th key={column.leg} scope="col" className={styles.legHead} aria-sort={active ? "ascending" : "none"}>
               <button type="button" aria-pressed={active} aria-label={text.sortBy(legLabel(column.leg, text))} onClick={() => setSorted(active ? null : index)}>
                 <span className={styles.legNumber}>{label.number}</span><span>{label.control}</span>
+                {"forked" in label && <span className={styles.forked} title={label.forkedLabel}>{label.forked}</span>}
               </button></th>;
           })}
         </tr></thead>
@@ -151,12 +160,13 @@ export function SplitAnalysis({ raceId, initial, routeLegs, initialClass }: Prop
   const [view, setView] = useState<View>("SPLITS");
   const className = classNames.includes(chosen) ? chosen : classNames[0] ?? "";
   const raceClass = model?.classes.find(row => row.name === className);
-  // Steg 49: en gafflad klass jämförs per sträcka (förval) eller per variant.
-  const [byVariant, setByVariant] = useState(false);
+  // En gafflad klass: samlad (förval, ägaren 2026-12-01), per sträcka (steg 49) eller per variant.
+  const [forkMode, setForkMode] = useState<ForkMode>("COMMON");
   const legGroup = useMemo(() => raceClass ? legSplitGroup(raceClass) : undefined, [raceClass]);
+  const commonGroup = useMemo(() => raceClass ? commonSplitGroup(raceClass) : undefined, [raceClass]);
   const variantGroups = useMemo(() => raceClass ? splitGroups(raceClass) : [], [raceClass]);
   if (!model) return <p className={styles.notice} role="status">{failed ? listTexts.results.refreshFailed : listTexts.results.loading}</p>;
-  const groups = legGroup && !byVariant ? [legGroup] : variantGroups;
+  const groups = commonGroup && forkMode === "COMMON" ? [commonGroup] : legGroup && forkMode === "LEG" ? [legGroup] : variantGroups;
   const relayClasses = model.relayClasses.map(row => row.name);
   const choose = (name: string) => {
     setChosen(name);
@@ -176,8 +186,8 @@ export function SplitAnalysis({ raceId, initial, routeLegs, initialClass }: Prop
           {text.views[id]}</button>)}
       </div>
       {legGroup && <div className={styles.segmented} role="group" aria-label={forking.splitModeLabel}>
-        <button type="button" aria-pressed={!byVariant} onClick={() => setByVariant(false)}>{forking.byLeg}</button>
-        <button type="button" aria-pressed={byVariant} onClick={() => setByVariant(true)}>{forking.byVariant}</button>
+        {(["COMMON", "LEG", "VARIANT"] as const).map(mode => <button key={mode} type="button" aria-pressed={forkMode === mode}
+          onClick={() => setForkMode(mode)}>{mode === "COMMON" ? forking.byCommon : mode === "LEG" ? forking.byLeg : forking.byVariant}</button>)}
       </div>}
     </div>
     {failed && <p className={styles.notice} role="alert">{listTexts.results.refreshFailed}</p>}
@@ -186,7 +196,8 @@ export function SplitAnalysis({ raceId, initial, routeLegs, initialClass }: Prop
     {classNames.length === 0 ? <p className={styles.nothing}>{text.none}</p> : <>
       <div className={styles.help}>
         <p>{view === "SPLITS" ? text.help : text.lossHelp}</p>
-        {forked && <p>{byVariant || !legGroup ? text.helpForked : text.helpForkedLegs}</p>}
+        {forked && <p>{forkMode === "COMMON" && commonGroup ? forking.helpCommon : forkMode === "LEG" && legGroup ? text.helpForkedLegs
+          : text.helpForked}</p>}
         {mispunched && <p>{text.helpMispunched}</p>}
         {routes && view === "SPLITS" && <p>{text.helpRoutes}</p>}
       </div>

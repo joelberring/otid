@@ -115,8 +115,15 @@ export const forkingSv = {
     `Variant ${code}${meters === null ? "" : ` · ${km(meters)}`}${difference ? ` (+${difference} m)` : ""}`,
   loopOrder: "Siffrorna visar i vilken ordning slingorna sprangs.",
   // Sträcktidsanalysen
+  byCommon: "Samlat",
   byLeg: "Per sträcka",
   byVariant: "Per variant",
   splitModeLabel: "Jämför sträckor",
-  legHeading: (from: string, to: string) => `${from}–${to}`
+  legHeading: (from: string, to: string) => `${from}–${to}`,
+  /** Samlad tabell (ägaren 2026-12-01): gafflad sträcka mellan två gemensamma kontroller. */
+  helpCommonList: "Gafflade sträckor (märkta gafflad) är tiden mellan kontrollerna som alla passerar, oavsett gren.",
+  forkedLeg: "gafflad",
+  forkedLegLabel: (from: string, to: string) => `Gafflad sträcka ${from}–${to}: tiden mellan kontrollerna, oavsett gren`,
+  helpCommon: "Klassen har gafflade banor. Alla jämförs i en tabell: kontrollerna som alla passerar är kolumner, och en gafflad sträcka " +
+    "(märkt gafflad) är tiden mellan två sådana kontroller, oavsett gren. Välj Per sträcka eller Per variant för grenarna var för sig."
 } as const;

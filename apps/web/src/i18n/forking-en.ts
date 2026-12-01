@@ -108,8 +108,14 @@ export const forkingEn: Texts<typeof forkingSv> = {
   variantLength: (code: string, meters: number | null, difference: number | null) =>
     `Variant ${code}${meters === null ? "" : ` · ${km(meters)}`}${difference ? ` (+${difference} m)` : ""}`,
   loopOrder: "The numbers show the order in which the loops were run.",
+  byCommon: "Combined",
   byLeg: "By leg",
   byVariant: "By variant",
   splitModeLabel: "Compare legs",
-  legHeading: (from: string, to: string) => `${from}–${to}`
+  legHeading: (from: string, to: string) => `${from}–${to}`,
+  helpCommonList: "Forked legs (marked forked) are the time between the controls everyone passes, whichever branch.",
+  forkedLeg: "forked",
+  forkedLegLabel: (from: string, to: string) => `Forked leg ${from}–${to}: the time between the controls, whichever branch`,
+  helpCommon: "The class has forked courses. Everyone is compared in one table: the controls everyone passes are columns, and a forked leg " +
+    "(marked forked) is the time between two such controls, whichever branch. Choose By leg or By variant to see the branches separately."
 };

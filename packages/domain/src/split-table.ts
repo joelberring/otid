@@ -27,6 +27,11 @@ export type SplitTableColumn = ({ kind: "CONTROL"; controlCode: number; occurren
   bestLegMs: number | null;
   /** Tabell per sträcka (gafflad klass, steg 49): sträckans från-kontroll ("START" för start). */
   fromCode?: number | "START";
+  /**
+   * Samlad tabell (ägaren 2026-12-01): sträckan var gafflad – tiden är från `fromCode` till kolumnens kontroll, oavsett
+   * vilken gren löparen sprang.
+   */
+  forked?: true;
 };
 export type SplitTableCell = {
   /** Sträcktiden, eller null när tiden vid föregående kontroll saknas. */
@@ -268,4 +273,43 @@ export function buildLegSplitTable(runners: readonly VariantSplitRunner[]): Spli
       ? own.reduce((sum, cell) => sum + Math.max(0, cell.lossMs!), 0) : null;
   }
   return { columns, rows, idealMs: null };
+}
+
+/**
+ * Ägaren 2026-12-01: en gafflad klass samlad i en tabell. Kolumnerna är de kontroller som alla godkända löpare (eller alla,
+ * om ingen är godkänd) passerar i samma ordning; mellan två sådana kontroller räknas tiden oavsett gren. En sträcka där
+ * löparna har sprungit olika kontroller däremellan markeras `forked` med sin från-kontroll. Eftersom alla når de
+ * gemensamma kontrollerna i samma ordning placeras totaltiden vid dem, och idealtiden räknas som vanligt.
+ * En fjäril blir en gafflad sträcka från mittkontrollen före slingorna till mittkontrollen efter dem, eftersom löparna
+ * passerar mittkontrollen mellan slingorna efter olika slingor.
+ */
+export function buildCommonSplitTable(runners: readonly VariantSplitRunner[]): SplitTable {
+  const sequence = (runner: SplitTableRunner) => runner.splits.map(split => controlPointKey(split.controlCode, split.occurrence));
+  const withSplits = runners.filter(runner => runner.splits.length > 0);
+  const approved = withSplits.filter(runner => runner.ok);
+  const base = (approved.length > 0 ? approved : withSplits).map(sequence);
+  // Gemensam kontroll: alla har den, och alla har passerat samma kontroller av det slaget före den. Då når alla den i
+  // samma läge i banan (en fjärils mittkontroll mellan slingorna gör det inte, eftersom slingorna kommer i olika ordning).
+  const everywhere = new Set((base[0] ?? []).filter(key => base.every(keys => keys.includes(key))));
+  const before = (keys: readonly string[], key: string) => keys.slice(0, keys.indexOf(key)).filter(other => everywhere.has(other)).sort().join(",");
+  const common = (base[0] ?? []).filter(key => everywhere.has(key) && base.every(keys => before(keys, key) === before(base[0]!, key)));
+  const keep = new Set(common);
+  const table = buildSplitTable(runners.map(runner => ({ ...runner,
+    splits: runner.splits.filter(split => keep.has(controlPointKey(split.controlCode, split.occurrence))) })));
+  // Gafflad sträcka: löparna har olika kontroller mellan sträckans ändpunkter.
+  const points = [START_KEY, ...table.columns.filter(column => column.kind === "CONTROL")
+    .map(column => controlPointKey(column.controlCode, column.occurrence)), FINISH_KEY];
+  const between = (keys: readonly string[], from: string, to: string) => {
+    const start = from === START_KEY ? 0 : keys.indexOf(from) + 1;
+    const end = to === FINISH_KEY ? keys.length : keys.indexOf(to);
+    return start <= 0 && from !== START_KEY || end < 0 ? null : keys.slice(start, end).join(",");
+  };
+  table.columns.forEach((column, index) => {
+    const from = points[index]!, to = points[index + 1]!;
+    const routes = new Set(base.map(keys => between(keys, from, to)).filter((route): route is string => route !== null));
+    if (routes.size <= 1) return;
+    column.forked = true;
+    column.fromCode = from === START_KEY ? "START" : Number(from.split(".")[0]);
+  });
+  return table;
 }

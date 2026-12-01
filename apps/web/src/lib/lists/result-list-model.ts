@@ -1,6 +1,6 @@
 import type { PublicClassCourse, PublicRadioResponse, PublicRelayResults, PublicResultListResponse,
   PublicResultStanding } from "@o-tid/contracts";
-import { buildLegSplitTable, splitTablesByVariant, type SplitTable } from "@o-tid/domain";
+import { buildCommonSplitTable, buildLegSplitTable, splitTablesByVariant, type SplitTable } from "@o-tid/domain";
 import { compareText, matches, searchable } from "./search";
 import { clubName, groupByClub, type ClubGroup } from "./start-list-model";
 import { listsSv } from "../../i18n/lists-sv";
@@ -163,6 +163,18 @@ export function legSplitGroup(raceClass: ResultClass): SplitGroup | undefined {
   const rows = raceClass.rows.filter(result => result.splits.length > 0 || result.timeMs !== null);
   if (!rows.some(row => row.variant !== null)) return undefined;
   const table = buildLegSplitTable(rows.map((result, index) => ({ key: String(index), ok: result.status === "OK", variant: result.variant,
+    ...(result.timeMs === null ? {} : { elapsedMs: result.timeMs }), splits: result.splits })));
+  return { className: raceClass.name, variant: null, rows, table };
+}
+
+/**
+ * Ägaren 2026-12-01: en gafflad klass samlad i en tabell. Kontrollerna som alla passerar är kolumner; en gafflad sträcka
+ * är tiden mellan två sådana, oavsett gren (`column.forked`). Undefined när klassen inte är gafflad.
+ */
+export function commonSplitGroup(raceClass: ResultClass): SplitGroup | undefined {
+  const rows = raceClass.rows.filter(result => result.splits.length > 0 || result.timeMs !== null);
+  if (!rows.some(row => row.variant !== null)) return undefined;
+  const table = buildCommonSplitTable(rows.map((result, index) => ({ key: String(index), ok: result.status === "OK", variant: result.variant,
     ...(result.timeMs === null ? {} : { elapsedMs: result.timeMs }), splits: result.splits })));
   return { className: raceClass.name, variant: null, rows, table };
 }

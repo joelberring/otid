@@ -7,7 +7,7 @@ import React, { useMemo, useState, type ReactNode } from "react";
 import { useListTexts, type ListTexts } from "./use-list-texts";
 import { formatDayMonthTime, formatDuration } from "@o-tid/domain";
 import { resultListCsv, type ResultView } from "../../lib/lists/csv";
-import { clubSummary, clubSummaryTotal, courseLine, filterResults, resultClassNames, resultClubs, resultsByClub, splitGroups, type RelayClass,
+import { clubSummary, clubSummaryTotal, courseLine, filterResults, resultClassNames, resultClubs, resultsByClub, splitGroups, commonSplitGroup, type RelayClass,
   type RelayTeam, type ResultClass, type ResultListModel, type ResultRow } from "../../lib/lists/result-list-model";
 import { RadioLive } from "../radio/radio-live";
 import { Explain } from "../ui";
@@ -229,7 +229,13 @@ function RelayBlock({ raceClass, context }: { raceClass: RelayClass; context: Co
 function SplitsBlock({ raceClass, context }: { raceClass: ResultClass; context: Context }) {
   const t = useListTexts().results;
   const pendingSplits = raceClass.rows.some(row => row.hasSplits && row.splits.length === 0);
-  const groups = useMemo(() => pendingSplits || raceClass.scored ? [] : splitGroups(raceClass), [raceClass, pendingSplits]);
+  // Ägaren 2026-12-01: en gafflad klass samlas i en tabell; gafflade sträckor är tiden mellan gemensamma kontroller.
+  const groups = useMemo(() => {
+    if (pendingSplits || raceClass.scored) return [];
+    const common = commonSplitGroup(raceClass);
+    return common ? [common] : splitGroups(raceClass);
+  }, [raceClass, pendingSplits]);
+  const forkingText = useTexts(forkingSv, forkingEn);
   if (pendingSplits) {
     return <section className={styles.block} aria-label={raceClass.name}>
       <div className={styles.blockHead}><h3>{raceClass.name}</h3></div>
@@ -246,12 +252,18 @@ function SplitsBlock({ raceClass, context }: { raceClass: ResultClass; context: 
     return <section key={title} className={styles.block} aria-labelledby={id}>
       <div className={styles.blockHead}><h3 id={id}>{title}</h3><p>{t.runners(group.rows.length)}</p>
         <AnalysisLink className={group.className} context={context} /></div>
+      {group.table.columns.some(column => column.forked) && <p className={styles.muted}>{forkingText.helpCommonList}</p>}
       <div className={styles.splitScroll}>
         <table className={`${styles.table} ${styles.splitTable}`} aria-labelledby={id}>
           <thead><tr><th scope="col" className={styles.place}>{t.place}</th><th scope="col" className={styles.stick}>{t.name}</th>
             <th scope="col" className={styles.num}>{t.time}</th>
-            {group.table.columns.map((column, index) => <th key={index} scope="col" className={styles.num}>
-              {column.kind === "FINISH" ? t.finish : t.controlHeading(column.controlCode, column.occurrence)}</th>)}
+            {group.table.columns.map((column, index) => {
+              const to = column.kind === "FINISH" ? t.finish : t.controlHeading(column.controlCode, column.occurrence);
+              if (!column.forked || column.fromCode === undefined) return <th key={index} scope="col" className={styles.num}>{to}</th>;
+              const from = column.fromCode === "START" ? forkingText.start : String(column.fromCode);
+              return <th key={index} scope="col" className={styles.num} title={forkingText.forkedLegLabel(from, to)}>
+                {forkingText.legHeading(from, to)}<span className={styles.sub}>{forkingText.forkedLeg}</span></th>;
+            })}
           </tr></thead>
           <tbody>{group.rows.map((row, index) => <tr key={row.publicResultId ?? `${row.name}-${index}`}>
             <td className={styles.place}>{row.place ?? ""}</td>

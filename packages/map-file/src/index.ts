@@ -39,3 +39,7 @@ export {
   type SymbolDimensionChange, type SymbolDimensionField, type SymbolDimensions, type SymbolDimensionsReport, type SymbolDimensionsResult, type SymbolDimensionValues
 } from "./symbol-dimensions";
 export { type SymbolElementChange, type SymbolElementField, type SymbolElementInfo } from "./symbol-dimensions-parts";
+export {
+  MAP_ROTATION_MAX_DEGREES, mapRotationKey, northLineTilt, rotateGeoreference, rotateMapObject, rotateParsedMap, rotatePoint, sameMapRotation,
+  unrotatePoint, type MapRotation, type ObjectAngles
+} from "./rotation";

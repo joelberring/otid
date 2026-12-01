@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { appLinksEn } from "../../i18n/app-links-en";
+import { appLinksSv } from "../../i18n/app-links-sv";
 import { raceTabsEn } from "../../i18n/race-tabs-en";
 import { raceTabsSv } from "../../i18n/race-tabs-sv";
+import { appPlatform, installAppLinks } from "../../lib/app-links";
 import type { RaceNavItem, RaceNavKey } from "../../lib/race-tabs";
 import { useTexts } from "../language-provider";
 import { AppIcon, ChevronIcon, type AppIconName } from "./app-icons";
@@ -20,6 +23,7 @@ export function RaceSheet({ open, onClose, title, items, active, onSelect, newTa
 }) {
   const text = useTexts(raceTabsSv, raceTabsEn);
   const dialog = useRef<HTMLDialogElement>(null);
+  const inApp = useInApp();
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -33,7 +37,7 @@ export function RaceSheet({ open, onClose, title, items, active, onSelect, newTa
       <h2 id={titleId}>{title}</h2>
       <button type="button" className={styles.sheetClose} onClick={onClose}>{text.close}</button>
     </div>
-    {newTab && <p className={styles.sheetNote}>{text.newTab}</p>}
+    {newTab && <p className={styles.sheetNote}>{inApp ? text.newTabApp : text.newTab}</p>}
     <ul className={styles.sheetList}>
       {items.map(item => {
         const [name, hint] = text.items[item.label];
@@ -64,7 +68,17 @@ export function RaceNarrowBar({ current, items, onSelect, newTab, backHref = "/o
   newTab?: boolean | undefined; backHref?: string;
 }) {
   const text = useTexts(raceTabsSv, raceTabsEn);
+  const leave = useTexts(appLinksSv, appLinksEn).leave;
   const [open, setOpen] = useState(false);
+  // ADR-0227 tillägg 2026-12-01: avläsningens och Masterminds statiska skal har inte rotlayouten, så länkarna i appen fångas här.
+  useEffect(() => { installAppLinks(window, () => leave); }, [leave]);
+  // Appen har ingen ny flik: med ansluten station frågar appen innan sidan lämnas (webbläsaren öppnar som förut en ny flik).
+  useEffect(() => {
+    if (!newTab || !appPlatform()) return;
+    const warn = (event: Event) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [newTab]);
   return <>
     <nav className={styles.narrow} aria-label={text.label} data-race-tabs data-testid="race-narrow-bar">
       <span className={styles.narrowName}><AppIcon name={RACE_ICONS[current.key]} size={22} /><span>{text.tabs[current.label]}</span></span>
@@ -75,4 +89,11 @@ export function RaceNarrowBar({ current, items, onSelect, newTab, backHref = "/o
       newTab={newTab} testId="race-switch-sheet"
       footer={<a className={styles.sheetBack} href={backHref} {...(newTab ? { target: "_blank", rel: "noopener" } : {})}>‹ {text.back}</a>} />
   </>;
+}
+
+/** Sant i O-Tids app (efter första ritningen, så att serverns och klientens första ritning är lika). */
+function useInApp(): boolean {
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => { setInApp(appPlatform() !== undefined); }, []);
+  return inApp;
 }

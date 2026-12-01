@@ -17,6 +17,7 @@ export const raceTabsEn: Texts<typeof raceTabsSv> = {
   close: "Close",
   refresh: "Refresh overview",
   newTab: "opens in a new tab so the station stays connected",
+  newTabApp: "changing page disconnects the station; the app asks first",
   tabs: {
     COURSES: "Courses", COURSES_CLASSES: "Courses", CONTROLS_POINTS: "Controls", CLASSES: "Classes", CLASSES_LEGS: "Classes",
     ENTRIES: "Entries", PARTICIPANTS: "Participants", TEAMS: "Teams", START: "Start", PUBLISH: "Publish", SECRETARIAT: "Secretariat",

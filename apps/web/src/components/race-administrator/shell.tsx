@@ -11,6 +11,7 @@ import { useLanguage, useTexts } from "../language-provider";
 import { checklistFacts, inForest, sectionStatus, type SectionFacts } from "../../lib/section-status";
 import type { Section } from "../../lib/race-sections";
 import { humanDate } from "../../lib/human-date";
+import { appPlatform } from "../../lib/app-links";
 import { courseSettingPath } from "./race-data";
 import type { Workspace } from "./workspace-state";
 import { HelpButton } from "../help/help-panel";
@@ -85,6 +86,8 @@ export function Sidebar({ ws, exercise }: { ws: Workspace; exercise?: MobileExer
   // PR #2: Mastermind med kontroller i en träning, bredvid övningen i mobilen (samma val som under Mer i tävlingsraden).
   const mastermind = data.raceType === "TRAINING";
   const guard = (event: React.MouseEvent<HTMLAnchorElement>) => { if (!mayLeave()) event.preventDefault(); };
+  // ADR-0227 tillägg 2026-12-01: appen har ingen ny flik (länken öppnas i samma vy), så där gäller samma prov som för andra länkar.
+  const appGuard = (event: React.MouseEvent<HTMLAnchorElement>) => { if (appPlatform()) guard(event); };
   const course = profile.course;
   const doneUntil = (index: number) => course.slice(0, index + 1).every(row => sectionStatus(row, current, data.raceType, language).tone === "DONE");
   const item = (row: Section, index?: number) => {
@@ -107,7 +110,7 @@ export function Sidebar({ ws, exercise }: { ws: Workspace; exercise?: MobileExer
   const tool = (key: string, href: string, label: string, status: string | undefined, extra: Record<string, string> = {}, newTab = false) =>
     <li key={key} className={styles.toolItem}>
       <a className={styles.navLink} href={href} {...extra} aria-describedby={status ? `section-${raceId}-${key}` : undefined}
-        {...(newTab ? { target: "_blank", rel: "noopener" } : {})} onClick={newTab ? undefined : guard}>
+        {...(newTab ? { target: "_blank", rel: "noopener" } : {})} onClick={newTab ? appGuard : guard}>
         <span className={styles.name}>{label}{newTab && <span className={styles.hidden}> ({typeText.newTab})</span>}</span>
         {status && <span className={styles.status} id={`section-${raceId}-${key}`}>{status}</span>}
       </a></li>;

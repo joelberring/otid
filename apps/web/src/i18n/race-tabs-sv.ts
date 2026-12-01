@@ -17,6 +17,7 @@ export const raceTabsSv = {
   close: "Stäng",
   refresh: "Uppdatera översikten",
   newTab: "öppnas i ny flik så att stationen förblir ansluten",
+  newTabApp: "byter du sida kopplas stationen från; appen frågar först",
   /** Korta namn i flikarna. */
   tabs: {
     COURSES: "Banor", COURSES_CLASSES: "Banor", CONTROLS_POINTS: "Kontroller", CLASSES: "Klasser", CLASSES_LEGS: "Klasser",

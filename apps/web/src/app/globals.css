@@ -275,7 +275,16 @@ td { font-variant-numeric: tabular-nums; }
     padding-bottom: calc(60px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
   body:has(> [data-race-tabs]) {
     padding-bottom: calc(56px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
+  /* I iPhone-appen slutar webbvyn ovanför hemstrecket (OTidRootViewController): ingen kant att lämna, och inget env() som kan ändras. */
+  html[data-otid-app="ios"] body:has(> [data-app-tabs]) { padding-bottom: 60px; }
+  html[data-otid-app="ios"] body:has(> [data-race-tabs]) { padding-bottom: 56px; }
 }
+/*
+ * Appen (ADR-0227 tillägg 2026-12-01, TestFlight bygge 4): sidan studsar inte när man sveper förbi början eller slutet, så att raden
+ * nertill står still. Bara själva sidan; kartor, listor och andra rullbara ytor rullar som förut. `data-otid-app` sätts av
+ * `lib/app-links.ts`, bara i appen.
+ */
+html[data-otid-app], html[data-otid-app] body { overscroll-behavior: none; }
 /*
  * Tävlingsraden (ADR-0227 tillägg 2026-11-18): arrangemangets egna sidor har i telefonen överraden «‹ Mitt O-Tid» i stället för
  * sidhuvudet. Steg F8 (docs/form.md skal 2): också på datorn står de utan det publika sidhuvudet, med sin väg tillbaka överst.

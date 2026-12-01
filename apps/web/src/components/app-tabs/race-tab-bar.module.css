@@ -47,6 +47,9 @@
   .switchFunction { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius);
     background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
   .switchFunction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* ADR-0227 tillägg 2026-12-01: i iPhone-appen slutar webbvyn ovanför hemstrecket; raderna räknar inte med env() som kan ändras. */
+  :global(html[data-otid-app="ios"]) .bar { padding-bottom: 0; }
+  :global(html[data-otid-app="ios"]) .narrow { padding-bottom: 6px; }
 
   .top { position: sticky; top: 0; z-index: 30; display: block; background: var(--surface); }
   .topRow { display: flex; align-items: center; gap: 2px;

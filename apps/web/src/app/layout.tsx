@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { sv } from "../i18n/sv";
 import { SiteFooter } from "../components/about/site-footer";
+import { AppLinks } from "../components/app-links";
 import { LanguageSwitch } from "../components/language-switch";
 import { siteEn } from "../i18n/public-en";
 import { currentLanguage } from "../lib/language-server";
@@ -51,6 +52,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </nav>
     </header>
     <span id="main" tabIndex={-1} className="skip-target" />
+    {/* ADR-0227 tillägg 2026-12-01: i appen stannar länkar till O-Tid i appen (gör inget i webbläsaren). */}
+    <AppLinks language={language} />
     {children}
     <SiteFooter language={language} />
   </body></html>;

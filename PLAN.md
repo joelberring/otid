@@ -1559,11 +1559,29 @@ vårdnadshavarens samtycke och automatisk radering. Kräver en ADR före A1.
 
 - [ ] A1 Appen och bakgrunds-GPS (Bingo, Sänka skepp och virtuella kontroller med låst skärm; lokal kö med kvittens).
   ADR-0227 och ägarens beslut i `claude/plan-app-beslut-2026-11-16.md`. Skrivet 2026-11-16: `apps/mobile` (Capacitor, modulen
-  `OTidTracking` för Android och iOS) och webbens väg genom appen i Bingo och virtuella kontroller. Kvar: bygga på ägarens
-  dator och prova på telefoner enligt `docs/app.md`, deltagarvyn sparad i telefonen (start utan nät), sluttid på
-  arrangemanget för maxtiden, Googles stängda test.
+  `OTidTracking` för Android och iOS) och webbens väg genom appen i Bingo och virtuella kontroller. Kvar: deltagarvyn sparad i
+  telefonen (start utan nät). Förberett 2026-12-01 (obyggt och oprovat, provlistan i `docs/app.md`):
+  - [ ] A1a Appen ut i TestFlight och Googles stängda test: version 1.0.0, ikon och startbild, svenska behörighetstexter,
+    steg för steg i `docs/app.md`. Kvar: bygga i Xcode och Android Studio på ägarens dator, ladda upp, 12 testare i 14 dagar.
+  - [ ] A1b Godkännande av spårningen varje pass och maxtid 2,5 timmar (ägaren 2026-12-01, ersätter «sluttid + 60 minuter»):
+    inget sparat «ja», GPS och magnetometer startar först efter Godkänn; maxtiden på ett ställe (`TRACKING_RULES`) i
+    webbläsaren, appen och servern; stopp när arrangemanget avslutas; spåret bort efter 7 dagar (pass från 2 december).
+    Byggt och testat i webben och på servern; appens del oprovad.
+  - [ ] A1c Bluetooth-avläsning i appen: Reader BT och kvittoskrivaren genom `@capacitor-community/bluetooth-le` bakom
+    samma gränssnitt som Web Bluetooth, så att «Anslut Reader BT» finns på iPhone utan Bluefy. `untested` i stödmatrisen.
+    USB-stationer går inte på iPhone (Apple släpper bara fram MFi-certifierade tillbehör); på Android går USB redan i Chrome.
+  - [ ] A1d Magnetstämpling (prov): magnet vid kontrollen mot telefonen i fickan, räknas bara inom kontrollens GPS-område.
+    Detekteringen i `packages/domain`, magnetometern i `OTidTracking`, ledarens val «Med magnet» med tröskel, mätsidan
+    `/magnetprov`. Kvar: prova magneter och telefoner, pipet med låst skärm på iPhone (kanske bakgrundsläget `audio`, ett beslut).
 - [ ] A2 Ledarens karta, kvar i skogen med senaste position, larm, "kontakta ledaren" och "jag behöver hjälp"; samtycke och radering.
-- [ ] A3 Arrangörens val för deltagarvyn (karta, egen position, andra deltagare med eller utan karta).
+  Livebevakning för ledare, tränare och åskådare enligt inställningen (deltagaren väljer delning: delar inte, bara ledare,
+  alla inloggade, alla åskådare; lägsta nivån av arrangörens tak, vårdnadshavarens samtycke och deltagarens val; larmen
+  till träningens ansvariga ledare). Inte byggt.
+- [ ] A3 Arrangörens val för deltagarvyn (karta, egen position, andra deltagare med eller utan karta). Barn ser som förval
+  ingen karta och ingen egen position.
+- [ ] A3b Spåranalys efteråt: vägvalen på träningens karta för deltagaren och ledaren. **Förslag som väntar på ägarens
+  beslut:** ledaren kan spara ett pass för analys med samtycke från deltagaren (eller målsman för barn); annars raderas
+  spåren efter 7 dagar som i dag. Inte byggt.
 - [ ] A4 Live på tävling med fördröjning för publik och speaker, per klass.
 - [ ] A5 (senare) Garmin Connect IQ och Apple Watch.
 

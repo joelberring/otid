@@ -1,6 +1,6 @@
 # ADR-0227: O-Tid som app – GPS med låst skärm
 
-- Status: Accepterad (ägaren 2026-11-16). A1 är under bygge; inget i den inbyggda delen är provat på en telefon.
+- Status: Accepterad (ägaren 2026-11-16, tillägg 2026-12-01). A1 är under bygge; inget i den inbyggda delen är provat på en telefon.
 - Datum: 2026-11-16
 - Underlag: projektets dokument `claude/plan-app-och-livebevakning-2026-11-16.md` och
   `claude/plan-app-beslut-2026-11-16.md`.
@@ -68,8 +68,9 @@ ignoreras, och saknas bryggan eller en metod faller webben tillbaka på webbläs
 
 ### 5. Maxtid
 
-Spårningen stängs av sig själv vid `stopAtMs`. Webben sätter den till arrangemangets sluttid plus 60 minuter (ägaren
-2026-11-16), och utan sluttid till fyra timmar efter start. Gränsen ligger i den inbyggda modulen så att den gäller utan
+Spårningen stängs av sig själv vid `stopAtMs`. ~~Webben sätter den till arrangemangets sluttid plus 60 minuter (ägaren
+2026-11-16), och utan sluttid till fyra timmar efter start.~~ Ersatt 2026-12-01: högst 2,5 timmar från passets start, och
+stopp när arrangemanget avslutas (se tillägget 2026-12-01). Gränsen ligger i den inbyggda modulen så att den gäller utan
 nät och även om webbvyn inte kör.
 
 ### 6. Delning och bevakning (A2–A4, inte byggt i A1)
@@ -102,7 +103,7 @@ Personligt utvecklarkonto hos Apple och Google, knutet till ägaren. Googles st�
 - `apps/mobile` finns med Capacitor 8.6.2 och modulen i Kotlin och Swift. Koden är **obyggd och oprovad**: varken Android-
   eller iOS-bygget går att köra utanför ägarens dator. Bygge och provlista står i `docs/app.md`.
 - Arrangemang har ingen sluttid i O-Tid (bara datum och första start). Maxtiden är därför fyra timmar efter loppets start
-  tills ett fält för sluttid finns; då gäller sluttid plus 60 minuter.
+  tills ett fält för sluttid finns; då gäller sluttid plus 60 minuter. (Ersatt 2026-12-01: högst 2,5 timmar.)
 - Androids säkerhetskopia är avstängd för hela appen, inte bara journalen, eftersom webbvyns lagring också har positioner.
 - `start` avvisas vid ungefärlig plats. På iOS används inte `title` och `text` (ingen notis; systemets blå markering visas).
 - `server.url` får bara vara schema och värd; med en sökväg kopplas bryggan inte in på Android.
@@ -164,9 +165,58 @@ schemaändring och ingen ny lagring på servern; datorvyn och bredder över 640 
 - **Ersatt i telefonbredd:** sidopanelens remsa och Meny döljs när raden finns. Mellan 641 och 760 px är remsan och Meny kvar.
 - Webbändring: kräver serveruppdatering, ingen ny appversion.
 
+## Tillägg 2026-12-01 – godkännande per pass och maxtid 2,5 timmar (ägaren)
+
+Ägarens beslut 2026-12-01, för att följa regelverket (dataminimering) och inte samla onödig data. Gäller före beslut 5
+(«sluttid plus 60 minuter») och tillägget 2026-11-16 (fyra timmar).
+
+- **Godkännande varje gång:** deltagaren godkänner spårningen aktivt för varje pass; inget sparat «ja» gäller nästa gång.
+  Före starten visar sidan kort vad som spåras (positionen under passet, i appen också med låst skärm; med magnetstämpling
+  också att magnetometern läses och att bara utslagen sparas), vem som ser det (enligt arrangemangets delning: i dag ledarna,
+  det vill säga arrangörens administratörer; topplistan har inga positioner) och hur länge spåret sparas. GPS och
+  magnetometer startar först efter «Godkänn och starta» (`components/bingo/tracking-consent.tsx`). Sänka skepp: positionen
+  tas bara vid skotten, och rutan säger det.
+- **Maxtid 2,5 timmar per spårning** från passets start, på ett ställe: `TRACKING_RULES.maxMs` i
+  `packages/domain/src/tracking-rules.ts` (med enhetstest). Den gäller i webbläsaren (GPS:en stängs), i appen (`stopAtMs`;
+  modulen kortar dessutom själv till högst 2,5 timmar, `TrackingRules.MAX_MS` i Kotlin och `maxTrackingMs` i Swift, samma
+  tal) och på servern: punkter, stämplingar och skott efter 2,5 timmar sparas inte (`trimToTrackingWindow` i
+  `receiveBingoProgress`). Spårningen stoppas också när arrangemanget avslutas: svarar servern 404 (övningen avstängd) eller
+  403 (dagen slut) slutar telefonen spåra.
+- **Spåret tas bort efter 7 dagar** (beslut 6, byggt nu): underhållet tömmer `bingo_runner.track` när passet inte ändrats på
+  7 dagar (`sweepBingoTracks`). Resultatet (rutor, stämplingar, skott, sträcka, tid) ligger kvar och följer tävlingens
+  gallring. Gäller pass som startat från 2 december 2026; äldre spår ligger kvar tills ägaren bestämmer annat.
+- `/integritet` har en punkt om övningarna i mobilen med samma uppgifter.
+- Ingen schemaändring. Webbändring och serverändring (serveruppdatering), och ny appversion för maxtiden i modulen.
+
+## Tillägg 2026-12-01 – appen till TestFlight och Googles test, Bluetooth och magnetstämpling (prov)
+
+Ägaren 2026-12-01: förbered steg A så att appen kan byggas och provas på riktiga telefoner. Inget är provat; allt är
+`untested` tills provlistan i `docs/app.md` är gjord.
+
+- **Utgivning:** version 1.0.0 (bygge/versionCode 3), ikon och startbild med O-Tids lila ring, svenska behörighetstexter
+  (plats, Bluetooth, rörelse) och steg-för-steg i `docs/app.md`.
+- **Bluetooth i appen:** `@capacitor-community/bluetooth-le` 8.4.0 (MIT, stöder Capacitor 8, underhållen). Valt framför en
+  egen modul: GATT med anslutning, notifieringar, skrivning med svar, enhetsväljare och Android 12:s behörigheter är mycket
+  kod i två språk, och biblioteket är det väletablerade valet för Capacitor. Webben väljer Web Bluetooth i webbläsaren och
+  bryggan i appen bakom samma gränssnitt (`readout/bluetooth-api.ts`); `packages/sportident` och råramarna är orörda.
+  Kvittoskrivaren går samma väg. Android 12+: `BLUETOOTH_SCAN` med `neverForLocation`. Ingen bakgrunds-Bluetooth.
+- **Magnetstämpling (prov):** en ny väg att stämpla på virtuella kontroller: `punch: "MAGNET"` i träningens inställningar
+  (samma jsonb som förut, ingen migration) med tröskeln `magnetThresholdUt` (50–2000 µT, förval 200). Detekteringen är en
+  ren funktion i `packages/domain/src/magnet-punch.ts` (|B| mot en baslinje som följer långsamma ändringar, utslag när
+  avvikelsen är minst tröskeln och kom snabbt, spärrtid 3 s, ett fast nytt fält blir ny baslinje efter 5 s). Samma regler
+  finns i `OTidTracking` för att kunna pipa med låst skärm (Kotlin jämförd prov för prov med TypeScript; Swift okompilerad).
+  Appen journalför utslagen och piper om senaste positionen är inom någon kontrolls radie; webben bedömer stämplingen med
+  de virtuella kontrollernas regler (`magnetFix` + `nextVirtualPunch`), så stämplingen räknas bara inom kontrollens område.
+  Kontraktet får valfria metoder (`magnetStart`, `magnetAreas`, `magnetStop`, `magnetRead`, händelserna `magnetHit` och
+  `magnetSamples`); `formatVersion` är kvar 1 eftersom äldre appar bara saknar dem. I webbläsaren stämplar löparen med
+  knappen. Mätsidan `/magnetprov` (bara i appen) visar fältet, båda baslinjerna och båda räknarna.
+- **Öppet:** pipet med låst skärm på iPhone (kan kräva bakgrundsläget `audio`, ett nytt beslut), Core Motion i bakgrunden,
+  och batteriet med magnetometern igång.
+
 ## Återstår i A1
 
-- Bygga och prova på riktiga telefoner (iPhone och minst två Android-märken): en timme med låst skärm, pling efter 15
-  minuter, 10 minuter utan nät, batteri. Stödet anges som `untested` tills det är gjort.
+- Bygga och prova på riktiga telefoner (iPhone och minst två Android-märken) enligt provlistan i `docs/app.md`: en timme med
+  låst skärm, pling efter 15 minuter, 10 minuter utan nät, maxtiden, batteri, Bluetooth och magnetstämplingen. Stödet anges
+  som `untested` tills det är gjort.
 - Deltagarvyn sparad i telefonen så att appen startar utan nät.
 - Sänka skepp med låst skärm behöver inget (positionen tas när telefonen tas fram).

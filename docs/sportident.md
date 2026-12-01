@@ -134,6 +134,12 @@ dator och Android, Bluefy på iPhone/iPad; inte Firefox eller Safari). Avläsnin
 - Stationen ger inte sin klocka: tiderna räknas mot datorns klocka. Ingen automatisk anslutning; webbläsaren frågar efter
   stationen varje gång. Bruten förbindelse försöker ansluta igen i ungefär 30 s.
 - SI5 och SI6 stöds inte över Bluetooth än (ger "bricktypen stöds inte").
+- **I O-Tids app (2026-12-01, untested):** webbvyn i appen har ingen Web Bluetooth. Där går samma `ReaderBtController` och
+  kvittoskrivare genom appens Bluetooth-modul (`@capacitor-community/bluetooth-le`) bakom samma gränssnitt
+  (`apps/web/src/readout/bluetooth-api.ts`); protokollet och råramarna är desamma. Knappen "Anslut Reader BT" finns då också
+  på iPhone utan Bluefy. Bygge och provlista: `docs/app.md`.
+- **USB:** en station över USB går inte att använda på iPhone eller iPad, varken i webbläsaren eller i appen (Apple släpper
+  bara fram MFi-certifierade tillbehör). På Android går USB i Chrome (WebUSB, steg 32).
 
 **Kvittoskrivare över Bluetooth:** valet "Skrivare" i avläsningens kvittoinställningar (webbläsarens utskrift eller
 kvittoskrivare). Kvittot skrivs som ESC/POS (`apps/web/src/readout/escpos.ts`, Windows-1252, 32/48 tecken på 58/80 mm) till
@@ -213,6 +219,8 @@ på tävling/träning).
 | SI-USB-läsare | untested |
 | Reader BT (Bluetooth), SI9 och SI11 | decoded³ |
 | Reader BT (Bluetooth), andra brickor (SI8, SI10, SIAC, pCard) | untested; SI5/SI6 stöds inte |
+| Reader BT i O-Tids app (iOS och Android, `@capacitor-community/bluetooth-le`) | untested |
+| Kvittoskrivare SI Printer 2 i O-Tids app | untested |
 | Kvittoskrivare SI Printer 2 (Bluetooth, ESC/POS) | provutskrift³ |
 | Utläsning av kontroll, start eller mål (fjärr via BSM) | untested |
 | Inställning av klocka, kod och läge (fjärr via BSM) | untested |

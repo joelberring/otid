@@ -49,9 +49,10 @@ async function pdfHash(file: string): Promise<string> {
 }
 
 describe("gamla dokument utan layouter (ADR-0217 beslut 9)", () => {
+  // 2026-12-01: ny hash efter «Beskrivningens rubrik: samma som utskriften» (99b7009), som ger arken beskrivningens rubrik.
   it("arken är desamma som före layouterna", () => {
-    expect(sheetsHash("kartfil.ppen")).toBe("8bfbcae7db693f649d3bd9f2267665630e615b31c3c8eecba81924c11fb4db9a");
-    expect(sheetsHash("kartbyte.ppen")).toBe("d52d82f0c756eadf3c64c407c963e945cf07f4454d5d759c35cba1e9ffaba026");
+    expect(sheetsHash("kartfil.ppen")).toBe("a82409d2cbbfce3ce131aba74caa5ba65507ece600fec5de70b5ae9d3efa5fa8");
+    expect(sheetsHash("kartbyte.ppen")).toBe("057093f82090fd7086437686bcf43f5696b60f213e30967f6914098b86b229ba");
   });
 
   // 2026-11-15: ny hash när randningen förankrades i kartans nät (1c4a682); layouterna ändrar fortfarande ingenting.

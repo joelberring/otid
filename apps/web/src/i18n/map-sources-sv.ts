@@ -124,7 +124,7 @@ export const mapSourcesSv = {
   laser: {
     heading: "Laserkörningar (avancerat)",
     help: "Sök laserrutor (2,5 × 2,5 km) för hela kartan eller ett delområde med dina egna uppgifter till Lantmäteriet. Geo-servern bearbetar "
-      + "lasern med O-Tids egen motor (förval) eller bildmotorfri Karttapullautin: skuggning, relief, fukt och valfri översiktsbild blir underlag, och kurvor, formlinjer, branter, knollar och vegetation kan läsas in som utkast. "
+      + "lasern med bildmotorfri Karttapullautin (förval) eller O-Tids egen motor (experimentell): skuggning, relief, fukt och valfri översiktsbild blir underlag, och kurvor, formlinjer, branter, knollar och vegetation kan läsas in som utkast. "
       + "Laserdatan klipps till kartans område (eller delområdet) med 50 m marginal innan den bearbetas.",
     attribution: "Laserdata Nedladdning, skog © Lantmäteriet, CC BY 4.0 (bearbetad med O-Tid eller Karttapullautin, GPL-3).",
     search: "Sök laserrutor",
@@ -136,10 +136,10 @@ export const mapSourcesSv = {
     defaultName: (area?: string) => `Karttapullautin ${area ?? "hela kartan"}`.slice(0, 80),
     engine: "Motor",
     engineOptions: {
-      otidgeo: "O-Tid (egen motor — snabb, skarvfri, styrbar)",
-      pullautin: "Karttapullautin (utan bildmotor — klassiska kurvor)"
+      otidgeo: "O-Tid, experimentell (egen motor — inte färdigtestad)",
+      pullautin: "Karttapullautin (förval — utan bildmotor, klassiska kurvor)"
     } as Record<string, string>,
-    engineShort: { otidgeo: "O-Tid", pullautin: "Karttapullautin" } as Record<string, string>,
+    engineShort: { otidgeo: "O-Tid (experimentell)", pullautin: "Karttapullautin" } as Record<string, string>,
     pullautinNoOverview: "Karttapullautins bildmotor hoppas över — du får terrängskuggning, relief och alla vektorer snabbare utan översiktsbilden.",
     interval: "Ekvidistans",
     intervalOption: (meters: number) => `${String(meters).replace(".", ",")} m`,
@@ -238,7 +238,7 @@ export const mapSourcesSv = {
     vegSmoothOptions: { detailed: "Detaljerad (0,65)", normal: "Normal (1,05)", calm: "Lugna ytor (1,6)" } as Record<string, string>,
     tooManyTiles: (count: number, most: number) => `${count} rutor är valda; ett jobb tar högst ${most}. Välj ett delområde eller bocka ur rutor.`,
     start: (count: number, engine: string) => {
-      const label = engine === "otidgeo" ? "O-Tid" : "Karttapullautin";
+      const label = engine === "otidgeo" ? "O-Tid (experimentell)" : "Karttapullautin";
       return count === 1 ? `Kör ${label} på 1 ruta` : `Kör ${label} på ${count} rutor`;
     },
     started: "Jobbet ligger i kön.",

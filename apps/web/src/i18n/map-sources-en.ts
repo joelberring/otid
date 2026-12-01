@@ -57,10 +57,10 @@ export const mapSourcesLaserEn: Texts<Sources["laser"]> = {
   defaultName: (area?: string) => `Karttapullautin ${area ?? "whole map"}`.slice(0, 80),
   engine: "Engine",
   engineOptions: {
-    otidgeo: "O-Tid (built-in engine — fast, seamless, controllable)",
-    pullautin: "Karttapullautin (without image renderer — classic contours)"
+    otidgeo: "O-Tid, experimental (built-in engine — not fully tested)",
+    pullautin: "Karttapullautin (default — without image renderer, classic contours)"
   },
-  engineShort: { otidgeo: "O-Tid", pullautin: "Karttapullautin" },
+  engineShort: { otidgeo: "O-Tid (experimental)", pullautin: "Karttapullautin" },
   pullautinNoOverview: "Karttapullautin's image renderer is skipped — you still get hillshade, relief and all vectors faster without the overview image.",
   interval: "Contour interval",
   intervalOption: (meters: number) => `${meters} m`,
@@ -157,7 +157,7 @@ export const mapSourcesLaserEn: Texts<Sources["laser"]> = {
   vegSmoothOptions: { detailed: "Detailed (0.65)", normal: "Normal (1.05)", calm: "Calm areas (1.6)" },
   tooManyTiles: (n: number, most: number) => `${n} tiles are selected; one job takes at most ${most}. Choose a sub-area or untick tiles.`,
   start: (n: number, engine: string) => {
-    const label = engine === "otidgeo" ? "O-Tid" : "Karttapullautin";
+    const label = engine === "otidgeo" ? "O-Tid (experimental)" : "Karttapullautin";
     return n === 1 ? `Run ${label} on 1 tile` : `Run ${label} on ${n} tiles`;
   },
   startedSplit: (parts: number) => `The area is too large for one run and has been split into ${parts} stages. They are in the queue and run one after another.`,

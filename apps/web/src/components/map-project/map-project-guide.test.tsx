@@ -41,8 +41,9 @@ describe("guiden Ny grundkarta på sidan", () => {
     expect(html.match(/data-testid="map-project-guide-step-/g)).toHaveLength(4);
     expect(html).toContain('data-testid="map-project-guide-run"');
     expect(html).toContain('data-testid="map-project-guide-engine"');
-    expect(html).toContain("O-Tid (egen motor — snabb, skarvfri, styrbar)");
-    expect(html).toContain("Karttapullautin (utan bildmotor — klassiska kurvor)");
+    // Ägaren 2026-12-01: O-Tids motor heter experimentell, och Karttapullautin är förval.
+    expect(html).toContain("O-Tid, experimentell (egen motor — inte färdigtestad)");
+    expect(html).toContain('<option value="pullautin" selected="">Karttapullautin (förval — utan bildmotor, klassiska kurvor)</option>');
     expect(html).toContain("Mycket detaljerad");
     expect(html).toContain("OpenStreetMap (stigar, vägar, hus) och Skogsstyrelsens hyggen behöver du inte hämta själv");
     expect(html).toContain("Ungefär 5,3 km², 1 laserruta");

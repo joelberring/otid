@@ -254,7 +254,7 @@ export async function createJob(db: Database, gate: MapProjectGate, body: unknow
         clip: request.clip ?? prior.clip, extras: request.extras ?? prior.extras,
         ...(prior.areaId && !request.clip ? { areaId: prior.areaId } : {}) };
     }
-    const engine: GeoJobEngine = otidgeoBlocked(runtime.environment) ? "pullautin" : request.engine ?? "otidgeo";
+    const engine: GeoJobEngine = otidgeoBlocked(runtime.environment) ? "pullautin" : request.engine ?? "pullautin";
     const tileList = request.tiles ?? [];
     if (tileList.length === 0 || [...tileList, ...(request.extras ?? [])].some(item => !allowedLaserUrl(item.href, runtime))) return { status: "invalid-request" } as const;
     const [prior] = await tx.select().from(jobs).where(eq(jobs.requestId, request.requestId));

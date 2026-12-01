@@ -19,7 +19,7 @@ export const LASER_FORM_DEFAULTS: {
   readonly moisture: boolean; readonly channelHa: number; readonly wetMeters: number;
   readonly vegetation: boolean; readonly minAreaM2: number; readonly vegSmooth: VegSmoothLevel; readonly overview: boolean;
 } = {
-  engine: "otidgeo", interval: GEO_JOB_DEFAULTS.contourInterval, formline: GEO_JOB_DEFAULTS.formline, contours: "normal",
+  engine: "pullautin", interval: GEO_JOB_DEFAULTS.contourInterval, formline: GEO_JOB_DEFAULTS.formline, contours: "normal",
   choices: DEFAULT_CHOICES, cliffStyle: "few", cliffTags: false,
   moisture: true, channelHa: GEO_JOB_DEFAULTS.channelHa, wetMeters: GEO_JOB_DEFAULTS.wetMeters,
   vegetation: true, minAreaM2: GEO_JOB_DEFAULTS.minAreaM2, vegSmooth: "normal", overview: true

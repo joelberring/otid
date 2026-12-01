@@ -220,3 +220,12 @@ schemaändring och ingen ny lagring på servern; datorvyn och bredder över 640 
   som `untested` tills det är gjort.
 - Deltagarvyn sparad i telefonen så att appen startar utan nät.
 - Sänka skepp med låst skärm behöver inget (positionen tas när telefonen tas fram).
+
+## Tillägg 2026-12-01: sparade spår och deltagarens val (ägaren)
+
+- Ledaren kan spara ett pass för spåranalys efteråt (PLAN A3b).
+- Deltagaren väljer i sina kontoinställningar om spåren får sparas och delas. Valet står kvar tills deltagaren ändrar det.
+  Bara spår från den som tillåter det kan sparas; övriga raderas efter 7 dagar.
+- Spårningen godkänns ändå aktivt inför varje pass, med högst 2,5 timmar (tillägget ovan). Inställningen ersätter aldrig
+  godkännandet.
+- Öppet: hur valet görs för barn (målsman).

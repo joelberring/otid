@@ -1579,9 +1579,11 @@ vårdnadshavarens samtycke och automatisk radering. Kräver en ADR före A1.
   till träningens ansvariga ledare). Inte byggt.
 - [ ] A3 Arrangörens val för deltagarvyn (karta, egen position, andra deltagare med eller utan karta). Barn ser som förval
   ingen karta och ingen egen position.
-- [ ] A3b Spåranalys efteråt: vägvalen på träningens karta för deltagaren och ledaren. **Förslag som väntar på ägarens
-  beslut:** ledaren kan spara ett pass för analys med samtycke från deltagaren (eller målsman för barn); annars raderas
-  spåren efter 7 dagar som i dag. Inte byggt.
+- [ ] A3b Spåranalys efteråt: vägvalen på träningens karta för deltagaren och ledaren. **Ägarens beslut 2026-12-01:**
+  ledaren kan spara ett pass för analys. Deltagaren väljer i sina kontoinställningar om hans eller hennes spår får sparas
+  och delas (ett stående val som går att ändra); bara spår från den som tillåter det kan sparas av ledaren, övriga raderas
+  efter 7 dagar som i dag. Själva spårningen godkänns ändå varje gång (beslutet 2026-12-01 ovan). Öppet: hur valet görs
+  för barn (målsman). Inte byggt.
 - [ ] A4 Live på tävling med fördröjning för publik och speaker, per klass.
 - [ ] A5 (senare) Garmin Connect IQ och Apple Watch.
 

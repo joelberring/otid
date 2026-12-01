@@ -51,7 +51,7 @@ describe.skipIf(files.length === 0)("utseendet i Purple Pens testfiler", () => {
         if (value !== undefined) expect(element, `${path} ${name}`).toContain(`${name}="${value}"`);
       }
     }
-  });
+  }, 30_000); // Alla Purple Pens testfiler: CI-maskinen tar ibland över fem sekunder.
 
   it("tillbaka till 1 tar bort kvoten, som Purple Pen", () => {
     const { document } = readPpen(readText(files[0]!));

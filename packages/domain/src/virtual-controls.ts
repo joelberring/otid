@@ -87,6 +87,21 @@ export function judgePunches(course: VirtualCourse, punches: readonly VirtualPun
   return out;
 }
 
+/**
+ * Stämplingen som en position ger: närmaste kontroll inom radien som blir giltig (nästa i ordningen, eller ny på en poängbana).
+ * Används av automatisk stämpling, knappen och magnetstämplingen; undefined utanför alla kontrollers område.
+ */
+export function nextVirtualPunch(course: VirtualCourse, punches: readonly VirtualPunch[], startedAt: number,
+  position: { x: number; y: number; accuracyM: number }, at: number, radiusM: number, metersPerMm: number): { punch: VirtualPunch; code: string } | undefined {
+  const before = judgePunches(course, punches, startedAt, radiusM, metersPerMm);
+  for (const control of controlsInReach(course, position, radiusM, metersPerMm)) {
+    const punch: VirtualPunch = { control: control.id, at, ...position };
+    const after = judgePunches(course, [...punches, punch], startedAt, radiusM, metersPerMm);
+    if (after.length > before.length) return { punch, code: control.code };
+  }
+  return undefined;
+}
+
 /** Resultatet för en löpare: kontroller tagna (utan mål), poäng (poängbana), målgång och tiden. */
 export interface VirtualResult { readonly controls: number; readonly points: number; readonly finished: boolean; readonly lastAt: number | null }
 

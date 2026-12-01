@@ -19,6 +19,13 @@ describe("personuppgifter och om O-Tid", () => {
     expect(privacy.selfRegistration).toMatch(/två dygn/);
   });
 
+  it("övningarna i mobilen: godkänt per pass, högst 2,5 timmar, spåret 7 dagar (ägaren 2026-12-01)", () => {
+    expect(privacy.phoneExercises).toMatch(/godkänt spårningen för just det passet/);
+    expect(privacy.phoneExercises).toMatch(/2,5 timmar/);
+    expect(privacy.phoneExercises).toMatch(/7 dagar/);
+    expect(privacyEn.phoneExercises).toMatch(/2\.5 hours/);
+  });
+
   it("besöksstatistiken: antal per dag utan kakor, en kod som inte kan kopplas efter dygnet och inga IP-adresser (2026-11-22)", () => {
     expect(privacy.visitors).toMatch(/per dag och utan kakor/);
     expect(privacy.visitors).toMatch(/kan inte kopplas till dig efter dygnet/);

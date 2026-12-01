@@ -8,7 +8,7 @@ import { bingoCells, type CourseSettingDocument } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import {
   bingoGroupSeed, bingoSeconds, judgeShots, mergeBingoProgress, mergeShots, normalizeSelfRegistrationName, placeGroupShips, placeShips, rankBingo, rankShips, scoreShots,
-  selfRegistrationDay, shipSplitFor, shotCellCounts, type BingoProgress, type JudgedShot, type Ship, type ShipScore
+  selfRegistrationDay, shipSplitFor, shotCellCounts, type BingoProgress, type JudgedShot, type Ship, type ShipScore, trimToTrackingWindow
 } from "@o-tid/domain";
 import type { MapGeoreference } from "@o-tid/map-file";
 import { consumeAccountRequestAllowance } from "./account-throttle";
@@ -190,11 +190,14 @@ export async function receiveBingoProgress(db: Database, input: { raceId: string
     const team = request.team?.trim() ? normalizeSelfRegistrationName(request.team, 60) ?? null : null;
     const shots = mergeShots(current?.shots ?? [], (request.shots ?? []).filter(item => names.has(item.cell))).slice(0, 2000);
     const seed = current?.seed ?? request.seed ?? null;
-    const values = { name, groupCourse: target.course, groupName: target.name.slice(0, 200), punches, duel: current?.duel ?? request.duel ?? null,
+    // Maxtiden per pass (ägaren 2026-12-01): positioner efter 2,5 timmar sparas inte, även om en telefon skulle skicka dem.
+    const inWindow = <T>(rows: readonly T[], time: (row: T) => number) => trimToTrackingWindow(merged.startedAt, rows, time);
+    const values = { name, groupCourse: target.course, groupName: target.name.slice(0, 200),
+      punches: inWindow(punches, item => item.at), duel: current?.duel ?? request.duel ?? null,
       team: current?.team ?? team, status: merged.status, startedAt: new Date(merged.startedAt),
       finishedAt: merged.finishedAt === null ? null : new Date(merged.finishedAt), distanceM: Math.round(merged.distanceM),
-      taken: merged.taken.map(row => ({ ...row })), track: merged.track.map(point => [...point] as [number, number, number]),
-      gaps: merged.gaps.map(gap => [...gap] as [number, number]), seed, shots: shots.map(item => ({ ...item })), updatedAt: now };
+      taken: merged.taken.map(row => ({ ...row })), track: inWindow(merged.track, point => point[2]).map(point => [...point] as [number, number, number]),
+      gaps: merged.gaps.map(gap => [...gap] as [number, number]), seed, shots: inWindow(shots, item => item.at).map(item => ({ ...item })), updatedAt: now };
     if (current) await tx.update(schema.bingoRunners).set(values).where(eq(schema.bingoRunners.id, current.id));
     else await tx.insert(schema.bingoRunners).values({ id: randomUUID(), raceId: race.raceId, clientId: request.runnerId, createdAt: now, ...values });
     return { status: "ok" as const, response: bingoProgressResponseSchema.parse({ formatVersion: 1, runnerId: request.runnerId, cells: merged.taken.length,

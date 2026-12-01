@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bingoProgressResponseSchema, type BingoGroup, type BingoMode } from "@o-tid/contracts";
-import { bingoStep, chooseShotFix, SHIP_RULES, type BingoRunState } from "@o-tid/domain";
+import { bingoStep, chooseShotFix, SHIP_RULES, withinTrackingWindow, type BingoRunState } from "@o-tid/domain";
 import { wgs84ToMapPoint, type MapGeoreference } from "@o-tid/map-file";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
@@ -12,7 +12,7 @@ import { postThroughApp, trackingBridge } from "../../lib/otid-tracking";
 import { browserPositionSource, type PositionFix, type PositionProblem } from "../../lib/position-source";
 import { ReadoutSound } from "../../readout/sound";
 import { useTexts } from "../language-provider";
-import { pingOk, useAppTracking } from "./use-app-tracking";
+import { arrangementClosed, pingOk, useAppTracking, useTrackingWindow } from "./use-app-tracking";
 
 const SYNC_MS = 10_000;
 const GAP_MS = 30_000;
@@ -65,10 +65,13 @@ export function useBingoRun({ raceId, mode, groups, georeference, mapScale }: {
   }, [raceId]);
 
   const running = run?.status === "RUNNING";
+  // Maxtiden 2,5 timmar och avslutat arrangemang (ägaren 2026-12-01): då stoppas GPS:en, också mitt i passet.
+  const limits = useTrackingWindow(run);
+  const { close: closeTracking } = limits;
   // Sänka skepp: ingen kontinuerlig GPS och ingen Wake Lock (telefonen får vara låst mellan skotten).
-  const tracking = running && mode === "BINGO";
+  const tracking = running && mode === "BINGO" && limits.allowed;
   const group = run ? groups.find(item => item.course === run.group) : undefined;
-  const app = useAppTracking(run, mode === "BINGO", appNotice);
+  const app = useAppTracking(run, mode === "BINGO", appNotice, running && !limits.allowed);
   const { watch: watchApp, attempt: appAttempt } = app;
 
   // Skärmen tänd (Wake Lock) medan loppet pågår; tas igen när sidan syns på nytt.
@@ -124,7 +127,12 @@ export function useBingoRun({ raceId, mode, groups, georeference, mapScale }: {
           headers: { "content-type": "application/json" }, body: JSON.stringify(bingoProgressRequest(current)), signal: controller.signal })
           .finally(() => window.clearTimeout(timer));
       }
-      if (!response.ok) { console.warn("Bingons läge togs inte emot", response.status); setSyncProblem(true); return; }
+      if (!response.ok) {
+        console.warn("Bingons läge togs inte emot", response.status);
+        if (arrangementClosed(response.status)) closeTracking();
+        setSyncProblem(true);
+        return;
+      }
       const receipt = bingoProgressResponseSchema.parse(await response.json());
       const latest = runRef.current;
       if (latest && receipt.runnerId === latest.runnerId) {
@@ -137,7 +145,7 @@ export function useBingoRun({ raceId, mode, groups, georeference, mapScale }: {
       console.warn("Bingons läge kunde inte skickas; försöker igen", error);
       setSyncProblem(true);
     } finally { sending.current = false; }
-  }, [raceId, commit]);
+  }, [raceId, commit, closeTracking]);
   /** Pling och vibration (en tagen ruta, träff i Sänka skepp). */
   const ping = useCallback(() => pingOk(sound.current), []);
 
@@ -146,8 +154,10 @@ export function useBingoRun({ raceId, mode, groups, georeference, mapScale }: {
     if (!tracking || !group) return;
     if (!georeference) { setProblem("noGeoreference"); return; }
     const perMm = metersPerMm(georeference, mapScale);
-    const count = (fixes: readonly PositionFix[]) => {
+    const count = (all: readonly PositionFix[]) => {
       const current = runRef.current;
+      // Punkter efter maxtiden räknas inte och sparas inte.
+      const fixes = current ? all.filter(fix => withinTrackingWindow(current.startedAt, fix.t)) : [];
       const last = fixes[fixes.length - 1];
       if (!current || current.status !== "RUNNING" || !last) return;
       let state = current.run;
@@ -225,7 +235,7 @@ export function useBingoRun({ raceId, mode, groups, georeference, mapScale }: {
   const fixes = useRef<{ latitude: number; longitude: number; accuracyM: number; receivedAt: number }[]>([]);
   const warmup = useRef(0);
   const [shipGps, setShipGps] = useState<{ accuracy: number | undefined; ready: boolean }>({ accuracy: undefined, ready: false });
-  const aimingShips = running && mode === "SHIPS";
+  const aimingShips = running && mode === "SHIPS" && limits.allowed;
   useEffect(() => {
     if (!aimingShips || !("geolocation" in navigator) || !window.isSecureContext) return;
     let id: number | undefined;
@@ -288,6 +298,6 @@ export function useBingoRun({ raceId, mode, groups, georeference, mapScale }: {
 
   const reset = useCallback(() => { runRef.current = undefined; setRun(undefined); setLastTaken(undefined); setGapNotice(undefined); }, []);
 
-  return { shipGps, run, group, resumed, storageFailed, problem: app.problem ?? problem, accuracy, lastTaken, gapNotice, wakeLockFailed, syncProblem, start, end,
+  return { trackingEnded: running && !limits.allowed ? limits.closed ? "closed" as const : "maxTime" as const : undefined, shipGps, run, group, resumed, storageFailed, problem: app.problem ?? problem, accuracy, lastTaken, gapNotice, wakeLockFailed, syncProblem, start, end,
     reset, sync, shoot, aiming, ping, restartGps: app.canRestart ? app.restart : undefined, inApp: app.inApp, metersPerMm: georeference ? metersPerMm(georeference, mapScale) : mapScale / 1000 };
 }

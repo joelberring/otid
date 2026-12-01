@@ -3,14 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoredBingoRun } from "../../lib/bingo-run";
 import type { ReadoutSound } from "../../readout/sound";
+import { trackingAllowed, trackingStopAt } from "@o-tid/domain";
 import { trackingBridge, type TrackingBridge } from "../../lib/otid-tracking";
 import { appPositionSource, type AppPositionWatch, type PositionHandlers, type PositionProblem } from "../../lib/position-source";
 
-/**
- * Maxtid för spårningen i appen (ADR-0227 beslut 5): arrangemangets sluttid + 60 minuter, men tävlingen har ingen sluttid
- * (bara datum och första start), så fyra timmar efter loppets start.
- */
-const APP_TRACKING_MAX_MS = 4 * 60 * 60 * 1000;
 
 /** Problemen som kan avhjälpas med «Starta GPS igen» (löparens uttryckliga tryck i synlig app). */
 const RESTARTABLE = new Set<PositionProblem>(["appDenied", "trackingStopped", "trackingFailed"]);
@@ -20,7 +16,7 @@ const RESTARTABLE = new Set<PositionProblem>(["appDenied", "trackingStopped", "t
  * `watch` startar eller fortsätter spårningen för loppet och ger punkterna; när loppet är slut stoppas spårningen, och
  * journalen tas bort först när servern har kvitterat loppets sista version (AGENTS.md).
  */
-export function useAppTracking(run: StoredBingoRun | undefined, tracks: boolean, notice: string) {
+export function useAppTracking(run: StoredBingoRun | undefined, tracks: boolean, notice: string, halted = false) {
   const [problem, setProblem] = useState<PositionProblem>();
   const [inApp, setInApp] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -37,7 +33,8 @@ export function useAppTracking(run: StoredBingoRun | undefined, tracks: boolean,
     const forceStart = force.current;
     force.current = false;
     setInApp(true);
-    const watcher = appPositionSource(bridge, { sessionId: current.runnerId, stopAtMs: current.startedAt + APP_TRACKING_MAX_MS, title: "O-Tid",
+    // Maxtiden (2,5 timmar, `TRACKING_RULES`) ligger också i appen, så att den gäller med låst skärm och utan nät.
+    const watcher = appPositionSource(bridge, { sessionId: current.runnerId, stopAtMs: trackingStopAt(current.startedAt), title: "O-Tid",
       text: noticeRef.current, afterSeq: current.lastSeq ?? 0, forceStart }).watch({ ...handlers, onProblem: setProblem });
     active.current = watcher;
     return () => { watcher.stop(); if (active.current === watcher) active.current = undefined; };
@@ -51,16 +48,17 @@ export function useAppTracking(run: StoredBingoRun | undefined, tracks: boolean,
 
   const restart = useCallback(() => { force.current = true; setProblem(undefined); setAttempt(count => count + 1); }, []);
 
-  // Loppet är slut: stoppa spårningen (en gång per lopp), och töm journalen när servern har kvitterat sista versionen.
+  // Loppet är slut, maxtiden är nådd eller arrangemanget stängt (`halted`): stoppa spårningen (en gång per lopp), och töm
+  // journalen när servern har kvitterat sista versionen.
   const stopping = useRef<{ sessionId: string; done: Promise<boolean> } | undefined>(undefined);
   const purged = useRef<string | undefined>(undefined);
   useEffect(() => {
     const bridge = trackingBridge();
-    if (!bridge || !tracks || !run || run.status === "RUNNING") return;
+    if (!bridge || !tracks || !run || (run.status === "RUNNING" && !halted)) return;
     const sessionId = run.runnerId;
     if (stopping.current?.sessionId !== sessionId) stopping.current = { sessionId, done: stopTracking(bridge, sessionId) };
     const stopped = stopping.current;
-    if (run.acked < run.version || purged.current === sessionId) return;
+    if (run.status === "RUNNING" || run.acked < run.version || purged.current === sessionId) return;
     purged.current = sessionId;
     void stopped.done.then(async ok => {
       if (!ok) { stopping.current = undefined; purged.current = undefined; return; }
@@ -68,7 +66,7 @@ export function useAppTracking(run: StoredBingoRun | undefined, tracks: boolean,
       try { await bridge.purge({ sessionId }); }
       catch (error) { purged.current = undefined; console.error("Journalen i appen kunde inte tas bort", error); }
     });
-  }, [run, tracks]);
+  }, [run, tracks, halted]);
 
   return { problem, inApp, attempt, watch, catchUp, restart, canRestart: problem !== undefined && RESTARTABLE.has(problem) };
 }
@@ -92,3 +90,27 @@ function webPing(sound: ReadoutSound): void {
   sound.play("ok");
   try { navigator.vibrate?.([120, 60, 120]); } catch { /* vibration finns inte i alla webbläsare (iPhone) */ }
 }
+
+/**
+ * Får passet spåras nu (ägaren 2026-12-01)? Nej efter maxtiden (2,5 timmar från start) och nej när servern svarat att
+ * arrangemanget är avslutat eller stängt (`close`). Slår om av sig själv när maxtiden nås.
+ */
+export function useTrackingWindow(run: StoredBingoRun | undefined) {
+  const [closedFor, setClosedFor] = useState<string>();
+  const [now, setNow] = useState(() => Date.now());
+  const startedAt = run?.status === "RUNNING" ? run.startedAt : undefined;
+  useEffect(() => {
+    if (startedAt === undefined) return;
+    const left = trackingStopAt(startedAt) - Date.now();
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(left, 0) + 50, 2 ** 31 - 1));
+    return () => window.clearTimeout(timer);
+  }, [startedAt]);
+  const runnerId = run?.runnerId;
+  const closed = runnerId !== undefined && closedFor === runnerId;
+  const allowed = startedAt !== undefined && trackingAllowed({ startedAt, now, closed });
+  const close = useCallback(() => { if (runnerId) setClosedFor(runnerId); }, [runnerId]);
+  return { allowed, closed, close };
+}
+
+/** Svaret från servern betyder att arrangemanget inte längre tar emot pass (avslaget: 404, dagen slut: 403). */
+export const arrangementClosed = (status: number): boolean => status === 403 || status === 404;

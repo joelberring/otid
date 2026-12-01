@@ -60,7 +60,6 @@ export const bingoEn: Texts<typeof bingoSv> = {
     groupLine: (cells: number, meters: number) => `${cells} squares, ${meters} m`,
     start: "Start",
     instructions: "How to play",
-    understood: "I understand – start",
     help: "Help",
     close: "Close",
     back: "Back",
@@ -163,6 +162,19 @@ export const bingoEn: Texts<typeof bingoSv> = {
     },
     hitsColumn: "Hits", waterColumn: "Water", wrongColumn: "Wrong", lastColumn: "Last shot",
     mapTitle: "Your shots and the ships"
+  },
+  consent: {
+    title: "Approve tracking for this session",
+    whatTrack: (inApp: boolean) => `What: your position about every second during the session${inApp ? ", also when the phone is locked" : " while the screen is on"}.`,
+    whatShots: "What: your position when you press to shoot. No tracking between shots.",
+    whatMagnet: "The phone's magnetic field sensor is also read, to sense the controls' magnets. Only the detections are stored, not the readings.",
+    who: "Who sees it: the leaders of the training (the organiser's administrators). The leaderboard only shows the result, no positions.",
+    howLong: (hours: string, days: number) => `How long: tracking stops by itself after at most ${hours} hours or when the training is closed. The track is deleted ${days} days after the session; the result is kept.`,
+    shotsKept: "How long: the shots with their position are part of the result and are kept as the training's result.",
+    each: "You approve each session separately. Nothing is stored until you press Approve.",
+    approve: "Approve and start",
+    endedMaxTime: (hours: string) => `Tracking stopped after ${hours} hours. Finish the session with Finish.`,
+    endedClosed: "The training is closed. Tracking has stopped."
   },
   virtual: {
     title: "Virtual controls",

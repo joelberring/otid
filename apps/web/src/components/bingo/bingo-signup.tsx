@@ -5,11 +5,13 @@ import type { BingoGroup, BingoLeaderboard, BingoMode } from "@o-tid/contracts";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
 import { readBingoName, saveBingoName } from "../../lib/bingo-run";
+import { trackingBridge } from "../../lib/otid-tracking";
 import { useTexts } from "../language-provider";
 import { Button, Notice } from "../ui";
 import { BingoBoard } from "./bingo-board";
 import { BingoGuide } from "./bingo-guide";
 import { BingoFleet } from "./bingo-fleet";
+import { TrackingConsent } from "./tracking-consent";
 import styles from "./bingo.module.css";
 
 /** Anmälan på plats (ADR-0225): namnet först, sedan gruppen och Starta; instruktionen och topplistan under. */
@@ -17,6 +19,7 @@ export function BingoSignup({ mode, title, groups, georeferenced, board, onStart
   georeferenced: boolean; board: BingoLeaderboard; onStart: (name: string, course: string) => void }) {
   const text = useTexts(bingoSv.runner, bingoEn.runner);
   const ships = useTexts(bingoSv.ships, bingoEn.ships);
+  const consent = useTexts(bingoSv.consent, bingoEn.consent);
   const [name, setName] = useState("");
   const [course, setCourse] = useState<string>();
   useEffect(() => setName(readBingoName()), []);
@@ -32,14 +35,16 @@ export function BingoSignup({ mode, title, groups, georeferenced, board, onStart
     {groups.length === 0 && <Notice tone="error" role="alert">{text.noGroups}</Notice>}
     {guide && trimmed && course ? <>
       <BingoGuide mode={mode} extra={mode === "SHIPS" && chosen ? <BingoFleet shared={chosen.sharedShips.map(length => ({ length, sunk: false }))}
-        own={chosen.ships.map(length => ({ length, sunk: false }))} /> : undefined} action={<Button variant="primary" className={styles.start} onClick={() => onStart(trimmed.slice(0, 60), course)} data-testid="bingo-understood">
-        {text.understood}</Button>} />
+        own={chosen.ships.map(length => ({ length, sunk: false }))} /> : undefined} action={<TrackingConsent kind={mode === "SHIPS" ? "SHOTS" : "TRACK"}
+        inApp={trackingBridge() !== undefined} magnet={false} action={<Button variant="primary" className={styles.start}
+          onClick={() => onStart(trimmed.slice(0, 60), course)} data-testid="bingo-understood">{consent.approve}</Button>} />} />
       <Button variant="quiet" onClick={() => setGuide(false)}>{text.back}</Button>
     </> : <form className={styles.signup} onSubmit={event => {
       event.preventDefault();
       if (!trimmed || !course || !ready) return;
       saveBingoName(trimmed);
-      // Först instruktionen; «Jag förstår – starta» startar (användarens tryck låser upp ljudet och skärmen).
+      // Först instruktionen och godkännandet av spårningen (varje pass); «Godkänn och starta» startar (användarens tryck låser
+      // upp ljudet och skärmen). GPS:en startar först då.
       setGuide(true);
     }}>
       <label className={styles.field}>{text.name}

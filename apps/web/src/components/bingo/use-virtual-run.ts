@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bingoProgressResponseSchema, type VirtualCourseView, type VirtualSettings } from "@o-tid/contracts";
-import { bingoStep, chooseShotFix, controlsInReach, judgePunches, SHIP_RULES, type VirtualCourse, type VirtualPunch } from "@o-tid/domain";
+import { bingoStep, chooseShotFix, judgePunches, nextVirtualPunch, SHIP_RULES, withinTrackingWindow, type VirtualCourse, type VirtualPunch } from "@o-tid/domain";
 import { wgs84ToMapPoint, type MapGeoreference } from "@o-tid/map-file";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
@@ -12,7 +12,7 @@ import { postThroughApp, trackingBridge } from "../../lib/otid-tracking";
 import type { PositionFix } from "../../lib/position-source";
 import { ReadoutSound } from "../../readout/sound";
 import { useTexts } from "../language-provider";
-import { pingOk, useAppTracking } from "./use-app-tracking";
+import { arrangementClosed, pingOk, useAppTracking, useTrackingWindow } from "./use-app-tracking";
 import type { GpsProblem } from "./use-bingo-run";
 
 const SYNC_MS = 10_000;
@@ -22,16 +22,10 @@ type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 /** `t` (positionens tid) finns bara för appens punkter; i webbläsaren gäller `receivedAt` som förut. */
 type Fix = { latitude: number; longitude: number; accuracyM: number; receivedAt: number; t?: number };
 
-/** Stämplingen som en position ger: närmaste kontroll inom radien som blir giltig (nästa i ordningen, eller ny). */
+/** Stämplingen som en position ger (`nextVirtualPunch` med loppets stämplingar). */
 function punchAt(course: VirtualCourse, run: StoredBingoRun, position: { x: number; y: number; accuracyM: number }, at: number, radiusM: number,
   perMm: number): { punch: VirtualPunch; code: string } | undefined {
-  const before = judgePunches(course, run.punches ?? [], run.startedAt, radiusM, perMm);
-  for (const control of controlsInReach(course, position, radiusM, perMm)) {
-    const punch: VirtualPunch = { control: control.id, at, ...position };
-    const after = judgePunches(course, [...(run.punches ?? []), punch], run.startedAt, radiusM, perMm);
-    if (after.length > before.length) return { punch, code: control.code };
-  }
-  return undefined;
+  return nextVirtualPunch(course, run.punches ?? [], run.startedAt, position, at, radiusM, perMm);
 }
 
 /**
@@ -73,8 +67,11 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
   const course = useMemo<VirtualCourse | undefined>(() => view ? { order: view.order, controls: view.controls } : undefined, [view]);
   const judged = useMemo(() => course && run ? judgePunches(course, run.punches ?? [], run.startedAt, settings.radiusM, perMm) : [],
     [course, run, settings.radiusM, perMm]);
-  const running = run?.status === "RUNNING";
-  const app = useAppTracking(run, true, appNotice);
+  // Maxtiden 2,5 timmar och avslutat arrangemang (ägaren 2026-12-01): då stoppas GPS:en, också mitt i passet.
+  const limits = useTrackingWindow(run);
+  const { close: closeTracking } = limits;
+  const running = run?.status === "RUNNING" && limits.allowed;
+  const app = useAppTracking(run, true, appNotice, run?.status === "RUNNING" && !limits.allowed);
   const { watch: watchApp, attempt: appAttempt, catchUp } = app;
 
   const ping = useCallback(() => pingOk(sound.current), []);
@@ -115,20 +112,26 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
           headers: { "content-type": "application/json" }, body: JSON.stringify(bingoProgressRequest(current)), signal: controller.signal })
           .finally(() => window.clearTimeout(timer));
       }
-      if (!response.ok) { console.warn("Läget togs inte emot", response.status); return; }
+      if (!response.ok) {
+        console.warn("Läget togs inte emot", response.status);
+        if (arrangementClosed(response.status)) closeTracking();
+        return;
+      }
       const receipt = bingoProgressResponseSchema.parse(await response.json());
       const latest = runRef.current;
       if (latest && receipt.runnerId === latest.runnerId) commit({ ...latest, acked: Math.max(latest.acked, version) }, true);
     } catch (error) { console.warn("Läget kunde inte skickas; försöker igen", error); }
     finally { sending.current = false; }
-  }, [raceId, commit]);
+  }, [raceId, commit, closeTracking]);
   // I appen: spårningen hela loppet, även med låst skärm. Punkterna ur journalen ger spåret och (automatiskt) stämplingarna;
   // de som kommer just nu värmer också upp «Stämpla».
   useEffect(() => {
     const current = runRef.current;
     if (!running || !current || !trackingBridge()) return;
-    const count = (batch: readonly PositionFix[], live: boolean) => {
+    const count = (all: readonly PositionFix[], live: boolean) => {
       const before = runRef.current;
+      // Punkter efter maxtiden räknas inte och sparas inte.
+      const batch = before ? all.filter(fix => withinTrackingWindow(before.startedAt, fix.t)) : [];
       const last = batch[batch.length - 1];
       if (!before || before.status !== "RUNNING" || !last) return;
       if (live) {
@@ -255,6 +258,7 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
 
   const reset = useCallback(() => { runRef.current = undefined; setRun(undefined); setLastPunch(undefined); }, []);
 
-  return { run, view, judged, problem: app.problem ?? problem, gps, lastPunch, stamping, storageFailed, start, end, reset, sync, stamp, ping,
+  const trackingEnded = run?.status === "RUNNING" && !limits.allowed ? limits.closed ? "closed" as const : "maxTime" as const : undefined;
+  return { trackingEnded, run, view, judged, problem: app.problem ?? problem, gps, lastPunch, stamping, storageFailed, start, end, reset, sync, stamp, ping,
     restartGps: app.canRestart ? app.restart : undefined, inApp: app.inApp };
 }

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate } from "@o-tid/database";
 import { bingoGroupSeed, placeGroupShips } from "@o-tid/domain";
 import { listPublicRaces, readBingoAsAdmin, readBingoLeaderboard, readBingoPublic, receiveBingoProgress, setBingoAsAdmin } from "../../src";
+import { sweepBingoTracks } from "../../src/retention";
 import { auth, NOW, RACE_DATE, seedRace } from "./steg-25-fixtures";
 
 /** ADR-0225: bingoorientering med telefonen. Påhittade namn. */
@@ -142,5 +143,27 @@ describe("bingo med telefonen (ADR-0225)", () => {
     expect(open.status === "ok" && open.setup.groups[0]!.sharedCells).toBeUndefined();
     expect(kimRow.ships.slice(2)).not.toEqual(samRow.ships.slice(2));
     expect(samRow.shots.map(item => item.result)).toEqual(["HIT", "WATER", "WRONG"]);
+  });
+
+  it("maxtiden 2,5 timmar: positioner efter den sparas inte; spåret tas bort efter 7 dagar (ägaren 2026-12-01)", async () => {
+    const { raceId, admin } = await bingoRace();
+    await setBingoAsAdmin(db, { ...admin, request: { formatVersion: 1, enabled: true } }, NOW);
+    const startedAt = Date.parse("2026-12-10T17:00:00Z");
+    const now = new Date(startedAt + 3 * 60 * 60_000);
+    const minute = 60_000;
+    const runner = randomUUID();
+    const sent = await send(raceId, progress(runner, { startedAt, taken: [],
+      track: [[5, 15, startedAt + minute], [6, 15, startedAt + 149 * minute], [7, 15, startedAt + 151 * minute]] }), { now, staff: true });
+    expect(sent.status).toBe("ok");
+    const track = async () => (await pool.query<{ track: unknown }>("SELECT track FROM bingo_runner WHERE race_id=$1 AND client_id=$2", [raceId, runner])).rows[0]!.track;
+    expect(await track()).toEqual([[5, 15, startedAt + minute], [6, 15, startedAt + 149 * minute]]);
+    // Ett äldre pass (före 2 december) rörs inte; det nya töms först när det legat orört i 7 dagar.
+    const older = randomUUID();
+    await send(raceId, progress(older), { staff: true });
+    expect(await sweepBingoTracks(db, new Date(now.getTime() + 6 * 24 * 60 * minute))).toBe(0);
+    expect(await sweepBingoTracks(db, new Date(now.getTime() + 8 * 24 * 60 * minute))).toBeGreaterThanOrEqual(1);
+    expect(await track()).toEqual([]);
+    const kept = await pool.query<{ track: unknown[] }>("SELECT track FROM bingo_runner WHERE race_id=$1 AND client_id=$2", [raceId, older]);
+    expect(kept.rows[0]!.track).toHaveLength(1);
   });
 });

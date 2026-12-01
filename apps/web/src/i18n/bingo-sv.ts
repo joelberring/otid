@@ -59,7 +59,6 @@ export const bingoSv = {
     groupLine: (cells: number, meters: number) => `${cells} rutor, ${meters} m`,
     start: "Starta",
     instructions: "Så spelar du",
-    understood: "Jag förstår – starta",
     help: "Hjälp",
     close: "Stäng",
     back: "Tillbaka",
@@ -162,6 +161,19 @@ export const bingoSv = {
     },
     hitsColumn: "Träffar", waterColumn: "Vatten", wrongColumn: "Fel", lastColumn: "Senaste skott",
     mapTitle: "Dina skott och skeppen"
+  },
+  consent: {
+    title: "Godkänn spårningen för det här passet",
+    whatTrack: (inApp: boolean) => `Vad: din position ungefär varje sekund under passet${inApp ? ", också när telefonen är låst" : " medan skärmen är tänd"}.`,
+    whatShots: "Vad: din position när du trycker för att skjuta. Ingen spårning mellan skotten.",
+    whatMagnet: "Telefonens magnetfältsgivare läses också, för att känna kontrollernas magneter. Bara utslagen sparas, inte mätningarna.",
+    who: "Vem ser det: ledarna för träningen (arrangörens administratörer). Topplistan visar bara resultatet, inga positioner.",
+    howLong: (hours: string, days: number) => `Hur länge: spårningen stoppas av sig själv efter högst ${hours} timmar eller när träningen avslutas. Spåret tas bort ${days} dagar efter passet; resultatet ligger kvar.`,
+    shotsKept: "Hur länge: skotten med sin position hör till resultatet och sparas som träningens resultat.",
+    each: "Du godkänner varje pass för sig. Inget sparas förrän du trycker Godkänn.",
+    approve: "Godkänn och starta",
+    endedMaxTime: (hours: string) => `Spårningen stoppades efter ${hours} timmar. Avsluta passet med Mål.`,
+    endedClosed: "Träningen är avslutad. Spårningen är stoppad."
   },
   virtual: {
     title: "Virtuella kontroller",

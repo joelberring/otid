@@ -7,11 +7,13 @@ import type { MapGeoreference } from "@o-tid/map-file";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
 import { forgetBingoRun, formatBingoDistance, formatBingoTime, readBingoName, saveBingoName } from "../../lib/bingo-run";
-import { useTexts } from "../language-provider";
+import { useLanguage, useTexts } from "../language-provider";
+import { trackingBridge } from "../../lib/otid-tracking";
 import { Button, Notice } from "../ui";
 import { BingoBoard, useBingoBoard } from "./bingo-board";
 import { BingoGuide } from "./bingo-guide";
 import { HoldButton, useNow } from "./bingo-hold";
+import { maxHoursText, TrackingConsent } from "./tracking-consent";
 import { useVirtualRun } from "./use-virtual-run";
 import { VirtualControlsView, type ControlState, type VirtualMapImage } from "./virtual-controls-view";
 import styles from "./bingo.module.css";
@@ -29,6 +31,8 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
 }) {
   const text = useTexts(bingoSv.runner, bingoEn.runner);
   const vk = useTexts(bingoSv.virtual, bingoEn.virtual);
+  const consent = useTexts(bingoSv.consent, bingoEn.consent);
+  const language = useLanguage();
   const virtual = useVirtualRun({ raceId, courses, settings, georeference, mapScale });
   const board = useBingoBoard(raceId, initialBoard, virtual.run?.acked);
   const run = virtual.run;
@@ -77,7 +81,8 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
       {!georeference && <Notice tone="error" role="alert">{text.noGeoreference}</Notice>}
       {courses.length === 0 && <Notice tone="error" role="alert">{text.noGroups}</Notice>}
       {guide && ready ? <>
-        <BingoGuide mode="CONTROLS" action={<Button variant="primary" className={styles.start} onClick={go} data-testid="bingo-understood">{text.understood}</Button>} />
+        <BingoGuide mode="CONTROLS" action={<TrackingConsent kind="TRACK" inApp={trackingBridge() !== undefined} magnet={false}
+          action={<Button variant="primary" className={styles.start} onClick={go} data-testid="bingo-understood">{consent.approve}</Button>} />} />
         <Button variant="quiet" onClick={() => setGuide(false)}>{text.back}</Button>
       </> : <form className={styles.signup} onSubmit={event => { event.preventDefault(); if (ready) setGuide(true); }}>
         <label className={styles.field}>{text.name}
@@ -125,7 +130,9 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
         <div><span className={styles.big}>{formatBingoTime(seconds)}</span><span>{text.time}</span></div>
       </div>
       {message && <p className={styles.notice} role="alert" data-testid="virtual-message">{message}</p>}
-      {virtual.problem && <p className={styles.gap} role="alert">{text[virtual.problem]}</p>}
+      {virtual.trackingEnded ? <p className={styles.gap} role="alert" data-testid="tracking-ended">
+        {virtual.trackingEnded === "closed" ? consent.endedClosed : consent.endedMaxTime(maxHoursText(language))}</p>
+        : virtual.problem && <p className={styles.gap} role="alert">{text[virtual.problem]}</p>}
       {virtual.restartGps && <button type="button" className={styles.fire} onClick={virtual.restartGps} data-testid="bingo-restart-gps">{text.restartGps}</button>}
       <VirtualControlsView course={view} states={states} dark label={vk.legend} />
       <p className={styles.status}>{vk.legend}</p>

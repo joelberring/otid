@@ -4,6 +4,7 @@ import { anonymizeEntries } from "./anonymization";
 import { purgeRows } from "./purge";
 import { sweepMapContent } from "./map-content";
 import { sweepGuestAccounts } from "./guest-demo";
+import { TRACKING_RULES } from "@o-tid/domain";
 
 /**
  * ADR-0189 beslut 6: valfri automatisk gallring. Tävlingar vars datum är äldre än `months` månader anonymiseras (alla
@@ -99,6 +100,20 @@ export async function runRetention(db: Database, settings: RetentionSettings, no
 }
 
 /**
+ * Spåren från övningarna i mobilen (bingo, Sänka skepp, virtuella kontroller; ägaren 2026-12-01, ADR-0227 beslut 6): positionerna
+ * mellan kontrollerna tas bort när passet inte ändrats på 7 dagar. Kvar blir resultatet (rutor, stämplingar, skott, sträcka och tid).
+ * Gäller pass som startat från `BINGO_TRACK_SWEEP_FROM`; äldre spår följer den vanliga gallringen tills ägaren bestämmer annat.
+ */
+export const BINGO_TRACK_SWEEP_FROM = new Date("2026-12-02T00:00:00Z");
+
+export async function sweepBingoTracks(db: Database, now: Date): Promise<number> {
+  const cutoff = new Date(now.getTime() - TRACKING_RULES.trackRetentionDays * 24 * 60 * 60_000);
+  const result = await db.execute(sql`update bingo_runner set track = '[]'::jsonb
+    where updated_at < ${cutoff} and started_at >= ${BINGO_TRACK_SWEEP_FROM} and jsonb_array_length(track) > 0`);
+  return result.rowCount ?? 0;
+}
+
+/**
  * Underhållet en gång i timmen: gästkonton vars tid gått ut (demoläget del 2, före kartinnehållet så att deras kartor städas
  * samma varv), kartinnehåll utan referens och avbrutna uppladdningar, sedan gallringen.
  */
@@ -106,5 +121,6 @@ export async function runMaintenance(db: Database, settings: RetentionSettings, 
   const guests = await sweepGuestAccounts(db, now);
   const swept = await db.transaction(tx => sweepMapContent(tx, now));
   const retention = await runRetention(db, settings, now);
-  return { guests, swept, retention };
+  const tracks = await sweepBingoTracks(db, now);
+  return { guests, swept, retention, tracks };
 }

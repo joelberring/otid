@@ -7,7 +7,7 @@ import { shotPoints, type JudgedShot } from "@o-tid/domain";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
 import { forgetBingoRun, formatBingoDistance, formatBingoGap, formatBingoTime } from "../../lib/bingo-run";
-import { useTexts } from "../language-provider";
+import { useLanguage, useTexts } from "../language-provider";
 import { Button, Notice } from "../ui";
 import { BingoBoard, useBingoBoard } from "./bingo-board";
 import { BingoCard } from "./bingo-card";
@@ -15,6 +15,7 @@ import { HoldButton, useNow } from "./bingo-hold";
 import { BingoMap, type BingoMapImage } from "./bingo-map";
 import { ShipBoard, ShipFire, useShips } from "./bingo-ships";
 import { BingoSignup } from "./bingo-signup";
+import { maxHoursText } from "./tracking-consent";
 import { BingoGuide } from "./bingo-guide";
 import { BingoFleet } from "./bingo-fleet";
 import { useBingoRun } from "./use-bingo-run";
@@ -37,6 +38,8 @@ export function BingoRunner({ raceId, mode, title, groups, georeference, mapScal
 }) {
   const text = useTexts(bingoSv.runner, bingoEn.runner);
   const shipText = useTexts(bingoSv.ships, bingoEn.ships);
+  const consent = useTexts(bingoSv.consent, bingoEn.consent);
+  const language = useLanguage();
   const bingo = useBingoRun({ raceId, mode, groups, georeference, mapScale });
   const board = useBingoBoard(raceId, initialBoard, bingo.run?.acked);
   const [blocked, setBlocked] = useState(false);
@@ -63,7 +66,8 @@ export function BingoRunner({ raceId, mode, title, groups, georeference, mapScal
   const shipsMode = run.seed !== undefined;
   const taken = new Set(run.run.taken.map(row => row.cell));
   const seconds = ((run.finishedAt ?? now) - run.startedAt) / 1000;
-  const problem = bingo.problem ? text[bingo.problem] : undefined;
+  const problem = bingo.trackingEnded ? bingo.trackingEnded === "closed" ? consent.endedClosed : consent.endedMaxTime(maxHoursText(language))
+    : bingo.problem ? text[bingo.problem] : undefined;
   const unsent = run.acked < run.version;
   const sunkCells = new Set(ships.ships.filter(ship => ship.cells.every(cell => ships.judged.some(shot => shot.cell === cell && shot.result !== "WRONG")))
     .flatMap(ship => ship.cells));

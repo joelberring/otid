@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  forkingReadiness, generateForkingVariants, mapBackPages, mapBundlesByClass, mapBundlesByTime, mapPrintChanges, mapReserveCount,
-  planMapBundles, printedMapState, type CourseForking, type MapBundleClassInput, type MapBundleEntryInput
+  classReserveCount, forkingReadiness, generateForkingVariants, leastUsedCourseVariant, mapBackPages, mapBundlesByClass, mapBundlesByTime,
+  mapCountsByVariant, mapPrintChanges, mapReserveCount, nextCourseVariants, planMapBundles, printedMapState, type CourseForking, type MapBundleClassInput, type MapBundleEntryInput
 } from "../src";
 
 const at = (minute: number) => new Date(Date.parse("2026-12-09T17:00:00.000Z") + minute * 60_000).toISOString();
@@ -21,12 +21,14 @@ describe("kartbuntsplan (steg 61)", () => {
     const plan = planMapBundles({ classes: [h21, d21], entries, reserve: { kind: "COUNT", value: 1 } });
     const count = (variant: string | null) => plan.groups.find(group => group.variantCode === variant && group.courseName ===
       (variant ? "Lång" : "Kort"))!;
-    // AC har Ada och Dan; de lediga tiderna 17:04 och 17:06 får de minst använda varianterna (BD, sedan AD).
-    expect(count("AC")).toMatchObject({ runnerCount: 2, vacancyCount: 0, reserveCount: 1, printCount: 3 });
-    expect(count("BD")).toMatchObject({ runnerCount: 0, vacancyCount: 1, printCount: 2 });
-    expect(count("AD")).toMatchObject({ runnerCount: 1, vacancyCount: 1, printCount: 3 });
-    expect(count("BC")).toMatchObject({ runnerCount: 1, vacancyCount: 0, printCount: 2 });
+    // AC har Ada och Dan; de lediga tiderna 17:04 och 17:06 får de minst använda varianterna (BD, sedan AD). Den gafflade
+    // klassens reserv (1 för klassen) får varianten som nästa efteranmälda får (BC); den ogafflade banan har reserv per bana.
+    expect(count("AC")).toMatchObject({ runnerCount: 2, vacancyCount: 0, reserveCount: 0, printCount: 2 });
+    expect(count("BD")).toMatchObject({ runnerCount: 0, vacancyCount: 1, reserveCount: 0, printCount: 1 });
+    expect(count("AD")).toMatchObject({ runnerCount: 1, vacancyCount: 1, reserveCount: 0, printCount: 2 });
+    expect(count("BC")).toMatchObject({ runnerCount: 1, vacancyCount: 0, reserveCount: 1, printCount: 2 });
     expect(count(null)).toMatchObject({ runnerCount: 1, printCount: 2 });
+    expect(plan.classReserves).toEqual([{ classId: "c-h21", variantCodes: ["BC"] }]);
     // Fia saknar variant och ingår inte förrän hon fått en.
     expect(plan.missingVariant).toEqual([{ entryId: "e6", name: "Fia Strand", className: "H21" }]);
     expect(plan.groups.map(group => `${group.courseName}-${group.variantCode ?? ""}`)).toEqual(["Kort-", "Lång-AC", "Lång-AD", "Lång-BC", "Lång-BD"]);
@@ -75,11 +77,11 @@ describe("kartbuntsplan (steg 61)", () => {
   it("baksidorna: en avdelare per variant och exakt tryckantalet sidor i kartbuntens ordning", () => {
     const plan = planMapBundles({ classes: [h21, d21], entries, reserve: { kind: "COUNT", value: 1 } });
     const pages = mapBackPages(plan.groups);
-    const ac = plan.groups.find(group => group.variantCode === "AC")!;
-    const start = pages.findIndex(page => page.kind === "DIVIDER" && page.variantCode === "AC");
-    expect(pages[start]).toMatchObject({ kind: "DIVIDER", printCount: 3 });
-    expect(pages.slice(start + 1, start + 1 + ac.printCount).map(page => page.kind === "RUNNER" ? page.item.name : page.kind))
-      .toEqual(["Ada Ek", "Dan Berg", "RESERVE"]);
+    const bc = plan.groups.find(group => group.variantCode === "BC")!;
+    const start = pages.findIndex(page => page.kind === "DIVIDER" && page.variantCode === "BC");
+    expect(pages[start]).toMatchObject({ kind: "DIVIDER", printCount: 2 });
+    expect(pages.slice(start + 1, start + 1 + bc.printCount).map(page => page.kind === "RUNNER" ? page.item.name : page.kind))
+      .toEqual(["Cia Holm", "RESERVE"]);
     for (const group of plan.groups) {
       expect(pages.filter(page => page.kind !== "DIVIDER" && page.courseName === group.courseName && page.variantCode === group.variantCode))
         .toHaveLength(group.printCount);
@@ -197,3 +199,83 @@ describe("kartbuntar per layout", () => {
   });
 });
 
+
+/** Ägaren 2026-11-30: reserven per klass i gafflade klasser, i de varianter som de nästa efteranmälda får. */
+describe("reserv per gafflad klass", () => {
+  // Fyra gafflingar med två val var: 16 varianter (A/B, C/D, E/F, G/H).
+  const forks = [[[41, 42], [43, 44]], [[51], [52]], [[61, 62], [63]], [[71], [72, 73]]] as const;
+  const variants = forks.reduce<{ code: string; controlCodes: number[] }[]>((list, choices, point) => list.flatMap(variant =>
+    choices.map((choice, index) => ({ code: variant.code + "ABCDEFGH"[point * 2 + index]!, controlCodes: [...variant.controlCodes, ...choice, 90 + point] }))),
+  [{ code: "", controlCodes: [31] }]);
+  const codes = variants.map(variant => variant.code);
+  const forked = (id: string, name: string, extra: Partial<MapBundleClassInput> = {}): MapBundleClassInput => ({ id, name, courseVersionId: "v-gaff",
+    courseName: "Gafflad", variantCodes: codes, variants, startMode: "MASS", vacancies: [], ...extra });
+  const tenRunners = (classId: string) => {
+    const used: string[] = [];
+    return Array.from({ length: 10 }, (_, index) => {
+      const code = leastUsedCourseVariant(codes, used, variants)!;
+      used.push(code);
+      return runner(`${classId}-${index}`, `Löpare ${index}`, classId, 0, code);
+    });
+  };
+  /** Efteranmälan som servern gör den (`leastUsedVariantForClass`): en i taget i klassen. */
+  const lateEntries = (classEntries: readonly MapBundleEntryInput[], count: number) => {
+    const used = classEntries.map(entry => entry.variantCode);
+    return Array.from({ length: count }, () => { const code = leastUsedCourseVariant(codes, used, variants)!; used.push(code); return code; });
+  };
+
+  it("16 varianter och 10 löpare: reserven i procent är minst en och står på varianten som nästa efteranmälda får", () => {
+    expect(codes).toHaveLength(16);
+    const runners = tenRunners("c-h21");
+    const plan = planMapBundles({ classes: [forked("c-h21", "H21")], entries: runners, reserve: { kind: "PERCENT", value: 10 } });
+    expect(plan.classReserves).toEqual([{ classId: "c-h21", variantCodes: lateEntries(runners, 1) }]);
+    // Bara den varianten har en reserv; förut fick sex varianter utan löpare ingen karta och nästa efteranmälda en av dem.
+    const withReserve = plan.groups.filter(group => group.reserveCount > 0);
+    expect(withReserve.map(group => [group.variantCode, group.reserveCount])).toEqual([[lateEntries(runners, 1)[0], 1]]);
+    expect(plan.groups.find(group => group.variantCode === lateEntries(runners, 1)[0])!.runnerCount).toBe(0);
+  });
+
+  it("antal per klass: två efteranmälda i rad får de två reservvarianterna i ordning", () => {
+    const runners = tenRunners("c-h21");
+    const plan = planMapBundles({ classes: [forked("c-h21", "H21")], entries: runners, reserve: { kind: "COUNT", value: 2 } });
+    const printed = plan.classReserves[0]!.variantCodes;
+    expect(printed).toHaveLength(2);
+    expect(printed).toEqual(lateEntries(runners, 2));
+    expect(plan.groups.reduce((sum, group) => sum + group.reserveCount, 0)).toBe(2);
+    expect(nextCourseVariants(codes, runners.map(entry => entry.variantCode), 2, variants)).toEqual(printed);
+  });
+
+  it("lediga tider (minutstart) får efteranmälans varianter med gafflingspunkternas avgörande, och reserverna följer efter", () => {
+    const runners = tenRunners("c-h21").map((entry, index) => ({ ...entry, startTime: at(index) }));
+    const plan = planMapBundles({ classes: [forked("c-h21", "H21", { startMode: "MINUTE", vacancies: [at(12), at(11)] })], entries: runners,
+      reserve: { kind: "COUNT", value: 2 } });
+    const next = lateEntries(runners, 4);
+    expect(plan.rows.filter(row => row.entryId === null).map(row => [row.startTime, row.variantCode])).toEqual([[at(11), next[0]], [at(12), next[1]]]);
+    expect(plan.classReserves[0]!.variantCodes).toEqual(next.slice(2));
+  });
+
+  it("klasser som delar bana: reserven räknas per klass (som efteranmälan) och läggs ihop per variant", () => {
+    const h21 = tenRunners("c-h21");
+    const d21 = tenRunners("c-d21").slice(0, 3);
+    const plan = planMapBundles({ classes: [forked("c-h21", "H21"), forked("c-d21", "D21")], entries: [...h21, ...d21],
+      reserve: { kind: "COUNT", value: 2 } });
+    expect(plan.classReserves).toEqual([{ classId: "c-d21", variantCodes: lateEntries(d21, 2) }, { classId: "c-h21", variantCodes: lateEntries(h21, 2) }]);
+    const expected = new Map<string, number>();
+    for (const code of [...lateEntries(d21, 2), ...lateEntries(h21, 2)]) expected.set(code, (expected.get(code) ?? 0) + 1);
+    expect(new Map(plan.groups.filter(group => group.reserveCount > 0).map(group => [group.variantCode!, group.reserveCount]))).toEqual(expected);
+    // Samma räkning som banläggningen använder.
+    const counts = mapCountsByVariant(plan.classReserves.map(row => ({ classId: row.classId, variantCodes: codes, reserveVariants: row.variantCodes })),
+      plan.rows, { kind: "COUNT", value: 2 });
+    for (const group of plan.groups) expect(counts.get(group.variantCode!)).toEqual({ maps: group.items.length, reserves: group.reserveCount });
+  });
+
+  it("procent: tom klass får en reserv, 0 % ingen; ogafflad bana som förut", () => {
+    expect(classReserveCount(0, { kind: "PERCENT", value: 10 })).toBe(1);
+    expect(classReserveCount(0, { kind: "PERCENT", value: 0 })).toBe(0);
+    expect(classReserveCount(23, { kind: "PERCENT", value: 10 })).toBe(3);
+    expect(classReserveCount(23, { kind: "COUNT", value: 2 })).toBe(2);
+    const plan = planMapBundles({ classes: [forked("c-h21", "H21"), d21], entries: [], reserve: { kind: "PERCENT", value: 10 } });
+    expect(plan.classReserves).toEqual([{ classId: "c-h21", variantCodes: [codes[0]] }]);
+    expect(plan.groups.find(group => group.courseName === "Kort")).toBeUndefined();
+  });
+});

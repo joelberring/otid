@@ -1,4 +1,4 @@
-import { leastUsedCourseVariant } from "./course-variants";
+import { nextCourseVariants, type CourseVariantControls } from "./course-variants";
 
 /**
  * Kartor till starten (PLAN.md steg 61). En plan som tryckantalet, kartbuntslistan och baksidorna läser, så att de tre
@@ -10,7 +10,11 @@ import { leastUsedCourseVariant } from "./course-variants";
  * - Varje karta har ett startnummer: löpande nummer i startordningen (starttid, klass, variant, namn), där lediga tider
  *   också får ett nummer så att en efteranmäld inte flyttar de andras nummer. Fri start sist, per klass.
  * - En ledig tid i en gafflad klass får den minst använda varianten i klassen, samma regel som efteranmälan
- *   (`leastUsedCourseVariant`), i tidsordning.
+ *   (`nextCourseVariants`, med gafflingspunkternas avgörande), i tidsordning.
+ * - Reserven (ägaren 2026-11-30, ADR-0213 tillägg 2026-12-01): en ogafflad bana (och stafettens sträckor) får som förut reserv per
+ *   grupp. En gafflad individuell klass får reserven per klass, och reservkartorna trycks i exakt de varianter som de nästa
+ *   efteranmälda i klassen får efter löparna och de lediga tiderna (`classReserveCount`, `nextCourseVariants`). Klasser som
+ *   delar bana räknas var för sig, som servern gör (efteranmälans variant räknas per klass).
  *
  * Löpare i en gafflad klass utan giltig variant ingår inte i någon grupp; de står i `missingVariant` (fördela först).
  * Stafett (ADR-0213): en klass per sträcka (`leg`, sträckans bana och varianter), löparna med lag och sträcka och lagets
@@ -34,6 +38,8 @@ export interface MapBundleClassInput {
   readonly leg?: number | undefined;
   /** ADR-0217: klassens layout i banläggningen (saknas = huvudlayouten). Grupperna delas per layout. */
   readonly layout?: MapBundleLayout | undefined;
+  /** Varianternas kontrollföljder (samma som efteranmälan använder), för gafflingspunkternas avgörande. */
+  readonly variants?: readonly CourseVariantControls[] | undefined;
 }
 
 /** ADR-0217: en layout i banläggningen (papper och skala) som en klass skrivs ut i. */
@@ -116,15 +122,70 @@ export interface MapBundlePlan {
   readonly rows: readonly MapBundleRow[];
   readonly missingVariant: readonly { readonly entryId: string; readonly name: string; readonly className: string;
     readonly team?: MapBundleTeam | undefined; readonly leg?: number | undefined }[];
+  /** Gafflade individuella klasser: reservkartornas varianter i den ordning de nästa efteranmälda får dem. */
+  readonly classReserves: readonly MapClassReserve[];
 }
+
+export interface MapClassReserve { readonly classId: string; readonly variantCodes: readonly string[] }
 
 const compare = (left: string, right: string) => left.localeCompare(right, "sv-SE");
 const timeOf = (instant: string | null) => instant === null ? Infinity : Date.parse(instant);
 
-/** Reservkartor för en grupp med `base` kartor. */
+/** Reservkartor för en grupp med `base` kartor (ogafflad bana, stafettens sträckor). */
 export function mapReserveCount(base: number, reserve: MapReserve): number {
   const value = Math.max(0, Math.floor(reserve.value));
   return reserve.kind === "COUNT" ? value : Math.ceil(base * value / 100);
+}
+
+/**
+ * Reservkartor för en gafflad klass med `base` kartor (löpare och lediga tider): antal = så många för klassen, procent =
+ * av klassens kartor uppåt och minst en när procenten är över noll, så att också en tom klass har en karta till den
+ * första efteranmälda.
+ */
+export function classReserveCount(base: number, reserve: MapReserve): number {
+  const value = Math.max(0, Math.floor(reserve.value));
+  if (reserve.kind === "COUNT") return value;
+  return value === 0 ? 0 : Math.max(1, Math.ceil(base * value / 100));
+}
+
+/** Gafflad individuell klass: reserven räknas per klass (`classReserveCount`). */
+export const reservePerClass = (raceClass: { readonly variantCodes: readonly string[]; readonly leg?: number | undefined }) =>
+  raceClass.variantCodes.length > 0 && raceClass.leg === undefined;
+
+/** En klass i `mapCountsByVariant`: gafflade individuella klasser har sina reservvarianter. */
+export interface MapCountClass {
+  readonly classId: string;
+  readonly leg?: number | undefined;
+  readonly variantCodes: readonly string[];
+  readonly reserveVariants?: readonly string[] | undefined;
+}
+export interface MapCountRow { readonly classId: string; readonly leg?: number | undefined; readonly variantCode: string | null }
+
+/**
+ * Kartor per variant ("" = ogafflad) för klasserna på en bana (i en layout): kartorna (löpare och lediga tider) och
+ * reserven. En klass med `reserveVariants` (gafflad, individuell) bidrar med sina reservvarianter; övriga som förut med
+ * `mapReserveCount` på sina kartor per variant. Samma räkning i tryckantalet, banläggningens utskrift och layouterna.
+ */
+export function mapCountsByVariant(classes: readonly MapCountClass[], rows: readonly MapCountRow[], reserve: MapReserve):
+  Map<string, { maps: number; reserves: number }> {
+  const key = (classId: string, leg: number | undefined) => `${classId}|${leg ?? ""}`;
+  const byClass = new Map(classes.map((row) => [key(row.classId, row.leg), row]));
+  const maps = new Map<string, number>();
+  const legacy = new Map<string, number>();
+  const perClass = new Map<string, number>();
+  const add = (map: Map<string, number>, code: string, value: number) => map.set(code, (map.get(code) ?? 0) + value);
+  for (const row of classes) for (const code of row.variantCodes) {
+    add(maps, code, 0);
+    if (row.reserveVariants) add(perClass, code, 0); else add(legacy, code, 0);
+  }
+  for (const row of classes) for (const code of row.reserveVariants ?? []) add(perClass, code, 1);
+  for (const row of rows) {
+    const code = row.variantCode ?? "";
+    add(maps, code, 1);
+    if (!byClass.get(key(row.classId, row.leg))?.reserveVariants) add(legacy, code, 1);
+  }
+  return new Map([...maps].map(([code, count]) => [code, { maps: count,
+    reserves: (legacy.has(code) ? mapReserveCount(legacy.get(code)!, reserve) : 0) + (perClass.get(code) ?? 0) }]));
 }
 
 interface Slot { readonly entry?: MapBundleEntryInput; readonly vacancy?: string; readonly raceClass: MapBundleClassInput;
@@ -136,6 +197,7 @@ export function planMapBundles(input: {
   readonly reserve: MapReserve;
 }): MapBundlePlan {
   const slots: Slot[] = [];
+  const classReserves: MapClassReserve[] = [];
   const missingVariant: { entryId: string; name: string; className: string; team?: MapBundleTeam; leg?: number }[] = [];
   const classes = [...input.classes].sort((left, right) => compare(left.name, right.name) || compare(left.id, right.id) || (left.leg ?? 0) - (right.leg ?? 0));
   // Deltagarna per klass (och sträcka) en gång, i inmatningens ordning, i stället för en genomgång av alla per klass.
@@ -161,12 +223,12 @@ export function planMapBundles(input: {
       used.push(entry.variantCode);
       slots.push({ entry: { ...entry, startTime: time }, raceClass, variantCode: entry.variantCode });
     }
-    if (raceClass.startMode !== "MINUTE") continue;
-    for (const vacancy of [...raceClass.vacancies].sort((left, right) => Date.parse(left) - Date.parse(right))) {
-      const code = forked ? leastUsedCourseVariant(raceClass.variantCodes, used) ?? null : null;
-      used.push(code);
-      slots.push({ vacancy, raceClass, variantCode: code });
-    }
+    const vacancies = raceClass.startMode === "MINUTE" ? [...raceClass.vacancies].sort((left, right) => Date.parse(left) - Date.parse(right)) : [];
+    // Lediga tider och sedan reserverna får varianterna i den ordning de nästa efteranmälda i klassen får dem.
+    const reserveCount = reservePerClass(raceClass) ? classReserveCount(used.length + vacancies.length, input.reserve) : 0;
+    const next = forked ? nextCourseVariants(raceClass.variantCodes, used, vacancies.length + reserveCount, raceClass.variants) : [];
+    for (const [index, vacancy] of vacancies.entries()) slots.push({ vacancy, raceClass, variantCode: next[index] ?? null });
+    if (reservePerClass(raceClass)) classReserves.push({ classId: raceClass.id, variantCodes: next.slice(vacancies.length) });
   }
   // Startordning: tid, klass, namn (lediga tider efter löparna samma minut); fri start sist per klass. Varianten ingår inte,
   // så att ett byte av variant inte flyttar startnumren.
@@ -212,16 +274,32 @@ export function planMapBundles(input: {
   const ordered = [...groups.values()].sort((left, right) => compare(left.courseName, right.courseName) ||
     compare(left.courseVersionId, right.courseVersionId) || Number(left.layout !== undefined) - Number(right.layout !== undefined) ||
     compare(left.layout?.name ?? "", right.layout?.name ?? "") || compare(left.layout?.id ?? "", right.layout?.id ?? "") || left.order - right.order);
+  // Reserven per bana och layout med samma räkning som banläggningen (`mapCountsByVariant`).
+  const reservesOf = new Map(classReserves.map((row) => [row.classId, row.variantCodes]));
+  const placeKey = (courseVersionId: string, layout: MapBundleLayout | undefined) => `${courseVersionId}:${layout?.id ?? ""}`;
+  const counted = new Map<string, Map<string, { maps: number; reserves: number }>>();
+  const countsOf = (courseVersionId: string, layout: MapBundleLayout | undefined) => {
+    const place = placeKey(courseVersionId, layout);
+    if (!counted.has(place)) {
+      const placeClasses = classes.filter((row) => placeKey(row.courseVersionId, row.layout) === place);
+      counted.set(place, mapCountsByVariant(placeClasses.map((row) => ({ classId: row.id, leg: row.leg, variantCodes: row.variantCodes,
+        ...(row.leg === undefined && reservesOf.has(row.id) ? { reserveVariants: reservesOf.get(row.id)! } : {}) })),
+      slots.filter((slot) => placeKey(slot.raceClass.courseVersionId, slot.raceClass.layout) === place)
+        .map((slot) => ({ classId: slot.raceClass.id, leg: slot.raceClass.leg, variantCode: slot.variantCode })), input.reserve));
+    }
+    return counted.get(place)!;
+  };
   return {
     groups: ordered.map((group) => {
       const runnerCount = group.items.filter((item) => item.kind === "RUNNER").length;
       const vacancyCount = group.items.length - runnerCount;
-      const reserveCount = mapReserveCount(group.items.length, input.reserve);
+      const reserveCount = countsOf(group.courseVersionId, group.layout).get(group.variantCode ?? "")?.reserves ?? 0;
       return { courseVersionId: group.courseVersionId, courseName: group.courseName, variantCode: group.variantCode, items: group.items,
         runnerCount, vacancyCount, reserveCount, printCount: group.items.length + reserveCount, ...(group.layout ? { layout: group.layout } : {}) };
     }),
     rows,
-    missingVariant: missingVariant.sort((left, right) => compare(left.className, right.className) || compare(left.name, right.name))
+    missingVariant: missingVariant.sort((left, right) => compare(left.className, right.className) || compare(left.name, right.name)),
+    classReserves
   };
 }
 

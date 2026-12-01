@@ -3,6 +3,7 @@ import { eventTimeZoneSchema, fixedStartTimeSchema } from "./entry-start-time-ad
 import { linkedReadoutSchema, newEntryCardNumberSchema } from "./entry-card-admin";
 import { prefixedUuidPattern, uuidSchema as uuid } from "./ids";
 import { eventorIdSchema } from "./runner-database";
+import { courseVariantCodeSchema } from "./course-edit";
 const version = z.number().int().positive().max(2_147_483_647);
 export const entryRegistrationClassesResponseSchema = z.object({ formatVersion: z.literal(1), raceId: uuid,
   snapshotVersion: version, timeZone: eventTimeZoneSchema, classes: z.array(z.object({ id: uuid, name: z.string().min(1).max(160),
@@ -28,7 +29,9 @@ export const entryRegistrationResponseSchema = z.object({ formatVersion: z.liter
   startTimeAssigned: z.boolean(),
   snapshotVersionBefore: version, snapshotVersionAfter: version, createdAt: z.iso.datetime({ offset: true }),
   /** Översynen 2026-11-02: brickan var redan avläst som okänd; avläsningen kopplades och räknades. */
-  linkedReadout: linkedReadoutSchema.optional()
+  linkedReadout: linkedReadoutSchema.optional(),
+  /** Gafflad klass (ägaren 2026-11-30): varianten som deltagaren fick, så att sekretariatet lämnar ut rätt reservkarta. */
+  courseVariantCode: courseVariantCodeSchema.optional()
 }).strict().refine((row) => row.snapshotVersionAfter === row.snapshotVersionBefore + 1 &&
   (row.cardNumber === null) === (row.assignmentId === null) && (!row.startTimeAssigned || row.fixedStartTime !== null));
 export { entryClassAdminErrorResponseSchema as entryRegistrationAdminErrorResponseSchema } from "./entry-class-admin";

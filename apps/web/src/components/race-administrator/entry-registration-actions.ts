@@ -107,6 +107,7 @@ export function createEntryRegistrationActions(ws: Base & RaceDataActions) {
       const runner = `${receipt.givenName} ${receipt.familyName}`;
       setRegistrationSaved((receipt.fixedStartTime ? text.registrationAddedTime(runner, value.className,
         formatClockTime(receipt.fixedStartTime, value.timeZone)) : text.registrationAdded(runner, value.className)) +
+        (receipt.courseVariantCode ? ` ${text.registrationVariant(receipt.courseVariantCode)}` : "") +
         (receipt.linkedReadout ? ` ${text.cardReadoutLinked(receipt.linkedReadout.cardNumber, text.cardLinkedStatus[receipt.linkedReadout.status])}` : ""));
       setMessage(""); await load(op);
     } catch {

@@ -1,6 +1,6 @@
 import type { MapBundleResponse } from "@o-tid/contracts";
 import { classLayoutOf, MAIN_LAYOUT, printVariants, type CourseSettingDocument, type SheetItem } from "@o-tid/course-setting";
-import { mapReserveCount } from "@o-tid/domain";
+import { mapCountsByVariant } from "@o-tid/domain";
 
 /**
  * ADR-0217 beslut 8: vad Utskrift-fliken skriver ut. Alla ark i en layout, klassernas kartor (bana i klassens layout),
@@ -12,14 +12,16 @@ type Bundles = Pick<MapBundleResponse, "classes" | "rows" | "reserve">;
 
 const MAX_COPIES = 500;
 
-/** Kartorna per variant för klasserna (anmälda och lediga plus reserv); nyckel "" = ogafflad. */
+/**
+ * Kartorna per variant för klasserna (anmälda och lediga plus reserv); nyckel "" = ogafflad. Reserven som Kartor till
+ * starten räknar den (`mapCountsByVariant`): gafflade klasser i de varianter som de nästa efteranmälda får.
+ */
 function classMaps(bundles: Bundles | undefined, classes: readonly string[], courseName: string): Map<string, number> {
+  if (!bundles) return new Map();
   const names = new Set(classes);
-  const byVariant = new Map<string, number>();
-  if (!bundles) return byVariant;
-  for (const row of bundles.classes) if (names.has(row.name) && row.courseName === courseName) for (const code of row.variantCodes) byVariant.set(code, byVariant.get(code) ?? 0);
-  for (const row of bundles.rows) if (names.has(row.className) && row.courseName === courseName) byVariant.set(row.variantCode ?? "", (byVariant.get(row.variantCode ?? "") ?? 0) + 1);
-  return new Map([...byVariant].map(([code, count]) => [code, count + mapReserveCount(count, bundles.reserve)]));
+  const counts = mapCountsByVariant(bundles.classes.filter(row => names.has(row.name) && row.courseName === courseName),
+    bundles.rows.filter(row => names.has(row.className) && row.courseName === courseName), bundles.reserve);
+  return new Map([...counts].map(([code, count]) => [code, count.maps + count.reserves]));
 }
 
 const repeat = (item: SheetItem, copies: number): SheetItem[] => Array.from({ length: Math.max(0, Math.min(MAX_COPIES, Math.floor(copies))) }, () => item);

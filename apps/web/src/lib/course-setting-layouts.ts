@@ -4,7 +4,7 @@ import {
   printAreaOf, printSheetGroups, type CourseSettingDocument, type CourseSettingEdit, type CoursePaperLayout, type LayoutEntry, type MapRect, type OverprintOptions,
   type PrintLayout, type Sheet
 } from "@o-tid/course-setting";
-import { mapReserveCount } from "@o-tid/domain";
+import { mapCountsByVariant } from "@o-tid/domain";
 import { courseOutsideFrame, paperText } from "./course-setting-print-overview";
 
 /**
@@ -79,11 +79,11 @@ const safeParts = (document: CourseSettingDocument, course: string) => { try { r
 export function cellMaps(bundles: Bundles | undefined, courseName: string, classes: readonly string[]): { entered: number; reserves: number } {
   if (!bundles || classes.length === 0) return { entered: 0, reserves: 0 };
   const names = new Set(classes);
-  const byVariant = new Map<string, number>();
-  for (const row of bundles.classes) if (names.has(row.name) && row.courseName === courseName) for (const code of row.variantCodes) byVariant.set(code, byVariant.get(code) ?? 0);
-  for (const row of bundles.rows) if (names.has(row.className) && row.courseName === courseName) byVariant.set(row.variantCode ?? "", (byVariant.get(row.variantCode ?? "") ?? 0) + 1);
   let entered = 0, reserves = 0;
-  for (const count of byVariant.values()) { entered += count; reserves += mapReserveCount(count, bundles.reserve); }
+  for (const count of mapCountsByVariant(bundles.classes.filter(row => names.has(row.name) && row.courseName === courseName),
+    bundles.rows.filter(row => names.has(row.className) && row.courseName === courseName), bundles.reserve).values()) {
+    entered += count.maps; reserves += count.reserves;
+  }
   return { entered, reserves };
 }
 

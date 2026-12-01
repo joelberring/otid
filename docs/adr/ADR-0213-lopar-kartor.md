@@ -55,3 +55,22 @@ sträcka igen, och få baksidan i samma PDF. Stafettklasserna fanns inte alls i 
 - En stafett i en tävling ger nu kartor och tryckantal i Kartor till starten; en lista som skrevs ut före den här versionen
   visar stafettens löpare som nya.
 - Dubbelsidigt med "Kartor per ark" (en karta per ark) är oförändrat i ordningen; baksidans innehåll är nu papperets element.
+
+## Tillägg 2026-12-01 (grenen sbn/a, ägarens beslut 2026-11-30 "reservkartor per klass")
+
+7. **Reserven per klass i gafflade klasser.** Reserven var procent eller antal per bana och variant. En variant utan löpare
+   fick då ingen reserv i procent, men efteranmälan ger just den minst använda varianten: med 16 varianter och 10 löpare
+   fick nästa efteranmälda en variant utan karta. Nu gäller samma inställning (procent eller antal) så här:
+   - **Ogafflad bana och stafettens sträckor:** som förut, per grupp (`mapReserveCount`).
+   - **Gafflad individuell klass:** per klass (`classReserveCount`). Antal = så många reservkartor för klassen. Procent =
+     av klassens kartor (löpare med variant och lediga tider), uppåt, och **minst en** när procenten är över noll (också en
+     tom klass har en karta till den första efteranmälda).
+   - Klassens reserver trycks i exakt de varianter som de nästa efteranmälda i klassen får, i ordning. En funktion,
+     `nextCourseVariants` i domänen, ger efteranmälans variant (`leastUsedCourseVariant` = den första), de lediga tidernas
+     varianter (nu med gafflingspunkternas avgörande, som efteranmälan) och reservvarianterna efter dem. Räkningen är per
+     klass, som servern gör (`leastUsedVariantForClass` räknar klassens icke strukna deltagare); klasser som delar bana får
+     var sin följd och trycks ihop per variant.
+   - Alla som räknar reserv använder `mapCountsByVariant`: tryckantalet och baksidorna (`planMapBundles`), banläggningens
+     utskrift (anmälda + reserver) och Layout-flikens överblick. Kartor till starten skickar klassens `reserveVariants`.
+   - Kvittot vid efteranmälan i sekretariatet säger varianten ("Variant AC – lämna ut kartan med den varianten.").
+   - Reserven ställs fortfarande en gång för tävlingen; ett eget antal per klass är inte byggt (ingen migration).

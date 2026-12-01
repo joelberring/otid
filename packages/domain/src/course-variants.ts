@@ -133,15 +133,35 @@ function forkScore(keys: ReadonlyMap<string, readonly string[]> | undefined, cou
  */
 export function leastUsedCourseVariant(variantCodes: readonly string[], usedCodes: readonly (string | null | undefined)[],
   variants?: readonly CourseVariantControls[]): string | undefined {
+  return nextCourseVariants(variantCodes, usedCodes, 1, variants)[0];
+}
+
+/**
+ * Varianterna som de nästa `count` efteranmälda i klassen får, i ordning: var och en den minst använda
+ * (`leastUsedCourseVariant`) räknat med de tidigare. Samma funktion ger efteranmälans variant (count 1), de lediga
+ * starttidernas varianter och klassens reservkartor (fel 2026-11-30: reserven trycktes per variant, så att en
+ * efteranmäld kunde få en variant utan karta). Tom när klassen inte är gafflad.
+ */
+export function nextCourseVariants(variantCodes: readonly string[], usedCodes: readonly (string | null | undefined)[], count: number,
+  variants?: readonly CourseVariantControls[]): string[] {
   const keys = courseVariantForkKeys(variants);
   const points = forkKeyCounts(keys, usedCodes.filter((code) => code && variantCodes.includes(code)));
-  let best: { code: string; count: number; score: number } | undefined;
-  for (const code of variantCodes) {
-    const count = usedCodes.filter((used) => used === code).length;
-    const score = forkScore(keys, points, code);
-    if (!best || count < best.count || (count === best.count && score < best.score)) best = { code, count, score };
+  const counts = new Map(variantCodes.map((code) => [code, 0]));
+  for (const code of usedCodes) if (code && counts.has(code)) counts.set(code, counts.get(code)! + 1);
+  const result: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    let best: { code: string; count: number; score: number } | undefined;
+    for (const code of variantCodes) {
+      const used = counts.get(code)!;
+      const score = forkScore(keys, points, code);
+      if (!best || used < best.count || (used === best.count && score < best.score)) best = { code, count: used, score };
+    }
+    if (!best) break;
+    result.push(best.code);
+    counts.set(best.code, best.count + 1);
+    for (const key of keys?.get(best.code) ?? []) points.set(key, (points.get(key) ?? 0) + 1);
   }
-  return best?.code;
+  return result;
 }
 
 export interface CourseVariantRunner {

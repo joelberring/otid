@@ -50,4 +50,18 @@ describe("utskriftens urval", () => {
       { course: "k", variant: "A", className: "H21" }
     ]);
   });
+
+  it("gafflad klass: reserven per klass i de varianter som nästa efteranmälda får (ägaren 2026-11-30)", () => {
+    const document = setup();
+    const forked = {
+      reserve: { kind: "PERCENT", value: 10 },
+      classes: [{ classId: "c1", name: "H70", courseName: "Lång", variantCodes: ["A", "B"], reserveVariants: ["B"] },
+        { classId: "c2", name: "H21", courseName: "Lång", variantCodes: ["A", "B"], reserveVariants: ["A"] }],
+      rows: [{ classId: "c1", className: "H70", courseName: "Lång", variantCode: "A" }, { classId: "c2", className: "H21", courseName: "Lång", variantCode: "B" }]
+    } as unknown as Pick<MapBundleResponse, "classes" | "rows" | "reserve">;
+    // Förut: 10 % per variant gav en reserv på varje variant med löpare och ingen på de andra.
+    expect(classItems(document, forked, ["H70"], { kind: "ENTERED" }).map(item => item.variant)).toEqual(["A", "B"]);
+    expect(classItems(document, forked, ["H21"], { kind: "ENTERED" }).map(item => item.variant)).toEqual(["A", "B"]);
+    expect(withCopies(document, forked, [{ course: "k", variant: "A" }], { kind: "ENTERED" })).toHaveLength(1);
+  });
 });

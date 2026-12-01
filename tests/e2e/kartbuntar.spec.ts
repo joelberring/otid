@@ -73,15 +73,16 @@ test("kartor till starten: tryckantal, kartbuntslista, baksidor och fel karta", 
   await expect(owner.getByText(/Kartorna skrivs ut i banläggningen/)).toBeVisible();
   await expect(owner.getByRole("link", { name: "Skriv ut en karta per löpare" })).toHaveAttribute("href", `/admin/${raceId}/course-setting/print?mode=runners`);
 
-  // Tryckantal: fyra varianter av Lång och en rad för Kort; reserven ställs om till 1 karta per variant.
+  // Tryckantal: fyra varianter av Lång och en rad för Kort; reserven ställs om till 1 karta (per variant på den ogafflade
+  // banan, per klass i den gafflade klassen, ägaren 2026-11-30).
   const counts = owner.getByRole("table", { name: "Tryckantal per variant" });
   await expect(counts.getByRole("row")).toHaveCount(1 + 5 + 1);
-  await owner.getByRole("spinbutton", { name: "Reserv per variant" }).fill("1");
-  await owner.getByRole("combobox", { name: "Reserv per variant" }).selectOption("COUNT");
+  await owner.getByRole("spinbutton", { name: "Reserv" }).fill("1");
+  await owner.getByRole("combobox", { name: "Reserv" }).selectOption("COUNT");
   await owner.getByRole("button", { name: "Spara reserven" }).click();
   await expect(owner.getByText("Reserven är sparad.")).toBeVisible();
-  // H21: 6 löpare + 2 lediga tider + 4 reserver; D21 (Kort): 1 löpare + 1 reserv.
-  await expect(counts.getByRole("row", { name: /^Totalt/ })).toContainText("14");
+  // H21: 6 löpare + 2 lediga tider + 1 reserv (klassens); D21 (Kort): 1 löpare + 1 reserv.
+  await expect(counts.getByRole("row", { name: /^Totalt/ })).toContainText("11");
 
   // Kartbuntslistan per starttid, med variantkod; utskriften sparas.
   await owner.getByRole("button", { name: "Kartor i ordning" }).click();
@@ -99,7 +100,7 @@ test("kartor till starten: tryckantal, kartbuntslista, baksidor och fel karta", 
 
   // Baksidorna: lika många sidor som tryckantalet, avdelare per variant och provsida.
   await owner.getByRole("button", { name: "Baksidor" }).click();
-  await expect(owner.getByTestId("map-back-count")).toHaveText("14 sidor");
+  await expect(owner.getByTestId("map-back-count")).toHaveText("11 sidor");
   await owner.getByLabel("Papper").selectOption("A3");
   await owner.getByLabel("Textens läge").selectOption("TOP_RIGHT");
   await owner.getByRole("button", { name: "Skriv ut en provsida" }).click();
@@ -107,8 +108,8 @@ test("kartor till starten: tryckantal, kartbuntslista, baksidor och fel karta", 
   await owner.getByRole("button", { name: "Skriv ut baksidorna" }).click();
   const printed = owner.getByTestId("map-back-print");
   await expect(printed.locator('[data-testid="map-back-page"][data-kind="DIVIDER"]')).toHaveCount(5);
-  await expect(printed.locator('[data-testid="map-back-page"]:not([data-kind="DIVIDER"])')).toHaveCount(14);
-  await expect(printed.locator('[data-testid="map-back-page"][data-kind="RESERVE"]')).toHaveCount(5);
+  await expect(printed.locator('[data-testid="map-back-page"]:not([data-kind="DIVIDER"])')).toHaveCount(11);
+  await expect(printed.locator('[data-testid="map-back-page"][data-kind="RESERVE"]')).toHaveCount(2);
   await expect.poll(() => owner.evaluate(() => (window as unknown as { otidPrints?: number }).otidPrints ?? 0)).toBe(3);
 
   // Cia byter variant efter utskriften (befintliga variantbytet): listan visar ändringen överst.

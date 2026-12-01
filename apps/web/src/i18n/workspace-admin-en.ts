@@ -420,6 +420,7 @@ export const raceAdministratorEn: AdminTexts = {
   registrationInspect: "Add", registrationReview: "Is the participant already entered?", registrationConfirm: "Add anyway",
   registrationSaved: "The participant is entered.", registrationAdded: (name, className) => `${name} is entered in ${className}.`,
   registrationAddedTime: (name, className, time) => `${name} is entered in ${className} with start ${time}.`,
+  registrationVariant: (code) => `Variant ${code} – hand out the map with that variant.`,
   registrationSavedLoadError: `The participant is entered, but the list could not be refreshed. ${RELOAD}`,
   registrationConflict: "The entry did not go through: the class may be full or the card already taken. Check and try again.",
   registrationHelp: "Press Enter to add. The form stays for the next participant.",

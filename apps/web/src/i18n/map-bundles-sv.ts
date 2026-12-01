@@ -21,8 +21,8 @@ export const mapBundlesSv = {
   views: { COUNTS: "Tryckantal", BUNDLE: "Kartor i ordning", BACKS: "Baksidor" },
   // Tryckantal
   countsTitle: "Tryckantal per variant",
-  countsHelp: "Löpare med varianten, lediga starttider (så att efteranmälda får en karta) och reserv.",
-  reserve: "Reserv per variant",
+  countsHelp: "Löpare med varianten, lediga starttider (så att efteranmälda får en karta) och reserv. Reserven räknas per variant på ogafflade banor och per klass i gafflade klasser, där reservkartorna trycks i de varianter som de nästa efteranmälda i klassen får.",
+  reserve: "Reserv",
   reserveKinds: { PERCENT: "procent", COUNT: "kartor" },
   reserveSave: "Spara reserven",
   reserveSaved: "Reserven är sparad.",

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { crc32, deflateRawSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate } from "@o-tid/database";
 import { eventorConfigurationFromEnvironment } from "../../src/eventor-secret";
 import { saveEventorKeyAsAdmin, type EventorRuntime } from "../../src/eventor-link";
-import {
-  deleteRunnerDatabaseAsAdmin, getRunnerDatabaseSettingsAsAdmin, refreshRunnerDatabaseAsAdmin, searchRunnerDatabaseAsAdmin
-} from "../../src/runner-database";
+import { deleteRunnerDatabaseAsAdmin, getRunnerDatabaseSettingsAsAdmin, searchRunnerDatabaseAsAdmin } from "../../src/runner-database";
+import { refreshRunnerDatabaseAsAdmin } from "../../src/runner-database-refresh";
 import { readReadoutPackageAsAdmin } from "../../src/readout-station";
 import { listPublicRaces, readPublicRaceHub } from "../../src/public-races";
 import { publicResults } from "../../src/results";
@@ -41,13 +41,43 @@ afterAll(async () => {
 const fixture = (name: string) => readFileSync(new URL(`../../../../fixtures/eventor/${name}`, import.meta.url), "utf8");
 const API_KEY = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
 
-/** Falsk Eventor: klubben 9321 (OK Skogsfalken), löpare och organisationer. `competitors` kan bytas mellan anropen. */
+/** En zip med en deflate-fil och datadeskriptor, som Eventors `zip=true` (strukturen inte provad mot riktiga Eventor). */
+function zipped(xml: string): Uint8Array {
+  const data = Buffer.from(xml, "utf8");
+  const packed = deflateRawSync(data);
+  const head = Buffer.alloc(30);
+  head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(20, 4); head.writeUInt16LE(8, 6); head.writeUInt16LE(8, 8);
+  head.writeUInt16LE("export.xml".length, 26);
+  const descriptor = Buffer.alloc(16);
+  descriptor.writeUInt32LE(0x08074b50, 0); descriptor.writeUInt32LE(crc32(data), 4);
+  descriptor.writeUInt32LE(packed.length, 8); descriptor.writeUInt32LE(data.length, 12);
+  return new Uint8Array(Buffer.concat([head, Buffer.from("export.xml"), packed, descriptor]));
+}
+
+/**
+ * Falsk Eventor: klubben 9321 (OK Skogsfalken), löpare och organisationer. `competitors` kan bytas mellan anropen; löparna
+ * kommer som zip när `zip=true` (och `plain` är falskt). `hold` håller andra halvan av zip-filen tills den släpps.
+ */
 function fakeEventor() {
-  const state = { competitors: fixture("competitors.xml"), urls: [] as string[] };
+  const state = { competitors: fixture("competitors.xml"), urls: [] as string[], plain: false, hold: undefined as Promise<void> | undefined };
   const fetch = (async (input: string, init?: RequestInit) => {
     const target = new URL(input);
     state.urls.push(`${target.pathname}${target.search}`);
     if ((init?.headers as Record<string, string>).ApiKey !== API_KEY) return new Response("", { status: 401 });
+    if (target.pathname === "/api/export/cachedcompetitors") {
+      if (target.searchParams.get("zip") === "true" && !state.plain) {
+        const bytes = zipped(state.competitors);
+        const hold = state.hold;
+        const half = Math.floor(bytes.length / 2);
+        const body = new ReadableStream<Uint8Array>({ async start(controller) {
+          controller.enqueue(bytes.slice(0, half));
+          if (hold) await hold;
+          controller.enqueue(bytes.slice(half));
+          controller.close();
+        } });
+        return new Response(body, { headers: { "content-type": "application/zip" } });
+      }
+    }
     const body = target.pathname === "/api/organisation/apiKey" ? fixture("organisation.xml")
       : target.pathname === "/api/organisations" ? fixture("organisations.xml")
         : target.pathname === "/api/export/cachedcompetitors" ? state.competitors : undefined;
@@ -68,6 +98,22 @@ async function linkedRace(runtime: EventorRuntime) {
 
 const refreshRequest = (extra: string[] = [], wholeCountry = false) =>
   ({ formatVersion: 1 as const, wholeCountry, extraOrganisationIds: extra });
+
+type Owner = Awaited<ReturnType<typeof linkedRace>>["admin"];
+
+/**
+ * Startar uppdateringen (svaret kommer direkt), väntar in jobbet och läser läget som webben gör. Ger jobbets utfall och
+ * inställningarna, eller anropets svar när inget jobb startades.
+ */
+async function refresh(owner: Owner, request: ReturnType<typeof refreshRequest>, runtime: EventorRuntime) {
+  const started = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request }, runtime, NOW);
+  if (started.status !== "ok" || started.response.outcome !== "STARTED") return started;
+  expect(started.response.settings.job).toMatchObject({ status: "RUNNING", step: "FETCHING", wholeCountry: request.wholeCountry });
+  await started.job;
+  const read = await getRunnerDatabaseSettingsAsAdmin(db, owner, NOW);
+  if (read.status !== "ok") throw new Error(read.status);
+  return { status: "ok" as const, response: { outcome: read.response.job?.outcome, settings: read.response, job: read.response.job } };
+}
 
 async function competitorRows() {
   return (await pool.query<{ eventor_person_id: string; given_name: string; birth_year: number | null; sex: string | null;
@@ -95,10 +141,11 @@ describe("löpardatabasen från Eventor (PLAN.md steg 29)", () => {
     const before = await getRunnerDatabaseSettingsAsAdmin(db, owner, NOW);
     expect(before).toMatchObject({ status: "ok", response: { organisation: { id: "9321", name: "OK Skogsfalken" }, database: null } });
 
-    const first = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest() }, runtime, NOW);
+    const first = await refresh(owner, refreshRequest(), runtime);
     expect(first).toMatchObject({ status: "ok", response: { outcome: "REFRESHED", settings: { database: { competitorCount: 5, cardCount: 5,
       clubCount: 6, wholeCountry: false, extraClubs: [], offlineCount: 3, offlineTruncated: false } } } });
-    expect(state.urls).toContain("/api/export/cachedcompetitors?organisationIds=9321&includePreselectedClasses=false");
+    expect(state.urls).toContain("/api/export/cachedcompetitors?organisationIds=9321&includePreselectedClasses=false&zip=true&version=3.0");
+    expect(first).toMatchObject({ response: { job: { status: "DONE", step: null, competitorCount: 5 } } });
     const rows = await competitorRows();
     expect(rows.find((row) => row.eventor_person_id === "610101")).toEqual({ eventor_person_id: "610101", given_name: "Testa",
       birth_year: 1975, sex: "F", club_eventor_id: "9321", card_numbers: ["8100101"] });
@@ -116,19 +163,26 @@ describe("löpardatabasen från Eventor (PLAN.md steg 29)", () => {
     // Andra gången: Prova har bytt bricka och Åsa finns inte längre; Järfälla OK och hela landet väljs till.
     state.competitors = fixture("competitors.xml").replace(">8100103<", ">8100199<")
       .replace(/<Competitor modifyTime="2026-10-01T18:00:00">[\s\S]*?<\/Competitor>/, "");
-    const second = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest(["9400"], true) }, runtime, NOW);
+    const second = await refresh(owner, refreshRequest(["9400"], true), runtime);
     expect(second).toMatchObject({ status: "ok", response: { outcome: "REFRESHED", settings: { database: { competitorCount: 4,
       wholeCountry: true, extraClubs: [{ id: "9400", name: "Järfälla OK" }] } } } });
-    expect(state.urls.at(-1)).toBe("/api/export/cachedcompetitors?includePreselectedClasses=false");
+    expect(state.urls.at(-1)).toBe("/api/export/cachedcompetitors?includePreselectedClasses=false&zip=true&version=3.0");
     const after = await competitorRows();
     expect(after.map((row) => row.eventor_person_id)).toEqual(["610101", "610102", "610103", "610105"]);
     expect(after.find((row) => row.eventor_person_id === "610102")!.card_numbers).toEqual(["8100102", "8100199"]);
     expect((await pool.query("SELECT 1 FROM runner_database")).rowCount).toBe(1);
 
-    // Eventor svarar inte: inget ändras.
+    // Eventor svarar okomprimerat trots zip=true: det går också.
+    state.plain = true;
+    expect(await refresh(owner, refreshRequest(), runtime)).toMatchObject({ response: { outcome: "REFRESHED",
+      settings: { database: { competitorCount: 4 } } } });
+    state.plain = false;
+
+    // Trasigt svar från Eventor: jobbet misslyckas och inget ändras.
     state.competitors = "<CompetitorList><Competitor>";
-    const broken = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest() }, runtime, NOW);
-    expect(broken).toMatchObject({ status: "ok", response: { outcome: "UNAVAILABLE", settings: { database: { competitorCount: 4 } } } });
+    const broken = await refresh(owner, refreshRequest(), runtime);
+    expect(broken).toMatchObject({ status: "ok", response: { outcome: "INVALID", job: { status: "FAILED" },
+      settings: { database: { competitorCount: 4 } } } });
 
     const removed = await deleteRunnerDatabaseAsAdmin(db, owner, NOW);
     expect(removed).toMatchObject({ status: "ok", response: { database: null } });
@@ -146,7 +200,7 @@ describe("löpardatabasen från Eventor (PLAN.md steg 29)", () => {
     const anonymous = { raceId: ids.race, sessionToken: "", csrfCookie: "", csrfHeader: "" };
     expect((await searchRunnerDatabaseAsAdmin(db, { ...anonymous, request: { formatVersion: 1, kind: "CARD", cardNumber: "8100101" } }, NOW)).status)
       .toBe("unauthorized");
-    expect((await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest() }, runtime, NOW)).status).toBe("ok");
+    expect(await refresh(owner, refreshRequest(), runtime)).toMatchObject({ status: "ok", response: { outcome: "REFRESHED" } });
 
     const byCard = await searchRunnerDatabaseAsAdmin(db, { ...functionary, request: { formatVersion: 1, kind: "CARD", cardNumber: "8100103" } }, NOW);
     expect(byCard).toMatchObject({ status: "ok", response: { runners: [{ personId: "610102", givenName: "Prova", club: "OK Skogsfalken",
@@ -182,12 +236,59 @@ describe("löpardatabasen från Eventor (PLAN.md steg 29)", () => {
     await deleteRunnerDatabaseAsAdmin(db, owner, NOW);
   });
 
+  it("jobbet svarar direkt, visar steg och antal, kör ett åt gången och räknas som avbrutet efter 20 minuter", { timeout: 60_000 }, async () => {
+    const { state, runtime } = fakeEventor();
+    const { ids, admin: owner } = await linkedRace(runtime);
+    let release = () => undefined as void;
+    state.hold = new Promise<void>((resolve) => { release = resolve; });
+    state.competitors = syntheticCountry(6_000, 200);
+    const started = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest([], true) }, runtime, NOW);
+    expect(started).toMatchObject({ status: "ok", response: { outcome: "STARTED",
+      settings: { job: { status: "RUNNING", step: "FETCHING", competitorCount: 0, wholeCountry: true, outcome: null } } } });
+    if (started.status !== "ok" || !started.job) throw new Error("Inget jobb");
+
+    // Halva zip-filen har kommit: läget visar uppackningen och antalet löpare hittills.
+    let seen: unknown;
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const read = await getRunnerDatabaseSettingsAsAdmin(db, owner, NOW);
+      seen = read.status === "ok" ? read.response.job : read.status;
+      if ((seen as { step?: string }).step === "UNPACKING") break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(seen).toMatchObject({ status: "RUNNING", step: "UNPACKING" });
+    expect((seen as { competitorCount: number }).competitorCount).toBeGreaterThanOrEqual(1_000);
+
+    // Ett jobb åt gången för klubben.
+    const again = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest() }, runtime, NOW);
+    expect(again).toMatchObject({ status: "ok", response: { outcome: "ALREADY_RUNNING", settings: { job: { status: "RUNNING" } } } });
+    expect(again.status === "ok" && again.job).toBeFalsy();
+
+    // Mer än 20 minuter senare räknas jobbet som avbrutet (servern kan ha startats om) och får startas igen.
+    const later = new Date(NOW.getTime() + 21 * 60_000);
+    expect(await getRunnerDatabaseSettingsAsAdmin(db, owner, later)).toMatchObject({ status: "ok",
+      response: { job: { status: "INTERRUPTED", step: null } } });
+    state.hold = undefined;
+    state.competitors = syntheticCountry(200, 200);
+    const restarted = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest() }, runtime, later);
+    expect(restarted).toMatchObject({ status: "ok", response: { outcome: "STARTED" } });
+    if (restarted.status !== "ok" || !restarted.job) throw new Error("Inget jobb");
+    await restarted.job;
+    release();
+    // Det gamla jobbet blir klart sist men sparar inget: det nya (bara klubben) gäller.
+    await started.job;
+    expect(await getRunnerDatabaseSettingsAsAdmin(db, owner, later)).toMatchObject({ status: "ok", response: {
+      job: { status: "DONE", outcome: "REFRESHED", competitorCount: 200, wholeCountry: false }, database: { competitorCount: 200, wholeCountry: false } } });
+    const audit = await pool.query("SELECT 1 FROM audit_event WHERE action = 'RUNNER_DATABASE_REFRESHED' AND race_id = $1", [ids.race]);
+    expect(audit.rowCount).toBe(1);
+    await deleteRunnerDatabaseAsAdmin(db, owner, later);
+  });
+
   it("hela landet: paketet har en gräns (den egna klubben först), resten söks på servern", { timeout: 120_000 }, async () => {
     const { state, runtime } = fakeEventor();
     const { ids, admin: owner } = await linkedRace(runtime);
     state.competitors = syntheticCountry(40_000, 10_500);
     const started = Date.now();
-    const refreshed = await refreshRunnerDatabaseAsAdmin(db, { ...owner, request: refreshRequest([], true) }, runtime, NOW);
+    const refreshed = await refresh(owner, refreshRequest([], true), runtime);
     const refreshMs = Date.now() - started;
     expect(refreshed).toMatchObject({ status: "ok", response: { outcome: "REFRESHED", settings: { database: { competitorCount: 40_000,
       wholeCountry: true, offlineCount: 10_000, offlineTruncated: true } } } });

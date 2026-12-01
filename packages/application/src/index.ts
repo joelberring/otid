@@ -50,8 +50,8 @@ export * from "./entry-card";
 export * from "./entry-registration";
 export * from "./start-list-publication";
 export * from "./eventor-secret";
-export { deleteRunnerDatabaseAsAdmin, getRunnerDatabaseSettingsAsAdmin, refreshRunnerDatabaseAsAdmin, searchRunnerDatabaseAsAdmin }
-  from "./runner-database";
+export { deleteRunnerDatabaseAsAdmin, getRunnerDatabaseSettingsAsAdmin, searchRunnerDatabaseAsAdmin } from "./runner-database";
+export { refreshRunnerDatabaseAsAdmin } from "./runner-database-refresh";
 export { listAdministratorForestWatch } from "./start-checkin-roster";
 export { readStartCheckinConflictReviewAsAdmin, reviewStartCheckinConflictsAsAdmin } from "./checkin-conflict-review";
 export { listSpeakerBoardAsAdmin } from "./speaker-board";

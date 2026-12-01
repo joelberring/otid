@@ -58,12 +58,31 @@ const database = z.object({
   offlineTruncated: z.boolean()
 }).strict();
 
+export const runnerDatabaseRefreshOutcomeSchema = z.enum(["REFRESHED", "STARTED", "ALREADY_RUNNING", "NO_ORGANISATION", "NOT_CONFIGURED",
+  "NO_KEY", "KEY_UNREADABLE", "REJECTED", "UNAVAILABLE", "INVALID", "TIMEOUT", "TOO_LARGE"]);
+
+/**
+ * Tillägg 2026-12-01: uppdateringen körs som jobb i serverprocessen. Läget sparas i databasen och webben frågar efter det.
+ * INTERRUPTED: jobbet har stått RUNNING i mer än 20 minuter (servern kan ha startats om) och kan startas igen.
+ */
+export const runnerDatabaseJobSchema = z.object({
+  status: z.enum(["RUNNING", "DONE", "FAILED", "INTERRUPTED"]),
+  step: z.enum(["FETCHING", "UNPACKING", "SAVING"]).nullable(),
+  competitorCount: count,
+  wholeCountry: z.boolean(),
+  startedAt: z.iso.datetime({ offset: true }),
+  finishedAt: z.iso.datetime({ offset: true }).nullable(),
+  outcome: runnerDatabaseRefreshOutcomeSchema.nullable()
+}).strict();
+
 /** Inställningar → Eventor → Löpardatabasen. Utan klubb (nyckeln ej testad) finns ingen databas att visa. */
 export const runnerDatabaseSettingsResponseSchema = z.object({
   formatVersion: z.literal(1),
   raceId: uuid,
   organisation: z.object({ id: eventorIdSchema, name }).strict().nullable(),
-  database: database.nullable()
+  database: database.nullable(),
+  /** Det senaste uppdateringsjobbet för klubben, eller null. */
+  job: runnerDatabaseJobSchema.nullable()
 }).strict();
 
 export const runnerDatabaseRefreshRequestSchema = z.object({
@@ -75,9 +94,7 @@ export const runnerDatabaseRefreshRequestSchema = z.object({
     .refine((ids) => new Set(ids).size === ids.length, "Klubbarna måste vara unika")
 }).strict();
 
-export const runnerDatabaseRefreshOutcomeSchema = z.enum(["REFRESHED", "NO_ORGANISATION", "NOT_CONFIGURED", "NO_KEY", "KEY_UNREADABLE",
-  "REJECTED", "UNAVAILABLE", "TOO_LARGE"]);
-
+/** Svaret på POST: STARTED (jobbet körs, följ `settings.job`), ALREADY_RUNNING eller ett fel som hindrade starten. */
 export const runnerDatabaseRefreshResponseSchema = z.object({
   formatVersion: z.literal(1),
   raceId: uuid,
@@ -105,6 +122,7 @@ export type RunnerClub = z.infer<typeof runnerClubSchema>;
 export type RunnerSuggestion = z.infer<typeof runnerSuggestionSchema>;
 export type RunnerLookup = z.infer<typeof runnerLookupSchema>;
 export type RunnerDatabaseSettingsResponse = z.infer<typeof runnerDatabaseSettingsResponseSchema>;
+export type RunnerDatabaseJob = z.infer<typeof runnerDatabaseJobSchema>;
 export type RunnerDatabaseRefreshOutcome = z.infer<typeof runnerDatabaseRefreshOutcomeSchema>;
 export type RunnerDatabaseRefreshResponse = z.infer<typeof runnerDatabaseRefreshResponseSchema>;
 export type RunnerSearchRequest = z.infer<typeof runnerSearchRequestSchema>;

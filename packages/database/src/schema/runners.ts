@@ -44,3 +44,22 @@ export const runnerDatabaseClubs = pgTable("runner_database_club", {
   shortName: text("short_name"),
   type: text("type").$type<"FEDERATION" | "DISTRICT" | "CLUB" | "OTHER">().notNull()
 }, (table) => [uniqueIndex("runner_database_club_uidx").on(table.runnerDatabaseId, table.eventorId)]);
+
+/**
+ * Löpardatabasens uppdatering som jobb (migration 0155, tillägg 2026-12-01): det senaste jobbet per Eventor-organisation.
+ * `run_id` byts vid varje start; bara jobbet med samma `run_id` skriver läget. Ett jobb som stått RUNNING i mer än 20
+ * minuter räknas som avbrutet (servern kan ha startats om) och får startas igen.
+ */
+export const runnerDatabaseJobs = pgTable("runner_database_job", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventorOrganisationId: text("eventor_organisation_id").notNull(),
+  runId: uuid("run_id").notNull(),
+  status: text("status").$type<"RUNNING" | "DONE" | "FAILED">().notNull(),
+  step: text("step").$type<"FETCHING" | "UNPACKING" | "SAVING">(),
+  competitorCount: integer("competitor_count").notNull().default(0),
+  wholeCountry: boolean("whole_country").notNull().default(false),
+  outcome: text("outcome"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  finishedAt: timestamp("finished_at", { withTimezone: true })
+}, (table) => [uniqueIndex("runner_database_job_organisation_uidx").on(table.eventorOrganisationId)]);

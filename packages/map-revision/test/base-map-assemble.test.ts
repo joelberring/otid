@@ -91,9 +91,9 @@ describe("grundkartan till kartans objekt", () => {
     expect(plain.summary.rock).toBeUndefined();
   });
   it("negativ kurvbild: med markens höjd söks sänkorna, och lutningsstrecken sätts efter höjden (ägaren 2026-11-15)", () => {
-    // 400 × 300 m i celler om 1 m: en svag sluttning med en liten grop (0,8 m) och en stor sänka (1,6 m djup, 32 m bred).
+    // 400 × 300 m i celler om 1 m: en svag sluttning med en liten grop (1,0 m) och en stor sänka (1,6 m djup, 32 m bred).
     const columns = 400, rows = 300, meters = new Float32Array(columns * rows);
-    const holes = [[100, 150, 5, 0.8], [280, 130, 16, 1.6]] as const;
+    const holes = [[100, 150, 5, 1.0], [280, 130, 16, 1.6]] as const;
     for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
       let z = 50 + column * 0.01;
       for (const [c, r, radius, depth] of holes) { const d = Math.hypot(column - c, row - r); if (d < radius) z -= depth * (1 - (d / radius) ** 2); }

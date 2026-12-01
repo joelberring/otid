@@ -217,11 +217,13 @@ export interface PitLimits {
   readonly minDepth: number; readonly ringDepth: number; readonly spacing: number;
 }
 /**
- * Förvalen, ställda mot kartan över Grövelsjön (2,1 km² dödisterräng) och E1–E8: gropsymbol från 0,4 m, ring av hjälpkurva
- * från 0,85 m i skog och 0,65 m i sprint (≤ 1:5 000). 1 på skalan ger bara de djupaste med gott om plats emellan, 10 allt
- * som sökningen har sparat.
+ * Förvalen: ring av hjälpkurva från 0,85 m i skog och 0,65 m i sprint (≤ 1:5 000), ställda mot kartan över Grövelsjön (2,1 km²
+ * dödisterräng) och E1–E8. Gropsymbolen i skog från 0,7 m och minst 25 m emellan (ägaren 2026-12-01, «för många gropar»; förut
+ * 0,4 m och 15 m): på bänkens fem kartor gav förvalet 40–60 gropar där kartritarna har 0–34, och 4–10 % av dem låg nära en
+ * grop hos kartritaren. Med 0,7 m och 25 m blir sänksökningens gropar en fjärdedel så många och träffen densamma. 1 på skalan
+ * ger bara de djupaste med gott om plats emellan, 10 allt som sökningen har sparat.
  */
-export const DEFAULT_PIT_LIMITS: PitLimits = { minDepth: 0.4, ringDepth: 0.85, spacing: 15 };
+export const DEFAULT_PIT_LIMITS: PitLimits = { minDepth: 0.7, ringDepth: 0.85, spacing: 25 };
 const SPRINT_PIT_LIMITS: PitLimits = { minDepth: 0.4, ringDepth: 0.65, spacing: 15 };
 /** Skalanpassade förval för gropar och sänkor: skog (> 1:5 000) eller sprint (≤ 1:5 000). */
 export const defaultPitLimits = (scale?: number): PitLimits =>
@@ -311,4 +313,27 @@ export function pitFeatures(choice: PitChoice): SourceFeature[] {
     ...choice.rings.map((ring): SourceFeature => ({ layer: PIT_RING_LAYER, geometry: { kind: "line", closed: true, points: ring.map(([x, y]) => [x, y] as [number, number]) } })),
     ...choice.points.map((at): SourceFeature => ({ layer: PIT_POINT_LAYER, geometry: { kind: "point", at: [at[0], at[1]] } }))
   ];
+}
+
+/** Hur nära (m) en sänka i höjdrastret måste ligga för att motorns grop ska stå kvar. */
+export const ENGINE_PIT_REACH_M = 8;
+const ENGINE_PIT = /^udepression$/i;
+
+/**
+ * Ägaren 2026-12-01 («känns fortfarande som de sätter ut för många» gropar): motorernas egna gropar (Karttapullautins och
+ * otidgeos `udepression`, också de som en för liten sänkekurva blev) står bara kvar där höjdrastret har en sänka minst
+ * `minDepth` djup inom `ENGINE_PIT_REACH_M`. På bänkens fem kartor låg högst var tionde av otidgeos gropar nära en grop hos
+ * kartritaren.
+ */
+export function confirmEnginePits(features: readonly SourceFeature[], candidates: readonly PitCandidate[], minDepth: number): { features: SourceFeature[]; removed: number } {
+  const deep = candidates.filter(pit => pit.depth >= minDepth);
+  let removed = 0;
+  const kept = features.filter(feature => {
+    if (feature.geometry.kind !== "point" || !ENGINE_PIT.test(feature.layer)) return true;
+    const [x, y] = feature.geometry.at;
+    if (deep.some(pit => Math.hypot(pit.at[0] - x, pit.at[1] - y) <= ENGINE_PIT_REACH_M)) return true;
+    removed += 1;
+    return false;
+  });
+  return { features: kept, removed };
 }

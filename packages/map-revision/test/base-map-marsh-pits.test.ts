@@ -23,7 +23,7 @@ describe("gropar i sankmark (ägaren 2026-11-15)", () => {
     expect(withoutMarshPits([dot("dotknoll", 1, 1)]).removed).toBe(0);
   });
   it("den egna sökningens gropar i sankmark står kvar bara när de är minst 1 m djupa", () => {
-    const choice = choosePits([pit(10, 10, 0.6), pit(60, 60, 1.2), pit(150, 10, 0.6)], DEFAULT_PIT_LIMITS, 10_000, [marsh()]);
+    const choice = choosePits([pit(10, 10, 0.8), pit(60, 60, 1.2), pit(150, 10, 0.8)], DEFAULT_PIT_LIMITS, 10_000, [marsh()]);
     expect(choice.points.map(([x]) => Math.round(x)).sort((a, b) => a - b)).toEqual([60, 150]);
   });
   it("spatialt rutnätsindex i marshTest ger snabba och exakta uppslag bland hundratals kärr", () => {

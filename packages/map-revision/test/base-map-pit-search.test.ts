@@ -3,7 +3,7 @@ import type { SourceFeature } from "../src";
 import { suggestSymbol } from "../src";
 import type { HeightGrid } from "../src/base-map/clear-contours";
 import { depressionRing } from "../src/base-map/depressions";
-import { choosePits, DEFAULT_PIT_LIMITS, defaultPitLimits, findPits, PIT_LAYERS, pitFeatures, pitLimitsAt, smoothedHeights, type PitCandidate } from "../src/base-map/pit-search";
+import { choosePits, confirmEnginePits, DEFAULT_PIT_LIMITS, defaultPitLimits, findPits, PIT_LAYERS, pitFeatures, pitLimitsAt, smoothedHeights, type PitCandidate } from "../src/base-map/pit-search";
 import { ringArea } from "../src/base-map/small-rings";
 
 /** Ett raster med 1 m celler: en sluttning (1 % österut) med gropar; `hole` = [kolumn, rad, radie, djup]. Rad 0 är norr. */
@@ -67,16 +67,17 @@ describe("sänkor ur höjdrastret", () => {
 });
 
 describe("valet bland sänkorna", () => {
-  it("förvalen: gropsymbol från 0,4 m, ring från 0,85 m (skog) / 0,65 m (sprint) när kanten rymmer normens minsta grop", () => {
+  it("förvalen: gropsymbol från 0,7 m i skog (ägaren 2026-12-01) och 0,4 m i sprint, ring från 0,85 m (skog) / 0,65 m (sprint) när kanten rymmer normens minsta grop", () => {
     expect(pitLimitsAt(5)).toEqual(DEFAULT_PIT_LIMITS);
-    expect(DEFAULT_PIT_LIMITS).toEqual({ minDepth: 0.4, ringDepth: 0.85, spacing: 15 });
+    expect(DEFAULT_PIT_LIMITS).toEqual({ minDepth: 0.7, ringDepth: 0.85, spacing: 25 });
     expect(defaultPitLimits(4_000)).toEqual({ minDepth: 0.4, ringDepth: 0.65, spacing: 15 });
     expect(pitLimitsAt(5, 4_000)).toEqual({ minDepth: 0.4, ringDepth: 0.65, spacing: 15 });
     // 1:15 000: normens grop är 16,5 × 10,5 m.
     const big = pit(0, 0, 1.4, 500, circle(0, 0, 12)), small = pit(100, 0, 1.4, 90, circle(100, 0, 5)), shallow = pit(200, 0, 0.6, 120), faint = pit(300, 0, 0.35, 80);
     const choice = choosePits([faint, shallow, small, big], DEFAULT_PIT_LIMITS, 15_000);
     expect(choice.rings).toEqual([big.ring]);
-    expect(choice.points).toEqual([[100, 0], [200, 0]]);
+    // Den 0,6 m djupa sänkan blir ingen grop i skog längre.
+    expect(choice.points).toEqual([[100, 0]]);
     // En 18 m bred, 0,9 m djup sänka (E1/E2) blir nu ring i skog (1:15 000 & 1:10 000), och en 6 m bred, 0,75 m djup sänka (E7) blir ring i sprint (1:4 000).
     const forestDep = pit(0, 0, 0.9, 240, circle(0, 0, 9));
     expect(choosePits([forestDep], defaultPitLimits(15_000), 15_000).rings).toHaveLength(1);
@@ -91,7 +92,7 @@ describe("valet bland sänkorna", () => {
     expect(many.points).toEqual([[100, 0], [120, 0], [200, 0]]);
   });
   it("två gropsymboler ligger aldrig närmare än avståndet, och den djupaste vinner", () => {
-    expect(choosePits([pit(0, 0, 0.6, 50), pit(10, 0, 0.9, 50), pit(30, 0, 0.7, 50)], DEFAULT_PIT_LIMITS, 15_000).points).toEqual([[10, 0], [30, 0]]);
+    expect(choosePits([pit(0, 0, 0.8, 50), pit(10, 0, 0.9, 50), pit(40, 0, 0.75, 50)], DEFAULT_PIT_LIMITS, 15_000).points).toEqual([[10, 0], [40, 0]]);
   });
   it("stora flacka svackor blir varken gropsymbol eller ring", () => {
     expect(choosePits([pit(0, 0, 0.7, 2500), pit(100, 0, 1.5, 5000, circle(100, 0, 40))], DEFAULT_PIT_LIMITS, 15_000)).toEqual({ points: [], rings: [] });
@@ -119,3 +120,15 @@ describe("sänkorna som grundkartans objekt", () => {
     expect(suggestSymbol(layer("lutningsstreck_grop", { points: 1 }), symbols)).toBe("s101.1");
   });
 });
+
+describe("motorns egna gropar (ägaren 2026-12-01)", () => {
+  it("en grop står kvar bara där höjdrastret har en sänka minst så djup inom 8 m; andra punkter rörs inte", () => {
+    const dot = (layer: string, x: number, y: number): SourceFeature => ({ layer, geometry: { kind: "point", at: [x, y] } });
+    const candidate = (x: number, y: number, depth: number): PitCandidate => ({ at: [x, y], depth, areaM2: 60, length: 10, width: 8 });
+    const out = confirmEnginePits([dot("udepression", 0, 0), dot("udepression", 100, 0), dot("udepression", 200, 0), dot("dotknoll", 300, 0)],
+      [candidate(5, 3, 0.9), candidate(100, 0, 0.5)], 0.7);
+    expect(out.removed).toBe(2);
+    expect(out.features.map(feature => [feature.layer, feature.geometry.kind === "point" ? feature.geometry.at[0] : null])).toEqual([["udepression", 0], ["dotknoll", 300]]);
+  });
+});
+

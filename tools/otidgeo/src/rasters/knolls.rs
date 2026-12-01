@@ -10,7 +10,8 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 pub const KNOLL_LOWER_SHARE: f64 = 0.85;
-pub const KNOLL_MIN_RISE: f64 = 0.9;
+// Ägaren 2026-12-01 («för många punkthöjder»): 1,1 m (förut 0,9). Bänkens fem kartor: lika många som kartritarna, fler rätt.
+pub const KNOLL_MIN_RISE: f64 = 1.1;
 pub const KNOLL_MAX_FOOT_M2: f64 = 70.0;
 pub const KNOLL_MIN_FOOT_M2: f64 = 8.0;
 pub const KNOLL_SPACING: f64 = 12.0;

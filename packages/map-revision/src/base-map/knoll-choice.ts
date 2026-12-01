@@ -28,10 +28,10 @@ export const KNOLL_ELONGATED_MIN_FOOT_M2 = 18;
 export const KNOLL_DEDUP_METERS = 6;
 export interface KnollLimits { readonly minRise: number; readonly lowerShare: number; readonly maxFootM2: number; readonly spacing: number }
 /**
- * Skogskartans förval kalibrerat mot 6 autentiska OCAD-kartor (4 skog + 2 sprint): 0,82 m stigning, 80 % lägre ring,
- * kompakt fot 8–78 m² och 12 m avstånd.
+ * Skogskartans förval: 1,1 m stigning, 85 % lägre ring, kompakt fot 8–70 m² och 12 m avstånd, samma som laserjobbets kullar
+ * (`KNOLL_MIN_RISE` i `scripts/geo-rock.ts` och otidgeos rastersteg). Ägaren 2026-12-01: förut 0,82 m, för många punkthöjder.
  */
-export const DEFAULT_KNOLL_LIMITS: KnollLimits = { minRise: 0.82, lowerShare: 0.80, maxFootM2: 78, spacing: 12 };
+export const DEFAULT_KNOLL_LIMITS: KnollLimits = { minRise: 1.1, lowerShare: 0.85, maxFootM2: 70, spacing: 12 };
 const SPRINT_KNOLL_LIMITS: KnollLimits = { minRise: 0.65, lowerShare: 0.72, maxFootM2: 72, spacing: 8 };
 /** Skalanpassade förval för små kullar: skog (> 1:5 000) eller sprint (≤ 1:5 000). */
 export const defaultKnollLimits = (scale?: number): KnollLimits =>

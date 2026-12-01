@@ -1324,6 +1324,7 @@ se i skogen i fart.» Analys, mätning och plan i projektdokumenten `claude/otid
 - [x] Övriga objekt (2026-12-01): kärr, branter, berg, diken, spår, grönt och laserns kullar kommer ur samma steg för båda motorerna.
   Skillnaderna rättade: grönt och gult följer inte längre kurvprofilen och räknas med samma lutning som `otidgeo veg`; otidgeos
   avlånga knollar ersätts av laserns kullar som Karttapullautins knollar redan gjorde.
+- [x] Färre punkthöjder och gropar (2026-12-01): laserns kullar från 1,1 m, gropsymbol från 0,7 m med 25 m emellan, otidgeos egna gropar prövas mot höjdrastret.
 - [x] Öppnad igen (2026-12-01) som «O-Tid, experimentell»; Karttapullautin är förval i panelen, guiden och AI-kopplingen.
 - [ ] Kvar: ägaren uppdaterar servern, kör om Utö norra med O-Tid och tittar; formmasken
   som underlag i kartan; prov på en riktig laserkörning (bänken bygger på `hojd.png`, inte punkterna); sprintkartorna.

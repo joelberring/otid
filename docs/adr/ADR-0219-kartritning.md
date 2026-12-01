@@ -827,3 +827,25 @@ Kvar som skiljer: varje motors egna gropar (`udepression`, svaga i båda: högst
 liten ring blir punkthöjd (`ringGeneralize`). Karttapullautins egna reglage för vegetation (`yellowheight`, `greenground`,
 `greenhigh`) och knollar (`knolls`) påverkar inte längre grundkartan när otidgeo finns på servern.
 
+### Tillägg 2026-12-01 (eftermiddag): färre punkthöjder och gropar
+
+Ägaren: «kolla över punkthöjder och gropar för båda, känns fortfarande som de sätter ut för många». Mätt i hela
+sammansättningen (`assembleBaseMap` med förvalen, laserns kullar ur markrastret) på bänkens fem kartor mot kartritarnas
+109/110 och 111 (inom 10 m):
+
+| | Punkthöjder (KP / otidgeo), kartritaren | Gropar, kartritaren |
+|---|---|---|
+| Förut | Högdalen 223/219 (145), Tyresta 742/692 (464), Gömmaren 677/637 (341), Lida 204/193 (160) | 12–58 per karta, 0–17 % rätt utom KP i Tyresta |
+| Nu | 115/95, 489/384, 380/311, 97/68 | otidgeo 0–9, KP 2–36 |
+
+1. Laserns kullar (`KNOLL_MIN_RISE`): 1,1 m stigning, 85 % lägre ring, fot 8–70 m², i otidgeos rastersteg, `scripts/geo-rock.ts`
+   och webbens `DEFAULT_KNOLL_LIMITS` (förut 0,9 / 0,82 m och olika andel och fot). Andelen rätt steg i Högdalen 54 → 70 %
+   och Tyresta 60 → 76 %; i Gömmaren och Lida (äldre kartor) är träffen låg med alla gränser.
+2. Sänksökningen (`DEFAULT_PIT_LIMITS`, skog): gropsymbol från 0,7 m och 25 m emellan (förut 0,4 m och 15 m). Ringarna och
+   sprintens förval är oförändrade.
+3. `confirmEnginePits`: otidgeos egna gropar (`udepression`, också små sänkekurvor) står kvar bara med en sänka minst lika
+   djup inom 8 m i höjdrastret. Karttapullautins små sänkor prövas inte: i Tyresta låg 10 av 16 vid en grop hos kartritaren,
+   där sänksökningen inte ser dem.
+
+Reglagen för kullar och gropar (1–10) gäller som förut med 5 som de nya förvalen. Kräver ny geo-avbild för otidgeos rastersteg.
+

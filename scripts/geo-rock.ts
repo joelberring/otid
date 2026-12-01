@@ -151,13 +151,16 @@ export function bareRock(ground: GroundGrid, openAt: (x: number, y: number) => b
 /**
  * Andelen av ringen som måste ligga lägre än kullen (80 % håller bort sluttningsskuldor).
  */
-export const KNOLL_LOWER_SHARE = 0.80;
+export const KNOLL_LOWER_SHARE = 0.85;
 /**
- * Förvalet kalibrerat mot sex autentiska svenska kartor: 0,82 m över omgivningen, 80 % lägre ring, kompakt fot
- * 8–78 m² och 12 m emellan. Samma som webbläsarens förval (`DEFAULT_KNOLL_LIMITS`); alla möjliga kullar sparas med de lösa
- * gränserna (`KNOLL_LOOSE`), så reglaget når övriga värden utan ny körning.
+ * Förvalet: 1,1 m över omgivningen, 85 % lägre ring, kompakt fot 8–70 m² och 12 m emellan, samma som otidgeos rastersteg
+ * (`tools/otidgeo/src/rasters/knolls.rs`) och webbläsarens förval (`DEFAULT_KNOLL_LIMITS`). Ägaren 2026-12-01 («känns
+ * fortfarande som de sätter ut för många»): med 0,9 m gav grundkartan 1,1–1,5 gånger så många punkthöjder som kartritarna på
+ * bänkens fem kartor (Högdalen, Tyresta, Gömmaren, Lida, Djurgården); med 1,1 m lika många totalt och fler rätt (Högdalen
+ * 54 → 70 %, Tyresta 60 → 76 %). Alla möjliga kullar sparas med de lösa gränserna (`KNOLL_LOOSE`), så reglaget når övriga
+ * värden utan ny körning.
  */
-export const KNOLL_MIN_RISE = 0.82, KNOLL_MAX_FOOT_M2 = 78, KNOLL_SPACING = 12, KNOLL_MIN_FOOT_M2 = 8;
+export const KNOLL_MIN_RISE = 1.1, KNOLL_MAX_FOOT_M2 = 70, KNOLL_SPACING = 12, KNOLL_MIN_FOOT_M2 = 8;
 
 /**
  * Små kullar (109) ur markrastret (ägaren 2026-11-11: «punkthöjder i likvärdig terräng» som Högdalenkartan): den högsta

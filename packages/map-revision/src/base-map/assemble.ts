@@ -9,7 +9,7 @@ import { clearCutFeatures, type ClearCut } from "./clear-cuts";
 import { tickDepressions } from "./depressions";
 import { DEFAULT_HILL_LEVEL, findHills, hillLimitsAt, settleHills } from "./hill-search";
 import { marshOnFloor } from "./marsh-floor";
-import { choosePits, DEFAULT_PIT_LEVEL, findPits, PIT_LAYERS, pitFeatures, pitLimitsAt, smoothedHeights } from "./pit-search";
+import { choosePits, confirmEnginePits, DEFAULT_PIT_LEVEL, findPits, PIT_LAYERS, pitFeatures, pitLimitsAt, smoothedHeights } from "./pit-search";
 import type { SoilArea } from "./soil";
 import { landCoverFeatures, type LandCoverGrid } from "./land-cover";
 import { calmFlatContours, flatLimitsAt, flatSlopeFrom, type PixelAffine, type SlopeGrid } from "./flat-contours";
@@ -146,7 +146,9 @@ export interface BaseMapSummary {
   /** Berg i dagen ur bergbilden (när jobbet har den): nivån, antal ytor och hektar. */
   readonly rock?: { readonly level: number; readonly areas: number; readonly hectares: number } | undefined;
   /** Sänkorna ur höjdrastret (när jobbet har markens höjd): nivån, gropsymboler och ringar som valdes bland kandidaterna. */
-  readonly pits?: { readonly level: number; readonly points: number; readonly rings: number; readonly candidates: number } | undefined;
+  readonly pits?: { readonly level: number; readonly points: number; readonly rings: number; readonly candidates: number;
+    /** Motorns egna gropar som togs bort för att höjdrastret inte har någon sänka där (`confirmEnginePits`). */
+    readonly engineRemoved?: number | undefined } | undefined;
   /** Laserns kärr som klipptes där marken ligger över kärrets botten (antal kärr och hektar som togs bort). */
   readonly marshFloor?: { readonly changed: number; readonly removedHa: number } | undefined;
   /** Små höjder som fick en ring efter formen: ringarna, hur många som är höjdkurvor och punkthöjderna de ersatte. */
@@ -252,9 +254,14 @@ export function assembleBaseMap(input: BaseMapAssemblyInput): { objects: MapObje
     data = { ...data, features: settled.features };
     hills = { level: hillLevel, rings: settled.rings, contours: settled.contours, dots: settled.hidden.length, candidates: hillCandidates.length };
     const level = input.height.pits ?? DEFAULT_PIT_LEVEL, candidates = findPits(input.height.grid, input.height.affine, smoothed);
-    const choice = choosePits(candidates, pitLimitsAt(level, scale), scale, data.features);
+    const limits = pitLimitsAt(level, scale);
+    // Bara otidgeos egna gropar prövas mot höjdrastret: Karttapullautins små sänkekurvor träffade kartritarens gropar i Tyresta
+    // (10 av 16) där sänksökningen inte ser dem.
+    const confirmed = engine === "otidgeo" ? confirmEnginePits(data.features, candidates, limits.minDepth) : { features: data.features, removed: 0 };
+    data = { ...data, features: confirmed.features };
+    const choice = choosePits(candidates, limits, scale, data.features);
     if (choice.points.length + choice.rings.length > 0) data = mergeCandidates(data, { features: pitFeatures(choice), skipped: 0, crs: SWEREF99TM }, PIT_LAYERS);
-    pits = { level, points: choice.points.length, rings: choice.rings.length, candidates: candidates.length };
+    pits = { level, points: choice.points.length, rings: choice.rings.length, candidates: candidates.length, ...(confirmed.removed ? { engineRemoved: confirmed.removed } : {}) };
     // Koppla 201/202-branter till slutliga flyttade kurvor, klipp 103 på 201 och säkra nedförstaggar mot höjdrastret.
     const fittedCliffs = alignCliffsToContours(data.features, field, { scale });
     data = { ...data, features: fittedCliffs.features };

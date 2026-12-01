@@ -59,6 +59,8 @@ async function loadBasis(tx: DbExecutor, raceId: string): Promise<MapBundleBasis
     const startMode = row.startRule === "PUNCH" ? "FREE" : fact?.drawMethod === "MASS" ? "MASS" : "MINUTE";
     return { id: row.id, name: row.name, courseVersionId: row.courseVersionId, courseName: row.courseName,
       variantCodes: row.rogaining ? [] : (variants.get(row.courseVersionId) ?? []).map(variant => variant.code), startMode,
+      // Samma kontrollföljder som efteranmälan (`leastUsedVariantForClass`), så att lediga tider och reserver får dess varianter.
+      ...(row.rogaining ? {} : { variants: variants.get(row.courseVersionId) ?? [] }),
       vacancies: startMode === "MINUTE" ? fact?.vacancies ?? [] : [], ...layoutOf(row.name) };
   });
   const ids = new Set(classes.map(row => row.id));
@@ -138,7 +140,8 @@ async function loadRelayBasis(tx: DbExecutor, raceId: string, layoutOf: (name: s
   return { classes, entries };
 }
 
-const stateHash = (basis: MapBundleBasis) => canonicalHash({ reserve: basis.reserve, groups: basis.plan.groups, rows: basis.plan.rows });
+const stateHash = (basis: MapBundleBasis) => canonicalHash({ reserve: basis.reserve, groups: basis.plan.groups, rows: basis.plan.rows,
+  classReserves: basis.plan.classReserves });
 
 export type MapBundleResult =
   | { status: "unauthorized" | "forbidden" | "invalid-request" | "not-found" }
@@ -161,10 +164,12 @@ export async function readMapBundlesAsAdmin(db: Database, input: Authentication,
       prints[row.list] = { printedAt: row.printedAt.toISOString(), changes: mapPrintChanges(printed.data, current, { counts: row.list === "BACKS" }) };
     }
     const { race, reserve, classes, plan } = basis;
+    const reserveVariants = new Map(plan.classReserves.map(row => [row.classId, row.variantCodes]));
     return { status: "ok", response: mapBundleResponseSchema.parse({ formatVersion: 1, raceId, snapshotVersion: race.snapshotVersion,
       eventName: race.eventName, raceName: race.raceName, raceDate: race.raceDate, timeZone: race.timeZone, reserve, stateHash: stateHash(basis),
       classes: classes.map(row => ({ classId: row.id, name: row.name, courseName: row.courseName, variantCodes: row.variantCodes,
-        startMode: row.startMode, ...(row.leg !== undefined ? { leg: row.leg } : {}), ...(row.layout ? { layout: row.layout } : {}) })),
+        startMode: row.startMode, ...(row.leg !== undefined ? { leg: row.leg } : {}), ...(row.layout ? { layout: row.layout } : {}),
+        ...(row.leg === undefined && reserveVariants.has(row.id) ? { reserveVariants: reserveVariants.get(row.id) } : {}) })),
       groups: plan.groups.map(group => ({ courseName: group.courseName, variantCode: group.variantCode, items: group.items,
         runnerCount: group.runnerCount, vacancyCount: group.vacancyCount, reserveCount: group.reserveCount, printCount: group.printCount,
         ...(group.layout ? { layout: group.layout } : {}) })), rows: plan.rows, missingVariant: plan.missingVariant, prints,
@@ -205,7 +210,10 @@ export type MapReserveResult =
   | { status: "unauthorized" | "forbidden" | "invalid-request" | "not-found" }
   | { status: "saved"; response: ReturnType<typeof mapReserveResponseSchema.parse> };
 
-/** Reserven för tryckantalet (procent eller antal per variant). Påverkar inga resultat; sparas direkt. */
+/**
+ * Reserven för tryckantalet (procent eller antal): per variant för ogafflade banor och stafett, per klass för gafflade
+ * klasser (ägaren 2026-11-30). Påverkar inga resultat; sparas direkt.
+ */
 export async function saveMapReserveAsAdmin(db: Database, input: Authentication & { request: unknown }, now = new Date()): Promise<MapReserveResult> {
   const parsed = mapReserveRequestSchema.safeParse(input.request);
   if (!parsed.success || !uuid.test(input.raceId)) return { status: "invalid-request" };

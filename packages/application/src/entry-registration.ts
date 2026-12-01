@@ -33,7 +33,7 @@ export async function listEntryRegistrationClassesAsAdmin(db: Database, input: A
   });
 }
 
-function response(row: typeof schema.entryRegistrationRequests.$inferSelect, replayed: boolean) {
+function response(row: typeof schema.entryRegistrationRequests.$inferSelect, replayed: boolean, courseVariantCode: string | null) {
   const intent = entryRegistrationRequestSchema.parse(row.request);
   return entryRegistrationResponseSchema.parse({ formatVersion: 1, replayed, requestId: row.requestId,
     raceId: row.raceId, entryId: row.entryId, entryVersion: 1, classId: intent.classId,
@@ -41,7 +41,7 @@ function response(row: typeof schema.entryRegistrationRequests.$inferSelect, rep
     cardNumber: intent.cardNumber, assignmentId: row.assignmentId,
     fixedStartTime: row.assignedStartTime?.toISOString() ?? intent.fixedStartTime, startTimeAssigned: row.assignedStartTime !== null,
     snapshotVersionBefore: row.snapshotVersionAfter - 1, snapshotVersionAfter: row.snapshotVersionAfter,
-    createdAt: row.createdAt.toISOString(),
+    createdAt: row.createdAt.toISOString(), ...(courseVariantCode ? { courseVariantCode } : {}),
     ...((row.outcome as { linkedReadout?: LinkedReadout } | null)?.linkedReadout
       ? { linkedReadout: (row.outcome as { linkedReadout: LinkedReadout }).linkedReadout } : {}) });
 }
@@ -70,7 +70,9 @@ export async function registerEntryAsAdmin(db: Database,
     if (existing) {
       if (existing.raceId !== input.raceId || existing.actorAccountId !== auth.principal.accountId ||
         JSON.stringify(entryRegistrationRequestSchema.parse(existing.request)) !== JSON.stringify(intent)) return { status: "conflict" as const };
-      return { status: "registered" as const, response: response(existing, true) };
+      // Varianten som deltagaren har nu (den som gavs vid anmälan, om ingen ändrat den).
+      const [entry] = await tx.select({ code: schema.entries.courseVariantCode }).from(schema.entries).where(eq(schema.entries.id, existing.entryId));
+      return { status: "registered" as const, response: response(existing, true, entry?.code ?? null) };
     }
     if (race.snapshotVersion >= 2_147_483_647) return { status: "conflict" as const };
     const [raceClass] = await tx.select({ id: schema.classes.id, startRule: schema.classes.startRule,
@@ -92,7 +94,8 @@ export async function registerEntryAsAdmin(db: Database,
     const assignedStartTime = drawnLate ? await assignLateStartTime(tx, input.raceId, intent.classId, now) : null;
     if (drawnLate && assignedStartTime === null) throw new Error("Lottad klass saknar plan");
     const fixedStartTime = assignedStartTime ?? (intent.fixedStartTime ? new Date(intent.fixedStartTime) : null);
-    // Efteranmäld i en gafflad klass får den minst använda varianten (ADR-0169 beslut 2).
+    // Efteranmäld i en gafflad klass får den minst använda varianten (ADR-0169 beslut 2), samma ordning som klassens
+    // reservkartor trycks i (`nextCourseVariants`, Kartor till starten).
     const courseVariantCode = await leastUsedVariantForClass(tx, input.raceId, intent.classId);
     const [entry] = await tx.insert(schema.entries).values({ raceId: input.raceId, classId: intent.classId,
       givenName: intent.givenName, familyName: intent.familyName, organisationName: intent.organisationName,
@@ -122,6 +125,6 @@ export async function registerEntryAsAdmin(db: Database,
       after: { classId: intent.classId, assignmentId, entryVersion: 1, snapshotVersion: snapshotVersionAfter,
         fixedStartTime: fixedStartTime?.toISOString() ?? null, startTimeAssigned: assignedStartTime !== null, courseVariantCode,
         ...(linkedReadout ? { linkedRevision: linkedReadout.revision } : {}) } });
-    return { status: "registered" as const, response: response(saved, false) };
+    return { status: "registered" as const, response: response(saved, false, courseVariantCode) };
   });
 }

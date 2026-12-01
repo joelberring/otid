@@ -408,6 +408,8 @@ export const raceAdministratorSv = {
   registrationInspect: "Lägg till", registrationReview: "Finns deltagaren redan?", registrationConfirm: "Lägg till ändå",
   registrationSaved: "Deltagaren är anmäld.", registrationAdded: (name: string, className: string) => `${name} är anmäld i ${className}.`,
   registrationAddedTime: (name: string, className: string, time: string) => `${name} är anmäld i ${className} med start ${time}.`,
+  // Gafflad klass (ägaren 2026-11-30): varianten, så att sekretariatet lämnar ut rätt reservkarta.
+  registrationVariant: (code: string) => `Variant ${code} – lämna ut kartan med den varianten.`,
   registrationSavedLoadError: "Deltagaren är anmäld, men listan kunde inte uppdateras. Ladda om sidan.",
   registrationConflict: "Anmälan gick inte: klassen kan vara full eller brickan redan tagen. Kontrollera och försök igen.",
   registrationHelp: "Tryck Enter för att lägga till. Formuläret står kvar för nästa deltagare.",

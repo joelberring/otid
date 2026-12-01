@@ -15,6 +15,7 @@ import { changeEntryVariantAsAdmin } from "../../src/course-variant-assignment";
 import { commitStartDrawAsAdmin } from "../../src/start-draw";
 import { exportCurrentStartListXmlAsAdmin } from "../../src/start-list-publication";
 import { readMapBundlesAsAdmin, recordMapPrintAsAdmin, saveMapReserveAsAdmin } from "../../src/map-bundles";
+import { registerEntryAsAdmin } from "../../src/entry-registration";
 import { accountOnRace } from "./accounts";
 
 /**
@@ -126,10 +127,14 @@ describe("steg 61: gafflingar till start och karta", () => {
     const plan = await bundles(proof);
     const lang = plan.groups.filter(group => group.courseName === "Lång");
     expect(lang.map(group => group.variantCode)).toEqual(["AC", "AD", "BC", "BD"]);
-    // Sex löpare i H21 och två lediga tider fördelade på varianterna, plus en reserv per variant.
+    // Sex löpare i H21 och två lediga tider fördelade på varianterna, plus en reserv för klassen (ägaren 2026-11-30) på
+    // varianten som nästa efteranmälda får.
     expect(lang.reduce((sum, group) => sum + group.runnerCount, 0)).toBe(6);
     expect(lang.reduce((sum, group) => sum + group.vacancyCount, 0)).toBe(2);
-    expect(lang.every(group => group.reserveCount === 1 && group.printCount === group.runnerCount + group.vacancyCount + 1)).toBe(true);
+    const h21Reserves = plan.classes.find(row => row.name === "H21")?.reserveVariants;
+    expect(h21Reserves).toHaveLength(1);
+    expect(lang.map(group => group.reserveCount)).toEqual(lang.map(group => group.variantCode === h21Reserves![0] ? 1 : 0));
+    expect(lang.every(group => group.printCount === group.runnerCount + group.vacancyCount + group.reserveCount)).toBe(true);
     // Kartbuntslistan i startordning med startnummer; varje rad har variantkod i H21.
     const h21Rows = plan.rows.filter(row => row.className === "H21");
     expect(h21Rows).toHaveLength(8);
@@ -202,5 +207,43 @@ describe("steg 61: gafflingar till start och karta", () => {
         text("b1", "{variant}", 5, { hide: true })] } } }), randomUUID()]);
     expect((await bundles(proof)).runnerBack).toEqual([{ text: "{startnummer}", sizeMm: 5, bold: false, align: "right" },
       { text: "{namn}", sizeMm: 5, bold: true, align: "right" }]);
+  });
+
+  it("ägaren 2026-11-30: efteranmälda får de varianter som de lediga tiderna och klassens reserver trycktes i, i ordning", async () => {
+    const proof = await race();
+    await importFile(proof, "course-data-forked.xml");
+    await importFile(proof, "entry-list-forked.xml");
+    await importFile(proof, "course-assignment-forked.xml");
+    const [h21] = (await pool.query<{ id: string; course_version_id: string }>(
+      "select id, course_version_id from class where race_id = $1 and name = 'H21'", [proof.raceId])).rows;
+    const requestId = randomUUID();
+    const drawn = await commitStartDrawAsAdmin(db, { ...proof, idempotencyKey: `start-draw:${requestId}`, request: {
+      formatVersion: 1, requestId, seed: 62, firstStartTime: "2026-12-09T17:00:00.000Z", clubSeparation: false, confirmChanges: false,
+      classes: [{ classId: h21!.id, method: "MINUTE", intervalMinutes: 1, vacancies: { kind: "COUNT", value: 2 } }] } });
+    if (drawn.status !== "drawn") throw new Error(`Lottningen sparades inte: ${drawn.status}`);
+    expect((await saveMapReserveAsAdmin(db, { ...proof, request: { formatVersion: 1, reserve: { kind: "COUNT", value: 3 } } })).status).toBe("saved");
+    const plan = await bundles(proof);
+    const vacant = plan.rows.filter(row => row.className === "H21" && row.entryId === null).map(row => row.variantCode!);
+    const reserves = plan.classes.find(row => row.name === "H21")!.reserveVariants!;
+    expect(vacant).toHaveLength(2);
+    expect(reserves).toHaveLength(3);
+    // Tryckantalet har exakt de reserverna per variant.
+    for (const group of plan.groups.filter(row => row.courseName === "Lång")) {
+      expect(group.reserveCount).toBe(reserves.filter(code => code === group.variantCode).length);
+    }
+    // Fem efteranmälda i rad: de två lediga tiderna först, sedan reserverna, med varianten i kvittot.
+    const given: (string | undefined)[] = [];
+    for (let index = 0; index < 5; index += 1) {
+      const id = randomUUID();
+      const registered = await registerEntryAsAdmin(db, { ...proof, idempotencyKey: `entry-registration:${id}`, request: { formatVersion: 1,
+        classId: h21!.id, expectedCourseVersionId: h21!.course_version_id, expectedStartRule: "FIXED", givenName: `Sen${index}`,
+        familyName: "Anmäld", organisationName: null, cardNumber: null, fixedStartTime: null } });
+      if (registered.status !== "registered") throw new Error(`Efteranmälan gick inte: ${registered.status}`);
+      given.push(registered.response.courseVariantCode);
+      const stored = (await pool.query<{ course_variant_code: string }>("select course_variant_code from entry where id = $1",
+        [registered.response.entryId])).rows[0]!.course_variant_code;
+      expect(registered.response.courseVariantCode).toBe(stored);
+    }
+    expect(given).toEqual([...vacant, ...reserves]);
   });
 });

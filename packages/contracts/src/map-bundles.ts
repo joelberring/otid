@@ -65,7 +65,9 @@ export const mapBundleResponseSchema = z.object({
   stateHash: sha256HexSchema,
   /** En rad per klass; stafett: en per sträcka (`leg`) med sträckans varianter. */
   classes: z.array(z.object({ classId: uuid, name, courseName: name, variantCodes: z.array(courseVariantCodeSchema).max(100),
-    startMode: mapStartModeSchema, leg: leg.optional(), layout: layout.optional() }).strict()).max(1000),
+    startMode: mapStartModeSchema, leg: leg.optional(), layout: layout.optional(),
+    /** Ägaren 2026-11-30: gafflad individuell klass – reservkartornas varianter i den ordning de nästa efteranmälda får dem. */
+    reserveVariants: z.array(courseVariantCodeSchema).max(1000).optional() }).strict()).max(1000),
   groups: z.array(mapBundleGroupSchema).max(20_000),
   rows: z.array(mapBundleRowSchema).max(20_000),
   missingVariant: z.array(z.object({ entryId: uuid, name, className: name, team: team.optional(), leg: leg.optional() }).strict()).max(20_000),

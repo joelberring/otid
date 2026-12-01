@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   classVariantDistributionIdempotencyKeySchema, classVariantDistributionRequestSchema, classVariantDistributionResponseSchema,
   entryVariantIdempotencyKeySchema, entryVariantPreviewRequestSchema, entryVariantPreviewResponseSchema, entryVariantRequestSchema,
@@ -24,6 +24,13 @@ import { lockForkLettersFromRace } from "./course-setting-fork-letters";
  */
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Authentication = RaceSessionProof;
+
+/** Startlistan är publicerad (senaste beslutet är PUBLISH; tillbakadragen = inte publicerad). */
+async function startListPublished(tx: Transaction, raceId: string): Promise<boolean> {
+  const [latest] = await tx.select({ action: schema.startListPublications.action }).from(schema.startListPublications)
+    .where(eq(schema.startListPublications.raceId, raceId)).orderBy(desc(schema.startListPublications.revision)).limit(1);
+  return latest?.action === "PUBLISH";
+}
 const MAX_VERSION = 2_147_483_647;
 
 async function loadEntry(tx: Transaction, raceId: string, entryId: string, lock: boolean) {
@@ -198,6 +205,10 @@ export async function distributeClassVariantsAsAdmin(db: Database,
     const snapshot = await loadRaceSnapshot(tx, raceId);
     // "Fördela om jämnt": samma byten som beskedet visade, bara om tävlingen inte ändrats sedan dess.
     if (intent.rebalance && intent.rebalance.expectedSnapshotVersion !== race.snapshotVersion) return { status: "conflict" };
+    // Ägaren 2026-11-21: en publicerad startlista låser nycklarna. "Fördela om jämnt" byter då varianter bara med uttrycklig
+    // bekräftelse (kartor kan redan vara utskrivna); utan den blir det en konflikt och sidan visar beskedet igen med varningen.
+    // Byte av en löpares variant, efteranmälan och avläsningens koppling påverkas inte.
+    if (intent.rebalance && !intent.rebalance.startListConfirmed && await startListPublished(tx, raceId)) return { status: "conflict" };
     const planned = intent.rebalance
       ? new Map((await planVariantRebalance(tx, raceId, raceClass.id, race.snapshotVersion)).map(row => [row.entryId, row.to]))
       : await planVariantDistribution(tx, raceId, [raceClass.id], seed, snapshot);
@@ -247,6 +258,6 @@ export async function previewClassVariantRebalanceAsAdmin(db: Database, input: A
     if (!raceClass) return { status: "not-found" };
     const changes = await planVariantRebalance(tx, raceId, raceClass.id, race.snapshotVersion);
     return { status: "ok", response: classVariantRebalancePreviewResponseSchema.parse({ formatVersion: 1, raceId, classId: raceClass.id,
-      snapshotVersion: race.snapshotVersion, changes }) };
+      snapshotVersion: race.snapshotVersion, startListPublished: await startListPublished(tx, raceId), changes }) };
   });
 }

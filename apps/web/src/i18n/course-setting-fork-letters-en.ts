@@ -35,6 +35,7 @@ export const forkLettersEn: Texts<typeof forkLettersSv> = {
   printed: (count: number) => `${many(count, "map", "maps")} with variant codes in the print jobs have the old code.`,
   printedUnknown: "Maps printed from the browser cannot be counted.",
   startList: "The published start list has the old codes until it is published again.",
+  startListBlocks: "The start list is published, so the keys are locked and cannot be reordered. Withdraw the start list first if the codes must change.",
   runners: (count: number) => `${many(count, "runner", "runners")} with an assigned variant: the code changes at the next “Transfer to the race”, the controls stay the same.`,
   more: (count: number) => `and ${count} more`,
   excludedAffected: (codes: string) => `Excluded variants that get a new code: ${codes}.`,

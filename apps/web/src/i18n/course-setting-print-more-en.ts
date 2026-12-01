@@ -85,6 +85,7 @@ export const printPdfEn: Texts<typeof printPdfSv> = {
   confirmWarnings: "I have read the warnings and want to create the PDF anyway",
   blocked: "The preflight stops the PDF for print. Correct the profile or confirm the colours above.",
   runnerBlocked: "Correct the check of the runners first.",
+  variantDiffers: "The course setting and the race have different controls for a variant. Run «Transfer to the race» first.",
   creating: "Putting the job in the queue …",
   created: "The job is in the queue. The PDF shows here when it is ready.",
   failed: "The job could not be created.",

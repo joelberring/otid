@@ -52,12 +52,16 @@ export const entryVariantResponseSchema = z.object({
 export const classVariantDistributionRequestSchema = z.object({
   formatVersion: z.literal(1), requestId: uuid, classId: uuid,
   /** "Fördela om jämnt" (fel 2026-11-22): byten enligt beskedet för tävlingens version; annars bara löpare utan variant. */
-  rebalance: z.object({ expectedSnapshotVersion: version }).strict().optional()
+  rebalance: z.object({ expectedSnapshotVersion: version,
+    /** Ägaren 2026-11-21: med publicerad startlista kräver servern att arrangören bekräftat att kartor kan vara utskrivna. */
+    startListConfirmed: z.literal(true).optional() }).strict().optional()
 }).strict();
 
 /** Beskedet före "Fördela om jämnt": vilka löpare som byter variant. */
 export const classVariantRebalancePreviewResponseSchema = z.object({
   formatVersion: z.literal(1), raceId: uuid, classId: uuid, snapshotVersion: version,
+  /** Startlistan är publicerad: bytet kräver `startListConfirmed` (kartor kan redan vara utskrivna). */
+  startListPublished: z.boolean().optional(),
   changes: z.array(z.object({ entryId: uuid, name: z.string().max(400), from: courseVariantCodeSchema, to: courseVariantCodeSchema })
     .strict()).max(10_000)
 }).strict();

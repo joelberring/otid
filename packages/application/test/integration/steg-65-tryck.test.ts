@@ -295,10 +295,10 @@ describe("steg 65: PDF för tryck på servern", { timeout: 240_000 }, () => {
   it("en avläsning under ett pågående jobb väntar inte: arbetaren är en egen process med låg prioritet", async () => {
     const owner = await race();
     const doc = await document(owner);
-    // En löpare att läsa av.
+    // En löpare att läsa av (en egen bana: banläggningens "Lång" har andra kontroller, och då stoppas kartorna, ägaren 2026-12-01).
     const requestId = randomUUID();
     const course = await createManualCourseClassAsAdmin(db, { ...owner, idempotencyKey: `manual-course-class-create:${requestId}`,
-      request: { formatVersion: 1, requestId, courseName: "Lång", className: "H21", startRule: "PUNCH", controlCodes: CODES } });
+      request: { formatVersion: 1, requestId, courseName: "Avläsning", className: "H21", startRule: "PUNCH", controlCodes: CODES } });
     if (course.status !== "created" || course.response.classId === null) throw new Error("Banan");
     const entered = await registerEntryAsAdmin(db, { ...owner, idempotencyKey: `entry-registration:${randomUUID()}`, request: { formatVersion: 1,
       classId: course.response.classId, expectedCourseVersionId: course.response.courseVersionId, expectedStartRule: "PUNCH", givenName: "Ada", familyName: "Lind",

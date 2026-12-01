@@ -114,6 +114,8 @@ export const coursePrintEn: Texts<typeof coursePrintSv> = {
       MISSING_VARIANT: (name: string, className: string) => `${name} (${className}) has no variant.`,
       UNKNOWN_COURSE: (course: string) => `The course ${course} does not exist in the course setting.`,
       UNKNOWN_VARIANT: (course: string, variant: string) => `Variant ${variant} does not exist on ${course} in the course setting.`,
+      VARIANT_DIFFERS: (what: string) => `${what}: the course setting and the race have different controls. Run «Transfer to the race» ` +
+        `(or undo the change) before printing the maps.`,
       EXCLUDED_VARIANT: (course: string, variant: string, runners: number) => `Variant ${variant} on ${course} is left out in the course setting and is ` +
         `not printed, not even as a spare. ${count(runners, "runner has", "runners have")} it: transfer the courses and reallocate.`,
       COUNT: (course: string, expected: number, actual: number) => `${course}: Maps for the start has ${expected} maps, the print ${actual}.`

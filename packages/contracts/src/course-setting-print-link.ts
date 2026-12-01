@@ -163,6 +163,6 @@ export const printLinkJobsSchema = z.object({ formatVersion: z.literal(1), jobs:
 export const printLinkErrorResponseSchema = z.object({
   formatVersion: z.literal(1),
   error: z.enum(["LINK_INVALID", "CODE_INVALID", "NOT_FOUND", "INVALID_REQUEST", "FORBIDDEN", "RATE_LIMITED", "BUSY", "NAME_TAKEN",
-    "INTERNAL_ERROR"])
+    "INTERNAL_ERROR", "VARIANT_DIFFERS"])
 }).strict();
 export type PrintLinkErrorCode = z.infer<typeof printLinkErrorResponseSchema>["error"];

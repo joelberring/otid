@@ -95,7 +95,9 @@ export type PrintJobs = z.infer<typeof printJobsSchema>;
 
 export const printJobProblemSchema = z.object({
   formatVersion: z.literal(1),
-  problem: z.enum(["NO_COURSE_SETTING", "TOO_MANY_JOBS", "PREFLIGHT_BLOCKED", "WARNINGS_NOT_CONFIRMED", "INVALID_TEMPLATE", "INVALID_PROFILE"]),
+  /** VARIANT_DIFFERS (ägaren 2026-12-01): en karta för tävlingen har andra kontroller i banläggningen än i tävlingen. */
+  problem: z.enum(["NO_COURSE_SETTING", "TOO_MANY_JOBS", "PREFLIGHT_BLOCKED", "WARNINGS_NOT_CONFIRMED", "INVALID_TEMPLATE", "INVALID_PROFILE",
+    "VARIANT_DIFFERS"]),
   message: text(2000)
 }).strict();
 export type PrintJobProblem = z.infer<typeof printJobProblemSchema>;

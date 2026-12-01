@@ -29,6 +29,7 @@ export const printPdfSv = {
   confirmWarnings: "Jag har läst varningarna och vill skapa PDF:en ändå",
   blocked: "Förhandskontrollen stoppar PDF:en för tryck. Rätta profilen eller bekräfta färgerna ovan.",
   runnerBlocked: "Rätta kontrollen av löparna först.",
+  variantDiffers: "Banläggningen och tävlingen har olika kontroller för en variant. Kör «Överför till tävlingen» först.",
   creating: "Lägger jobbet i kön …",
   created: "Jobbet ligger i kön. PDF:en syns här när den är klar.",
   failed: "Jobbet kunde inte skapas.",

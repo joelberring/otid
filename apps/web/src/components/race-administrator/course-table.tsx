@@ -186,7 +186,8 @@ function RebalanceReview({ ws, course }: { ws: Workspace; course: CourseRow }) {
     <strong>{variantText.rebalanceTitle(raceClass.name, preview.changes.length)}</strong>
     <ul>{preview.changes.map(change => <li key={change.entryId}>{variantText.rebalanceRow(change.name, change.from, change.to)}</li>)}</ul>
     <p>{variantText.rebalanceHelp}</p>
-    <Button variant="primary" disabled={ws.disabled} onClick={() => void ws.confirmRebalance()}>{variantText.rebalanceConfirm}</Button>{" "}
+    {preview.startListPublished && <p data-testid="rebalance-start-list"><strong>{variantText.rebalanceStartList}</strong></p>}
+    <Button variant="primary" disabled={ws.disabled} onClick={() => void ws.confirmRebalance()}>{preview.startListPublished ? variantText.rebalanceConfirmPublished : variantText.rebalanceConfirm}</Button>{" "}
     <Button variant="quiet" disabled={ws.disabled} onClick={ws.cancelRebalance}>{variantText.rebalanceCancel}</Button>
   </div></Notice>;
 }

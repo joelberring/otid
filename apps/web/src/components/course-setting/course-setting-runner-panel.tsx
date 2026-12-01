@@ -21,6 +21,7 @@ function problemText(problem: RunnerPrintProblem, text: Texts<typeof coursePrint
     case "MISSING_VARIANT": return text.page.problem.MISSING_VARIANT(problem.name, problem.className);
     case "UNKNOWN_COURSE": return text.page.problem.UNKNOWN_COURSE(problem.courseName);
     case "UNKNOWN_VARIANT": return text.page.problem.UNKNOWN_VARIANT(problem.courseName, problem.variantCode);
+    case "VARIANT_DIFFERS": return text.page.problem.VARIANT_DIFFERS([problem.courseName, problem.variantCode].filter(Boolean).join(" "));
     case "EXCLUDED_VARIANT": return text.page.problem.EXCLUDED_VARIANT(problem.courseName, problem.variantCode, problem.count);
     case "COUNT": return text.page.problem.COUNT([problem.courseName, problem.variantCode, problem.layout && `(${problem.layout})`].filter(Boolean).join(" "),
       problem.expected, problem.actual);

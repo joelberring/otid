@@ -234,6 +234,7 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     download: "Download",
     busy: "Wait until the PDF being created is ready.",
     failed: "The PDF could not be created. Try again.",
+    variantDiffers: "The organiser has changed the courses in the race since this print was sent. Ask the organiser to send the print again.",
     pages: (pages: number, bytes: number) => `${count(pages, "page", "pages")}, ${bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} kB`
       : `${(bytes / 1e6).toFixed(1)} MB`}`,
     created: (iso: string) => time(iso),

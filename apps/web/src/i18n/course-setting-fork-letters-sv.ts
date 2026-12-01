@@ -33,6 +33,7 @@ export const forkLettersSv = {
   printed: (count: number) => `${plural(count, "karta", "kartor")} med variantkod i tryckjobben har den gamla koden.`,
   printedUnknown: "Kartor som skrivits ut i webbläsaren kan inte räknas.",
   startList: "Den publicerade startlistan har de gamla koderna tills den publiceras igen.",
+  startListBlocks: "Startlistan är publicerad, så nycklarna är låsta och kan inte ordnas om. Dra tillbaka startlistan först om koderna måste ändras.",
   runners: (count: number) => `${plural(count, "löpare", "löpare")} med tilldelad variant: koden byts vid nästa «Överför till tävlingen», kontrollerna är desamma.`,
   more: (count: number) => `och ${count} till`,
   excludedAffected: (codes: string) => `Bortvalda varianter som får ny kod: ${codes}.`,

@@ -2328,3 +2328,11 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Texter: rad vid tryckarens tabell och i arrangörens panel (sv/en).
 - Verifierat: enhetstester (`print-link-base.test.ts`), integrationstestet för länken mot lokal PostgreSQL 16, schemadrift, `pnpm typecheck`, `pnpm lint`.
 - Kvar: inte provat i webbläsare eller e2e. `print-layouts-golden.test.ts` (application) faller redan på grenens bas, inte rört.
+
+## Räta upp kartan (grenen `rata-upp-kartan`, 2026-12-01, ADR-0223 del 3)
+
+- Banläggningen visar kartan vriden (`event.mapRotation`, `SET_MAP_ROTATION`, kan ångras); kartfilen ändras inte. Förslag ur nordlinjerna (601) eller georeferensen; panel i dialogen Byt kartfil (bara admin).
+- Vriden karta i editorns och utskriftens Worker, vägval, kartfel-sidan, PDF/tryckarens PDF, banbilder och nivåmätning. Georeferensen följer med (GPS i fältläget, IOF XML, GeoJSON).
+- .ppen i kartfilens mm med vridningen i `otid:map-rotation`; överföringen till tävlingen och arkivets IOF XML i kartfilens mm.
+- Kvar: notiser/kartfel ligger i de mm de skrevs i (vrids inte med), kartritarens länk och tryckarens färgförhandsvisning visar kartfilen ovriden, bingon ritar på tävlingens kartbild (ovriden), en nedladdningsskyddad karta (rasterbild) kan inte rätas upp.
+- Inte provat i webbläsare eller e2e.

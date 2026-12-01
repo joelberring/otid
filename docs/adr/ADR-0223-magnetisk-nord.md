@@ -20,3 +20,21 @@ blir tecknet rätt utan egna antaganden). Nordlinjerna, texterna och punktsymbol
 ritas om över hela kartan. Det kräver att georeferensen (grivationen) skrivs tillbaka i kartfilen när förslaget godkänns,
 vilket skrivningen (OMAP och OCAD) inte gör i dag, och att banläggningar på den gamla versionen räknas om. Eftersom det
 ändrar riktiga kartfiler och OCAD-skrivningen ännu inte är provad av ägaren väntar del 2 på ett beslut.
+
+**Tillägg 2026-12-01, del 3: uppräkning i banläggningen utan att ändra kartfilen.** Ägaren 2026-11-30: «Meridianerna måste
+vara raka vid en tävling. Högdalen-filen har lite sneda meridianer.» I stället för del 2 (som ändrar kartfilen) visas kartan
+vriden i banläggningen:
+1. Vinkeln lagras i banläggningens dokument (`event.mapRotation`, grader moturs runt en punkt i kartfilens mm, högst ±20°;
+   JSON, ingen migration) och sätts med åtgärden `SET_MAP_ROTATION`, ett steg som kan ångras. Ändras vinkeln vrids allt med
+   skillnaden; banorna, nummer, brytpunkter, specialobjekt (rutor på papperet flyttas utan att vridas), tryckytor
+   (omslutande rektangel, utsnitt lika stora som papperet behåller storleken), layouternas ark och lägen, passagernas vinkel,
+   ringavbrott, vägvalens vägar, godtagna varningar och träningens ytor.
+2. Förslaget är nordlinjernas (601) längdviktade median, annars dagens magnetiska nord ur georeferensen («Räta upp kartan» i
+   dialogen Byt kartfil, bara admin).
+3. Kartan vrids när den läses (`rotateParsedMap`): koordinater och styrpunkter, riktade punktsymboler; texter och ytmönster
+   behåller vinkeln på papperet. Georeferensen följer med (grivationen ökar med vinkeln, referenspunkten vrids), så att
+   mm → koordinat stämmer. Banläggningens alla kartvyer, vägval, nivåmätningen, banbilderna och PDF:en (också tryckarens) använder
+   den vridna kartan.
+4. Export: IOF XML i den vridna kartans mm (som den tryckta kartan) med riktiga koordinater; .ppen i kartfilens mm med
+   vridningen i eget element (`otid:map-rotation`) som O-Tid läser tillbaka. Överföringen till tävlingen och klubbarkivets IOF
+   XML är i kartfilens mm, eftersom tävlingens kartbilder ritas ur kartfilen.

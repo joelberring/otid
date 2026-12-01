@@ -13,7 +13,7 @@ import { layoutEn } from "../../i18n/course-setting-layout-en";
 import type { CourseSettingEditsRequest, CourseSettingState, MapBundleResponse, PrintJobs } from "@o-tid/contracts";
 import {
   exchangeAfterPart, expandPartItems, expandTrainingItems, isFlip, BUILT_IN_SHEET_LAYOUTS, descriptionSymbols, printSheetGroups, layoutEntries,
-  sheetLayoutOfLayout, MAIN_LAYOUT, isForkedCourse, type CourseSettingDocument, type CourseSettingEdit, type DescriptionSymbol, type MapRect, type Sheet, type SheetItem
+  sheetLayoutOfLayout, MAIN_LAYOUT, isForkedCourse, raceVariantDifferences, type CourseSettingDocument, type CourseSettingEdit, type DescriptionSymbol, type MapRect, type Sheet, type SheetItem
 } from "@o-tid/course-setting";
 import { coursePrintSv } from "../../i18n/course-setting-print-sv";
 import { sheetLayoutSv } from "../../i18n/course-setting-print-profile-sv";
@@ -160,10 +160,11 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
   const [bundlesState, setBundlesState] = useState<"none" | "reading" | "ready" | "failed">("none");
   useEffect(() => {
     // Kartbuntarna behövs för löparna, klasserna, antalet och layouternas klasser (ADR-0217).
-    if ((mode === "COURSES" && count.kind === "OWN" && printLayout === MAIN_LAYOUT) || bundlesState !== "none") return;
+    // Varje variant för sig behöver tävlingens kontroller (jämförelsen nedan, ägaren 2026-12-01).
+    if ((mode === "COURSES" && count.kind === "OWN" && printLayout === MAIN_LAYOUT && !eachVariant) || bundlesState !== "none") return;
     setBundlesState("reading");
     fetchMapBundles(raceId).then(data => { setBundles(data); setBundlesState("ready"); }, () => setBundlesState("failed"));
-  }, [mode, bundlesState, raceId, count.kind, printLayout]);
+  }, [mode, bundlesState, raceId, count.kind, printLayout, eachVariant]);
 
   /**
    * Sparar en ändring i taget, alltid på senaste versionen (`saveOnLatest`). Ägarens fel 2026-11-03 ("Godkänd" sparades inte):
@@ -266,6 +267,11 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
 
   // Arken som servern också lägger ut för PDF:en (`printSheetGroups` i paketet), med etikett per ark och vad som inte gick.
   const chosenRunners = useMemo(() => runners ? selectRunnerItems(runners.items, selection) : [], [runners, selection]);
+  // Ägaren 2026-12-01: kartor för tävlingen (variant, löpare eller klass) med andra kontroller än tävlingens stoppas i alla
+  // lägen, också en löpare som skrivs om. Servern gör samma kontroll när PDF:en skapas.
+  const differs = useMemo(() => document && bundles?.courseControls ? safely("Jämförelsen med tävlingen", () => raceVariantDifferences(document,
+    bundles.courseControls!, (mode === "RUNNERS" ? chosenRunners : courseItems).filter(item => item.variant || item.runner || item.className)), () => [])
+    : [], [document, bundles, mode, chosenRunners, courseItems]);
   const { sheets, errors, perItem } = useMemo(() => {
     const out: Printed[] = [], bad: string[] = mode === "RUNNERS" ? [] : [...variantErrors];
     if (!document) return { sheets: out, errors: bad, perItem: [] as number[] };
@@ -323,7 +329,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
   const frameCount = sheets.reduce((sum, item) => sum + item.sheet.frames.length, 0);
   const waiting = mapState === "reading" || (mapState === "ready" && sheets.some(item => item.sheet.frames.some(frame => !images[frameImageKey(frame, colorsKey)])));
   // Hela utskriften stoppas av felen mot Kartor till starten; ett urval (en löpare som skrivs om) varnas bara i tabellen.
-  const blocked = mode === "RUNNERS" && selection.kind === "ALL" && (runners?.problems.length ?? 0) > 0;
+  const blocked = (mode === "RUNNERS" && selection.kind === "ALL" && (runners?.problems.length ?? 0) > 0) || differs.length > 0;
   const checkRows: CheckRow[] = mode === "RUNNERS" && runners && bundles ? runnerCheckRows(runners, chosenRunners, runnerPages(perItem),
     course => courses.find(item => item.id === course)?.name ?? course, selection.kind === "ALL" ? bundles.missingVariant : [], runnerText) : [];
   const previewRow = (row: CheckRow) => {
@@ -397,16 +403,18 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
           selection={selection} setSelection={setSelection} chosen={chosenRunners.length} />}
         <span role="status" data-testid="print-count">{sheets.length === 0 ? text.page.none : frameCount > sheets.length ? `${text.page.sheets(sheets.length)}, ${sheetLayoutText.frames(frameCount)}`
           : text.page.pages(sheets.length)}{waiting ? ` – ${text.page.readingMap}` : ""}</span>
-        {blocked && <span className={styles.muted}>{text.page.runnerProblems}</span>}
+        {blocked && differs.length === 0 && <span className={styles.muted}>{text.page.runnerProblems}</span>}
+        {differs.map(row => <Notice key={`${row.courseName}|${row.variantCode ?? ""}`} tone="error" data-testid="print-variant-differs">
+          {text.page.problem.VARIANT_DIFFERS([row.courseName, row.variantCode].filter(Boolean).join(" "))}</Notice>)}
         <PrintTitleNotice document={document} raceTitle={raceTitle} canEdit={canEdit}
           onChange={useFile => saveShown([{ type: "SET_EVENT", changes: { printFileTitle: useFile } }])} />
         <div className={styles.outputs}>
           <div className={styles.stack} data-testid="print-output-printer">
-            <Button variant="primary" onClick={() => { lockPrinted(); window.print(); }} disabled={sheets.length === 0}>{outputText.printer}</Button>
+            <Button variant="primary" onClick={() => { lockPrinted(); window.print(); }} disabled={sheets.length === 0 || differs.length > 0}>{outputText.printer}</Button>
             <p className={styles.muted} data-testid="print-draft">{outputText.printerHelp}</p>
           </div>
           <PdfPanel raceId={raceId} profile={profile} colors={colors} usage={usage} disabled={sheets.length === 0 || blocked || errors.length > 0}
-            blockedText={blocked ? pdfText.runnerBlocked : undefined} heading={outputText.pdf} help={outputText.pdfHelp}
+            blockedText={differs.length > 0 ? pdfText.variantDiffers : blocked ? pdfText.runnerBlocked : undefined} heading={outputText.pdf} help={outputText.pdfHelp}
             selection={{ items: mode === "RUNNERS" ? chosenRunners.map(withoutEntry) : courseItems, template, templateIsDraft: false,
               savedTemplateIds: (document.event.layoutTemplates ?? []).map(item => item.id), header, fill, perRunner: mode === "RUNNERS" || classDuplex,
               duplex: mode === "RUNNERS" ? duplex : classDuplex ? true : partsDuplex,

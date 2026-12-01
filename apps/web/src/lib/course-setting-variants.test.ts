@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { applyEdit, readPpen } from "@o-tid/course-setting";
+import { applyEdit, courseVariants, readPpen, type CourseSettingDocument } from "@o-tid/course-setting";
 import type { LegLength } from "./course-setting-route-length";
 import { excludedRows, parseLimit, pruningPlan, variantTable } from "./course-setting-variants";
 import { runnerPrintItems } from "./course-setting-runner-print";
@@ -78,5 +78,32 @@ describe("utskrift per löpare: bortvalda varianter (ADR-0198)", () => {
     const result = runnerPrintItems(pruned, { missingVariant: [], groups: [group("ACE"), group("BDF")] } as unknown as Bundles, instant => instant ?? "");
     expect(result.items.map(item => [item.variant, item.runner?.kind])).toEqual([["ACE", "RUNNER"], ["ACE", "RESERVE"]]);
     expect(result.problems).toEqual([{ kind: "EXCLUDED_VARIANT", courseName: "Natt", variantCode: "BDF", count: 1 }]);
+  });
+});
+
+describe("utskrift per löpare: samma kontroller som i tävlingen (ägaren 2026-12-01)", () => {
+  type Bundles = Parameters<typeof runnerPrintItems>[1];
+  const group = (variantCode: string) => ({ courseVersionId: "00000000-0000-4000-8000-000000000001", courseName: "Natt", variantCode,
+    runnerCount: 1, vacancyCount: 0, reserveCount: 1, printCount: 2,
+    items: [{ kind: "RUNNER", number: 101, entryId: "00000000-0000-4000-8000-000000000002", name: "Anna Andersson", club: "OK Ravinen",
+      className: "H21", startTime: "2026-12-09T18:32:00.000Z" }] });
+  /** Tävlingen som «Överför» ger den. */
+  const race = (from: CourseSettingDocument) => courseVariants(from, natt).map(variant => ({ courseName: "Natt", variantCode: variant.code,
+    controlCodes: variant.controlCodes.map(Number) }));
+  const print = (doc: CourseSettingDocument, courseControls: ReturnType<typeof race>) =>
+    runnerPrintItems(doc, { missingVariant: [], groups: [group("ACE"), group("BDF")], courseControls } as unknown as Bundles, instant => instant ?? "");
+
+  it("samma kontroller: inget problem", () => {
+    expect(print(document, race(document)).problems).toEqual([]);
+  });
+
+  it("tävlingens gafflingsredigerare har ändrat en variant: utskriften stoppas för den", () => {
+    const changed = race(document).map(row => row.variantCode === "BDF" ? { ...row, controlCodes: [...row.controlCodes].reverse() } : row);
+    expect(print(document, changed).problems).toEqual([{ kind: "VARIANT_DIFFERS", courseName: "Natt", variantCode: "BDF" }]);
+  });
+
+  it("utan tävlingens kontroller (äldre server) görs ingen jämförelse", () => {
+    const result = runnerPrintItems(document, { missingVariant: [], groups: [group("ACE")] } as unknown as Bundles, instant => instant ?? "");
+    expect(result.problems).toEqual([]);
   });
 });

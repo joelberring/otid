@@ -77,7 +77,13 @@ export const mapBundleResponseSchema = z.object({
    * med löparens variabler ({variant}, {startnummer}, {namn} …). Saknas = Kartor till startens egen baksida.
    */
   runnerBack: z.array(z.object({ text: z.string().max(2000), sizeMm: z.number().positive().max(100), bold: z.boolean(),
-    align: z.enum(["left", "center", "right"]) }).strict()).max(40).optional()
+    align: z.enum(["left", "center", "right"]) }).strict()).max(40).optional(),
+  /**
+   * Ägaren 2026-12-01: tävlingens kontrollföljder per bana och variant (null = ogafflad), så att utskriften kan jämföra
+   * banläggningens variant med den som avläsningen bedömer mot. Saknas = okänt (äldre server).
+   */
+  courseControls: z.array(z.object({ courseName: name, variantCode: variant,
+    controlCodes: z.array(z.number().int().min(0).max(1_000_000)).max(1000) }).strict()).max(20_000).optional()
 }).strict();
 
 export const mapPrintRequestSchema = z.object({ formatVersion: z.literal(1), list: mapPrintListSchema,

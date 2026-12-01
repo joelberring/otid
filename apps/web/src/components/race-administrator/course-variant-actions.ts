@@ -141,7 +141,7 @@ export function createCourseVariantActions(ws: Base & RaceDataActions & CourseEd
     if (writingRef.current || pending.current || !requireSession() || !rebalancePreview) return;
     const preview = rebalancePreview;
     const attempt: ClassVariantDistributionRequest = { formatVersion: 1, requestId: crypto.randomUUID(), classId: preview.classId,
-      rebalance: { expectedSnapshotVersion: preview.snapshotVersion } };
+      rebalance: { expectedSnapshotVersion: preview.snapshotVersion, ...(preview.startListPublished ? { startListConfirmed: true as const } : {}) } };
     const op = begin(true);
     try {
       const response = await request(`/classes/${preview.classId}/variant-distribution`, op, { method: "POST",

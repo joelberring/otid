@@ -43,6 +43,10 @@ export {
   translateTransferredCode, withForkLetterLocks, withTransferredLetters, type ForkLetterLockRequest, type RenumberRow
 } from "./fork-lock";
 export { letterTranslation, translateCode } from "./fork-codes";
+// Ägaren 2026-12-01: kartan ska ha samma kontroller som tävlingen bedömer löparen mot.
+export {
+  raceVariantDifference, raceVariantDifferenceMessage, raceVariantDifferences, type RaceCourseControls, type RaceVariantDifference
+} from "./race-variant-check";
 // Steg 66: flera som arbetar samtidigt (åtgärder som spelas upp på en nyare version, ångra med PUT_OBJECTS).
 export {
   createdIdsBetween, diffTouches, documentChanges, editTouches, NO_CREATED_IDS, objectPatch, remapEdit, replayEdits, touchedConflict,

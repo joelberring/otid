@@ -3,7 +3,10 @@ import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   printJobRequestSchema, printJobSchema, printJobsSchema, type PrintJob, type PrintJobProblem, type PrintJobRequest, type PrintJobs
 } from "@o-tid/contracts";
-import { paperImageHashes, printedTitle, printProfileColorKey, validPaperLinks, type CourseSettingDocument, type PrintProfile } from "@o-tid/course-setting";
+import {
+  paperImageHashes, printedTitle, printProfileColorKey, raceVariantDifferenceMessage, raceVariantDifferences, validPaperLinks, type CourseSettingDocument,
+  type PrintProfile
+} from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import { courseSettingRead, courseSettingWrite, loadPaperLinks, loadRaceTitle, loadRow, type Failure, type ReadProof } from "./course-setting";
 import { sheetLayoutFor, PrintJobError, printProfileFor, renderPrintJob } from "./course-setting-print-render";
@@ -14,6 +17,7 @@ import { paperImagesFor } from "./course-setting-paper";
 import type { FontFiles } from "@o-tid/print-pdf";
 import { lockForkLettersFromRace } from "./course-setting-fork-letters";
 import { PDF_CAPABILITIES } from "@o-tid/print-pdf";
+import { loadRaceCourseControls } from "./race-course-controls";
 
 /**
  * Steg 65 (ADR-0184, ADR-0177): PDF för tryck som jobb i en kö (`course_setting_print_job`). Webben gör bara det lätta:
@@ -136,6 +140,13 @@ export async function createPrintJobAsAdmin(db: Database, input: RaceSessionProo
     const missing = [profile.requirements.pdfX && !PDF_CAPABILITIES.pdfX ? "PDF/X" : "", profile.requirements.icc && !PDF_CAPABILITIES.icc ? "ICC-profil" : ""]
       .filter(Boolean);
     if (missing.length > 0) return problem("PREFLIGHT_BLOCKED", `Profilen kräver ${missing.join(" och ")}, som PDF:en inte kan ge än (inte verifierat).`);
+    // Ägaren 2026-12-01: en karta för tävlingen (med variant, löpare eller klass) ska ha samma kontroller som tävlingen bedömer mot.
+    const raceItems = request.items.filter(item => item.variant || item.runner || item.className);
+    if (raceItems.length > 0) {
+      const differences = raceVariantDifferences(document, await loadRaceCourseControls(tx, raceId), raceItems);
+      if (differences.length > 0) return problem("VARIANT_DIFFERS", differences.slice(0, 5).map(raceVariantDifferenceMessage).join(" ")
+        + (differences.length > 5 ? ` Och ${differences.length - 5} till.` : ""));
+    }
     const [active] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.courseSettingPrintJobs)
       .where(and(eq(schema.courseSettingPrintJobs.raceId, raceId), inArray(schema.courseSettingPrintJobs.status, ["QUEUED", "RUNNING"]),
         isNull(schema.courseSettingPrintJobs.printLinkId)));

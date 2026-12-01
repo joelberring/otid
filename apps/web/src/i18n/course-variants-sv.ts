@@ -52,6 +52,8 @@ export const courseVariantsSv = {
   rebalanceHelp: "Avlästa löpare behåller sin variant. Är kartorna redan utskrivna måste de här löparnas kartor skrivas om – listan Kartor till starten visar ändringarna.",
   rebalanceRow: (name: string, from: string, to: string) => `${name}: ${from} → ${to}`,
   rebalanceConfirm: "Byt varianterna",
+  rebalanceStartList: "Startlistan är publicerad och kartorna kan redan vara utskrivna. Bytena kräver att de här löparnas kartor skrivs om och att startlistan publiceras igen.",
+  rebalanceConfirmPublished: "Ja, byt varianterna ändå",
   rebalanceCancel: "Avbryt",
   rebalanced: (count: number) => count === 1 ? "1 löpare bytte variant." : `${count} löpare bytte variant.`,
   rebalanceNothing: "Det går inte att göra jämnare utan att flytta avlästa löpare.",

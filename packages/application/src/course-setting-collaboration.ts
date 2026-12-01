@@ -14,6 +14,7 @@ import {
   actor, actors, courseSettingRead, courseSettingWrite, documentBytes, loadRow, store, type Failure, type ReadProof, type Transaction
 } from "./course-setting";
 import type { RaceSessionProof } from "./race-session";
+import { refusedForkLetterEdits } from "./course-setting-fork-letters";
 
 /**
  * Steg 66 (ADR-0181 beslut 2–4): åtgärder i stället för hela dokument, förslag och arbetssättet.
@@ -50,8 +51,12 @@ async function applyEdits(tx: Transaction, input: { raceId: string; actorId: str
     const all = rows.length !== current.version - input.baseVersion || rows.some(row => row.touches === "ALL");
     conflict = touchedConflict(all ? "ALL" : rows.flatMap(row => row.touches as string[]));
   }
-  const replay = replayEdits(current.document as unknown as CourseSettingDocument, input.edits, { created: input.created, conflict, skip: input.skip });
-  const rejected = replay.rejected.map(row => ({ index: row.index, code: row.code, message: row.message.slice(0, 400) }));
+  // Ägaren 2026-11-21: en publicerad startlista låser nycklarna (servern avvisar «Ordna nycklarna»).
+  const refused = await refusedForkLetterEdits(tx, raceId, current.document as unknown as CourseSettingDocument, input.edits);
+  const skip = refused.size === 0 ? input.skip : new Set([...(input.skip ?? []), ...refused.keys()]);
+  const replay = replayEdits(current.document as unknown as CourseSettingDocument, input.edits, { created: input.created, conflict, skip });
+  const rejected = [...replay.rejected.map(row => ({ index: row.index, code: row.code, message: row.message.slice(0, 400) })),
+    ...[...refused].map(([index, message]) => ({ index, code: "INVALID" as const, message }))].sort((a, b) => a.index - b.index);
   const appliedIndexes = replay.applied.map(row => row.index);
   const respond = (version: number, updatedAt: Date) => courseSettingEditsSavedSchema.parse({ formatVersion: 1, raceId, version,
     updatedAt: updatedAt.toISOString(), rebased, applied: replay.applied.length, rejected, idMap: replay.idMap });

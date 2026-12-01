@@ -47,12 +47,14 @@ export function ForkLettersPanel({ raceId, document, course, readOnly, onEdits }
   };
   const open = (next: Step) => {
     setStep(next);
-    if (locked) load(); else setFacts(undefined);
+    // Ägaren 2026-11-21: en publicerad startlista låser nycklarna; «Ordna nycklarna» frågar alltid servern om läget.
+    if (locked || next.kind === "renumber") load(); else setFacts(undefined);
   };
   const close = () => { setStep(undefined); setFacts(undefined); };
   const now = () => new Date().toISOString();
   const changed = preview.filter(row => row.from !== row.to);
   const excludedMoved = changed.filter(row => row.excluded).map(row => `${row.from} → ${row.to}`);
+  const startListLocked = step?.kind === "renumber" && facts?.state === "ready" && facts.course?.startListPublished === true;
 
   return <section className={styles.prune} aria-labelledby={id} data-testid="course-setting-fork-letters">
     <h3 id={id}>{text.heading}</h3>
@@ -77,12 +79,13 @@ export function ForkLettersPanel({ raceId, document, course, readOnly, onEdits }
           </tr>)}</tbody>
         </table></div>
       </>)}
-      {locked && <>
+      {startListLocked && <p role="alert" data-testid="course-setting-fork-letters-start-list">{text.startListBlocks}</p>}
+      {locked && !startListLocked && <>
         <p><strong>{step.kind === "renumber" ? text.confirmRenumber : text.confirmUnlock}</strong></p>
         <Affected text={text} facts={facts} excludedMoved={step.kind === "renumber" ? excludedMoved : []} />
       </>}
       <div className={base.row}>
-        {step.kind === "renumber" && changed.length > 0 && <Button variant="primary" disabled={locked && facts?.state === "loading"} data-testid="course-setting-fork-letters-apply"
+        {step.kind === "renumber" && changed.length > 0 && !startListLocked && <Button variant="primary" disabled={facts?.state === "loading"} data-testid="course-setting-fork-letters-apply"
           onClick={() => { onEdits([{ type: "RENUMBER_FORK_LETTERS", course: course.id }]); close(); }}>{locked ? text.confirm : text.apply}</Button>}
         {step.kind === "unlock" && <Button variant="primary" disabled={facts?.state === "loading"} data-testid="course-setting-fork-letters-unlock-confirm"
           onClick={() => { onEdits([{ type: "SET_FORK_LETTER_LOCK", course: course.id, locked: false, at: now() }]); close(); }}>{text.confirm}</Button>}

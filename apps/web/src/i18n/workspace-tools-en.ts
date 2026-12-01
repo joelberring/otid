@@ -541,6 +541,8 @@ export const courseVariantsEn: Texts<typeof courseVariantsSv> = {
   rebalanceHelp: "Read-out runners keep their variant. If the maps are already printed, these runners' maps must be reprinted – Maps for the start lists the changes.",
   rebalanceRow: (name, from, to) => `${name}: ${from} → ${to}`,
   rebalanceConfirm: "Change the variants",
+  rebalanceStartList: "The start list is published and the maps may already be printed. The changes mean these runners' maps must be reprinted and the start list published again.",
+  rebalanceConfirmPublished: "Yes, change the variants anyway",
   rebalanceCancel: "Cancel",
   rebalanced: count => count === 1 ? "1 runner changed variant." : `${count} runners changed variant.`,
   rebalanceNothing: "It cannot be made more even without moving read-out runners.",

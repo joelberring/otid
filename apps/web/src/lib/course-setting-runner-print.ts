@@ -1,5 +1,5 @@
 import type { MapBundleResponse } from "@o-tid/contracts";
-import { courseVariants, excludedVariantCodes, type CourseSettingDocument, type SheetItem } from "@o-tid/course-setting";
+import { courseVariants, excludedVariantCodes, raceVariantDifference, type CourseSettingDocument, type SheetItem } from "@o-tid/course-setting";
 import { mapBackPages, type MapBackPage } from "@o-tid/domain";
 
 /**
@@ -12,6 +12,8 @@ export type RunnerPrintProblem =
   | { readonly kind: "MISSING_VARIANT"; readonly name: string; readonly className: string }
   | { readonly kind: "UNKNOWN_COURSE"; readonly courseName: string }
   | { readonly kind: "UNKNOWN_VARIANT"; readonly courseName: string; readonly variantCode: string }
+  /** Ägaren 2026-12-01: banläggningens variant har andra kontroller än tävlingens med samma kod (null = ogafflad bana). Stoppar utskriften. */
+  | { readonly kind: "VARIANT_DIFFERS"; readonly courseName: string; readonly variantCode: string | null }
   /** ADR-0198: varianten är bortvald i banläggningen; inga kartor (inte heller reserver) skrivs ut för den. */
   | { readonly kind: "EXCLUDED_VARIANT"; readonly courseName: string; readonly variantCode: string; readonly count: number }
   | { readonly kind: "COUNT"; readonly courseName: string; readonly variantCode: string | null; readonly expected: number; readonly actual: number;
@@ -42,7 +44,8 @@ export type RunnerPrintOrder = "BUNDLE" | "CLASS" | "START";
  * CLASS = klassordning (löpare och lediga grupperade per klass, inom varje klass efter starttid, sedan startnummer), reserverna sist i buntordning;
  * START = startordning över alla banor (starttid, sedan startnummer), reserverna sist i buntordning.
  */
-export function runnerPrintItems(document: CourseSettingDocument, bundles: Pick<MapBundleResponse, "groups" | "missingVariant">,
+export function runnerPrintItems(document: CourseSettingDocument,
+  bundles: Pick<MapBundleResponse, "groups" | "missingVariant"> & Partial<Pick<MapBundleResponse, "courseControls">>,
   clock: (instant: string | null) => string, order: RunnerPrintOrder = "BUNDLE"): RunnerPrint {
   const problems: RunnerPrintProblem[] = bundles.missingVariant.map(row => ({ kind: "MISSING_VARIANT", name: row.name, className: row.className }));
   const items: SheetItem[] = [];
@@ -79,11 +82,15 @@ export function runnerPrintItems(document: CourseSettingDocument, bundles: Pick<
       excludedPages.set(key, found);
       continue;
     }
-    if (variant && !known.has(key)) {
+    if (!known.has(key)) {
       known.add(key);
       let codes: string[] = [];
-      try { codes = courseVariants(document, course.id).map(row => row.code); } catch { codes = []; }
-      if (!codes.includes(variant)) problems.push({ kind: "UNKNOWN_VARIANT", courseName: page.courseName, variantCode: variant });
+      if (variant) try { codes = courseVariants(document, course.id).map(row => row.code); } catch { codes = []; }
+      if (variant && !codes.includes(variant)) problems.push({ kind: "UNKNOWN_VARIANT", courseName: page.courseName, variantCode: variant });
+      // Ägaren 2026-12-01: samma kontroller i banläggningen som i tävlingen (den som avläsningen bedömer mot).
+      else if (bundles.courseControls && raceVariantDifference(document, bundles.courseControls, course.id, variant)) {
+        problems.push({ kind: "VARIANT_DIFFERS", courseName: page.courseName, variantCode: page.variantCode });
+      }
     }
     const runner = runnerOf(page, clock);
     items.push({ course: course.id, ...(variant ? { variant } : {}), runner, ...(page.layout ? { layout: page.layout.id } : {}) });

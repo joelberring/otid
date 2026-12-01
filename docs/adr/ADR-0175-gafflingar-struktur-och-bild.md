@@ -214,3 +214,29 @@ samma ändring ger samma bokstäver i webbläsaren och på servern (autospar, sa
    webbläsaren går inte att räkna (de låser banan med `SET_FORK_LETTER_LOCK` reason PRINT).
 7. **Kvar**: tävlingens egen baneditor (C4 i översynen) har inte utkast och lås; en återanvänd grens id (borttagen sist och
    en ny gren med samma id) översätts som samma gren, och om kontrollerna skiljer står löparen i beskedet.
+
+## Tillägg 2026-12-01: servern håller låset och kartan jämförs med tävlingen
+
+Ägarens princip inför Stockholm by Night (9 december, fullgafflat, masstart): **löparen ska alltid ha samma gaffling på kartan
+som i programmet.** Ägarens beslut 2026-11-21: «Ordna nycklarna» får göras också efter tryck (med bekräftelse och lista), men
+**en publicerad startlista låser nycklarna**. Hittills fanns det bara i UI.
+
+1. **«Ordna nycklarna» avvisas på servern** (`refusedForkLetterEdits` i `course-setting-fork-letters.ts`, anropas i
+   `applyEdits`): medan tävlingens senaste startlistebeslut är PUBLISH avvisas `RENUMBER_FORK_LETTERS` för en bana med klasser
+   i tävlingen (`INVALID`, «Startlistan är publicerad …»), också när låset hävts för hand. Övriga ändringar i samma sparning
+   görs. Att dra tillbaka startlistan häver spärren. Panelen Nycklarna frågar alltid servern innan «Ordna nycklarna» och visar
+   skälet i stället för knappen. Hel dokumentsparning, .ppen-import och återställd version prövas inte (som förut).
+2. **«Fördela om jämnt» med publicerad startlista** kräver `rebalance.startListConfirmed: true`; utan den blir det en konflikt.
+   Beskedet säger `startListPublished`, och sidan visar då att kartorna kan vara utskrivna och en egen bekräftelseknapp. Byte av
+   en löpares variant («Fel karta»), efteranmälan, «Fördela gafflingar» för löpare utan variant och avläsningens koppling
+   påverkas inte.
+3. **Kartan jämförs med tävlingen innan den skrivs ut** (`raceVariantDifference` i `packages/course-setting/src/race-variant-check.ts`):
+   kontrollkoderna i ordning för banläggningens variant mot tävlingens variant med samma kod, i banversionerna som klasser och
+   stafettsträckor använder (`loadRaceCourseControls`). Skiljer de sig, eller saknar tävlingen koden, stoppas utskriften
+   (`VARIANT_DIFFERS`) med uppmaningen att köra «Överför till tävlingen» eller ångra ändringen. Det fångar «Ordna nycklarna»
+   utan Överför, en borttagen gren (gamla xC är den förra xD), ändringar i tävlingens gafflingsredigerare och kontrollkoder
+   som ändrats efter överföringen. Prövas för kartor med variant, löpare eller klass: i PDF-jobbet på servern
+   (`createPrintJobAsAdmin`), i tryckarens länk (`createPrintLinkJob`, ögonblicksbilden mot tävlingen nu) och på
+   utskriftssidan (en karta per löpare med reserver, klasskartor, varje variant för sig; också «Skriv ut» i webbläsaren och en
+   enskild löpare som skrivs om). En ogafflad bana jämförs bara i dessa kartor. Ej jämförda: banor som tävlingen inte har,
+   poängbanor och bortvalda varianter. Kartor till starten får tävlingens kontrollföljder (`courseControls`) för sidans kontroll.

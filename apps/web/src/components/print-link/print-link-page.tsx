@@ -142,7 +142,8 @@ export function PrintLinkPage() {
       const job = await createPrinterPdf(key, item, sides === "ALL" ? undefined : sides);
       setJobs(current => [job, ...current.filter(row => row.id !== job.id)]);
     } catch (error) {
-      if (!failedWith(error, key)) setPdfMessage(error instanceof PrintLinkHttpError && error.code === "BUSY" ? all.pdf.busy : all.pdf.failed);
+      if (!failedWith(error, key)) setPdfMessage(error instanceof PrintLinkHttpError && error.code === "BUSY" ? all.pdf.busy
+        : error instanceof PrintLinkHttpError && error.code === "VARIANT_DIFFERS" ? all.pdf.variantDiffers : all.pdf.failed);
     } finally { setPdfBusy(false); }
   }
   /** «Öppna profil…»: en väntande ändring sparas inte (profilen ersätter den); servern lägger profilen på kartans färger. */

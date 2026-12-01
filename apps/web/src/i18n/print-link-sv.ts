@@ -234,6 +234,7 @@ export const printLinkSv = {
     download: "Ladda ner",
     busy: "Vänta tills PDF:en som skapas är klar.",
     failed: "PDF:en kunde inte skapas. Försök igen.",
+    variantDiffers: "Arrangören har ändrat banorna i tävlingen sedan utskriften skickades. Be arrangören skicka utskriften igen.",
     pages: (pages: number, bytes: number) => `${plural(pages, "sida", "sidor")}, ${bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} kB`
       : `${(bytes / 1e6).toFixed(1).replace(".", ",")} MB`}`,
     created: (iso: string) => time(iso),

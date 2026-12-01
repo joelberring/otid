@@ -15,6 +15,7 @@ import { loadStartListFacts } from "./start-draw-basis";
 import type { DbExecutor } from "./snapshot";
 import { canonicalHash, UUID_PATTERN as uuid } from "./serialization";
 import { lockForkLettersFromRace } from "./course-setting-fork-letters";
+import { loadRaceCourseControls } from "./race-course-controls";
 
 /**
  * Kartor till starten (PLAN.md steg 61): tryckantal per variant, kartbuntslistan och baksidorna ur domänens
@@ -173,7 +174,7 @@ export async function readMapBundlesAsAdmin(db: Database, input: Authentication,
       groups: plan.groups.map(group => ({ courseName: group.courseName, variantCode: group.variantCode, items: group.items,
         runnerCount: group.runnerCount, vacancyCount: group.vacancyCount, reserveCount: group.reserveCount, printCount: group.printCount,
         ...(group.layout ? { layout: group.layout } : {}) })), rows: plan.rows, missingVariant: plan.missingVariant, prints,
-      ...(basis.runnerBack ? { runnerBack: basis.runnerBack } : {}) }) };
+      ...(basis.runnerBack ? { runnerBack: basis.runnerBack } : {}), courseControls: await loadRaceCourseControls(tx, raceId) }) };
   }, { isolationLevel: "repeatable read" });
 }
 

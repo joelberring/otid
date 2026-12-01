@@ -122,6 +122,7 @@ export async function printLinkJobsRoute(db: Database, request: Request, environ
       case "not-found": return failure(404, "NOT_FOUND");
       case "busy": return failure(409, "BUSY");
       case "conflict": return failure(409, "INVALID_REQUEST");
+      case "variant-differs": return failure(409, "VARIANT_DIFFERS");
       default: return linkFailure(result.status);
     }
   });

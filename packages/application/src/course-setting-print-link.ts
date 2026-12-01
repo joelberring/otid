@@ -8,7 +8,7 @@ import {
 } from "@o-tid/contracts";
 import {
   applyPrinterChanges, fitPrintSymbolOverride, hasPrinterChanges, layoutScaleOf, livePrintBase, NO_PRINTER_CHANGES, paperSizesFor, printScaleOf,
-  printerChangesAllowed, printerProfileOn, storedPrinterChanges, symbolCodeKey, validatePrintProfile, type CourseSettingDocument, type PrinterChanges, type PrintProfile, type PrintSymbolOverride
+  printerChangesAllowed, printerProfileOn, raceVariantDifferences, storedPrinterChanges, symbolCodeKey, validatePrintProfile, type CourseSettingDocument, type PrinterChanges, type PrintProfile, type PrintSymbolOverride
 } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import { SYMBOL_DIMENSION_FIELDS } from "@o-tid/map-file";
@@ -20,6 +20,7 @@ import { ownerProfiles, profileOwner } from "./course-setting-print-link-owner";
 import { rowContent } from "./map-content";
 import type { RaceSessionProof } from "./race-session";
 import { sha256Hex } from "./serialization";
+import { loadRaceCourseControls } from "./race-course-controls";
 
 /**
  * ADR-0231: tryckarens länk (tryckläget, steg 1), byggd som kartritarens länk (ADR-0214). Arrangören (ADMIN i banläggningen,
@@ -445,7 +446,7 @@ export async function savePrintLinkProfile(db: Database, input: PrintLinkInput &
  */
 export async function createPrintLinkJob(db: Database, input: PrintLinkInput & { request: unknown }, now = new Date())
   : Promise<PrintLinkFailure | { status: "invalid-request" } | { status: "not-found" } | { status: "busy" } | { status: "conflict" }
-    | { status: "ok"; job: PrintLinkJob; created: boolean }> {
+    | { status: "variant-differs" } | { status: "ok"; job: PrintLinkJob; created: boolean }> {
   const parsed = printLinkJobRequestSchema.safeParse(input.request);
   if (!parsed.success) return { status: "invalid-request" };
   const request = parsed.data;
@@ -465,6 +466,11 @@ export async function createPrintLinkJob(db: Database, input: PrintLinkInput & {
     const [today] = await tx.select({ n: sql<number>`count(*)::int` }).from(jobs)
       .where(and(eq(jobs.printLinkId, link.id), gte(jobs.createdAt, new Date(now.getTime() - DAY_MS))));
     if ((active?.n ?? 0) > 0 || (today?.n ?? 0) >= PRINT_LINK_JOBS_PER_DAY) return { status: "busy" as const };
+    // Ägaren 2026-12-01: utskriften är en ögonblicksbild; har tävlingens banor ändrats sedan dess skrivs den inte ut.
+    const stored = (item.request as { items?: { course: string; variant?: string; runner?: unknown; className?: string }[] }).items ?? [];
+    const raceItems = stored.filter(row => row.variant || row.runner || row.className);
+    if (raceItems.length > 0 && raceVariantDifferences(item.document as unknown as CourseSettingDocument,
+      await loadRaceCourseControls(tx, link.raceId), raceItems).length > 0) return { status: "variant-differs" as const };
     // Arrangörens profil i tävlingen nu med tryckarens ändringar ovanpå, prövad igen (bara arrangörens profil eller en med hans ändringar).
     const { base, profile, live } = await currentProfileOf(tx, link);
     if (!profile || !printerChangesAllowed(base, profile)) return { status: "invalid-request" as const };

@@ -205,3 +205,24 @@ export async function readForkLetterFactsAsAdmin(db: Database, input: ReadProof,
     return { status: "ok" as const, response: { raceId, courses } };
   }, "EDIT");
 }
+
+/**
+ * Ägaren 2026-11-21: «en publicerad startlista låser nycklarna». «Ordna nycklarna» (`RENUMBER_FORK_LETTERS`) avvisas av
+ * servern för en bana som har klasser i tävlingen medan startlistan är publicerad (gäller också en bana vars lås hävts för
+ * hand). Att dra tillbaka startlistan häver spärren. Ger åtgärdernas index → beskedet; tom karta när inget avvisas.
+ */
+export async function refusedForkLetterEdits(tx: Transaction, raceId: string, document: CourseSettingDocument,
+  edits: readonly { readonly type: string; readonly course?: unknown }[]): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  if (!edits.some(edit => edit.type === "RENUMBER_FORK_LETTERS")) return out;
+  const facts = await raceFacts(tx, raceId);
+  if (!facts.startListAt) return out;
+  edits.forEach((edit, index) => {
+    if (edit.type !== "RENUMBER_FORK_LETTERS") return;
+    const course = document.courses.find(row => row.id === edit.course);
+    const raceCourse = course && facts.courses.get(normalized(course.name));
+    if (!course || raceCourse === undefined || !facts.withClasses.has(raceCourse)) return;
+    out.set(index, `Startlistan är publicerad: nycklarna på ${course.name} kan inte ordnas om. Dra tillbaka startlistan först.`.slice(0, 400));
+  });
+  return out;
+}

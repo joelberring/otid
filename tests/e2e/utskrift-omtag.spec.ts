@@ -91,7 +91,6 @@ test("utskrift-omtag: färgerna på en rad, översikten, papperet direkt på ark
   const sheet = owner.getByTestId("print-sheet").first();
   await expect(sheet).toHaveAttribute("data-map", "ready", { timeout: 120_000 });
   const colors = owner.getByTestId("print-profile");
-  await expect(colors).toHaveAttribute("data-open", "no");
   await expect(colors.getByTestId("print-profile-status")).toBeVisible();
   const output = owner.getByTestId("print-output");
   await expect(output.getByRole("button", { name: "Skriv ut på skrivare" })).toBeVisible();

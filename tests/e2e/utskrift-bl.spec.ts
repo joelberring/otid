@@ -83,7 +83,9 @@ async function fillBlForest(owner: Page, raceId: string): Promise<Locator> {
   return colors;
 }
 
-const rowOf = (table: Locator, name: string) => table.getByTestId("print-link-color-row").filter({ hasText: name });
+// Raden efter kartfärgens namn i radrubriken (BL-radens väljare har alla BL-namn i varje rad).
+const rowOf = (table: Locator, name: string) => table.getByTestId("print-link-color-row")
+  .filter({ has: table.page().getByRole("rowheader", { name: new RegExp(`^${name}(\\s|$)`) }) });
 
 test("utskrift-bl: Fyll i från BL skog, BL-rad för grönt och PDF:en får BL:s violett", async ({ browser }) => {
   test.setTimeout(300_000);
@@ -97,7 +99,7 @@ test("utskrift-bl: Fyll i från BL skog, BL-rad för grönt och PDF:en får BL:s
   const table = colors.getByTestId("print-profile-colors");
   // Kartfilens fem använda färger: svart, brunt och gult säkra (BL:s värde), blått och grönt behåller filens värde.
   await expect(table.getByTestId("print-link-color-row")).toHaveCount(5);
-  const brown = rowOf(table, "Brun för höjdkurvor mm");
+  const brown = rowOf(table, "Brun");
   const swatches = await brown.evaluate(row => [...row.querySelectorAll<HTMLElement>("[role=img]")].map(item => getComputedStyle(item).backgroundColor));
   expect(swatches[0]).not.toBe(swatches[1]);
   const green = rowOf(table, "Grön");

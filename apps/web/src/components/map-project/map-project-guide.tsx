@@ -42,8 +42,8 @@ const engineKey = (projectId: string) => `otid-map-guide-engine:${projectId}`;
 function readEngine(projectId: string): GeoJobEngine {
   try {
     const value = localStorage.getItem(engineKey(projectId));
-    return (GEO_JOB_ENGINES as readonly string[]).includes(value ?? "") ? value as GeoJobEngine : "otidgeo";
-  } catch { return "otidgeo"; }
+    return (GEO_JOB_ENGINES as readonly string[]).includes(value ?? "") ? value as GeoJobEngine : "pullautin";
+  } catch { return "pullautin"; }
 }
 
 /**
@@ -82,7 +82,7 @@ export function MapProjectGuide({ view, laser, importer, areas, onSplit, onAreas
     setContours(style);
     try { localStorage.setItem(contoursKey(view.projectId), style); } catch { /* utan lagring: bara den här sidan */ }
   };
-  const [engineChoice, setEngine] = useState<GeoJobEngine>("otidgeo");
+  const [engineChoice, setEngine] = useState<GeoJobEngine>("pullautin");
   // Ägaren 2026-11-30: är O-Tids egen motor spärrad på servern gäller Karttapullautin.
   const otidgeoBlocked = laser.list?.otidgeoBlocked === true;
   const engine: GeoJobEngine = otidgeoBlocked ? "pullautin" : engineChoice;

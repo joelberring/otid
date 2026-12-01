@@ -1127,7 +1127,7 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_REGISTRATION_LIMIT_PER_HOUR` | 10 | Nya konton per IP-adress och timme. |
 | `OTID_RADIO_POLLER` | på (`off` i publikens instanser) | `off` = instansen hämtar inga radiostämplingar. |
 | `OTID_GEO_SPLIT_KM2` | 16 | Största yta (km²) för en laserkörning; ett större område delas i etapper som körs efter varandra. 0 = dela aldrig. |
-| `OTID_GEO_OTIDGEO` | `off` i `docker-compose.prod.yml` (öppen utan värde) | `off` spärrar O-Tids egen lasermotor (otidgeo): alla nya laserkörningar går med Karttapullautin och valet döljs i panelen och guiden. Sätt `on` i `.env` och starta om web för att öppna den (ägaren 2026-11-30, hackiga kurvor). |
+| `OTID_GEO_OTIDGEO` | `on` i `docker-compose.prod.yml` (öppen utan värde) | `off` spärrar O-Tids egen lasermotor (otidgeo): alla nya laserkörningar går med Karttapullautin och valet döljs i panelen och guiden. Öppen igen sedan 2026-12-01 som «experimentell» med Karttapullautin som förval; sätt `off` i `.env` och starta om web för att spärra den. |
 | `OTID_MAP_QUOTA_ACCOUNT_MB`, `OTID_MAP_QUOTA_TOTAL_MB` | 5120, 20480 (med förrådet 1 048 576) | Kartornas kvot per konto och för installationen; 0 = ingen gräns. Enskilda konton och totalgränsen ändras på superadminsidan under "Lagring och laserrutor" ([Kartornas lagring](#kartornas-lagring)). |
 | `OTID_STORE_MODE` | off | `on` = nytt kartinnehåll sparas i förrådet (objektlagringen, `OTID_ARCHIVE_*`) i stället för i databasen ([Förrådet](#förrådet-och-mellanlagret-adr-0229)). |
 | `OTID_STORE_MIGRATE`, `_HOURS`, `_RUN_MB`, `_GRACE_HOURS` | on, 1-6, 2048, 24 | Flytten av befintligt kartinnehåll till förrådet ([Flytten](#flytten-till-förrådet-plan-md-steg-m3)). |

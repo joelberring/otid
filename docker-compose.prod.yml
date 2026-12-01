@@ -193,8 +193,8 @@ services:
       OTID_GEO_WORKER_TOKEN: ${OTID_GEO_WORKER_TOKEN:-}
       OTID_GEO_TILES_PER_MONTH: ${OTID_GEO_TILES_PER_MONTH:-}
       OTID_GEO_SPLIT_KM2: ${OTID_GEO_SPLIT_KM2:-}
-      # Ägaren 2026-11-30: O-Tids egen lasermotor är spärrad tills kurvorna är omgjorda. Öppna med OTID_GEO_OTIDGEO=on i .env.
-      OTID_GEO_OTIDGEO: ${OTID_GEO_OTIDGEO:-off}
+      # Ägaren 2026-12-01: O-Tids egen lasermotor är öppen igen (som «experimentell»). Spärra med OTID_GEO_OTIDGEO=off i .env.
+      OTID_GEO_OTIDGEO: ${OTID_GEO_OTIDGEO:-on}
       # ADR-0219 K5b: geo-servern hos Hetzner (startas när geo-jobb väntar, raderas efter tomgång). Tom nyckel = ingen geo-server.
       OTID_HETZNER_TOKEN: ${OTID_HETZNER_TOKEN:-}
       OTID_GEO_SERVER_TYPES: ${OTID_GEO_SERVER_TYPES:-}
@@ -331,8 +331,8 @@ services:
       OTID_OCAD_WRITE: ${OTID_OCAD_WRITE:-}
       OTID_GEO_TILES_PER_MONTH: ${OTID_GEO_TILES_PER_MONTH:-}
       OTID_GEO_SPLIT_KM2: ${OTID_GEO_SPLIT_KM2:-}
-      # Ägaren 2026-11-30: O-Tids egen lasermotor är spärrad tills kurvorna är omgjorda. Öppna med OTID_GEO_OTIDGEO=on i .env.
-      OTID_GEO_OTIDGEO: ${OTID_GEO_OTIDGEO:-off}
+      # Ägaren 2026-12-01: O-Tids egen lasermotor är öppen igen (som «experimentell»). Spärra med OTID_GEO_OTIDGEO=off i .env.
+      OTID_GEO_OTIDGEO: ${OTID_GEO_OTIDGEO:-on}
       # ADR-0229: förrådet. Publikens instanser läser kartinnehåll ur förrådet och mellanlagret och sparar det som
       # AI-kopplingen skapar, så de behöver objektlagringens uppgifter och samma mellanlager som web.
       OTID_STORE_MODE: ${OTID_STORE_MODE:-}

@@ -517,9 +517,9 @@ describe("ADR-0219 K5: geo-arbetaren", () => {
     await saveMapSourceCredential(db, { ...owner.proof, request: { formatVersion: 1, method: "BASIC", id: "geotorget-anna", secret: "hemligt" } }, environment, NOW);
     const tile = { id: "24A001_65775_6575_25", href: LAZ, bbox: [18, 59.29, 18.04, 59.31] as [number, number, number, number], epsg: 3006 };
 
-    // 1. Nytt jobb utan engine får förvalet "otidgeo" och godtar alla nya G4B-inställningar.
+    // 1. Nytt jobb med engine otidgeo (sedan 2026-12-01 är Karttapullautin förval) godtar alla nya G4B-inställningar.
     const defaultCreated = await createGeoJob(db, { ...owner.proof, projectId, request: {
-      formatVersion: 1, requestId: randomUUID(), kind: "PULLAUTIN", name: "O-Tid test", tiles: [tile],
+      formatVersion: 1, requestId: randomUUID(), kind: "PULLAUTIN", engine: "otidgeo", name: "O-Tid test", tiles: [tile],
       settings: { contour_interval: 5, formline: 3, profile: 1, form_rise: 0.7, min_loop_area: 30, min_clearance: 1.4, formline_gap: 6, formline_max_slope: 18, veg_smooth: 0.65, overview: 0 }
     } }, runtime, NOW);
     if (defaultCreated.status !== "created") throw new Error(defaultCreated.status);

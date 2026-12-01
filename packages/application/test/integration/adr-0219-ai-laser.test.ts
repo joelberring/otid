@@ -384,9 +384,9 @@ describe("ADR-0219: AI-kopplingens laserverktyg", () => {
     await db.update(schema.mapProjectGeoJobs).set({ status: "CANCELLED" });
     const testClip = { min_x: 665000, min_y: 6576000, max_x: 666000, max_y: 6577000 };
 
-    // 1. Förval utan engine → otidgeo + nya inställningar.
+    // 1. engine: otidgeo (sedan 2026-12-01 är Karttapullautin förval) + nya inställningar.
     const otidRes = await mcp(owner.accountId, call("start_laser_job", {
-      project_id: projectId, clip: testClip,
+      project_id: projectId, clip: testClip, engine: "otidgeo",
       settings: { formline: 3, profile: 1, form_rise: 0.6, min_loop_area: 20, min_clearance: 1.0, veg_smooth: 0.65, overview: 0 }
     }), runtime);
     expect(failed(otidRes)).toBe(false);

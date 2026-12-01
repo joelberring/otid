@@ -57,7 +57,7 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
       "Skalan hör till banan: ”Skala för banan” under fliken ”Banor” i banans egenskaper. Välj den tidigt, för ringarnas storlek och numren följer den. Fliken ”Utsnitt” visar den och har ”Ändra i banans egenskaper”.",
       "Fliken ”Utsnitt” i banläggningen har ”Förhandsvisning och utskrift”, som öppnar utskriftssidan, och ”Papperet i Layout”. Utskriftssidan har bara vad som skrivs ut, hur många, färgerna och PDF eller skrivare, uppifrån:",
       [
-        "”Färger för tryck”: en rad om färgerna med ”Visa”, och ”Kartans egna färger” eller ”Tryck hos BL”. Se [Färger för tryck](#bl-farger).",
+        "”Färger för tryck”: en rad om vad som gäller, ”Fyll i från:” och en färgtabell som tryckarens. Se [Färger för tryck](#bl-farger).",
         "”Skriv ut”: välj ”Banor”, ”En karta per löpare (i samma ordning som Kartor till starten)”, ”Klasser” eller ”Provark (ett av varje)”, och vilka banor.",
         "”Skriv ut på skrivare”: ett snabbt utkast på din egen skrivare; färgerna är inte tryckkvalitet.",
         "”Skapa PDF för tryckeriet”, bredvid: PDF:en med kartan som vektorer, i färgerna enligt ”Färger för tryck”.",
@@ -181,30 +181,26 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
     views: ["CS_PRINT_PAGE", "CS_PRINT"],
     body: [
       "Under ”Färger för tryck” på utskriftssidan bestäms hur kartans och banans färger trycks. Kartfilen ändras aldrig.",
-      "Raden överst säger vilka färger som gäller. ”Visa” visar normen, banans färg och vilka av kartans färger som ligger över och under banan.",
+      "Raden överst säger alltid vad som gäller, t.ex. Färger: BL skog · 3 ändrade för hand. Under den står hur många PDF:er som gjordes med äldre färger och behöver skapas igen.",
       [
-        "”Kartans egna färger” är förvalt: kartfilens färger i normens färgordning. Inget att ställa in.",
-        "”Tryck hos BL”: BL:s färgtabell ger CMYK. Bara de tveksamma färgerna visas.",
-        "Tveksam: ingen säker rad i tabellen, eller osäkert om färgen ligger över eller under banan.",
-        "”Godta alla säkra” godkänner resten på en gång.",
-        "Har tävlingen egna inställningar står det Egna inställningar på raden; de gäller tills du väljer ett av lägena."
+        "”Fyll i från:”: ”Kartfilen” (förval), ”BL skog” eller ”BL sprint”. Tabellen fylls i direkt; den BL som passar kartans norm står först.",
+        "Med BL får färger med säker matchning BL:s värde. Övriga behåller filens värde.",
+        "Tabellen är samma som tryckaren ser: Nr, Före (kartfilen), Efter (det som trycks), Namn, C, M, Y, K och Ljusare %. Banan står överst.",
+        "Skriv ett nytt värde direkt i fältet. Raden blir ”ändrad”; ”Återställ” ger tillbaka det ”Fyll i från:” gav.",
+        "Med BL visar kolumnen ”BL-rad” vilken rad i BL:s tabell som gäller, eller ”ingen – filens värde”. Välj en annan rad där.",
+        "Tryckarens länk följer färgerna här. Rader som tryckaren själv ändrat gäller före."
       ],
-      "Under ”Avancerat” finns allt annat: ”Färgprofil”, ”Ny profil” (en egen kopia) och:",
+      "Under tabellen:",
       [
-        "”Banans färg”: CMYK, ”Dekorfärg” och ”Övertryck”.",
         "”Lägg banan i normens färgordning”: ringar och linjer under svart och 100 %-färger, över asfalt, byggnadsytor och raster.",
-        "Normen bestämmer bara om en kartfärg hamnar över eller under banan. På varje sida ligger färgerna i kartfilens ordning.",
-        "Ett vitt under ett träd eller under järnvägens svarta streck stannar alltså under dem.",
-        "Vitt ligger över banan bara när kartfilen ritar det över all svart, t.ex. vitt för förbjudet område. Svart för odlad mark ligger med rastren under banan.",
+        "På varje sida av banan ligger färgerna i kartfilens ordning.",
         "”Norm”: skog (ISOM) eller sprint (ISSprOM), förvalt ur kartan.",
-        "I skog ligger numren under kurvor, svart och blått som i normen, så att de ser lite genomsiktliga ut.",
-        "”Kontrollnummer och texter överst” lägger dem över kartans färger. I sprint ligger de alltid överst.",
-        "Med BL skog eller BL sprint står BL:s hela lista: varje färg får ett kort med ”Säker”, ”Bekräfta” eller ”Tvetydig”.",
-        "”Godta”, ”Behåll filens” eller ”Välj BL-rad …”. ”Godta alla säkra” tar alla säkra på en gång.",
-        "”Justera färger för hand”: samma värden per färg i en tabell. En ändring där syns på kortet som ”Ändrad för hand”.",
-        "”Mer”: ladda ned eller läs in profilen som JSON och tabellens källa."
+        "”Kontrollnummer och texter överst” är förvalt. Kryssa ur för att lägga numren under kurvor, svart och blått i skog, som i bilagan.",
+        "I sprint ligger numren alltid överst.",
+        "”Hela kartan före och efter”: dra reglaget mellan kartfilens färger och de som trycks.",
+        "”Mer”: ladda ned eller läs in profilen som JSON."
       ],
-      "Valen sparas i tävlingens färgprofil och gäller utskriften och PDF:en."
+      "Allt sparas i tävlingens färgprofil och gäller utskriften och PDF:en."
     ]
   },
   {

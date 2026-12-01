@@ -95,11 +95,11 @@ describe("normens färgordning i PDF:en (ADR-0211 beslut 3)", () => {
     expect(pdf.over).toContain("0 0 0 1 K");
     expect(pdf.over).toContain("0 0.56 1 0.18 K");
     expect(pdf.over).not.toMatch(/\/GOP gs/);
-    // Numret i undre lila (bilagan, förval i skog) före kartans färger över banan: kurvorna och stigen korsar det.
-    expect(pdf.at.number).toBeLessThan(pdf.at.over);
-    // "Kontrollnummer och texter överst": efter kartans färger över banan.
-    const top = await pdfFor(10000, { ...profile, numbersOnTop: true });
-    expect(top.at.number).toBeGreaterThan(top.at.over);
+    // "Kontrollnummer och texter överst" (förval, ADR-0215 2026-11-30): numret efter kartans färger över banan.
+    expect(pdf.at.number).toBeGreaterThan(pdf.at.over);
+    // Avstängt: numret i undre lila (bilagan) före kartans färger över banan, så att kurvorna och stigen korsar det.
+    const lower = await pdfFor(10000, { ...profile, numbersOnTop: false });
+    expect(lower.at.number).toBeLessThan(lower.at.over);
   });
 
   it("ISSprOM: numren över de svarta byggnaderna, ringarna under svart; brunt 100 % under banan", async () => {

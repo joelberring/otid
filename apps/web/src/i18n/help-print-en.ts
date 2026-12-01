@@ -54,7 +54,7 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
       "The scale belongs to the course: ”Scale for the course” under the tab ”Courses” in the course's properties. Choose it early; circle size and numbers follow it. The tab ”Print area” shows it and has ”Change in the course's properties”.",
       "The tab ”Print area” in course setting has ”Preview and print”, which opens the print page, and ”The paper in Layout”. The print page only has what is printed, how many, the colours and PDF or printer, from the top:",
       [
-        "”Colours for print”: a row about the colours with ”Show”, and ”The map's own colours” or ”Printing at BL”. See [Colours for print](#bl-farger).",
+        "”Colours for print”: a row about what applies, ”Fill in from:” and a colour table like the printer's. See [Colours for print](#bl-farger).",
         "”Print”: choose ”Courses”, ”One map per runner (in the same order as Maps for the start)”, ”Classes” or ”Proof sheets (one of each)”, and which courses.",
         "”Print on a printer”: a quick draft on your own printer; the colours are not print quality.",
         "”Create PDF for the printer”, beside it: the PDF with the map as vectors, in the colours set under ”Colours for print”.",
@@ -178,30 +178,26 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
     views: ["CS_PRINT_PAGE", "CS_PRINT"],
     body: [
       "Under ”Colours for print” on the print page you decide how the map's and the course's colours are printed. The map file never changes.",
-      "The row at the top says which colours apply. ”Show” shows the norm, the course's colour and which of the map's colours lie above and below the course.",
+      "The row at the top always says what applies, e.g. Colours: BL forest · 3 changed by hand. Below it, how many PDFs were made with older colours and need to be created again.",
       [
-        "”The map's own colours” is the default: the map file's colours in the norm's colour order. Nothing to set.",
-        "”Printing at BL”: BL's colour table gives CMYK. Only the doubtful colours are shown.",
-        "Doubtful: no certain row in the table, or uncertain whether the colour lies above or below the course.",
-        "”Accept all certain” approves the rest at once.",
-        "If the event has its own settings, the row says Own settings; they apply until you choose one of the modes."
+        "”Fill in from:”: ”The map file” (default), ”BL forest” or ”BL sprint”. The table is filled in at once; the BL that fits the map's norm comes first.",
+        "With BL, colours with a safe match get BL's value. The rest keep the file's value.",
+        "The table is the same as the printer sees: No, Before (the map file), After (what is printed), Name, C, M, Y, K and Lighter %. The course is on top.",
+        "Type a new value directly in the field. The row becomes ”changed”; ”Reset” restores what ”Fill in from:” gave.",
+        "With BL, the column ”BL row” shows which row of BL's table applies, or ”none – file's value”. Choose another row there.",
+        "The printer's link follows the colours here. Rows the printer changed take precedence."
       ],
-      "Under ”Advanced” is everything else: ”Colour profile”, ”New profile” (your own copy) and:",
+      "Below the table:",
       [
-        "”The course's colour”: CMYK, ”Spot colour” and ”Overprint”.",
-        "”Put the course in the norm's colour order”: circles and lines below black and 100 % colours, above asphalt, building areas and screens.",
-        "The norm only decides whether a map colour ends up above or below the course. On each side the colours keep the map file's order.",
-        "So a white below a tree or below the railway's black lines stays below them.",
-        "White lies above the course only if the map file draws it above all black, e.g. out-of-bounds white. Cultivated land's black lies below.",
-        "”Norm”: forest (ISOM) or sprint (ISSprOM), by default from the map.",
-        "In forest the numbers lie below contours, black and blue as in the norm, so they look slightly transparent.",
-        "”Control numbers and texts on top” puts them above the map's colours. In sprint they are always on top.",
-        "With BL forest or BL sprint, BL's full list is shown: each colour gets a card with ”Certain”, ”Confirm” or ”Ambiguous”.",
-        "”Accept”, ”Keep the file's” or ”Choose BL row …”. ”Accept all certain” takes all certain ones at once.",
-        "”Adjust colours by hand”: the same values per colour in a table. A change there shows on the card as ”Changed by hand”.",
-        "”More”: download or import the profile as JSON and the table's source."
+        "”Put the course in the standard's colour order”: circles and lines below black and 100 % colours, above asphalt, building areas and screens.",
+        "On each side of the course the colours keep the map file's order.",
+        "”Standard”: forest (ISOM) or sprint (ISSprOM), by default from the map.",
+        "”Control numbers and texts on top” is the default. Untick it to put the numbers below contours, black and blue in forest, as in the appendix.",
+        "In sprint the numbers are always on top.",
+        "”The whole map before and after”: drag the slider between the map file's colours and the printed ones.",
+        "”More”: download or import the profile as JSON."
       ],
-      "The choices are saved in the event's colour profile and apply to the print and the PDF."
+      "Everything is saved in the event's colour profile and applies to the print and the PDF."
     ]
   },
   {

@@ -46,3 +46,25 @@ färger". BL-läget visade hela förslaget med alla kartfärger, jämförelsen, 
 punkter, med övertryck) i stället för banan överst; "Tryckeri (som i filen)" finns kvar under Avancerat. E2E-specarna väljer
 BL med radioknappen och använder "bl-doubtful" eller öppnar Avancerat för hela listan. Hjälpartikeln "Färger för tryck"
 beskriver lägena.
+
+## Tillägg 2026-11-30: tabellen som tryckarens, «Fyll i från» och statusraden
+
+Ägaren förstod inte radlistan (Godta / Behåll filens / Välj BL-rad, Säker/Bekräfta/Tvetydig) eller profilväljaren under Avancerat,
+men gillar tryckarens OCAD-lika tabell (ADR-0231). Beslut (ändrar beslut 2–6 ovan; ingen schemaändring, ingen migration):
+
+1. **Samma tabell som tryckaren** (`PrinterColorTable`, med en extra kolumn): Nr, Före (kartfilens färg), Efter (det som trycks,
+   `mapColorAdjust` med ljushet och papper som PDF:en), Namn, C, M, Y, K, Ljusare %, banans rad överst. En ändring skriver
+   `{ match: { ocadIds: [id] }, cmyk, lighten }` först i tävlingens profils `mapColors` (samma form som tryckarens); blir värdet lika
+   med det «Fyll i från» gav tas raden bort (`course-setting-color-table.ts`). Dold och dekorfärg från en äldre egen rad följer med.
+2. **«Fyll i från»**: Kartfilen (den färdiga `map-own`), BL skog, BL sprint (den som passar kartans norm först) och egna profiler
+   sparade i tävlingen. BL fyller i direkt: säker matchning ger BL:s rad, övriga `row: null` (filens värde), lagrat i
+   `colorDecisions` som förut, så att äldre godkända beslut visas som de är. Kolumnen «BL-rad» visar raden eller «ingen – filens
+   värde» och byter rad (färgens värden för hand tas då bort). Ingen Godta-knapp; äldre färger utan val får «Fyll i dem från BL».
+   Färgordning, norm, nummer överst, papper, linjebredd och symbolmått följer med när man fyller i på nytt.
+3. **Statusraden** överst säger alltid vad som gäller («Färger: BL skog · 3 ändrade för hand»), hur många klara PDF:er som gjordes
+   med andra färger (jobbets profil, `printProfileFor` på jobbets sparade dokument, jämförd med `printProfileColorKey`; ny valfri
+   `profileKey` i jobblistan, ingen ny lagring) och att tryckarens länk följer färgerna här.
+4. **Kontrollnummer och texter överst är förval i skog** (`numbersOnTopOf`: saknas = på, bara `false` stänger av), i förhandsvisningen,
+   PDF:en, nyckeln och kryssrutan. Tävlingar som inte valt något får numren i övre lila i nästa PDF; redan skrivna PDF:er ändras inte.
+5. Borttaget: radlistan med kartbitar och lagerbild, läget «Tryck hos BL», Avancerat med profilväljare, Ny/Ta bort profil, dekorfärg
+   och övertryck för hand och förhandskontrollen i rutan (den står vid PDF:en). Kvar: före/efter-jämförelsen (hopfälld) och JSON under «Mer».

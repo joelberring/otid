@@ -174,10 +174,11 @@ export function overColorBands(
 /**
  * Banans figurer i undre lila: 701 start, 703 ring, 705 linje, 706 mål, 708 snitslad väg och 710.1 passage (ISSprOM:s
  * lista; ISOM delar på samma sätt), samt alla figurer uttryckligen märkta med `COURSE_LOWER`. Allt annat (nummer,
- * markeringar, texter) är övre lila och ritas över kartans färger. I ISOM ligger numren enligt bilagan i undre lila (förval),
- * så att svart, brunt och blått 100 % korsar dem; `numbersOnTop` lägger dem i övre lila som i sprint.
+ * markeringar, texter) är övre lila och ritas över kartans färger. I ISOM ligger numren i övre lila som i sprint (förval,
+ * `numbersOnTop`, ADR-0215 tillägg 2026-11-30); `numbersOnTop = false` lägger dem i undre lila som i bilagan, så att svart,
+ * brunt och blått 100 % korsar dem.
  */
-export function lowerPurple(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = false): boolean {
+export function lowerPurple(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = true): boolean {
   if (figure.kind === "image" || figure.kind === "description") return false;
   if (figure.color === "COURSE_LOWER") return true;
   if (figure.color !== "COURSE") return false;
@@ -200,7 +201,7 @@ export function beneathCourse(figure: OverprintPrimitive): boolean {
 }
 
 /** Figurens lager i normens färgordning: under banan (`beneathCourse`), undre lila (`lowerPurple`) eller övre lila. */
-export function courseLayerOf(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = false): "BENEATH" | "LOWER" | "UPPER" {
+export function courseLayerOf(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = true): "BENEATH" | "LOWER" | "UPPER" {
   return beneathCourse(figure) ? "BENEATH" : lowerPurple(figure, norm, numbersOnTop) ? "LOWER" : "UPPER";
 }
 

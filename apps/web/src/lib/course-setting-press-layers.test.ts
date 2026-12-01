@@ -44,8 +44,8 @@ describe("förhandsvisningens lager (pressLayersFor)", () => {
     expect(layers.overBands.map(band => band.ids)).toEqual([[6, 5], [4], [3, 1]]);
   });
 
-  it("numren i undre lila i skog om inte \"Kontrollnummer och texter överst\" är valt", () => {
-    expect(pressLayersFor(profile, colors, usage, 10000)!.numbersOnTop).toBe(false);
-    expect(pressLayersFor({ ...profile, numbersOnTop: true }, colors, usage, 10000)!.numbersOnTop).toBe(true);
+  it("\"Kontrollnummer och texter överst\" är på som förval; uttryckligt false lägger numren i undre lila i skog", () => {
+    expect(pressLayersFor(profile, colors, usage, 10000)!.numbersOnTop).toBe(true);
+    expect(pressLayersFor({ ...profile, numbersOnTop: false }, colors, usage, 10000)!.numbersOnTop).toBe(false);
   });
 });

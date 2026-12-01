@@ -9,7 +9,6 @@ import { mapColorAdjust, officePrintProfile, UNCONFIRMED_RULE, type PrintProfile
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { printPdfSv } from "../../i18n/course-setting-print-pdf-sv";
 import { printColorsSv } from "../../i18n/course-setting-print-colors-sv";
-import { colorModeOf } from "../../lib/course-setting-print-colors-mode";
 import {
   createPrintJob, deletePrintJob, fetchPrintJobs, pdfAllowed, pdfPreflight, printJobPdfUrl, printJobRequest, type PrintJobSelection
 } from "../../lib/course-setting-print-jobs";
@@ -24,13 +23,15 @@ import styles from "./course-setting-print-page.module.css";
  * (ColorPreflight mot det PDF:en kan) visas först: blockerande fel stoppar och varningar måste bekräftas. Jobben skrivs
  * på servern med låg prioritet; listan frågar varannan sekund medan något väntar eller skrivs.
  */
-export function PdfPanel({ raceId, selection, profile, colors, usage, disabled, blockedText, heading, help, onSaved }: {
+export function PdfPanel({ raceId, selection, profile, colors, usage, disabled, blockedText, heading, help, onSaved, onJobs }: {
   raceId: string; selection: PrintJobSelection; profile: PrintProfile; colors: readonly MapColor[]; usage?: ReadonlyMap<number, ColorUsage> | undefined;
   disabled: boolean; blockedText?: string | undefined;
   /** Rubriken och raden under (ADR-0211 beslut 7: "Skapa PDF för tryckeriet" bredvid "Skriv ut på skrivare"). */
   heading?: string | undefined; help?: string | undefined;
   /** Ägaren 2026-11-10: ett klart jobb sparat i träningen (Sparade utskrifter). */
   onSaved?: (() => void) | undefined;
+  /** ADR-0215 (2026-11-30): jobben när de lästs, för statusraden under "Färger för tryck". */
+  onJobs?: ((jobs: PrintJobs["jobs"]) => void) | undefined;
 }) {
   const savedText = useTexts(racePrintFilesSv, racePrintFilesEn);
   const colorsText = useTexts(printColorsSv, printColorsEn);
@@ -57,8 +58,8 @@ export function PdfPanel({ raceId, selection, profile, colors, usage, disabled, 
   useEffect(() => { setWarningsConfirmed(false); setConfirmed(new Set()); }, [profileSignature]);
 
   const load = useCallback(async () => {
-    try { setJobs(await fetchPrintJobs(raceId)); } catch (error) { console.error("PDF-jobben kunde inte läsas", error); }
-  }, [raceId]);
+    try { const read = await fetchPrintJobs(raceId); setJobs(read); onJobs?.(read.jobs); } catch (error) { console.error("PDF-jobben kunde inte läsas", error); }
+  }, [raceId, onJobs]);
   useEffect(() => { void load(); }, [load]);
   const pending = jobs?.jobs.some(job => job.status === "QUEUED" || job.status === "RUNNING") ?? false;
   useEffect(() => {
@@ -91,18 +92,9 @@ export function PdfPanel({ raceId, selection, profile, colors, usage, disabled, 
     try { await deletePrintJob(raceId, job.id); await load(); } catch (error) { console.error("PDF-jobbet kunde inte tas bort", error); }
   }
 
-  const proposalHref = colorModeOf(profile) === "BL" ? "#bl-doubtful" : "#bl-proposal";
-  function goToProposal(event: MouseEvent<HTMLAnchorElement>) {
-    const proposal = window.document.getElementById("bl-proposal");
-    if (proposal) { event.preventDefault(); proposal.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    const doubtfulEl = window.document.getElementById("bl-doubtful");
-    if (doubtfulEl) { event.preventDefault(); doubtfulEl.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    const details = window.document.querySelector<HTMLDetailsElement>('[data-testid="print-colors-advanced"]');
-    if (details) {
-      event.preventDefault();
-      if (!details.open) details.querySelector("summary")?.click();
-      window.setTimeout(() => window.document.getElementById("bl-proposal")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
-    }
+  function goToColors(event: MouseEvent<HTMLAnchorElement>) {
+    const colorsEl = window.document.getElementById("print-colors");
+    if (colorsEl) { event.preventDefault(); colorsEl.scrollIntoView({ behavior: "smooth", block: "start" }); }
   }
 
   const allowed = pdfAllowed(report, warningsConfirmed);
@@ -118,7 +110,7 @@ export function PdfPanel({ raceId, selection, profile, colors, usage, disabled, 
       data-unconfirmed={report.unconfirmed?.length ?? ""}>
       <h3>{text.preflight}: {report.canPrint ? text.preflightOk : text.preflightBlocked}</h3>
       {report.unconfirmed !== undefined && <p data-testid="print-pdf-unconfirmed"><strong>{report.unconfirmed.length === 0 ? text.allConfirmed
-        : text.unconfirmed(report.unconfirmed.length, report.unconfirmed)}</strong>{report.unconfirmed.length > 0 && <> <a href={proposalHref} onClick={goToProposal} data-testid="print-pdf-to-proposal">{text.toProposal}</a></>}</p>}
+        : text.unconfirmed(report.unconfirmed.length, report.unconfirmed)}</strong>{report.unconfirmed.length > 0 && <> <a href="#print-colors" onClick={goToColors} data-testid="print-pdf-to-proposal">{text.toProposal}</a></>}</p>}
       {report.findings.length === 0 ? <p className={styles.muted}>{text.noFindings}</p>
         : listed.length > 0 && <ul className={styles.findings}>{listed.map((finding, index) => <li key={index} data-severity={finding.severity}>
           <strong>{colorsText.severity[finding.severity]}</strong> {finding.text}

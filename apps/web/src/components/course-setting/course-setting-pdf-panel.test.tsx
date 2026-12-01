@@ -42,10 +42,10 @@ describe("PdfPanel (Etapp 1C)", () => {
       .not.toContain('name="pdf-map-colors"');
   });
 
-  it("pekar Till förslaget mot #bl-doubtful i BL-läget när Avancerat är stängt", () => {
+  it("pekar Till färgerna mot färgtabellen (#print-colors)", () => {
     const mapColors = [color(1, "Svart", 0, [0, 0, 0, 100])];
     const mapUsage = new Map<number, ColorUsage>([[1, used(["505"], ["LINE"])]]);
     const html = renderToStaticMarkup(<PdfPanel raceId="r1" selection={selection} profile={blForest} colors={mapColors} usage={mapUsage} disabled={false} />);
-    expect(html).toMatch(/href="#bl-doubtful"[^>]*data-testid="print-pdf-to-proposal"/);
+    expect(html).toMatch(/href="#print-colors"[^>]*data-testid="print-pdf-to-proposal"/);
   });
 });

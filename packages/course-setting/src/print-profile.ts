@@ -72,7 +72,10 @@ export interface PrintProfile {
   readonly courseLayer?: "TOP" | "REFERENCE" | undefined;
   /** Normen för färgordningen; saknas = känns igen ur kartan (`detectPressNorm`). */
   readonly pressNorm?: "ISOM" | "ISSPROM" | undefined;
-  /** "Kontrollnummer och texter överst" i ISOM (i övre lila som i sprint); saknas = av (undre lila som i bilagan). ISSprOM har dem alltid överst. */
+  /**
+   * "Kontrollnummer och texter överst" i ISOM (i övre lila som i sprint); saknas = på (2026-11-30, ADR-0215), `false` = undre lila
+   * som i bilagan. ISSprOM har dem alltid överst. Läs med `numbersOnTopOf`.
+   */
   readonly numbersOnTop?: boolean | undefined;
   /** PDF:en för tryck i CMYK utan dekorfärger (BL); förval = kartans dekorfärger som i filen. */
   readonly processColors?: boolean | undefined;
@@ -103,6 +106,9 @@ export interface PaperAdjust { readonly c: number; readonly m: number; readonly 
 export const PAPER_ADJUST_LIMIT = 30;
 export const COURSE_LINE_SCALE_LIMITS = { min: 0.5, max: 2 } as const;
 
+/** "Kontrollnummer och texter överst": på om inget annat valts (ADR-0215, tillägg 2026-11-30); bara uttryckligt `false` stänger av. */
+export const numbersOnTopOf = (profile: Pick<PrintProfile, "numbersOnTop"> | undefined): boolean => profile?.numbersOnTop !== false;
+
 /** Har papperet någon justering? */
 export const hasPaperAdjust = (paper: PaperAdjust | undefined): paper is PaperAdjust =>
   paper !== undefined && (paper.c !== 0 || paper.m !== 0 || paper.y !== 0 || paper.k !== 0);
@@ -131,7 +137,7 @@ export function referencePrintProfile(table: ReferenceTable, name: string): Prin
   if (!course?.cmyk) throw new Error(`Tabellen ${table.family} saknar banans färg`);
   return {
     schemaVersion: 1, id: `${table.family}-${table.version}`, name,
-    description: `${table.title}, kontrollerad ${table.sourceDate}${table.effectiveFrom ? `, gäller från ${table.effectiveFrom}` : ""}. Godkänn förslaget för kartans färger innan PDF:en skapas.`,
+    description: `${table.title}, kontrollerad ${table.sourceDate}${table.effectiveFrom ? `, gäller från ${table.effectiveFrom}` : ""}. Fyll i från BL under Färger för tryck innan PDF:en skapas.`,
     source: `${table.title} (${table.sourceDate})`, sourceUrl: table.sourceUrl, sourceDate: table.sourceDate,
     course: { cmyk: course.cmyk, spotName: course.name, overprint: false, process: true },
     mapColors: [], rules: [], requirements: NO_REQUIREMENTS,

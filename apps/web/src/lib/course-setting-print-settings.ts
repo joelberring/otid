@@ -1,46 +1,8 @@
-import {
-  BUILT_IN_PRINT_PROFILES, gridTemplate, mapColorAdjust, type Cmyk100, type MapColorAdjust, type MapColorSetting, type PaperName, type PrintProfile, type SheetLayout
-} from "@o-tid/course-setting";
-import type { MapColor } from "@o-tid/map-file";
+import { BUILT_IN_PRINT_PROFILES, gridTemplate, type PaperName, type PrintProfile, type SheetLayout } from "@o-tid/course-setting";
 
 /** Steg 64 (ADR-0183): hjälpfunktionerna för utskriftsprofilen och layoutmallen på utskriftssidan. */
 
 const MAX_PROFILE_ID = 64;
-
-/** "35/95/0/0" som CMYK 0–100, annars undefined. */
-export function parseCmyk(value: string): Cmyk100 | undefined {
-  const parts = value.split(/[/,; ]+/).filter(Boolean).map(Number);
-  if (parts.length !== 4 || !parts.every(part => Number.isFinite(part) && part >= 0 && part <= 100)) return undefined;
-  return { c: parts[0]!, m: parts[1]!, y: parts[2]!, k: parts[3]! };
-}
-
-/** Raden för en kartfärg (OCAD-id) i profilen, eller undefined. */
-export const rowFor = (profile: PrintProfile, id: number) => profile.mapColors.find(row => row.match.ocadIds?.length === 1 && row.match.ocadIds[0] === id);
-
-/** Justeringen från profilens övriga rader (utan färgens egen OCAD-id-rad), t.ex. mönsterregler i kontorsprofilen. */
-export function fallbackColorAdjust(profile: PrintProfile, color: Pick<MapColor, "id" | "name">): MapColorAdjust | undefined {
-  const withoutOwn = { ...profile, mapColors: profile.mapColors.filter(row => !(row.match.ocadIds?.length === 1 && row.match.ocadIds[0] === color.id)) };
-  return mapColorAdjust(withoutOwn, [color])[color.id];
-}
-
-/**
- * Profilen med raden för kartfärgen ändrad (egna rader per färg före mönsterraderna).
- * Behåller explicit `lighten: 0` (upphäver mönsterregel) och `spot: null` (stänger av filens dekorfärg),
- * och tar bort hela raden (inga tomma zombierader) när alla override-fält är återställda.
- */
-export function withColorRow(profile: PrintProfile, id: number, change: Partial<Omit<MapColorSetting, "match">> | null): PrintProfile {
-  const others = profile.mapColors.filter(row => !(row.match.ocadIds?.length === 1 && row.match.ocadIds[0] === id));
-  if (change === null) return { ...profile, mapColors: others };
-  const current = rowFor(profile, id) ?? { match: { ocadIds: [id] } };
-  const merged = { ...current, ...change };
-  const next = Object.fromEntries(Object.entries(merged).filter(([key, value]) => {
-    if (value === undefined) return false;
-    if (key === "hidden" && value === false) return false;
-    return true;
-  })) as unknown as MapColorSetting;
-  if (Object.keys(next).length <= 1) return { ...profile, mapColors: others };
-  return { ...profile, mapColors: [next, ...others] };
-}
 
 /** Ett unikt profil-id (högst 64 tecken) som inte krockar med inbyggda eller befintliga profiler. */
 export function uniqueProfileId(stem: string, existingIds: ReadonlySet<string>, now = Date.now()): string {
@@ -64,56 +26,6 @@ export function prepareImportedProfile(profile: PrintProfile, existingIds: Reado
   const taken = new Set([...existingIds, ...builtIn.map(item => item.id)]);
   const id = uniqueProfileId(isBuiltIn ? `${profile.id}-import` : profile.id, taken, now);
   return { ...profile, id, ...(isBuiltIn ? { basedOn: profile.basedOn ?? profile.id } : {}) };
-}
-
-/**
- * Serialiserar snabba ändringar i utskriftsprofilen mot det senaste lokala utkastet så att två snabba klick
- * i `ColorTable` aldrig skriver över varandra eller skapar dubbletter av `egen-*`-profiler.
- */
-export class ProfileDraftTracker {
-  private draft: PrintProfile;
-  private prop: PrintProfile;
-  private pending = 0;
-
-  constructor(initial: PrintProfile) {
-    this.draft = initial;
-    this.prop = initial;
-  }
-
-  sync(profile: PrintProfile): boolean {
-    if (this.prop === profile) return false;
-    this.prop = profile;
-    if (this.pending === 0) {
-      this.draft = profile;
-      return true;
-    }
-    return false;
-  }
-
-  isIdle(): boolean { return this.pending === 0; }
-
-  begin(existingIds: ReadonlySet<string>, next: (current: PrintProfile) => PrintProfile,
-    copyOf: (current: PrintProfile, existingIds: ReadonlySet<string>) => PrintProfile): PrintProfile {
-    const ids = new Set([...existingIds, this.draft.id]);
-    const copy = next(copyOf(this.draft, ids));
-    this.draft = copy;
-    this.pending += 1;
-    return copy;
-  }
-
-  finish(ok: boolean): { reverted: boolean } {
-    const wasLast = this.pending <= 1;
-    this.pending = Math.max(0, this.pending - 1);
-    if (!ok && wasLast) {
-      this.draft = this.prop;
-      return { reverted: true };
-    }
-    return { reverted: false };
-  }
-
-  reset(profile = this.prop): void {
-    if (this.pending === 0) this.draft = profile;
-  }
 }
 
 /** Ramarnas rutnät ur mallen (rader och kolumner gissas ur ramarnas lägen). */

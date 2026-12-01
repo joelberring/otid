@@ -154,36 +154,22 @@ test("hittbarhet: banläggningen i navigeringen, beskrivningen på papperet, BL-
   await expect(description).toHaveAttribute("data-source", "AUTO", { timeout: 15_000 });
   await shot(owner, "05-utskrift-panel", owner.getByTestId("paper-descriptions"));
 
-  // 3. BL-förslaget: Godta syns som nedtryckt "✓ Godtagen" med ett besked vid raden, sparas (omladdning) och kan ångras.
-  // ADR-0215: "Tryck hos BL" visar bara de tveksamma färgerna (blått att bekräfta är en av dem). Färgerna finns i Utskrift.
+  // 3. Färger för tryck (ADR-0215, tillägg 2026-11-30): «Fyll i från: BL skog» fyller i tabellen; BL-raden för en färg byts i
+  // kolumnen, sparas (omladdning) och statusraden säger vad som gäller.
   await printOnly(owner, raceId, "1");
-  await owner.getByTestId("print-colors-mode-bl").check();
-  const proposal = owner.getByTestId("bl-doubtful");
-  await expect(proposal).toBeVisible({ timeout: 30_000 });
-  const blue = proposal.locator("[data-testid=bl-row][data-confidence=CONFIRM]").first();
-  const color = await blue.getAttribute("data-color");
-  await expect(blue.getByTestId("bl-status")).toHaveText("○ Inte godkänd");
-  await blue.getByTestId("bl-accept").click();
-  await expect(blue.getByTestId("bl-accept")).toHaveText("✓ Godtagen", { timeout: 30_000 });
-  await expect(blue.getByTestId("bl-accept")).toHaveAttribute("aria-pressed", "true");
-  await expect(blue.getByTestId("bl-flash")).toContainText("Godkänd och sparad.");
-  await expect(blue.getByTestId("bl-status")).toHaveText("✓ Godkänd");
-  // Samma knapp igen: inget händer tyst, beskedet säger att det redan gäller.
-  await blue.getByTestId("bl-accept").click();
-  await expect(blue.getByTestId("bl-flash")).toContainText("Det valet gäller redan");
-  await shot(owner, "06-bl-godtagen", blue);
+  const colors = owner.getByTestId("print-profile");
+  await colors.getByTestId("print-colors-fill").selectOption("BL_FOREST");
+  await expect(colors.getByTestId("print-profile-status")).toHaveText(/^Färger: BL skog/, { timeout: 30_000 });
+  const blRow = colors.getByTestId("print-profile-colors").locator("select").first();
+  const chosen = await blRow.locator("option").nth(1).getAttribute("value");
+  await blRow.selectOption(chosen);
+  await expect(blRow).toHaveValue(chosen!, { timeout: 30_000 });
+  await shot(owner, "06-bl-tabell", colors);
   await owner.reload();
-  const again = owner.getByTestId("bl-doubtful").locator(`[data-testid=bl-row][data-color="${color}"]`);
-  await expect(again).toHaveAttribute("data-status", "ACCEPTED", { timeout: 60_000 });
-  await expect(again.getByTestId("bl-accept")).toHaveAttribute("aria-pressed", "true");
-  await again.getByTestId("bl-undo").click();
-  await expect(again).toHaveAttribute("data-status", "PENDING", { timeout: 30_000 });
-  await expect(again.getByTestId("bl-accept")).toHaveAttribute("aria-pressed", "false");
-  await owner.reload();
-  await expect(owner.getByTestId("bl-doubtful").locator(`[data-testid=bl-row][data-color="${color}"]`)).toHaveAttribute("data-status", "PENDING",
-    { timeout: 60_000 });
+  await expect(colors.getByTestId("print-profile-colors").locator("select").first()).toHaveValue(chosen!, { timeout: 60_000 });
   // Tillbaka till kartans egna färger så att kepsens ark nedan har vanliga färger.
-  await owner.getByTestId("print-colors-mode-map").check();
+  await colors.getByTestId("print-colors-fill").selectOption("FILE");
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: Kartans egna färger", { timeout: 30_000 });
 
   // 4. Keps på Lång (A och B): förklaringen står under banan, aldrig över mål, kontroller, nummer eller sträckor.
   await owner.goto(`/admin/${raceId}/course-setting`);

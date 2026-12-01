@@ -47,9 +47,9 @@ export function referencePreflight(profile: PrintProfile, table: ReferenceTable,
   const pending = known ? pendingProposals(proposals, decisions) : proposals.filter(proposal => !decisionFor(decisions, proposal.color));
   const unconfirmed = pending.map(proposal => proposal.color.name);
   if (decisions.length === 0) {
-    findings.push({ severity: "WARNING", rule: UNCONFIRMED_RULE, text: `Förslaget för ${table.title} är inte godkänt: kartans färger skrivs som i filen. Godkänn förslaget under Färger för tryck.` });
+    findings.push({ severity: "WARNING", rule: UNCONFIRMED_RULE, text: `${table.title} är inte ifylld: kartans färger skrivs som i filen. Fyll i från BL under Färger för tryck.` });
   } else if (pending.length > 0) {
-    findings.push({ severity: "WARNING", rule: UNCONFIRMED_RULE, text: `${pending.length} ${pending.length === 1 ? "färg är inte bekräftad" : "färger är inte bekräftade"} och skrivs som i filen: ${listText(unconfirmed)}.` });
+    findings.push({ severity: "WARNING", rule: UNCONFIRMED_RULE, text: `${pending.length} ${pending.length === 1 ? "färg saknar" : "färger saknar"} BL-rad och skrivs som i filen: ${listText(unconfirmed)}. Fyll i dem under Färger för tryck.` });
   }
   const stale = staleDecisions(decisions, colors);
   if (stale.length > 0) findings.push({ severity: "WARNING", text: `Kartfilen har ändrats sedan godkännandet; ${stale.length} beslut gäller inte längre (${listText(stale.map(item => item.name))}).` });

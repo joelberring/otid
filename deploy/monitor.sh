@@ -1,5 +1,6 @@
 #!/bin/sh
-# Hälsokontrollen (ADR-0186): tjänsten monitor i docker-compose.prod.yml. Var OTID_HEALTH_INTERVAL_MINUTES:e minut (förval 15):
+# Hälsokontrollen (ADR-0186): tjänsten monitor i docker-compose.prod.yml. Var OTID_HEALTH_INTERVAL_MINUTES:e minut (förval 15;
+# compose sätter OTID_MONITOR_INTERVAL_MINUTES, förval 1 sedan tävlingskvällen 2026-12-01):
 #   - webben och databasen: http://web:3000/api/health (frågar databasen och utskriftskön),
 #   - publikens instanser: /om på web-public och web-public2,
 #   - utskriftskön: inget jobb får vänta längre än 15 minuter (då står utskriftsarbetaren still),
@@ -8,7 +9,7 @@
 # När allt är bra pingas OTID_HEARTBEAT_HEALTH_URL; annars pingas .../fail med vad som är fel. Uteblir pingarna (servern eller
 # tjänsten är nere) larmar bevakningstjänsten själv. Loggen (`logs monitor`) säger alltid vad som kontrollerades.
 # ADR-0216: varje kontroll skrivs också som en rad i $OTID_STATUS_DIR/monitor.log (förval /status, ./status på servern, de
-# senaste 1 000 raderna): `<epok>\t<ok|fail>\t<koder>\t<text>`. Webben läser filen (skrivskyddat) och mejlar superadmin när
+# senaste veckan, minst 1 000 rader): `<epok>\t<ok|fail>\t<koder>\t<text>`. Webben läser filen (skrivskyddat) och mejlar superadmin när
 # kontrollen misslyckats tre gånger i rad, och veckorapporten räknar de misslyckade. Saknas katalogen skrivs ingen fil.
 #
 #   sh /monitor.sh          tjänsten (kör tills den stoppas)
@@ -30,8 +31,10 @@ record() {
   [ -d "$status_dir" ] && [ -w "$status_dir" ] || return 0
   file="$status_dir/monitor.log"
   printf '%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "$(printf '%s' "$3" | tr '\t\n' '  ')" >> "$file"
-  if [ "$(wc -l < "$file")" -gt 1200 ]; then
-    tail -n 1000 "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+  # Minst en vecka (veckorapporten räknar kontrollerna): 1 000 rader, eller fler när kontrollen går oftare än var 10:e minut.
+  keep=$((10080 / interval + 200)); [ "$keep" -ge 1000 ] || keep=1000
+  if [ "$(wc -l < "$file")" -gt $((keep + keep / 5)) ]; then
+    tail -n "$keep" "$file" > "$file.tmp" && mv "$file.tmp" "$file"
   fi
 }
 

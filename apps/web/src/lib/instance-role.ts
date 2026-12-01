@@ -3,7 +3,8 @@
  *
  * - `competition` (tjänsten `web`): arbetsytan, avläsningen, funktionärerna, inloggningen och admin-API:t. Får mer
  *   processortid och egna databasanslutningar. Publika listor räknas här bara när någon inloggad frågar.
- * - `public` (tjänsten `web-public`): publika sidor och API:er, Live, resultatströmmen och speakerns publika delar.
+ * - `public` (tjänsten `web-public`): publika sidor och API:er, Live och resultatströmmen, också för inloggade åskådare
+ *   (speakerns publika anrop går till `competition`, ADR-0177 tillägg 2026-12-01).
  *   Lägre prioritet, egen liten pool med tidsgräns, och lastavlastning när processen inte hinner.
  * - `all` (förval, lokalt och med en enda instans): allt i samma process, med tävlingen före publiken i poolerna.
  *

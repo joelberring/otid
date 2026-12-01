@@ -267,6 +267,38 @@ docker compose -f docker-compose.prod.yml exec postgres psql -U otid -c \
   "select application_name, state, count(*) from pg_stat_activity group by 1, 2 order by 1"   # otid-web / otid-public
 ```
 
+## Tävlingskväll
+
+Inför en tävling som körs i O-Tid (ägaren 2026-12-01, nattävlingen 9 december). Se också [Tävlingen först](#tävlingen-först).
+
+- **Dagen före:** lås versionen. Sätt `OTID_TAG=<commit-sha>` i `.env` (den som körs nu: `docker compose -f
+  docker-compose.prod.yml images web`), kör `sh deploy/update.sh` en sista gång och prova avläsning, Live och speakern.
+  Ändringar i `deploy/Caddyfile` kräver en omstart av Caddy; `update.sh` gör den.
+- **På tävlingsdagen:** ingen `update.sh`, ingen `pull` och ingen migrering (AGENTS.md: inte på tävlingsdygnet utom för
+  ett fel som stoppar tävlingen).
+- **Före start:** `df -h /` (minst några GB lediga; larm över 80 %), `free -m` (swap finns, se [Swap](#swap)) och
+  `docker compose -f docker-compose.prod.yml ps` (alla `healthy`).
+- **Laserkörningarna spärras** från en timme före första start till 2,5 timmar efter sista start för tävlingar med minst 20
+  deltagare: nya jobb köas och startar av sig själva efteråt, ingen geo-server startas ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)).
+  `OTID_GEO_RACE_BLOCK=off` stänger av spärren.
+- **Hälsokontrollen** kör varje minut (`OTID_MONITOR_INTERVAL_MINUTES`); serverns bevakning larmar superadmin efter tre
+  misslyckade kontroller i rad. `docker compose -f docker-compose.prod.yml logs --tail 20 monitor` visar de senaste.
+- **Om avläsningen hänger eller `web` inte svarar:** avläsningsdatorerna köar lokalt och skickar om (inget går förlorat).
+  Starta om tävlingens instans; den är uppe igen inom ungefär en halv minut:
+
+  ```bash
+  docker compose -f docker-compose.prod.yml restart web
+  docker compose -f docker-compose.prod.yml logs --tail 50 web   # vad hände
+  ```
+
+  Publikens instanser startas om på samma sätt (`restart web-public web-public2`) och påverkar inte avläsningen.
+- **Databasen full eller slut på minne:** avläsningen svarar 503 och avläsningsdatorerna försöker igen (inget hålls åt
+  sidan). Frigör disk (`docker image prune -a` tar bort avbildningar som ingen behållare använder, inte data) eller starta om tjänsten som tar minnet
+  (`docker stats`).
+- **Minnesordningen:** tar minnet slut på värden dödas utskriftsarbetaren och publikens instanser före Caddy, `web` och
+  databasen. Kontrollera efter en driftsättning att ordningen gäller:
+  `cat /proc/$(docker inspect -f '{{.State.Pid}}' otid-postgres-1)/oom_score_adj` ska ge `-800`.
+
 ## Server och domän
 
 O-Tid behöver en liten Linux-server med Docker. De färdiga avbildningarna för webben och backupen (ADR-0195) finns för
@@ -610,11 +642,12 @@ ping-adresser i `.env`:
 
 ```bash
 OTID_HEARTBEAT_BACKUP_URL=https://hc-ping.com/<uuid-1>    # period 1 timme, grace 1 timme
-OTID_HEARTBEAT_HEALTH_URL=https://hc-ping.com/<uuid-2>    # period 15 minuter, grace 15 minuter
+OTID_HEARTBEAT_HEALTH_URL=https://hc-ping.com/<uuid-2>    # period 5 minuter, grace 5 minuter (pingar varje minut)
 ```
 
 - Backupen pingar efter varje lyckad dump (och kopia), och `…/fail` när något misslyckades.
-- Hälsokontrollen (`monitor`) pingar var 15:e minut (`OTID_HEALTH_INTERVAL_MINUTES`) när webben och databasen svarar
+- Hälsokontrollen (`monitor`) pingar varje minut (`OTID_MONITOR_INTERVAL_MINUTES`, förval 1 sedan 2026-12-01, förut var 15:e
+  minut) när webben och databasen svarar
   (`/api/health`), publikens instanser svarar, inget utskriftsjobb har väntat mer än 15 minuter, disken är högst 80 % full
   (`OTID_DISK_ALERT_PERCENT`) och den senaste dumpen är färsk; annars `…/fail` med vad som är fel.
 - Går servern ner kommer inga pingar alls, och tjänsten mejlar dig när perioden och grace har gått.
@@ -657,8 +690,8 @@ veckan), och den skickas inte två gånger efter en omstart (tiden sparas i data
 - förrådets läge (svarar eller fel),
 - belastningens topp (1 minut, mätt varje minut; 2 = båda kärnorna fullt använda) och minst ledigt minne.
 
-**Hälsokontrollens siffror** (rapport v. 47: 349 misslyckade av 678): kontrollen kör var 15:e minut, 672 per vecka, så 678 är i
-princip alla. Före 2026-11-22 räknades varje kontroll där disken låg över 80 % som misslyckad, och disken låg över gränsen
+**Hälsokontrollens siffror** (rapport v. 47: 349 misslyckade av 678): kontrollen körde då var 15:e minut, 672 per vecka, så 678 är i
+princip alla (sedan 2026-12-01 varje minut, ca 10 000 per vecka; `monitor.log` behåller en vecka). Före 2026-11-22 räknades varje kontroll där disken låg över 80 % som misslyckad, och disken låg över gränsen
 ungefär halva veckan, samtidigt som disklarmen. Orsaken syns i `monitor.log`, där varje rad har koderna `web`, `db`, `print`,
 `public`, `disk`, `backup`; rapporten visar nu antal per kod och skiljer fel från varningar. Se orsakerna för hela loggen
 (senaste 1 000 raderna, drygt en vecka):
@@ -1151,7 +1184,10 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_DB_OWNER_USER`/`_PASSWORD`, `OTID_DB_APP_*`, `OTID_DB_PRINT_*` | `otid` och `POSTGRES_PASSWORD` | Databasrollerna; skrivs av `deploy/db-roles.sh setup` ([Databasroller](#databasroller)). |
 | `BACKUP_INTERVAL_MINUTES`, `BACKUP_KEEP_HOURLY`, `BACKUP_KEEP_DAYS` | 60, 12, 14 | Dumpens intervall och hur många tim- och dagsdumpar som sparas ([Backup](#backup)). |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | tomma | restic-kopian till S3 ([Kopia utanför servern](#kopia-utanför-servern-valfri-krypterad)). |
-| `OTID_HEALTH_INTERVAL_MINUTES`, `OTID_DISK_ALERT_PERCENT` | 15, 80 | Hälsokontrollens intervall och diskens larmgräns i procent ([Bevakning](#bevakning-valfri)). |
+| `OTID_HEALTH_INTERVAL_MINUTES`, `OTID_DISK_ALERT_PERCENT` | 15, 80 | Serverns bevakning i `web` (mätningen) och diskens larmgräns i procent ([Bevakning](#bevakning-valfri)). |
+| `OTID_MONITOR_INTERVAL_MINUTES` | 1 | Hälsokontrollens (`monitor`) intervall i minuter ([Tävlingskväll](#tävlingskväll)). |
+| `OTID_DB_CONNECTION_TIMEOUT_MS` | 5000 | Hur länge tävlingens pool i `web` väntar på en ledig databasanslutning innan anropet ger fel (avläsningen svarar då 503 och skickar om). Ej i compose. |
+| `OTID_PUBLIC_MEM_LIMIT`, `OTID_PUBLIC_NODE_HEAP_MB`, `OTID_PRINT_WORKER_MEM_LIMIT` | 384m, 256, 640m | Minnestaken för publikens instanser och utskriftsarbetaren ([Tävlingen först](#tävlingen-först), Minne). |
 | `OTID_EVENTOR_API_KEY` | tom (en nyckel som ett klubbarkiv sparat) | Klubbens Eventor-nyckel för klubblistan, bara i `web` ([Eventor](#eventor)). |
 | `OTID_REGISTRATION_LIMIT_PER_HOUR` | 10 | Nya konton per IP-adress och timme. |
 | `OTID_RADIO_POLLER` | på (`off` i publikens instanser) | `off` = instansen hämtar inga radiostämplingar. |

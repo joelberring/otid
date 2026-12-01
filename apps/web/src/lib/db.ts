@@ -20,6 +20,9 @@ function databaseUrl(): string {
 /**
  * Steg 54 (ADR-0177): separata pooler. Tävlingens pool (arbetsytan, avläsningen, funktionärerna) har inga frågetidsgränser
  * (bara `idleInTransactionTimeoutMs: 60 s` mot fastnade transaktioner) och tar högst `OTID_DB_POOL_MAX` (10) anslutningar.
+ * Tävlingskvällen (2026-12-01): en ledig anslutning väntas på högst `OTID_DB_CONNECTION_TIMEOUT_MS` (5 s). Är poolen full
+ * så länge (eller databasen nere) får anropet ett fel i stället för att hänga, och avläsningen svarar 503 och skickar om
+ * (`isDatabaseUnavailable`). Ingen `statement_timeout`: omräkningen, importen och "Resultaten är klara" får ta längre tid.
  * Publikens pool (de publika listorna och, i `web-public`, allt) tar högst `OTID_PUBLIC_DB_POOL_MAX` (8 i web-public,
  * annars 3), ger upp anslutningsväntan efter `OTID_PUBLIC_CONNECTION_TIMEOUT_MS` (8 s) och avbryter frågor efter
  * `OTID_PUBLIC_STATEMENT_TIMEOUT_MS` (5 s) och väntan på lås efter 2 s. Publiken kan därför aldrig ta tävlingens
@@ -39,6 +42,7 @@ export const publicDatabase = globalDatabase.oTidPublicDatabase ?? publicPool();
 /** I `web-public` är publikens pool den enda; annars tävlingens. */
 export const database = role === "public" ? publicDatabase : globalDatabase.oTidDatabase ?? createDatabase(databaseUrl(), {
   max: environmentNumber(process.env, "OTID_DB_POOL_MAX", 10), idleInTransactionTimeoutMs: 60_000,
+  connectionTimeoutMillis: environmentNumber(process.env, "OTID_DB_CONNECTION_TIMEOUT_MS", 5_000),
   applicationName: role === "competition" ? "otid-web" : "otid" });
 if (process.env.NODE_ENV !== "production") {
   globalDatabase.oTidDatabase = database;

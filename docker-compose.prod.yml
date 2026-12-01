@@ -468,7 +468,8 @@ services:
       - ./deploy/backup-ssh:/root/.ssh:ro
     entrypoint: ["/bin/sh", "/backup.sh"]
 
-  # ADR-0186: hälsokontrollen var 15:e minut – webben och databasen (/api/health), publikens instanser, utskriftskön, disken
+  # ADR-0186: hälsokontrollen varje minut (tävlingskvällen 2026-12-01, förut var 15:e; OTID_MONITOR_INTERVAL_MINUTES) –
+  # webben och databasen (/api/health), publikens instanser, utskriftskön, disken
   # (larm över 80 %) och att den senaste dumpen är färsk. Pingar OTID_HEARTBEAT_HEALTH_URL när allt är bra och .../fail med
   # beskrivningen annars; skriver alltid i loggen (`logs monitor`) och (ADR-0216) i ./status/monitor.log till web.
   monitor:
@@ -484,7 +485,9 @@ services:
       TZ: Europe/Stockholm
       BACKUP_DIR: /backups
       OTID_HEARTBEAT_HEALTH_URL: ${OTID_HEARTBEAT_HEALTH_URL:-}
-      OTID_HEALTH_INTERVAL_MINUTES: ${OTID_HEALTH_INTERVAL_MINUTES:-15}
+      # Bara hälsokontrollens takt (en liten fråga mot databasen och två sidor per minut). Serverns bevakning i web mäter som
+      # förut var OTID_HEALTH_INTERVAL_MINUTES:e minut; dess larm kommer efter tre misslyckade kontroller i rad (nu tre minuter).
+      OTID_HEALTH_INTERVAL_MINUTES: ${OTID_MONITOR_INTERVAL_MINUTES:-1}
       OTID_DISK_ALERT_PERCENT: ${OTID_DISK_ALERT_PERCENT:-80}
       BACKUP_INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-60}
     volumes:

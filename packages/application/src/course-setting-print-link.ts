@@ -7,14 +7,14 @@ import {
   type PrintLinkCreated, type PrintLinkItem, type PrintLinkJob, type PrintLinkState, type PrintLinkView
 } from "@o-tid/contracts";
 import {
-  applyPrinterChanges, fitPrintSymbolOverride, layoutScaleOf, NO_PRINTER_CHANGES, paperSizesFor, printScaleOf, printerChangesAllowed, printerChangesOf, symbolCodeKey,
-  validatePrintProfile, type CourseSettingDocument, type PrinterChanges, type PrintProfile, type PrintSymbolOverride
+  applyPrinterChanges, fitPrintSymbolOverride, hasPrinterChanges, layoutScaleOf, livePrintBase, NO_PRINTER_CHANGES, paperSizesFor, printScaleOf,
+  printerChangesAllowed, printerProfileOn, storedPrinterChanges, symbolCodeKey, validatePrintProfile, type CourseSettingDocument, type PrinterChanges, type PrintProfile, type PrintSymbolOverride
 } from "@o-tid/course-setting";
 import { schema, type Database } from "@o-tid/database";
 import { SYMBOL_DIMENSION_FIELDS } from "@o-tid/map-file";
 import { isMapLinkToken, localRaceDate, mapLinkExpiresAt, mapLinkOpenJournaled, mapLinkStatus, raceTitle } from "@o-tid/domain";
 import { consumeAccountRequestAllowance } from "./account-throttle";
-import { courseSettingRead, courseSettingWrite, type Failure, type ReadProof, type Transaction } from "./course-setting";
+import { courseSettingRead, courseSettingWrite, loadRow, type Failure, type ReadProof, type Transaction } from "./course-setting";
 import { printJobSheets, printProfileFor } from "./course-setting-print-render";
 import { ownerProfiles, profileOwner } from "./course-setting-print-link-owner";
 import { rowContent } from "./map-content";
@@ -30,8 +30,10 @@ import { sha256Hex } from "./serialization";
  * - Ogiltig, okänd, avstängd, utgången och låst länk ger samma svar ("invalid"). Fel kod räknas på länken; efter
  *   `PRINT_LINK_MAX_FAILED_CODES` fel är den låst (arrangören skapar en ny).
  * - Ögonblicksbilden (förfrågan och dokument ur arrangörens jobb, kartans färger och arrangörens profil) tas när länken skapas.
- *   Tryckaren skickar bara sina ändringar av färgerna; servern bygger profilen (`applyPrinterChanges`) och prövar den
- *   (`printerChangesAllowed`). Hans PDF = arrangörens förfrågan och dokument med hans profil; han kan inte ändra något annat.
+ *   Tillägg 2026-11-30 («levande bas»): färgprofilen följer tävlingen – basen är arrangörens profil i tävlingens banläggning nu
+ *   (`liveBaseOf`), ögonblicksbilden bara om den inte går att räkna fram. Tryckaren skickar bara sina ändringar; de sparas som
+ *   ändringar (`changes`) och servern bygger profilen på basen (`applyPrinterChanges`) och prövar den (`printerChangesAllowed`).
+ *   Hans PDF = arrangörens förfrågan och dokument ur ögonblicksbilden med hans profil; han kan inte ändra något annat.
  * - Hans PDF:er räknas inte mot arrangörens tre aktiva jobb och syns inte i arrangörens lista (de syns i panelen).
  * - Journalen: skapad, avstängd, öppnad (högst en gång i timmen), låst, färger sparade (före och efter) och PDF skapad.
  */
@@ -123,9 +125,27 @@ function mapScaleOf(link: LinkRow): number | null {
   const scale = (itemsOf(link)[0]?.document as { event?: { mapScale?: unknown } } | undefined)?.event?.mapScale;
   return typeof scale === "number" && scale > 0 ? scale : null;
 }
-const baseOf = (link: LinkRow) => link.baseProfile as unknown as PrintProfile;
-export const changesOf = (link: LinkRow): PrinterChanges =>
-  (link.profile ? printerChangesOf(baseOf(link), link.profile as unknown as PrintProfile) : undefined) ?? NO_PRINTER_CHANGES;
+/** Tryckarens ändringar: kolumnen `changes`, annars härledda ur gamla `profile` mot ögonblicksbilden (`storedPrinterChanges`). */
+export const changesOf = (link: LinkRow): PrinterChanges => storedPrinterChanges(link);
+
+/**
+ * «Levande bas» (tillägg 2026-11-30): arrangörens profil som den är i tävlingen nu, räknad som när länken skapades
+ * (`printProfileFor` med tävlingens nuvarande banläggning och det första jobbets förfrågan). Ögonblicksbilden om banläggningen
+ * eller profilen inte finns. `live` = basen kommer från tävlingen.
+ */
+export async function liveBaseOf(tx: Transaction, link: LinkRow): Promise<{ base: PrintProfile; live: boolean }> {
+  const row = await loadRow(tx, link.raceId);
+  const first = itemsOf(link)[0];
+  return livePrintBase(() => row && first ? printProfileFor(row.document as unknown as CourseSettingDocument,
+    first.request as unknown as Parameters<typeof printProfileFor>[1]) : undefined, link.baseProfile);
+}
+
+/** Tryckarens profil nu: hans ändringar på den levande basen (basen om han inte ändrat något); undefined om de inte går att lägga på. */
+async function currentProfileOf(tx: Transaction, link: LinkRow): Promise<{ base: PrintProfile; profile: PrintProfile | undefined; live: boolean }> {
+  const { base, live } = await liveBaseOf(tx, link);
+  const changes = changesOf(link);
+  return { base, live, profile: hasPrinterChanges(changes) ? printerProfileOn(base, changes) : base };
+}
 
 const jobColumns = { id: jobs.id, label: jobs.label, status: jobs.status, createdAt: jobs.createdAt, finishedAt: jobs.finishedAt,
   pages: jobs.pages, byteLength: jobs.byteLength, error: jobs.error };
@@ -158,7 +178,7 @@ async function stateOf(tx: Transaction, raceId: string, actorId: string, now: Da
       recipient: link.recipient, lastOpenedAt: link.lastOpenedAt?.toISOString() ?? null, items: shownItems(link),
       changedColors: changes.colors.length, courseChanged: changes.course !== null, profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
       changedSymbols: changes.symbols?.length ?? 0, paperChanged: (changes.paper ?? null) !== null, courseLineChanged: (changes.courseLineScale ?? null) !== null,
-      jobs: await linkJobs(tx, link.id), profile: link.profile ?? null } : null,
+      jobs: await linkJobs(tx, link.id), profile: hasPrinterChanges(changes) ? (await currentProfileOf(tx, link)).profile ?? null : null } : null,
     profiles: await ownerProfiles(tx, await profileOwner(tx, raceId, link?.createdBy ?? actorId)) });
 }
 
@@ -291,10 +311,11 @@ export async function readPrintLinkView(db: Database, input: PrintLinkInput, now
     }
     await tx.update(links).set({ lastOpenedAt: now }).where(eq(links.id, link.id));
     const dates = await raceDates(tx, link.raceId, now);
+    const { base } = await liveBaseOf(tx, link);
     return { status: "ok" as const, response: printLinkViewSchema.parse({ formatVersion: 1, raceName: dates?.name ?? "",
       expiresAt: link.expiresAt.toISOString(), items: shownItems(link), colors: link.colors as unknown as PrintLinkColor[],
       symbols: link.symbols as unknown as PrintLinkSymbol[], mapScale: mapScaleOf(link),
-      baseProfile: link.baseProfile, changes: changesOf(link), profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
+      baseProfile: base, changes: changesOf(link), profileUpdatedAt: link.profileUpdatedAt?.toISOString() ?? null,
       map: await mapOf(tx, link.raceId), jobs: await linkJobs(tx, link.id),
       profiles: (await ownerProfiles(tx, await profileOwner(tx, link.raceId, link.createdBy))).map(({ id, name, updatedAt }) => ({ id, name, updatedAt })) }) };
   });
@@ -335,7 +356,7 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   const ids = changes.colors.map(color => color.ocadId);
   if (new Set(ids).size !== ids.length || ids.some(id => !known.has(id))) return "invalid-request";
   if (!symbolsFit(link.symbols as unknown as PrintLinkSymbol[], changes.symbols ?? [])) return "invalid-request";
-  const base = baseOf(link);
+  const { base } = await liveBaseOf(tx, link);
   const next = applyPrinterChanges(base, changes);
   if (!printerChangesAllowed(base, next)) return "invalid-request";
   try { validatePrintProfile(next); } catch { return "invalid-request"; }
@@ -353,8 +374,10 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   if (lineText(before) !== lineText(changes)) diff.courseLineScale = { before: lineText(before), after: lineText(changes) };
   // Symbolernas mått: före och efter per mått ("308.0 hatchWidth", "308.1 element 1 lineWidth").
   for (const [key, values] of symbolMeasures(before.symbols, changes.symbols)) if (values.before !== values.after) diff[key] = values;
-  const empty = changes.course === null && changes.colors.length === 0 && (changes.symbols?.length ?? 0) === 0 && !changes.paper && changes.courseLineScale == null;
-  await tx.update(links).set({ profile: empty ? null : next as unknown as Record<string, unknown>, profileUpdatedAt: now }).where(eq(links.id, link.id));
+  const empty = !hasPrinterChanges(changes);
+  // `changes` är sanningen; `profile` (profilen på basen när han sparade) skrivs för den som läser den gamla kolumnen.
+  await tx.update(links).set({ changes: changes as unknown as Record<string, unknown>, profile: empty ? null : next as unknown as Record<string, unknown>,
+    profileUpdatedAt: now }).where(eq(links.id, link.id));
   if (Object.keys(diff).length > 0) {
     await audit(tx, link.raceId, link.id, "PRINT_LINK_COLORS", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id },
       { colors: diff, ...(via ? { via } : {}) }, now);
@@ -439,9 +462,9 @@ export async function createPrintLinkJob(db: Database, input: PrintLinkInput & {
     const [today] = await tx.select({ n: sql<number>`count(*)::int` }).from(jobs)
       .where(and(eq(jobs.printLinkId, link.id), gte(jobs.createdAt, new Date(now.getTime() - DAY_MS))));
     if ((active?.n ?? 0) > 0 || (today?.n ?? 0) >= PRINT_LINK_JOBS_PER_DAY) return { status: "busy" as const };
-    const profile = (link.profile ?? link.baseProfile) as unknown as PrintProfile;
-    // Prövas igen här: jobbet får bara arrangörens profil eller en med tryckarens färger.
-    if (!printerChangesAllowed(baseOf(link), profile)) return { status: "invalid-request" as const };
+    // Arrangörens profil i tävlingen nu med tryckarens ändringar ovanpå, prövad igen (bara arrangörens profil eller en med hans ändringar).
+    const { base, profile, live } = await currentProfileOf(tx, link);
+    if (!profile || !printerChangesAllowed(base, profile)) return { status: "invalid-request" as const };
     const id = randomUUID();
     const sides = request.sides && realBacks(item) ? request.sides : undefined;
     const label = `Tryckaren: ${item.label}${sides === "FRONT" ? " (framsidor)" : sides === "BACK" ? " (baksidor)" : ""}`.slice(0, 500);
@@ -449,7 +472,7 @@ export async function createPrintLinkJob(db: Database, input: PrintLinkInput & {
       request: { ...item.request, requestId: request.requestId, profile, warningsConfirmed: true, ...(sides ? { sides } : {}) }, document: item.document,
       documentVersion: item.documentVersion, createdAt: now, createdBy: link.createdBy, printLinkId: link.id }).returning(jobColumns);
     await audit(tx, link.raceId, link.id, "PRINT_LINK_JOB_CREATED", { kind: "COURSE_SETTING_PRINT_LINK", id: link.id },
-      { job: id, item: item.id, changedColors: changesOf(link).colors.length, ...(sides ? { sides } : {}) }, now);
+      { job: id, item: item.id, changedColors: changesOf(link).colors.length, liveBase: live, ...(sides ? { sides } : {}) }, now);
     return { status: "ok" as const, created: true, job: printLinkJobSchema.parse({ ...created!, createdAt: created!.createdAt.toISOString(),
       finishedAt: created!.finishedAt?.toISOString() ?? null }) };
   });

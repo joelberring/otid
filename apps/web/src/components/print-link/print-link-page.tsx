@@ -230,6 +230,7 @@ export function PrintLinkPage() {
         {step === "colors" ? <>
           <PrinterPaper paper={paper ?? { c: 0, m: 0, y: 0, k: 0 }} changed={changes.paper != null}
             onChange={next => change(withPaperChange(changes, base, next))} />
+          <p className={styles.muted} data-testid="print-link-live-base">{text.liveBase}</p>
           <PrinterColorTable course={{ before: base.course.cmyk, beforeShown: withPaper(base.course.cmyk, base.paper), cmyk: courseCmyk,
             after: withPaper(courseCmyk, paper), changed: courseChanged }} rows={rows}
             onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}

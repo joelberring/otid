@@ -129,6 +129,7 @@
     { "idx": 124, "version": "7", "when": 1810310400000, "tag": "0150_bilder", "breakpoints": true },
     { "idx": 125, "version": "7", "when": 1810396800000, "tag": "0151_arrangemang_besok_nyckel", "breakpoints": true },
     { "idx": 126, "version": "7", "when": 1810483200000, "tag": "0152_kartprojekt_automatisk_bild", "breakpoints": true },
-    { "idx": 127, "version": "7", "when": 1810569600000, "tag": "0153_tryckarens_lank", "breakpoints": true }
+    { "idx": 127, "version": "7", "when": 1810569600000, "tag": "0153_tryckarens_lank", "breakpoints": true },
+    { "idx": 128, "version": "7", "when": 1810656000000, "tag": "0154_tryckarens_andringar", "breakpoints": true }
   ]
 }

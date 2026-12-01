@@ -2316,3 +2316,12 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Ändringar skrivs som tryckarens rader `{ match: { ocadIds }, cmyk, lighten }`; lika med ifyllt värde tas bort. Gamla `colorDecisions` gäller som förut.
 - Kontrollnummer och texter överst är förval i skog (`numbersOnTopOf`). Jobblistan har valfri `profileKey` (ingen migration).
 - Verifierat: typecheck, lint, knip och enhetstesterna. E2E-specarna (utskrift-bl, hittbarhet, banläggning-pdf/-utskrift) är omskrivna men inte körda; inget provat i webbläsare.
+
+## Tryckarens länk följer tävlingen (2026-11-30, «levande bas», ADR-0231 beslut 13)
+
+- FÖRE i tryckarens tabell, hans PDF och «Använd tryckarens ändringar» bygger på arrangörens profil i tävlingen nu, inte ögonblicksbilden; ingen ny länk behövs när färgerna ändras.
+- Tryckarens ändringar sparas som ändringar i ny kolumn `course_setting_print_link.changes` (migration 0154, bara tillägg) och läggs ovanpå; hans rader vinner.
+- Gamla länkar: ändringarna härleds ur `profile` mot `base_profile`. Basen går inte att räkna fram (dokument/profil borta): ögonblicksbilden.
+- Texter: rad vid tryckarens tabell och i arrangörens panel (sv/en).
+- Verifierat: enhetstester (`print-link-base.test.ts`), integrationstestet för länken mot lokal PostgreSQL 16, schemadrift, `pnpm typecheck`, `pnpm lint`.
+- Kvar: inte provat i webbläsare eller e2e. `print-layouts-golden.test.ts` (application) faller redan på grenens bas, inte rört.

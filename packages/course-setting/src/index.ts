@@ -86,6 +86,7 @@ export {
 export * from "./print-profile";
 export * from "./print-profile-printer";
 export * from "./print-profile-key";
+export * from "./print-link-base";
 export * from "./print-reference";
 export * from "./print-symbols";
 export * from "./color-match";

@@ -44,6 +44,8 @@ export const courseSettingPrintLinks = pgTable("course_setting_print_link", {
   symbols: jsonb("symbols").$type<Record<string, unknown>[]>().notNull().default([]),
   baseProfile: jsonb("base_profile").$type<Record<string, unknown>>().notNull(),
   profile: jsonb("profile").$type<Record<string, unknown>>(),
+  /** Migration 0154 («levande bas»): tryckarens ändringar (`PrinterChanges`), sanningen; null = härled ur `profile` mot `baseProfile`. */
+  changes: jsonb("changes").$type<Record<string, unknown>>(),
   profileUpdatedAt: timestamp("profile_updated_at", { withTimezone: true })
 });
 

@@ -10,6 +10,7 @@ export const printLinkSv = {
   share: {
     heading: "Skicka till tryck",
     intro: "Den som trycker får en länk och en kod. Hen kan bara ändra färgerna, papperet, kartsymbolernas mått och banans linjebredd och skapa egna PDF:er av utskrifterna du väljer – inte kartan, banorna eller layouten.",
+    followsRace: "Länken följer tävlingens färger – du behöver inte skicka en ny när du ändrar dem.",
     open: "Skicka till tryck",
     choose: "Utskrifter som skickas",
     noJobs: "Skapa först en PDF för tryck ovan. Klara PDF:er kan skickas.",
@@ -84,6 +85,7 @@ export const printLinkSv = {
     validUntil: (iso: string) => `Länken gäller till och med ${lastDay(iso)}.`,
     steps: "Steg",
     stepColors: "1 Färger",
+    liveBase: "FÖRE är arrangörens färger just nu. Rader du ändrat gäller före.",
     stepSymbols: "2 Symboler"
   },
   table: {

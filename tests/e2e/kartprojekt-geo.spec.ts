@@ -78,6 +78,8 @@ test("kartprojekt: markfuktighet och laserdata med Karttapullautin på geo-serve
   await laser.getByTestId("map-project-laser-search").click();
   await expect(laser.getByTestId("map-project-laser-items")).toContainText("2024-05-20 · 24E001_658_67_2550 · 123 MB", { timeout: 30_000 });
   await expect(laser.getByTestId("map-project-laser-name")).toHaveValue("Karttapullautin hela kartan");
+  // 2026-12-01: Karttapullautin är förval och hoppar över översiktsbilden; provet gäller O-Tids motor, som ger bilden.
+  await laser.getByTestId("map-project-laser-engine").selectOption("otidgeo");
   // K5c del 2: fuktigheten ur markmodellen räknas i samma jobb.
   await laser.getByTestId("map-project-laser-moisture").check();
   // K5c del 3: vegetationen ur returerna som ytor.

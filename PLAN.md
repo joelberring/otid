@@ -1697,6 +1697,18 @@ som hör till trycket (färgerna och kartsymbolernas mått) och skapar PDF:erna 
 - [ ] T2c – Det som återstår: provbit av symbolen i listan och hopp till ett ställe i kartan där symbolen finns; linjens hörn-,
   start- och slutsymboler; text; e-post från servern.
 
+## [x] Steg R – Tävlingskvällen: rättningar efter översynen inför Stockholm by Night (ägaren 2026-12-01)
+
+Översyn och fynd: projektets dokument `claude/oversyn-infor-sbn-2026-12-01.md`. Före Stockholm by Night 9 december.
+
+- [x] Reservkartor per klass i gafflade klasser, i de varianter nästa efteranmälda får; kvittot visar varianten (ADR-0213 tillägg).
+- [x] «Flytta starttider» flyttar klassens lottning (masstart, platser, vakanser).
+- [x] Utskriften jämför variantens kontroller med tävlingens (`VARIANT_DIFFERS`); publicerad startlista låser nycklarna på servern (ADR-0175 tillägg).
+- [x] Avläsningen: kort session förnyas medan stationen används (ADR-0205 tillägg), tidsgränser, inloggning i ny flik, skärmen tänd.
+- [x] Servern: tävlingsspärr för laserkörningar (ADR-0219 tillägg), inloggade åskådare till publikens instanser (ADR-0177 tillägg), minnestak och OOM-ordning, 503 vid full disk, hälsokontroll varje minut, «Tävlingskväll» i docs/drift.md.
+- [ ] Provas av ägaren: i webbläsare och på telefon (avläsning, ny flik, skärmlås), provtryck av SBN-kartorna, Caddy och minnestaken på servern.
+- [ ] Kvar: eget reservantal per klass; nyckellås också vid hel dokumentsparning, .ppen-import och återställd version; tävlingens «Första start» följer inte «Flytta starttider»; avanmälda före anmälningsstoppet stryks inte.
+
 ## Efter målet (inte nu)
 
 Ordningen bestäms av ägaren efter piloten. Kandidater: inloggning med Google

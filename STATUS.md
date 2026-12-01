@@ -2307,3 +2307,10 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Klassbyte till en lottad klass ger inte automatiskt en vakant tid; arrangören anger tid som förut.
 - Fastställande jämför beslutsrevisionens bana med klassens: en disk som ligger kvar efter banändring kan ge "fel bana" där. Pröva i steg 8.5/8.6.
 - …
+
+## Färger för tryck som tabell (grenen `farger-tabell`, 2026-11-30)
+
+- Arrangörens "Färger för tryck" har samma tabell som tryckaren (Före/Efter/CMYK/Ljusare %, kolumn BL-rad), «Fyll i från» (Kartfilen, BL skog, BL sprint) och en statusrad som alltid säger vad som gäller, hur många PDF:er som gjordes med äldre färger och att tryckarens länk följer. ADR-0215, tillägg 2026-11-30.
+- Ändringar skrivs som tryckarens rader `{ match: { ocadIds }, cmyk, lighten }`; lika med ifyllt värde tas bort. Gamla `colorDecisions` gäller som förut.
+- Kontrollnummer och texter överst är förval i skog (`numbersOnTopOf`). Jobblistan har valfri `profileKey` (ingen migration).
+- Verifierat: typecheck, lint, knip och enhetstesterna. E2E-specarna (utskrift-bl, hittbarhet, banläggning-pdf/-utskrift) är omskrivna men inte körda; inget provat i webbläsare.

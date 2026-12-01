@@ -5,9 +5,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createRace, registerAccount, reviewScreenshots, today, unique, warmCourseSetting, warmRoute } from "./helpers";
 
 /**
- * BL-profilerna (ADR-0183 beslut 7): i förhandsvisningen väljs "BL skog". O-Tid matchar kartfilens färger mot BL:s tabell
- * och visar förslaget med färgrutor före och efter, säkerhet, kartbitar, hela kartan före och efter och ordningen. Arrangören
- * godtar alla säkra, väljer BL-rad för den tvetydiga gröna, och PDF:en för tryck får BL:s violett 35/95/0/0 i CMYK.
+ * BL-profilerna (ADR-0183 beslut 7, ADR-0215 tillägg 2026-11-30): «Fyll i från: BL skog» fyller i färgtabellen direkt (säkra
+ * färger får BL:s värde, övriga filens), arrangören väljer BL-rad för den tvetydiga gröna i kolumnen BL-rad, och PDF:en för tryck
+ * får BL:s violett 35/95/0/0 i CMYK. En ändring för hand syns i statusraden, som också säger att PDF:en gjordes med äldre färger.
  */
 const fixture = (path: string) => fileURLToPath(new URL(`../../fixtures/${path}`, import.meta.url));
 
@@ -73,20 +73,19 @@ async function partShots(page: Page, part: Locator, name: string): Promise<void>
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
-async function chooseBlForest(owner: Page, raceId: string, advanced = true): Promise<void> {
+async function fillBlForest(owner: Page, raceId: string): Promise<Locator> {
   await owner.goto(`/admin/${raceId}/course-setting/print`);
   await expect(owner.getByTestId("print-sheet").first()).toHaveAttribute("data-map", "ready", { timeout: 120_000 });
-  // ADR-0215: läget "Tryck hos BL" visar bara de tveksamma färgerna; BL:s hela lista står under Avancerat.
-  await owner.getByTestId("print-colors-mode-bl").check();
-  await expect(owner.getByTestId("bl-doubtful")).toBeVisible({ timeout: 30_000 });
-  await expect(owner.getByTestId("print-profile-status")).toContainText("Färger: tryck hos BL (skog)");
-  if (!advanced) return;
-  await owner.getByTestId("print-colors-edit").click();
-  await expect(owner.getByTestId("bl-proposal")).toBeVisible({ timeout: 30_000 });
-  await expect(owner.getByTestId("bl-doubtful")).toHaveCount(0);
+  const colors = owner.getByTestId("print-profile");
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: Kartans egna färger");
+  await colors.getByTestId("print-colors-fill").selectOption("BL_FOREST");
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: BL skog", { timeout: 30_000 });
+  return colors;
 }
 
-test("utskrift-bl: BL skog, förslaget godkänns visuellt och PDF:en får BL:s violett", async ({ browser }) => {
+const rowOf = (table: Locator, name: string) => table.getByTestId("print-link-color-row").filter({ hasText: name });
+
+test("utskrift-bl: Fyll i från BL skog, BL-rad för grönt och PDF:en får BL:s violett", async ({ browser }) => {
   test.setTimeout(300_000);
   const suffix = unique();
   const owner = await registerAccount(browser, `bl.${suffix}@exempel.se`, "Bodil BL");
@@ -94,60 +93,27 @@ test("utskrift-bl: BL skog, förslaget godkänns visuellt och PDF:en får BL:s v
   await warmCourseSetting(owner, raceId);
   await warmRoute(owner, `/admin/${raceId}/course-setting/print`);
   await uploadFiles(owner, raceId, fixture("maps/kartfil.omap"), fixture("course-setting/kartfil.ppen"));
-  await chooseBlForest(owner, raceId, false);
-  // Bara de tveksamma: blått att bekräfta och grönt tvetydigt; de tre säkra godtas med en knapp.
-  const doubtful = owner.getByTestId("bl-doubtful");
-  await expect(doubtful.getByTestId("bl-row")).toHaveCount(2);
-  await expect(doubtful.locator("[data-testid=bl-row][data-confidence=SAFE]")).toHaveCount(0);
-  await expect(doubtful.getByTestId("bl-accept-safe")).toHaveText("Godta alla säkra (3)");
-  await expect(owner.getByTestId("print-profile-status")).toHaveText("Färger: tryck hos BL (skog), 5 färger kvar att godkänna");
-  await owner.getByTestId("print-colors-edit").click();
-
-  const proposal = owner.getByTestId("bl-proposal");
-  const rows = proposal.getByTestId("bl-row");
-  // Kartfilens fem använda färger: svart, brunt och gult säkra, blått att bekräfta, grönt tvetydigt (Grön 100 % eller Grön för Skid OL).
-  await expect(rows).toHaveCount(5);
-  await expect(proposal.locator("[data-testid=bl-row][data-confidence=SAFE]")).toHaveCount(3);
-  const green = proposal.locator("[data-testid=bl-row][data-confidence=AMBIGUOUS]");
-  await expect(green).toHaveCount(1);
-  await expect(green).toContainText("Grön");
-  await expect(green).toContainText("Tvetydig");
-  // Visuellt: stora färgrutor före och efter, en kartbit per färg, hela kartan före/efter och ordningen som bild.
-  const brown = proposal.locator("[data-testid=bl-row]", { hasText: "Brun för höjdkurvor mm" });
-  await expect(brown.getByTestId("bl-before")).toBeVisible();
-  const swatches = await brown.evaluate(row => [...row.querySelectorAll<HTMLElement>("[data-testid=bl-before], [data-testid=bl-after]")].map(item => getComputedStyle(item).backgroundColor));
+  const colors = await fillBlForest(owner, raceId);
+  const table = colors.getByTestId("print-profile-colors");
+  // Kartfilens fem använda färger: svart, brunt och gult säkra (BL:s värde), blått och grönt behåller filens värde.
+  await expect(table.getByTestId("print-link-color-row")).toHaveCount(5);
+  const brown = rowOf(table, "Brun för höjdkurvor mm");
+  const swatches = await brown.evaluate(row => [...row.querySelectorAll<HTMLElement>("[role=img]")].map(item => getComputedStyle(item).backgroundColor));
   expect(swatches[0]).not.toBe(swatches[1]);
-  await expect(brown.locator("img")).toBeVisible({ timeout: 30_000 });
-  await expect(proposal.getByTestId("bl-compare")).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
-  await expect(proposal.getByTestId("bl-layers")).toContainText("Banan: Violett transparent");
-  await expect(proposal.getByTestId("bl-progress")).toHaveText("0 av 5 färger godkända");
-  // Förhandskontrollen före PDF:en säger att färger är obekräftade.
+  const green = rowOf(table, "Grön");
+  const greenRow = green.locator("select");
+  await expect(greenRow).toHaveValue("");
+  await expect(greenRow.locator("option:checked")).toHaveText("ingen – filens värde");
   const pdf = owner.getByTestId("print-pdf");
-  await expect(pdf.getByTestId("print-pdf-unconfirmed")).toContainText("5 färger är inte bekräftade");
   await expect(pdf.getByTestId("print-pdf-process")).toContainText("CMYK");
-  await reviewScreenshots(owner, "utskrift-bl-forslag");
+  await reviewScreenshots(owner, "utskrift-bl-ifylld");
 
-  await proposal.getByTestId("bl-accept-safe").click();
-  await expect(proposal.getByTestId("bl-progress")).toHaveText("3 av 5 färger godkända", { timeout: 30_000 });
-  await expect(proposal.locator("[data-testid=bl-row][data-status=ACCEPTED]")).toHaveCount(3);
-  // Beslutade färger visas kompakt; "Detaljer" visar kartbiten, skälen och talen igen. BL trycker i CMYK: inget fält för dekorfärg.
-  const decided = proposal.locator("[data-testid=bl-row][data-status=ACCEPTED]").first();
-  await expect(decided).toHaveAttribute("data-compact", "yes");
-  await decided.getByTestId("bl-details").click();
-  await expect(decided).toHaveAttribute("data-compact", "no");
-  await expect(decided).toContainText("används för");
-  await decided.getByTestId("bl-details").click();
-  await expect(owner.getByTestId("print-profile-process")).toBeVisible();
-  // Den tvetydiga gröna: välj BL-rad i listan med färgrutor.
-  await green.getByTestId("bl-choose").click();
-  const choices = green.getByTestId("bl-choices");
-  await expect(choices.locator("button").first()).toBeVisible();
-  await choices.locator("button[data-row=green-100]").click();
-  await expect(green).toHaveAttribute("data-status", "ACCEPTED", { timeout: 30_000 });
-  await expect(green).toHaveAttribute("data-row", "green-100");
-  await expect(proposal.getByTestId("bl-progress")).toHaveText("4 av 5 färger godkända");
-  await expect(pdf.getByTestId("print-pdf-unconfirmed")).toContainText("1 färg är inte bekräftad");
-  // Godkännandet är sparat i tävlingens kopia av profilen, inte i kartfilen.
+  // Den tvetydiga gröna: välj BL-rad i kolumnen.
+  await greenRow.selectOption("green-100");
+  await expect(greenRow).toHaveValue("green-100", { timeout: 30_000 });
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: BL skog");
+  await expect(pdf.getByTestId("print-pdf-unconfirmed")).toContainText("Alla kartans färger har en BL-rad");
+  // Valet är sparat i tävlingens kopia av profilen, inte i kartfilen.
   const admin = `/api/admin/races/${raceId}/administrator`;
   const state = await (await owner.request.get(`${admin}/course-setting`)).json() as { setting: { document: { event: {
     printProfileId: string; printProfiles: { id: string; basedOn: string; colorDecisions: { name: string; row: string | null }[] }[] } } } };
@@ -156,8 +122,9 @@ test("utskrift-bl: BL skog, förslaget godkänns visuellt och PDF:en får BL:s v
   expect(event.printProfiles[0]).toMatchObject({ basedOn: "bl-forest-2026-11-02" });
   expect(event.printProfiles[0]!.colorDecisions).toEqual(expect.arrayContaining([{ ocadId: 4, name: "Grön", cmyk: { c: 76, m: 0, y: 91, k: 0 }, row: "green-100" }]));
 
-  // PDF:en: varningen (en obekräftad färg) bekräftas, jobbet skrivs och har BL:s violett och brun i CMYK, inga dekorfärger.
-  await pdf.getByTestId("print-pdf-confirm").check();
+  // PDF:en har BL:s violett och brun i CMYK, inga dekorfärger.
+  const confirm = pdf.getByTestId("print-pdf-confirm");
+  if (await confirm.count() > 0) await confirm.check();
   await pdf.getByTestId("print-pdf-press").click();
   const job = pdf.getByTestId("print-job").first();
   await expect(job).toHaveAttribute("data-status", "DONE", { timeout: 180_000 });
@@ -168,11 +135,21 @@ test("utskrift-bl: BL skog, förslaget godkänns visuellt och PDF:en får BL:s v
   expect(content).toContain("0.35 0.95 0 0 K");
   expect(content).toContain("0 0.75 1 0.33 K");
   expect(content).not.toContain("0.2 1 0 0 K");
-  await reviewScreenshots(owner, "utskrift-bl-godkant");
+
+  // En ändring för hand: raden blir ändrad, statusraden räknar den och säger att PDF:en gjordes med äldre färger.
+  const brownK = brown.getByLabel("Brun för höjdkurvor mm, K");
+  await brownK.fill("30");
+  await expect(brown).toHaveAttribute("data-changed", "true");
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: BL skog · 1 ändrade för hand", { timeout: 30_000 });
+  await expect(colors.getByTestId("print-colors-stale")).toHaveText("1 PDF gjordes med äldre färger – skapa den igen.", { timeout: 30_000 });
+  // Tillbaka till BL:s värde: raden tas bort.
+  await brownK.fill("33");
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: BL skog", { timeout: 30_000 });
+  await reviewScreenshots(owner, "utskrift-bl-klar");
 });
 
 /**
- * Med ägarens Högdalen (`OTID_E2E_SBN_DIR`, aldrig i repot): förslaget godkänns helt (säkra, bekräftade och valda rader)
+ * Med ägarens Högdalen (`OTID_E2E_SBN_DIR`, aldrig i repot): färgerna fylls i från BL skog
  * och skärmbilderna och PDF:en sparas i `E2E_SCREENSHOT_DIR` för granskning.
  */
 const sbnDir = process.env.OTID_E2E_SBN_DIR;
@@ -187,46 +164,13 @@ test("utskrift-bl med ägarens Högdalen (OTID_E2E_SBN_DIR)", async ({ browser }
   await warmCourseSetting(owner, raceId);
   await warmRoute(owner, `/admin/${raceId}/course-setting/print`);
   await uploadFiles(owner, raceId, `${sbnDir}/${mapFile}`, `${sbnDir}/SBN26_2.ppen`);
-  await chooseBlForest(owner, raceId);
-  const proposal = owner.getByTestId("bl-proposal");
-  await expect(proposal.getByTestId("bl-compare")).toHaveAttribute("data-ready", "yes", { timeout: 120_000 });
+  const colors = await fillBlForest(owner, raceId);
+  await colors.getByTestId("print-colors-compare").locator("summary").click();
+  await expect(colors.getByTestId("bl-compare")).toHaveAttribute("data-ready", "yes", { timeout: 120_000 });
   await owner.waitForTimeout(3000);
-  const counts = await proposal.getByTestId("bl-row").evaluateAll(items => items.map(item => item.getAttribute("data-confidence")));
-  console.info(`Högdalen BL skog: ${JSON.stringify(counts.reduce<Record<string, number>>((all, item) => ({ ...all, [item!]: (all[item!] ?? 0) + 1 }), {}))}`);
-  await reviewScreenshots(owner, "hogdalen-bl-fore");
-  // Delarna för granskning: jämförelsen med reglaget, ordningen och en rad av varje slag (med kartbiten där färgen är tänd).
-  await partShots(owner, proposal.locator("section", { has: owner.getByTestId("bl-compare") }), "hogdalen-bl-jamforelse");
-  await partShots(owner, proposal.getByTestId("bl-layers"), "hogdalen-bl-lager");
-  for (const confidence of ["SAFE", "CONFIRM"]) {
-    const row = proposal.locator(`[data-testid=bl-row][data-confidence=${confidence}]`).first();
-    await expect(row.locator("img")).toBeVisible({ timeout: 30_000 });
-    await partShots(owner, row, `hogdalen-bl-rad-${confidence.toLowerCase()}`);
-  }
-  const ambiguous = proposal.locator("[data-testid=bl-row][data-confidence=AMBIGUOUS]").first();
-  await ambiguous.getByTestId("bl-choose").click();
-  await expect(ambiguous.getByTestId("bl-choices")).toBeVisible();
-  await partShots(owner, ambiguous, "hogdalen-bl-rad-tvetydig-valj");
-  await ambiguous.getByTestId("bl-choose").click();
-  await proposal.getByTestId("bl-accept-safe").click();
-  await expect(proposal.getByTestId("bl-accept-safe")).toBeDisabled({ timeout: 30_000 });
-  // De som behöver bekräftas: godta förslaget; de tvetydiga: välj den första raden i listan.
-  for (const confidence of ["CONFIRM", "AMBIGUOUS"]) {
-    const pending = proposal.locator(`[data-testid=bl-row][data-status=PENDING][data-confidence=${confidence}]`);
-    for (let left = await pending.count(); left > 0; left = await pending.count()) {
-      const row = pending.first();
-      if (confidence === "CONFIRM") {
-        const accept = row.getByTestId("bl-accept");
-        if (await accept.count() > 0) await accept.click(); else await row.getByTestId("bl-keep").click();
-      } else {
-        await row.getByTestId("bl-choose").click();
-        await row.getByTestId("bl-choices").locator("button").first().click();
-      }
-      await expect(pending).toHaveCount(left - 1, { timeout: 30_000 });
-    }
-  }
-  await expect(owner.getByTestId("print-pdf").getByTestId("print-pdf-unconfirmed")).toContainText("Alla kartans färger är godkända", { timeout: 30_000 });
-  await owner.waitForTimeout(3000);
-  await reviewScreenshots(owner, "hogdalen-bl-godkant");
+  await reviewScreenshots(owner, "hogdalen-bl-ifylld");
+  await partShots(owner, colors.getByTestId("print-colors-compare"), "hogdalen-bl-jamforelse");
+  await partShots(owner, colors.getByTestId("print-profile-colors"), "hogdalen-bl-tabell");
   const pdf = owner.getByTestId("print-pdf");
   const confirm = pdf.getByTestId("print-pdf-confirm");
   if (await confirm.count() > 0) await confirm.check();

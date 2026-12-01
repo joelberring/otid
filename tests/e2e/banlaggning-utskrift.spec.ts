@@ -144,17 +144,13 @@ test("banläggning-utskrift: förbjudet område, beskrivningen på kartan, A4 li
   await expect(sheet).toHaveCount(document.courses.length + 1);
   await expect(sheet.first().getByTestId("print-frame")).toHaveCount(4);
 
-  // Utskriftsprofilen: kartans färger ur filen, Kontorsskrivare (ljusare grönt) väljs för tävlingen och kartan ritas om.
-  // ADR-0211 beslut 6: färgerna som en kompakt rad; "Redigera färger" öppnar flödet, "Justera färger för hand" tabellen.
+  // Färgerna (ADR-0215, tillägg 2026-11-30): tabellen som tryckarens; «Fyll i från: BL skog» sparas för tävlingen och kartan ritas om.
   const profile = owner.getByTestId("print-profile");
   await expect(profile.getByTestId("print-profile-status")).toBeVisible();
-  await profile.getByTestId("print-colors-edit").click();
-  await profile.getByTestId("print-colors-manual").locator("summary").click();
   await expect(profile.getByTestId("print-profile-colors").locator("tbody tr").first()).toBeVisible({ timeout: 60_000 });
-  await expect(profile.getByTestId("print-preflight")).toBeVisible();
-  await profile.getByTestId("print-profile-select").selectOption("office");
+  await profile.getByTestId("print-colors-fill").selectOption("BL_FOREST");
   await expect.poll(async () => ((await (await owner.request.get(`${admin}/course-setting`)).json()) as { setting: { document: { event: { printProfileId?: string } } } })
-    .setting.document.event.printProfileId, { timeout: 15_000 }).toBe("office");
+    .setting.document.event.printProfileId, { timeout: 15_000 }).toBe("bl-forest-2026-11-02-godkand");
   await expect(sheet.first()).toHaveAttribute("data-map", "ready", { timeout: 60_000 });
   await reviewScreenshots(owner, "banlaggning-utskrift-mall-profil", [1280]);
 

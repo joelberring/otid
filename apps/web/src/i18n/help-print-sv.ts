@@ -57,7 +57,7 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
       "Skalan hör till banan: ”Skala för banan” under fliken ”Banor” i banans egenskaper. Välj den tidigt, för ringarnas storlek och numren följer den. Fliken ”Utsnitt” visar den och har ”Ändra i banans egenskaper”.",
       "Fliken ”Utsnitt” i banläggningen har ”Förhandsvisning och utskrift”, som öppnar utskriftssidan, och ”Papperet i Layout”. Utskriftssidan har bara vad som skrivs ut, hur många, färgerna och PDF eller skrivare, uppifrån:",
       [
-        "”Färger för tryck”: en rad om vad som gäller, ”Fyll i från” och en färgtabell som tryckarens. Se [Färger för tryck](#bl-farger).",
+        "”Färger för tryck”: en rad om vad som gäller, ”Fyll i från:” och en färgtabell som tryckarens. Se [Färger för tryck](#bl-farger).",
         "”Skriv ut”: välj ”Banor”, ”En karta per löpare (i samma ordning som Kartor till starten)”, ”Klasser” eller ”Provark (ett av varje)”, och vilka banor.",
         "”Skriv ut på skrivare”: ett snabbt utkast på din egen skrivare; färgerna är inte tryckkvalitet.",
         "”Skapa PDF för tryckeriet”, bredvid: PDF:en med kartan som vektorer, i färgerna enligt ”Färger för tryck”.",
@@ -181,20 +181,22 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
     views: ["CS_PRINT_PAGE", "CS_PRINT"],
     body: [
       "Under ”Färger för tryck” på utskriftssidan bestäms hur kartans och banans färger trycks. Kartfilen ändras aldrig.",
-      "Raden överst säger alltid vad som gäller, t.ex. ”Färger: BL skog · 3 ändrade för hand”. Under den står hur många PDF:er som gjordes med äldre färger och behöver skapas igen.",
+      "Raden överst säger alltid vad som gäller, t.ex. Färger: BL skog · 3 ändrade för hand. Under den står hur många PDF:er som gjordes med äldre färger och behöver skapas igen.",
       [
-        "”Fyll i från”: ”Kartfilen” (förval), ”BL skog” eller ”BL sprint”. Tabellen fylls i direkt; den BL som passar kartans norm står först.",
+        "”Fyll i från:”: ”Kartfilen” (förval), ”BL skog” eller ”BL sprint”. Tabellen fylls i direkt; den BL som passar kartans norm står först.",
         "Med BL får färger med säker matchning BL:s värde. Övriga behåller filens värde.",
         "Tabellen är samma som tryckaren ser: Nr, Före (kartfilen), Efter (det som trycks), Namn, C, M, Y, K och Ljusare %. Banan står överst.",
-        "Skriv ett nytt värde direkt i fältet. Raden blir ”ändrad”; ”Återställ” ger tillbaka det ”Fyll i från” gav.",
+        "Skriv ett nytt värde direkt i fältet. Raden blir ”ändrad”; ”Återställ” ger tillbaka det ”Fyll i från:” gav.",
         "Med BL visar kolumnen ”BL-rad” vilken rad i BL:s tabell som gäller, eller ”ingen – filens värde”. Välj en annan rad där.",
         "Tryckarens länk följer färgerna här. Rader som tryckaren själv ändrat gäller före."
       ],
       "Under tabellen:",
       [
-        "”Lägg banan i normens färgordning”: ringar och linjer under svart och 100 %-färger, över asfalt, byggnadsytor och raster. På varje sida ligger färgerna i kartfilens ordning.",
+        "”Lägg banan i normens färgordning”: ringar och linjer under svart och 100 %-färger, över asfalt, byggnadsytor och raster.",
+        "På varje sida av banan ligger färgerna i kartfilens ordning.",
         "”Norm”: skog (ISOM) eller sprint (ISSprOM), förvalt ur kartan.",
-        "”Kontrollnummer och texter överst” är förvalt. Kryssa ur för att lägga numren under kurvor, svart och blått i skog, som i normens bilaga. I sprint ligger de alltid överst.",
+        "”Kontrollnummer och texter överst” är förvalt. Kryssa ur för att lägga numren under kurvor, svart och blått i skog, som i bilagan.",
+        "I sprint ligger numren alltid överst.",
         "”Hela kartan före och efter”: dra reglaget mellan kartfilens färger och de som trycks.",
         "”Mer”: ladda ned eller läs in profilen som JSON."
       ],

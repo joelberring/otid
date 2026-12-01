@@ -40,19 +40,12 @@ test("banläggning-pdf: PDF för tryck och för kontorsskrivare ur förhandsvisn
   await expect(panel.getByTestId("print-pdf-honesty")).toContainText("provtryck hos tryckeriet");
   await expect(panel.getByTestId("print-pdf-preflight")).toHaveAttribute("data-can-print", "yes", { timeout: 60_000 });
 
-  // ADR-0215: färgerna är en statusrad med förvalet "Kartans egna färger" (normens ordning, inget att ställa in) och
-  // "Avancerat" stängt; "Visa" fäller ut kartans färger över och under banan.
+  // ADR-0215 (tillägg 2026-11-30): statusraden säger förvalet "Kartans egna färger"; tabellen som tryckarens står direkt.
   const colors = owner.getByTestId("print-profile");
-  await expect(colors.getByTestId("print-profile-status")).toHaveText(/^Färger: kartans egna, i normens ordning \(\d+ färger, \d+ över banan\)$/);
-  await expect(colors).toHaveAttribute("data-mode", "MAP_OWN");
-  await expect(colors.getByTestId("print-colors-mode-map")).toBeChecked();
-  await expect(colors.getByTestId("print-colors-advanced")).not.toHaveAttribute("open");
-  await expect(colors.getByTestId("print-profile-select")).toHaveCount(0);
-  await expect(colors.getByTestId("print-colors-details")).toHaveCount(0);
-  await colors.getByTestId("print-colors-show").click();
-  await expect(colors.getByTestId("print-colors-details")).toContainText("Normen ur kartan: Skog (ISOM).");
-  await expect(colors.getByTestId("print-colors-over")).toBeVisible();
-  await colors.getByTestId("print-colors-show").click();
+  await expect(colors.getByTestId("print-profile-status")).toHaveText("Färger: Kartans egna färger");
+  await expect(colors).toHaveAttribute("data-source", "FILE");
+  await expect(colors.getByTestId("print-colors-fill")).toHaveValue("FILE");
+  await expect(colors.getByTestId("print-profile-colors").getByTestId("print-link-color-row").first()).toBeVisible();
 
   const pressRequest = owner.waitForRequest(request => request.method() === "POST" && /\/print-jobs$/.test(request.url()));
   await panel.getByTestId("print-pdf-press").click();
@@ -92,14 +85,12 @@ test("banläggning-pdf: PDF för tryck och för kontorsskrivare ur förhandsvisn
   expect(officePdf.startsWith("%PDF-")).toBe(true);
   expect(officePdf).not.toMatch(/\/Separation/);
 
-  // Normens färgordning (ADR-0211 beslut 3 och 11, förval enligt ADR-0215): numren i undre lila i skog; förhandsvisningen
+  // Normens färgordning (ADR-0211 beslut 3 och 11, förval enligt ADR-0215): numren överst (tillägg 2026-11-30); förhandsvisningen
   // blandar kartans färger över banan med lilan (Darken) och kontorsskrivarens PDF gör likadant (/BM /Darken), så att den ser ut som trycket.
-  // Under Avancerat står ordningen ikryssad utan att någon gjort något, och inget har sparats i tävlingen.
-  await colors.getByTestId("print-colors-edit").click();
-  await expect(colors).toHaveAttribute("data-open", "yes");
+  // Ordningen och "Kontrollnummer och texter överst" står ikryssade utan att någon gjort något, och inget har sparats i tävlingen.
   await expect(colors.getByTestId("bl-course-layer")).toBeChecked();
-  await expect(colors.getByTestId("print-colors-numbers-top")).not.toBeChecked();
-  await expect(colors.getByTestId("print-colors-order-help")).toContainText("Kurvorna korsar numren");
+  await expect(colors.getByTestId("print-colors-numbers-top")).toBeChecked();
+  await expect(colors.getByTestId("print-colors-order-help")).toContainText("Kontrollnummer, texter och markeringar ligger överst");
   const saved = ((await (await owner.request.get(`${admin}/course-setting`)).json()) as {
     setting: { document: { event: { printProfileId?: string; printProfiles?: unknown[] } } } }).setting.document.event;
   expect(saved.printProfileId).toBeUndefined();

@@ -58,9 +58,11 @@ describe("gamla dokument utan layouter (ADR-0217 beslut 9)", () => {
   // 2026-11-17: ny hash när hela kartan ritas under banan och färgerna över banan en gång till (ADR-0211 beslut 14).
   // 2026-11-25: ny hash efter OCAD/OMAP-ritfixar (cirkelradie, anpassade styrpunkter och tryckordning i Etapp 3).
   // 2026-11-26: ny hash efter Etapp 1 tryckfilsfixar (office med courseLayer: REFERENCE, isolerade CMYK-grupper, slutna cirklar, 3-decimalstext).
+  // 2026-11-30: ny hash när "Kontrollnummer och texter överst" blev förval i skog (ADR-0215, tillägg 2026-11-30; prövat: med
+  // det gamla förvalet blir hashen den förra).
   it("PDF:en är byte för byte densamma som före layouterna", async () => {
-    expect(await pdfHash("kartfil.ppen")).toBe("4fa83d19e93c55e950c9bb61062156d583452eceae8d6491397e3f0a49ab9be9");
-    expect(await pdfHash("kartbyte.ppen")).toBe("fba4ea88d4b04190bf930578b2c9c770c11cfc5162f019ecb02c523dfd972526");
+    expect(await pdfHash("kartfil.ppen")).toBe("85eae5eaaaecba306596dd6150166b413fb722dbb3be049dbe4b11b6d04c57f2");
+    expect(await pdfHash("kartbyte.ppen")).toBe("5bb41b8523a71abd08cbab92d4cb8e237fd71ff740e3460a9d9057338f55cd6c");
   });
 });
 

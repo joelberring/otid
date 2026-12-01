@@ -22,6 +22,9 @@ import { PrinterColorTable } from "../print-link/print-link-table";
 import { Button, Notice } from "../ui";
 import styles from "./course-setting-print-page.module.css";
 
+/** Profilen utan ett valfritt fält (papperet, normen). */
+const withoutKey = (profile: PrintProfile, key: "paper" | "pressNorm") => Object.fromEntries(Object.entries(profile).filter(([name]) => name !== key)) as unknown as PrintProfile;
+
 /** Fälten sparas när man slutat skriva en stund (som tryckarens tabell); val och kryssrutor sparas direkt. */
 const SAVE_DELAY_MS = 800;
 
@@ -133,9 +136,7 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
     </div>
     <p className={styles.muted}>{text.fillHelp}</p>
     {paper && hasPaperAdjust(paper) && <PrinterPaper paper={paper} changed onChange={next => change(current => {
-      if (next) return { ...current, paper: next };
-      const { paper: _removed, ...rest } = current;
-      return rest as PrintProfile;
+      return next ? { ...current, paper: next } : withoutKey(current, "paper");
     })} />}
     {colors.length === 0 ? <p className={styles.muted}>{text.noColors}</p>
       : <PrinterColorTable testId="print-profile-colors" readOnly={readOnly} help={text.tableHelp} rows={rows}
@@ -167,9 +168,7 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
       <label className={styles.field}>{text.norm}
         <select value={active.pressNorm ?? ""} disabled={readOnly || !normOrdered} data-testid="print-colors-norm"
           onChange={event => change(current => {
-            if (event.target.value) return { ...current, pressNorm: event.target.value as PressNorm };
-            const { pressNorm: _removed, ...rest } = current;
-            return rest as PrintProfile;
+            return event.target.value ? { ...current, pressNorm: event.target.value as PressNorm } : withoutKey(current, "pressNorm");
           }, true)}>
           <option value="">{text.normAuto(text.norms[detectedNorm])}</option>
           <option value="ISOM">{text.norms.ISOM}</option>

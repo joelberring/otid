@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, sheetLayoutSheets, mapColorAdjust, printSheetGroups } from "@o-tid/course-setting";
+import { applyEdit, BUILT_IN_PRINT_PROFILES, BUILT_IN_SHEET_LAYOUTS, sheetLayoutSheets, printSheetGroups } from "@o-tid/course-setting";
 import type { MapBundleResponse } from "@o-tid/contracts";
 import { gridOf, prepareImportedProfile, regrid, uniqueProfileId } from "./course-setting-print-settings";
 import { runnerPrintItems } from "./course-setting-runner-print";
 import { testDocument } from "./course-setting-test-document";
 
-const asFile = BUILT_IN_PRINT_PROFILES.find(profile => profile.id === "as-file")!;
-const office = BUILT_IN_PRINT_PROFILES.find(profile => profile.id === "office")!;
 const mapOwn = BUILT_IN_PRINT_PROFILES.find(profile => profile.id === "map-own")!;
 
 describe("utskriftsprofilen på utskriftssidan (steg 64)", () => {

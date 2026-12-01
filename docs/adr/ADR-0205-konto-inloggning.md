@@ -162,3 +162,32 @@ någon annan registrerade först, inbjuden, Google och återställningen), `orga
 registreringen, bekräftelsen och kontrollen), `tests/e2e/konto-inloggning.spec.ts` (ny: samma webbläsare och någon annans
 registrering) och hjälparna i `tests/e2e/helpers.ts` (`registerAccount` bekräftar i samma kontext utan lösenord).
 
+
+## Tillägg 2026-12-01: avläsningsstationen förnyar en kort session (granskningen inför nattävlingen 2026-12-09)
+
+Bakgrund: utan "Kom ihåg mig" (beslut 10) gäller inloggningen tolv timmar och förlängs aldrig. Den som loggar in på avläsningen
+kl. 09 får 401 kl. 21, mitt i en nattävling. Kön klarar sig, men länken "Logga in" öppnades i samma flik och tog ner stationen
+(USB-stationen och Reader BT kopplades ner och Reader BT måste väljas på nytt).
+
+1. **En station som används loggas inte ut.** När avläsningspaketet hämtas eller avläsningar tas emot
+   (`readout-package` och `readouts`, `readout-station-route-handlers.ts`) med en kort session som gäller men har mindre än sex
+   timmar kvar, får svaret en förnyad session som gäller till nu plus tolv timmar (`renewShortSessionForReadout`). Bara de två
+   rutterna; andra sidor förnyar aldrig.
+2. **Gränser.** En lång session ("Kom ihåg mig", 30 dygn) rörs inte. En session som gått ut eller loggats ut väcks inte. En kort
+   session förnyas aldrig längre än tre dygn efter inloggningen (`SHORT_SESSION_MAX_LIFETIME_MS`), för lånade datorer.
+3. **Ny rad, samma inloggning.** `user_account_session` får inte ändras (databasens spärr), och ingen migration behövs: förnyelsen
+   är en ny sessionsrad med samma konto, lösenordsversion och `issued_at` som den gamla, så att "nyss inloggad" (Google-flytten) och
+   slaget består. En session räknas som kort när den gäller högst tre dygn från `issued_at` (`sessionRemembered`, tidigare tolv
+   timmar). Finns redan en efterträdare (samma konto och `issued_at`, senare slut) görs ingen till, så två samtidiga begäran ger
+   en ny session. Den gamla spärras inte: en samtidig begäran med den gamla kakan går igenom, och den går ut inom sex timmar.
+4. **Kakan är fortfarande en sessionskaka.** Svaret sätter den nya sessionens och CSRF-kakans värden utan `Expires` (de gäller
+   högst tolv timmar), så webbläsaren glömmer dem när den stängs som förut. Går förnyelsen inte loggas felet och svaret går ut
+   ändå (avläsningen är redan mottagen).
+5. **Stationen.** Svaren har rubriken `x-otid-session-expires`; avläsningen varnar när inloggningen går ut inom en timme. "Logga in"
+   öppnas i en ny flik, och stationen prövar genast igen när fliken får fokus eller syns, så att kön skickas utan omladdning.
+
+Valt bort: att ändra raden (kräver en migration som tar bort spärren på en tävlingsvecka); att förnya på alla sidor (beslut 10
+gäller lånade datorer, och det är bara avläsningen som pågår en hel tävlingsdag och natt); en beständig kaka.
+
+Följder: ingen migration. Tester: `adr-0205-avlasningens-session.test.ts` (förnyas under sex timmar, inte en lång, inte en utgången
+eller utloggad, högst tre dygn), `readout-station-route-handlers.test.ts` (sessionskakan, rubriken, fel vid förnyelsen).

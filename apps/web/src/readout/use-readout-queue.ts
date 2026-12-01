@@ -8,7 +8,7 @@ import { useTexts } from "../components/language-provider";
 import type { ReadoutPackage } from "@o-tid/contracts";
 import { accountCsrf, fetchReadoutPackage } from "./api";
 import type { OtherRacePending, QueuedReadout, QueuedRegistration, ReadoutStore } from "./store";
-import { requeueLocallyInvalid, syncPending, unavailableBackoffMs } from "./sync";
+import { requeueLocallyInvalid, syncPending, TIMEOUT_STATUS, unavailableBackoffMs } from "./sync";
 import { loadFailedReadouts, syncFailedReadouts, type FailedReadout } from "./failed-readouts";
 import type { PartyAction, PartyActionStore, QueuedPartyAction } from "./party-store";
 import { syncPartyActions } from "./party-sync";
@@ -27,6 +27,10 @@ export function useReadoutQueue(raceId: string | undefined, store: ReadoutStore,
   const [registrations, setRegistrations] = useState<QueuedRegistration[]>([]);
   const [online, setOnline] = useState(navigator.onLine);
   const [loginNeeded, setLoginNeeded] = useState(false);
+  const loginNeededRef = useRef(false);
+  useEffect(() => { loginNeededRef.current = loginNeeded; }, [loginNeeded]);
+  // ADR-0205 tillägg 2026-12-01: när inloggningen går ut enligt serverns senaste paketsvar (förnyas medan stationen används).
+  const [sessionExpiresAt, setSessionExpiresAt] = useState<string>();
   const [syncProblem, setSyncProblem] = useState<string>();
   // Översynen 2026-11-02: servern svarar inte (502/503/504). Kön skickas igen automatiskt med växande väntan.
   const [serverDown, setServerDown] = useState<{ status: number; retryInMs: number }>();
@@ -59,6 +63,7 @@ export function useReadoutQueue(raceId: string | undefined, store: ReadoutStore,
     if (outcome.kind === "ok") {
       await storeRef.current.savePackage(outcome.value);
       pkgRef.current = outcome.value; setPkg(outcome.value); setOnline(true); setLoginNeeded(false);
+      setSessionExpiresAt(outcome.sessionExpiresAt);
     } else if (outcome.kind === "unauthorized") setLoginNeeded(true);
     else if (outcome.kind === "offline") setOnline(false);
   }, [raceId]);
@@ -70,9 +75,14 @@ export function useReadoutQueue(raceId: string | undefined, store: ReadoutStore,
     if (!force && Date.now() < retryAt.current) return;
     syncing.current = true;
     try {
+      // Varje anrop har en tidsgräns (`network.ts`), så en halvöppen anslutning håller inte synken för alltid; `finally`
+      // släpper alltid spärren.
       const deps = { fetch: window.fetch.bind(window), csrf: accountCsrf };
       const outcome = await syncPending(storeRef.current, raceId, deps);
-      setLoginNeeded(outcome.kind === "unauthorized");
+      // Bara ett svar från servern ändrar beskedet: en tom kö (idle) och nätfel säger inget om inloggningen.
+      if (outcome.kind === "unauthorized") setLoginNeeded(true);
+      else if (outcome.kind === "synced" || outcome.kind === "failed" || outcome.kind === "throttled" ||
+        (outcome.kind === "unavailable" && outcome.status !== TIMEOUT_STATUS)) setLoginNeeded(false);
       if (outcome.kind === "offline") setOnline(false);
       if (outcome.kind === "unavailable") {
         unavailableCount.current += 1;
@@ -85,6 +95,10 @@ export function useReadoutQueue(raceId: string | undefined, store: ReadoutStore,
         unavailableCount.current = 0; retryAt.current = 0; setServerDown(undefined);
       }
       if (outcome.kind === "synced" || outcome.kind === "idle") { setOnline(true); setSyncProblem(undefined); }
+      // Granskningen 2026-12-01: en direktanmälan som inte gick fram stoppar inte de andra brickornas avläsningar.
+      if (outcome.kind === "synced" && outcome.registrationFailed) {
+        setSyncProblem(t.registrationFailed(outcome.registrationFailed.cardNumber, outcome.registrationFailed.status));
+      }
       if (outcome.kind === "failed") setSyncProblem(t.syncFailed(outcome.status));
       if (outcome.kind === "throttled") setSyncProblem(t.syncThrottled);
       // Kvitterade direktanmälningar finns nu i serverns paket; hämta det så att brickan är känd även utan den lokala kön.
@@ -131,11 +145,22 @@ export function useReadoutQueue(raceId: string | undefined, store: ReadoutStore,
     const packageTimer = setInterval(() => { void refreshPackage(); }, PACKAGE_INTERVAL_MS);
     const wentOnline = () => { setOnline(true); void refreshPackage().then(() => sync(true)); };
     const wentOffline = () => setOnline(false);
+    // Granskningen 2026-12-01: tillbaka till fliken (t.ex. efter inloggningen i en ny flik, eller när telefonen låses upp):
+    // pröva genast i stället för att vänta på nästa paket. Efter en utgången inloggning hämtas paketet (som visar att
+    // inloggningen gäller igen) och kön skickas utan att vänta ut en paus.
+    const cameBack = () => {
+      if (document.visibilityState !== "visible") return;
+      if (loginNeededRef.current) void refreshPackage().then(() => sync(true));
+      else void sync();
+    };
     window.addEventListener("online", wentOnline);
     window.addEventListener("offline", wentOffline);
+    window.addEventListener("focus", cameBack);
+    document.addEventListener("visibilitychange", cameBack);
     return () => {
       clearInterval(syncTimer); clearInterval(packageTimer);
       window.removeEventListener("online", wentOnline); window.removeEventListener("offline", wentOffline);
+      window.removeEventListener("focus", cameBack); document.removeEventListener("visibilitychange", cameBack);
     };
   }, [raceId, refreshPackage, sync, reload]);
 
@@ -146,6 +171,6 @@ export function useReadoutQueue(raceId: string | undefined, store: ReadoutStore,
     void sync();
   }, [raceId, reload, sync]);
 
-  return { pkg, pkgRef, items, itemsRef, elsewhere, registrations, registrationsRef, online, loginNeeded, syncProblem, serverDown,
+  return { pkg, pkgRef, items, itemsRef, elsewhere, registrations, registrationsRef, online, loginNeeded, sessionExpiresAt, syncProblem, serverDown,
     failedReadouts, setFailedReadouts, persistent, storeRef, partyActions, reload, sync, addPartyAction };
 }

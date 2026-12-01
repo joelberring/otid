@@ -32,7 +32,7 @@ export const readoutTextEn: Texts<typeof readoutText> = {
   queueWaiting: count => `${count} waiting`,
   serverDown: "The server is not answering",
   queueServerDown: count => `${count} queued here – sent when the server answers`,
-  serverDownNotice: (status, seconds) => `The server is not answering (${status}). The readouts are queued on this computer `
+  serverDownNotice: (status, seconds) => `The server is not answering (${status === 0 ? "no answer" : status}). The readouts are queued on this computer `
     + `and sent automatically; next attempt in ${seconds} s. Keep reading out as usual.`,
   packageMissing: "Missing",
   packageUpdated: fetched => `Updated ${fetched}`,
@@ -210,8 +210,12 @@ export const readoutTextEn: Texts<typeof readoutText> = {
   exerciseNoFinish: "Read out: without finish",
   exerciseUnknown: "Read out: unknown card",
   exerciseRunnerDatabase: "Read out: card from the runner database",
-  loginNeeded: "The sign-in has expired. Sign in again to send the queue. Readouts are saved meanwhile.",
-  login: "Sign in",
+  loginNeeded: "The sign-in has expired. Readouts are saved meanwhile. Sign in in a new tab and keep this one open; the queue is sent once you are signed in.",
+  login: "Sign in (new tab)",
+  sessionExpiresSoon: time => `The sign-in expires at ${time}. Sign in again in a new tab before then; keep this tab open.`,
+  registrationFailed: (card, status) => `The entry for card ${card} did not go through (${status === 0 ? "no answer" : `the server answered ${status}`}). `
+    + "It stays and is sent again; later read-outs of the card wait for it. Other read-outs are sent as usual.",
+  wakeLockFailed: "The screen may turn off, which stops the read-out. Turn off the screen lock on the phone.",
   manage: "Manage event",
   results: "Results",
   syncFailed: status => `The server answered ${status}. The queue stays and is sent again.`,

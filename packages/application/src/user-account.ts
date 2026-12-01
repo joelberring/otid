@@ -351,11 +351,71 @@ export async function loginUserAccount(
   });
 }
 
-/** ADR-0205 tillägg: är sessionen en kort (utan "Kom ihåg mig")? En ny session för samma enhet får samma slag. */
+/**
+ * ADR-0205 tillägg: är sessionen en lång ("Kom ihåg mig")? En ny session för samma enhet får samma slag. Tillägget 2026-12-01:
+ * en kort session kan ha förlängts av avläsningen, men aldrig längre än `SHORT_SESSION_MAX_LIFETIME_MS` från inloggningen.
+ */
 export async function sessionRemembered(tx: DbExecutor, sessionId: string): Promise<boolean> {
   const [session] = await tx.select({ issuedAt: schema.userAccountSessions.issuedAt, expiresAt: schema.userAccountSessions.expiresAt })
     .from(schema.userAccountSessions).where(eq(schema.userAccountSessions.id, sessionId));
-  return !session || session.expiresAt.getTime() - session.issuedAt.getTime() > SHORT_SESSION_LIFETIME_MS;
+  return !session || session.expiresAt.getTime() - session.issuedAt.getTime() > SHORT_SESSION_MAX_LIFETIME_MS;
+}
+
+/** ADR-0205 tillägg 2026-12-01: avläsningen förnyar en kort session som har mindre än så här kvar. */
+export const READOUT_SESSION_EXTEND_BELOW_MS = 6 * 60 * 60 * 1000;
+/** ADR-0205 tillägg 2026-12-01: en kort session förnyas aldrig längre än tre dygn från inloggningen (lånade datorer). */
+export const SHORT_SESSION_MAX_LIFETIME_MS = 3 * 24 * 60 * 60 * 1000;
+
+export interface RenewedUserAccountSession {
+  sessionToken: string;
+  csrfToken: string;
+  expiresAt: string;
+}
+
+/**
+ * ADR-0205 tillägg 2026-12-01: en avläsningsstation som används (paketet hämtas, avläsningar skickas) ska inte loggas ut mitt i
+ * tävlingen. En kort session (utan "Kom ihåg mig") som gäller men har mindre än sex timmar kvar får en efterträdare som gäller
+ * till nu plus tolv timmar, dock högst tre dygn efter inloggningen. Sessionsraderna får inte ändras (databasen vägrar), därför
+ * en ny rad med samma konto, lösenordsversion och inloggningstid (`issued_at`), så att "nyss inloggad" och slaget (kort) består.
+ * Den gamla sessionen spärras inte: en samtidig begäran med den gamla kakan går igenom, och den går ut inom sex timmar.
+ * Långa sessioner, sessioner som gått ut och sessioner som redan har en efterträdare rörs inte. Ger den nya sessionen, som
+ * anroparen sätter som sessionskaka (ingen `Expires`, eftersom den gäller högst tolv timmar), eller undefined.
+ */
+export async function renewShortSessionForReadout(
+  db: Database,
+  sessionId: string,
+  now = new Date(),
+  options: Pick<UserAccountRuntimeOptions, "sessionId" | "sessionSecretBytes" | "csrfSecretBytes"> = {}
+): Promise<RenewedUserAccountSession | undefined> {
+  const at = validDate(now);
+  if (!UUID_PATTERN.test(sessionId)) return undefined;
+  const sessions = schema.userAccountSessions;
+  return db.transaction(async (tx) => {
+    const [old] = await tx.select().from(sessions).where(eq(sessions.id, sessionId)).for("update");
+    if (!old) return undefined;
+    const left = old.expiresAt.getTime() - at.getTime();
+    const lifetime = old.expiresAt.getTime() - old.issuedAt.getTime();
+    if (left <= 0 || left >= READOUT_SESSION_EXTEND_BELOW_MS || lifetime > SHORT_SESSION_MAX_LIFETIME_MS) return undefined;
+    const expiresAt = new Date(Math.min(at.getTime() + SHORT_SESSION_LIFETIME_MS, old.issuedAt.getTime() + SHORT_SESSION_MAX_LIFETIME_MS));
+    if (expiresAt.getTime() <= old.expiresAt.getTime()) return undefined;
+    // En spärrad session (utloggning) får ingen efterträdare. Konto och lösenordsversion prövas vid varje begäran som förut.
+    const [revoked] = await tx.select({ id: schema.userAccountSessionRevocations.id }).from(schema.userAccountSessionRevocations)
+      .where(eq(schema.userAccountSessionRevocations.sessionId, old.id)).limit(1);
+    if (revoked) return undefined;
+    // En samtidig begäran har redan förnyat sessionen (samma konto och inloggningstid, senare slut): ingen andra efterträdare.
+    const [successor] = await tx.select({ id: sessions.id }).from(sessions)
+      .where(and(eq(sessions.accountId, old.accountId), eq(sessions.issuedAt, old.issuedAt), gt(sessions.expiresAt, old.expiresAt)))
+      .limit(1);
+    if (successor) return undefined;
+    const id = validUuid(options.sessionId ?? randomUUID());
+    const sessionSecret = bytes(options.sessionSecretBytes, 32);
+    const csrfSecret = bytes(options.csrfSecretBytes, 32);
+    await tx.insert(sessions).values({
+      id, accountId: old.accountId, passwordVersion: old.passwordVersion,
+      sessionSecretHash: sha256(sessionSecret), csrfSecretHash: sha256(csrfSecret), issuedAt: old.issuedAt, expiresAt
+    });
+    return { sessionToken: token(id, sessionSecret), csrfToken: csrfSecret.toString("base64url"), expiresAt: expiresAt.toISOString() };
+  });
 }
 
 /** När sessionen gavs (för en ny inloggning nyss, ADR-0205 tillägg), eller undefined. */

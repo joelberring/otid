@@ -28,7 +28,7 @@ enum TrackingSignal {
     }
 
     /// En kort ton (1 kHz, 0,25 s) som 16-bitars PCM-WAV, så att appen inte behöver en ljudfil.
-    private static func beepWav() -> Data {
+    static func beepWav() -> Data {
         let rate = 44_100
         let count = rate / 4
         var samples = Data(capacity: count * 2)

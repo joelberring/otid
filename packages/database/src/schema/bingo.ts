@@ -12,8 +12,11 @@ export const bingoRaces = pgTable("bingo_race", {
   settings: jsonb("settings").$type<BingoRaceSettings>()
 });
 
-/** Virtuella kontroller (ADR-0226): radien i meter, automatisk stämpling eller knapp, och duellens poäng per kod. */
-export type BingoRaceSettings = { radiusM?: number; punch?: "AUTO" | "BUTTON"; points?: Record<string, number> };
+/**
+ * Virtuella kontroller (ADR-0226): radien i meter, automatisk stämpling, knapp eller magnet (ADR-0227 tillägg 2026-12-01, i
+ * samma jsonb utan migration), magnetens tröskel i µT och duellens poäng per kod.
+ */
+export type BingoRaceSettings = { radiusM?: number; punch?: "AUTO" | "BUTTON" | "MAGNET"; magnetThresholdUt?: number | undefined; points?: Record<string, number> };
 
 /** En stämpling: banans kontroll-id, tiden (ms), positionen i kartans mm och noggrannheten. */
 export type BingoPunchRow = { control: string; at: number; x: number; y: number; accuracyM: number };

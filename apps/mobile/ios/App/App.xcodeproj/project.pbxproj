@@ -21,6 +21,8 @@
 		CE5794C75C1DB2F65B45DB05 /* TrackingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E592AFBA47657EF283527299 /* TrackingEngine.swift */; };
 		23C983F69E01A7DC10E20F4E /* TrackingJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C39ED2FC6C64DDE0B15B024 /* TrackingJournal.swift */; };
 		6B264610ACC71BCFC4A16F48 /* TrackingSignal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2FD8EDBFC44542F2C9BAA7 /* TrackingSignal.swift */; };
+		CD42CAB1AF5DF3E3A95A06ED /* MagnetMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779070C62E7C48E5DFD076EC /* MagnetMonitor.swift */; };
+		814DC20546953B48F4959104 /* MagnetDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945AEAD1C3D02148A3DF604C /* MagnetDetector.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +42,8 @@
 		E592AFBA47657EF283527299 /* TrackingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingEngine.swift; sourceTree = "<group>"; };
 		3C39ED2FC6C64DDE0B15B024 /* TrackingJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingJournal.swift; sourceTree = "<group>"; };
 		3B2FD8EDBFC44542F2C9BAA7 /* TrackingSignal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingSignal.swift; sourceTree = "<group>"; };
+		779070C62E7C48E5DFD076EC /* MagnetMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagnetMonitor.swift; sourceTree = "<group>"; };
+		945AEAD1C3D02148A3DF604C /* MagnetDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagnetDetector.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -96,6 +100,8 @@
 				E592AFBA47657EF283527299 /* TrackingEngine.swift */,
 				3C39ED2FC6C64DDE0B15B024 /* TrackingJournal.swift */,
 				3B2FD8EDBFC44542F2C9BAA7 /* TrackingSignal.swift */,
+				779070C62E7C48E5DFD076EC /* MagnetMonitor.swift */,
+				945AEAD1C3D02148A3DF604C /* MagnetDetector.swift */,
 			);
 			path = OTidTracking;
 			sourceTree = "<group>";
@@ -188,6 +194,8 @@
 				CE5794C75C1DB2F65B45DB05 /* TrackingEngine.swift in Sources */,
 				23C983F69E01A7DC10E20F4E /* TrackingJournal.swift in Sources */,
 				6B264610ACC71BCFC4A16F48 /* TrackingSignal.swift in Sources */,
+				CD42CAB1AF5DF3E3A95A06ED /* MagnetMonitor.swift in Sources */,
+				814DC20546953B48F4959104 /* MagnetDetector.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

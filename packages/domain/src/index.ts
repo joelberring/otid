@@ -73,3 +73,4 @@ export * from "./tracking-rules";
 export * from "./news";
 export * from "./picture";
 export * from "./sweden-municipalities";
+export * from "./magnet-punch";

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { bingoAdminViewSchema, type BingoAdminView, type BingoMode, type VirtualSettings } from "@o-tid/contracts";
-import { parseControlPoints } from "@o-tid/domain";
+import { MAGNET_THRESHOLD_RANGE, magnetThreshold, parseControlPoints } from "@o-tid/domain";
 import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
 import { courseSettingBase } from "../../lib/course-setting-api";
@@ -66,17 +66,28 @@ function VirtualSettingsForm({ settings, busy, onSave }: { settings: VirtualSett
   const text = useTexts(bingoSv.virtual, bingoEn.virtual);
   const [radius, setRadius] = useState(String(settings.radiusM));
   const [punch, setPunch] = useState(settings.punch);
+  const [threshold, setThreshold] = useState(String(magnetThreshold(settings.magnetThresholdUt)));
   const [points, setPoints] = useState(Object.entries(settings.points).map(([code, value]) => `${code}=${value}`).join(", "));
   const parsed = parseControlPoints(points);
   const radiusM = Math.round(Number(radius));
-  const valid = parsed !== undefined && radiusM >= 5 && radiusM <= 100;
+  const thresholdUt = Math.round(Number(threshold));
+  const thresholdOk = thresholdUt >= MAGNET_THRESHOLD_RANGE.min && thresholdUt <= MAGNET_THRESHOLD_RANGE.max;
+  const valid = parsed !== undefined && radiusM >= 5 && radiusM <= 100 && (punch !== "MAGNET" || thresholdOk);
   return <div className={styles.item} data-testid="virtual-settings">
     <label className={styles.stack}>{text.radius}<input type="number" min={5} max={100} value={radius} onChange={event => setRadius(event.target.value)} /></label>
     <fieldset className={styles.stack}><legend>{text.punchMethod}</legend>
-      {(["AUTO", "BUTTON"] as const).map(value => <label key={value} className={styles.check}><input type="radio" name="virtual-punch" checked={punch === value}
-        onChange={() => setPunch(value)} /><span>{value === "AUTO" ? text.punchAuto : text.punchButton}</span></label>)}</fieldset>
+      {(["AUTO", "BUTTON", "MAGNET"] as const).map(value => <label key={value} className={styles.check}><input type="radio" name="virtual-punch"
+        checked={punch === value} onChange={() => setPunch(value)} data-testid={`virtual-punch-${value.toLowerCase()}`} />
+        <span>{value === "AUTO" ? text.punchAuto : value === "BUTTON" ? text.punchButton : text.punchMagnet}</span></label>)}</fieldset>
+    {punch === "MAGNET" && <>
+      <p className={styles.muted}>{text.magnetHelp} <Link href="/magnetprov">{text.magnetMeterLink}</Link></p>
+      <label className={styles.stack}>{text.magnetThreshold}<input type="number" min={MAGNET_THRESHOLD_RANGE.min} max={MAGNET_THRESHOLD_RANGE.max} step={10}
+        value={threshold} onChange={event => setThreshold(event.target.value)} aria-invalid={!thresholdOk || undefined} /></label>
+      <span className={styles.muted} role={thresholdOk ? undefined : "alert"}>{thresholdOk ? text.magnetThresholdHelp : text.magnetThresholdInvalid}</span>
+    </>}
     <label className={styles.stack}>{text.pointsPerControl}<input type="text" value={points} onChange={event => setPoints(event.target.value)} /></label>
     <span className={styles.muted} role={parsed === undefined ? "alert" : undefined}>{parsed === undefined ? text.pointsInvalid : text.pointsHelp}</span>
-    <Button variant="secondary" disabled={busy || !valid} onClick={() => onSave({ radiusM, punch, points: parsed ?? {} })}>{text.save}</Button>
+    <Button variant="secondary" disabled={busy || !valid} onClick={() => onSave({ radiusM, punch, ...(punch === "MAGNET" ? { magnetThresholdUt: thresholdUt }
+      : settings.magnetThresholdUt !== undefined ? { magnetThresholdUt: settings.magnetThresholdUt } : {}), points: parsed ?? {} })}>{text.save}</Button>
   </div>;
 }

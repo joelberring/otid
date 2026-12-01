@@ -81,7 +81,7 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
       {!georeference && <Notice tone="error" role="alert">{text.noGeoreference}</Notice>}
       {courses.length === 0 && <Notice tone="error" role="alert">{text.noGroups}</Notice>}
       {guide && ready ? <>
-        <BingoGuide mode="CONTROLS" action={<TrackingConsent kind="TRACK" inApp={trackingBridge() !== undefined} magnet={false}
+        <BingoGuide mode="CONTROLS" action={<TrackingConsent kind="TRACK" inApp={trackingBridge() !== undefined} magnet={virtual.punchMode === "MAGNET"}
           action={<Button variant="primary" className={styles.start} onClick={go} data-testid="bingo-understood">{consent.approve}</Button>} />} />
         <Button variant="quiet" onClick={() => setGuide(false)}>{text.back}</Button>
       </> : <form className={styles.signup} onSubmit={event => { event.preventDefault(); if (ready) setGuide(true); }}>
@@ -136,9 +136,11 @@ export function VirtualRunner({ raceId, title, hubHref, courses, settings, geore
       {virtual.restartGps && <button type="button" className={styles.fire} onClick={virtual.restartGps} data-testid="bingo-restart-gps">{text.restartGps}</button>}
       <VirtualControlsView course={view} states={states} dark label={vk.legend} />
       <p className={styles.status}>{vk.legend}</p>
-      {settings.punch === "BUTTON" ? virtual.stamping ? <p className={styles.status} role="status">{vk.stamping}</p>
+      {settings.punch === "MAGNET" && virtual.punchMode === "BUTTON" && <p className={styles.status}>{vk.magnetBrowser}</p>}
+      {virtual.magnet === "failed" && <p className={styles.gap} role="alert" data-testid="magnet-off">{vk.magnetOff}</p>}
+      {virtual.punchMode === "BUTTON" || virtual.magnet === "failed" ? virtual.stamping ? <p className={styles.status} role="status">{vk.stamping}</p>
         : <button type="button" className={styles.fire} onClick={() => void virtual.stamp()} data-testid="virtual-stamp">{vk.stamp}</button>
-        : <p className={styles.status}>{virtual.inApp ? vk.autoApp : vk.auto}</p>}
+        : <p className={styles.status}>{virtual.punchMode === "MAGNET" ? vk.magnetRunner : virtual.inApp ? vk.autoApp : vk.auto}</p>}
       <p className={virtual.gps.ready ? styles.gpsOk : styles.status} role="status">
         {virtual.gps.accuracy !== undefined ? text.gps(virtual.gps.accuracy) : text.waitingGps} · {unsent ? text.unsent : text.saved}</p>
       {virtual.storageFailed && <p className={styles.gap} role="alert">{text.storageFailed}</p>}

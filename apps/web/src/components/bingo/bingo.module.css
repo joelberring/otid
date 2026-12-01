@@ -109,3 +109,6 @@
 .controls { border: 1px solid var(--line); background: #fff; }
 .controlsDark { background: #000; }
 .notice { margin: 0; text-align: center; color: #ffd27a; font-weight: 700; }
+
+/* Mätsidan för magnetstämpling (prov 2026-12-01): kurvan över fältet. */
+.meterChart { border: 1px solid var(--line); border-radius: 6px; }

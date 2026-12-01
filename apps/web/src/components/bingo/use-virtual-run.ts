@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { bingoProgressResponseSchema, type VirtualCourseView, type VirtualSettings } from "@o-tid/contracts";
 import { bingoStep, chooseShotFix, judgePunches, nextVirtualPunch, SHIP_RULES, withinTrackingWindow, type VirtualCourse, type VirtualPunch } from "@o-tid/domain";
 import { wgs84ToMapPoint, type MapGeoreference } from "@o-tid/map-file";
@@ -8,14 +8,18 @@ import { bingoEn } from "../../i18n/bingo-en";
 import { bingoSv } from "../../i18n/bingo-sv";
 import { metersPerMm } from "../../lib/course-setting-geo";
 import { bingoProgressRequest, newBingoRun, readBingoRun, saveBingoRun, type StoredBingoRun } from "../../lib/bingo-run";
-import { postThroughApp, trackingBridge } from "../../lib/otid-tracking";
+import { magnetBridge, postThroughApp, trackingBridge } from "../../lib/otid-tracking";
 import type { PositionFix } from "../../lib/position-source";
 import { ReadoutSound } from "../../readout/sound";
 import { useTexts } from "../language-provider";
 import { arrangementClosed, pingOk, useAppTracking, useTrackingWindow } from "./use-app-tracking";
+import { useMagnetPunch, type MagnetPunches } from "./use-magnet-punch";
 import type { GpsProblem } from "./use-bingo-run";
 
 const SYNC_MS = 10_000;
+const noSubscription = () => () => undefined;
+/** Har appen magnetometern (och spårningen)? Falskt på servern och i webbläsaren. */
+const hasMagnetApp = () => magnetBridge() !== undefined && trackingBridge() !== undefined;
 type WakeLockSentinelLike = { release: () => Promise<void>; released?: boolean };
 type WakeLockNavigator = Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } };
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
@@ -73,8 +77,27 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
   const running = run?.status === "RUNNING" && limits.allowed;
   const app = useAppTracking(run, true, appNotice, run?.status === "RUNNING" && !limits.allowed);
   const { watch: watchApp, attempt: appAttempt, catchUp } = app;
+  // Magnetstämpling (prov) bara i en app med magnetometern; i webbläsaren stämplar löparen med knappen.
+  const magnetApp = useSyncExternalStore(noSubscription, hasMagnetApp, () => false);
+  const punchMode = settings.punch === "MAGNET" && !magnetApp ? "BUTTON" as const : settings.punch;
 
   const ping = useCallback(() => pingOk(sound.current), []);
+  const onMagnet = useCallback((result: MagnetPunches) => {
+    const current = runRef.current;
+    if (!current || current.status !== "RUNNING") return;
+    const punches = result.punches.map(item => item.punch);
+    commit({ ...current, magnetSeq: result.magnetSeq, punches: [...(current.punches ?? []), ...punches],
+      version: punches.length > 0 ? current.version + 1 : current.version }, true);
+    const last = result.punches[result.punches.length - 1];
+    if (last) {
+      setLastPunch({ code: last.code, at: Date.now() });
+      // Appen har redan pipit när positionen låg inom ett område.
+      if (result.punches.some(item => !item.signalled)) ping();
+    } else if (result.outside) setLastPunch({ missed: true, accuracy: undefined, at: Date.now() });
+  }, [commit, ping]);
+  const magnet = useMagnetPunch({ enabled: running && punchMode === "MAGNET", attempt: appAttempt, runRef, course, georeference, settings, perMm,
+    onHits: onMagnet });
+  const { noteFix } = magnet;
 
   /** En position i kartans mm: stämplar närmaste kontroll inom radien som blir giltig (nästa i ordningen, eller ny). */
   const tryPunch = useCallback((fix: Fix): boolean => {
@@ -146,6 +169,7 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
         try { at = wgs84ToMapPoint(georeference, fix); }
         catch (error) { console.error("Positionen kunde inte räknas om till kartan", error); setProblem("noGeoreference"); break; }
         const position = { x: at.x, y: at.y, accuracyM: fix.accuracyM };
+        noteFix({ ...position, t: fix.t });
         const step = bingoStep(next.run, { ...position, t: fix.t }, [], perMm);
         const moved = step.state.track !== next.run.track || step.state.distanceM !== next.run.distanceM;
         next = { ...next, run: step.state, lastSeq: fix.seq ?? next.lastSeq, version: moved ? next.version + 1 : next.version };
@@ -162,7 +186,7 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
     warmup.current = Date.now();
     fixes.current = [];
     return watchApp(current, { onFixes: count });
-  }, [running, settings.punch, settings.radiusM, course, georeference, perMm, commit, ping, sync, watchApp, appAttempt]);
+  }, [running, settings.punch, settings.radiusM, course, georeference, perMm, commit, ping, sync, watchApp, appAttempt, noteFix]);
 
   // GPS medan sidan syns under loppet: automatiskt stämplar den direkt; med knapp värms den bara upp. Spår och sträcka i båda.
   useEffect(() => {
@@ -259,6 +283,6 @@ export function useVirtualRun({ raceId, courses, settings, georeference, mapScal
   const reset = useCallback(() => { runRef.current = undefined; setRun(undefined); setLastPunch(undefined); }, []);
 
   const trackingEnded = run?.status === "RUNNING" && !limits.allowed ? limits.closed ? "closed" as const : "maxTime" as const : undefined;
-  return { trackingEnded, run, view, judged, problem: app.problem ?? problem, gps, lastPunch, stamping, storageFailed, start, end, reset, sync, stamp, ping,
+  return { trackingEnded, punchMode, magnet: punchMode === "MAGNET" ? magnet.state : undefined, run, view, judged, problem: app.problem ?? problem, gps, lastPunch, stamping, storageFailed, start, end, reset, sync, stamp, ping,
     restartGps: app.canRestart ? app.restart : undefined, inApp: app.inApp };
 }

@@ -20,6 +20,8 @@ final class TrackingEngine: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private(set) var sessionId: String?
+    /// Senaste positionen under passet (för magnetstämplingens pip).
+    private(set) var lastLocation: (location: CLLocation, receivedAt: Int64)?
     private var stopAtMs: Int64 = 0
     private var deadlineTimer: Timer?
     private var permissionWaiters: [() -> Void] = []
@@ -55,6 +57,9 @@ final class TrackingEngine: NSObject, CLLocationManagerDelegate {
             }
         }
     }
+
+    /// Spårningens maxtid (samma som `TRACKING_RULES.maxMs` i packages/domain): 2,5 timmar.
+    static let maxTrackingMs: Int64 = 150 * 60 * 1000
 
     static func nowMs() -> Int64 { Int64((Date().timeIntervalSince1970 * 1000).rounded()) }
 
@@ -140,6 +145,8 @@ final class TrackingEngine: NSObject, CLLocationManagerDelegate {
             throw TrackingError("Exakt plats är avstängd för O-Tid")
         }
         guard stopAtMs > Self.nowMs() else { throw TrackingError("Maxtiden har redan passerat") }
+        // Aldrig längre än 2,5 timmar från nu, vad webben än ber om (ägaren 2026-12-01).
+        let stopAtMs = min(stopAtMs, Self.nowMs() + Self.maxTrackingMs)
         if let current = sessionId, current != requested {
             throw TrackingError("Spårning pågår redan för ett annat lopp")
         }
@@ -173,6 +180,9 @@ final class TrackingEngine: NSObject, CLLocationManagerDelegate {
         deadlineTimer?.invalidate()
         deadlineTimer = nil
         sessionId = nil
+        lastLocation = nil
+        // Magnetometern går bara medan passet spåras.
+        MagnetMonitor.shared.stop(forSession: id)
         let listener = self.listener
         let store = self.store
         store?.queue.async {
@@ -211,6 +221,7 @@ final class TrackingEngine: NSObject, CLLocationManagerDelegate {
             // Negativ noggrannhet betyder att positionen är ogiltig.
             guard location.horizontalAccuracy >= 0 else { continue }
             let t = Int64((location.timestamp.timeIntervalSince1970 * 1000).rounded())
+            lastLocation = (location, receivedAt)
             store.queue.async { [weak self] in
                 do {
                     let fix = try store.append(id, latitude: location.coordinate.latitude,

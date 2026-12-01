@@ -53,6 +53,11 @@ object TrackingStore {
     private var journalSessionId: String? = null
     private val listeners = CopyOnWriteArraySet<TrackingListener>()
 
+    /** Senaste punkten i den här processen (för magnetstämplingens pip). */
+    @Volatile
+    var lastFix: Fix? = null
+        private set
+
     @Synchronized
     fun init(context: Context) {
         if (::dir.isInitialized) return
@@ -64,7 +69,7 @@ object TrackingStore {
     fun removeListener(listener: TrackingListener) = listeners.remove(listener)
 
     // Filnamn ur en hash, så att sessionId aldrig blir en sökväg.
-    private fun baseName(sessionId: String): String =
+    internal fun baseName(sessionId: String): String =
         MessageDigest.getInstance("SHA-256").digest(sessionId.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
 
@@ -112,6 +117,7 @@ object TrackingStore {
     /** Skriver punkten till disk och lämnar den sedan till lyssnarna. */
     fun append(sessionId: String, latitude: Double, longitude: Double, accuracyM: Double?, t: Long, receivedAt: Long): Fix {
         val fix = synchronized(this) { openJournal(sessionId).append(latitude, longitude, accuracyM, t, receivedAt) }
+        lastFix = fix
         listeners.forEach { it.onFix(fix) }
         return fix
     }
@@ -133,6 +139,7 @@ object TrackingStore {
         val file = journalFile(sessionId)
         if (file.exists() && !file.delete()) throw IOException("Kunde inte ta bort journalen")
         if (state()?.sessionId == sessionId) saveState(null)
+        lastFix = null
     }
 
     /** Markerar loppet som stoppat och meddelar lyssnarna. Gör inget om det redan är stoppat. */
@@ -146,7 +153,12 @@ object TrackingStore {
                 true
             }
         }
-        if (changed) listeners.forEach { it.onStopped(sessionId, stoppedBy) }
+        if (changed) {
+            // Magnetometern går bara medan passet spåras (ägaren 2026-12-01).
+            MagnetMonitor.stopFor(sessionId)
+            lastFix = null
+            listeners.forEach { it.onStopped(sessionId, stoppedBy) }
+        }
     }
 
     fun reportStart(sessionId: String, error: String?) {

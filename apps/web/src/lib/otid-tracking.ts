@@ -45,6 +45,45 @@ export interface TrackingBridge {
   purge?: (options: { sessionId: string }) => Promise<unknown>;
 }
 
+/** Magnetstämpling (prov, ADR-0227 tillägg 2026-12-01): ett utslag ur passets magnetjournal. `signalled` = appen pep. */
+export interface MagnetHitEvent {
+  readonly seq: number;
+  readonly t: number;
+  readonly magnitudeUt: number;
+  readonly baselineUt: number;
+  readonly signalled: boolean;
+  readonly sessionId?: string | null;
+}
+/** Kontrollens område för appens pip (webben bedömer stämplingen). */
+export interface MagnetArea { readonly latitude: number; readonly longitude: number; readonly radiusM: number }
+
+/** Magnetometern i appen. Saknas i äldre appversioner; då finns ingen magnetstämpling. */
+export interface MagnetBridge {
+  magnetStart: (options: { sessionId?: string; thresholdUt: number; areas: readonly MagnetArea[]; samples: boolean }) => Promise<{ sensor: string }>;
+  magnetAreas: (options: { areas: readonly MagnetArea[] }) => Promise<unknown>;
+  magnetStop: () => Promise<unknown>;
+  magnetRead: (options: { sessionId: string; afterSeq: number }) => Promise<{ hits: readonly MagnetHitEvent[]; lastSeq: number }>;
+  addListener: {
+    (event: "magnetHit", listener: (hit: MagnetHitEvent) => void): Promise<ListenerHandle> | ListenerHandle;
+    /** Mätsidan: proven som `[t, x, y, z]` (ms, µT) i bitar om cirka 0,2 s, och appens baslinje. */
+    (event: "magnetSamples", listener: (batch: { samples: readonly (readonly [number, number, number, number])[]; baselineUt: number | null }) => void):
+      Promise<ListenerHandle> | ListenerHandle;
+  };
+}
+
+const MAGNET_METHODS = ["magnetStart", "magnetAreas", "magnetStop", "magnetRead", "addListener"] as const;
+
+/** Magnetometern om sidan körs i en app som har den; annars undefined. */
+export function magnetBridge(): MagnetBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  const plugin = (window as unknown as { Capacitor?: { Plugins?: Record<string, unknown> } }).Capacitor?.Plugins?.OTidTracking as
+    Record<string, unknown> | undefined;
+  if (!plugin || MAGNET_METHODS.some(name => typeof plugin[name] !== "function")) return undefined;
+  const bridge: Record<string, unknown> = {};
+  for (const name of MAGNET_METHODS) bridge[name] = (plugin[name] as (...args: unknown[]) => unknown).bind(plugin);
+  return bridge as unknown as MagnetBridge;
+}
+
 /** Högst så många punkter per `read` (kontraktets gräns är 2000). */
 export const TRACKING_READ_LIMIT = 500;
 

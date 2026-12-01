@@ -210,7 +210,41 @@ final class TrackingStore {
         }
         let url = journalURL(sessionId)
         if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        let magnet = magnetURL(sessionId)
+        if FileManager.default.fileExists(atPath: magnet.path) { try FileManager.default.removeItem(at: magnet) }
         if try state()?.sessionId == sessionId { try saveState(nil) }
+    }
+
+    // Magnetstämplingens utslag: en JSON-rad per utslag, synkad till disk. Få rader per pass, så filen läses hel.
+    private func magnetURL(_ sessionId: String) -> URL {
+        journalURL(sessionId).deletingPathExtension().appendingPathExtension("magnet.jsonl")
+    }
+
+    func readMagnetHits(_ sessionId: String) throws -> [MagnetHitRow] {
+        let url = magnetURL(sessionId)
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        let text = String(decoding: try Data(contentsOf: url), as: UTF8.self)
+        // En halvskriven sista rad (avbrott mitt i en skrivning) slutar inte med `}` och hoppas över.
+        return try text.split(separator: "\n").filter { $0.hasSuffix("}") }.map {
+            try JSONDecoder().decode(MagnetHitRow.self, from: Data($0.utf8))
+        }
+    }
+
+    func appendMagnetHit(_ sessionId: String, t: Int64, magnitudeUt: Double, baselineUt: Double, signalled: Bool) throws -> MagnetHitRow {
+        let row = MagnetHitRow(seq: (try readMagnetHits(sessionId).last?.seq ?? 0) + 1, t: t, magnitudeUt: magnitudeUt,
+                               baselineUt: baselineUt, signalled: signalled)
+        let url = magnetURL(sessionId)
+        if !FileManager.default.fileExists(atPath: url.path) {
+            guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: fileProtection) else {
+                throw TrackingError("Magnetjournalen kunde inte skapas")
+            }
+        }
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: try JSONEncoder().encode(row) + Data("\n".utf8))
+        try handle.synchronize()
+        try handle.close()
+        return row
     }
 
     /// Sant om läget ändrades (loppet var aktivt).

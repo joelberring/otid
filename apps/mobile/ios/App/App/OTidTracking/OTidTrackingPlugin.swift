@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import UIKit
 
 /// Saknat värde blir `null` i svaret till webben.
 private func orNull(_ value: Any?) -> Any { value ?? NSNull() }
@@ -7,7 +8,7 @@ private func orNull(_ value: Any?) -> Any { value ?? NSNull() }
 /// Bryggan `window.Capacitor.Plugins.OTidTracking` (ADR-0227 beslut 2). Metodnamn, fält och händelser följer
 /// kontraktet exakt; ändras de krävs en ny appversion och ett tillägg i ADR-0227.
 @objc(OTidTrackingPlugin)
-public class OTidTrackingPlugin: CAPPlugin, CAPBridgedPlugin, TrackingEngineListener {
+public class OTidTrackingPlugin: CAPPlugin, CAPBridgedPlugin, TrackingEngineListener, MagnetMonitorListener {
     public let identifier = "OTidTrackingPlugin"
     public let jsName = "OTidTracking"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -18,7 +19,11 @@ public class OTidTrackingPlugin: CAPPlugin, CAPBridgedPlugin, TrackingEngineList
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "post", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "signal", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "purge", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "purge", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "magnetStart", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "magnetAreas", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "magnetStop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "magnetRead", returnType: CAPPluginReturnPromise)
     ]
 
     private static let formatVersion = 1
@@ -36,7 +41,10 @@ public class OTidTrackingPlugin: CAPPlugin, CAPBridgedPlugin, TrackingEngineList
     }()
 
     override public func load() {
-        let attach = { TrackingEngine.shared.listener = self }
+        let attach = {
+            TrackingEngine.shared.listener = self
+            MagnetMonitor.shared.listener = self
+        }
         if Thread.isMainThread { attach() } else { DispatchQueue.main.sync(execute: attach) }
     }
 
@@ -201,6 +209,85 @@ public class OTidTrackingPlugin: CAPPlugin, CAPBridgedPlugin, TrackingEngineList
                 call.reject("Signalen kunde inte ges: \(error.localizedDescription)")
             }
         }
+    }
+
+    // MARK: - Magnetstämpling (prov)
+
+    private static func number(_ value: JSValue?) -> Double? {
+        if let number = value as? NSNumber { return number.doubleValue }
+        if let number = value as? Double { return number }
+        if let number = value as? Int { return Double(number) }
+        return nil
+    }
+
+    private func areas(_ call: CAPPluginCall) -> [MagnetArea] {
+        (call.getArray("areas") ?? []).compactMap { item in
+            guard let area = item as? JSObject, let latitude = Self.number(area["latitude"]),
+                  let longitude = Self.number(area["longitude"]), let radius = Self.number(area["radiusM"]) else { return nil }
+            return MagnetArea(latitude: latitude, longitude: longitude, radiusM: radius)
+        }
+    }
+
+    /// `magnetStart({ sessionId?, thresholdUt, areas, samples })`: med `sessionId` bara medan det passet spåras; utan
+    /// (mätsidan) bara när appen syns. Svar `{ sensor }`.
+    @objc func magnetStart(_ call: CAPPluginCall) {
+        let sessionId = call.getString("sessionId").flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        guard let threshold = call.getDouble("thresholdUt") else { return call.reject("thresholdUt saknas") }
+        guard (50...2000).contains(threshold) else { return call.reject("thresholdUt ska vara 50–2000 µT") }
+        let samples = call.getBool("samples") ?? false
+        let areas = self.areas(call)
+        DispatchQueue.main.async {
+            if let sessionId = sessionId, TrackingEngine.shared.sessionId != sessionId {
+                return call.reject("Passet spåras inte; magnetometern startar bara under spårningen")
+            }
+            if sessionId == nil && UIApplication.shared.applicationState != .active {
+                return call.reject("Appen måste synas")
+            }
+            do {
+                let sensor = try MagnetMonitor.shared.start(sessionId: sessionId, thresholdUt: threshold, areas: areas, samples: samples)
+                call.resolve(["sensor": sensor])
+            } catch {
+                self.fail(call, error)
+            }
+        }
+    }
+
+    @objc func magnetAreas(_ call: CAPPluginCall) {
+        let areas = self.areas(call)
+        DispatchQueue.main.async {
+            MagnetMonitor.shared.updateAreas(areas)
+            call.resolve()
+        }
+    }
+
+    @objc func magnetStop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            MagnetMonitor.shared.stop()
+            call.resolve()
+        }
+    }
+
+    @objc func magnetRead(_ call: CAPPluginCall) {
+        guard let sessionId = required(call, "sessionId"), let store = self.store(call) else { return }
+        let afterSeq = int64(call, "afterSeq") ?? 0
+        store.queue.async {
+            do {
+                let hits = try store.readMagnetHits(sessionId)
+                call.resolve(["hits": hits.filter { $0.seq > afterSeq }.map { $0.dictionary }, "lastSeq": hits.last?.seq ?? 0])
+            } catch {
+                self.fail(call, error)
+            }
+        }
+    }
+
+    func magnetDidHit(sessionId: String?, hit: MagnetHitRow) {
+        var data = hit.dictionary
+        data["sessionId"] = orNull(sessionId)
+        notifyListeners("magnetHit", data: data)
+    }
+
+    func magnetDidSample(_ samples: [[Double]], baselineUt: Double?) {
+        notifyListeners("magnetSamples", data: ["samples": samples, "baselineUt": orNull(baselineUt)])
     }
 
     // MARK: - Händelser

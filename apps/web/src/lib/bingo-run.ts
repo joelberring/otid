@@ -24,6 +24,8 @@ export interface StoredBingoRun {
   readonly team?: string | undefined;
   /** I appen (ADR-0227): den senaste punkten ur journalen som loppet har räknat (`seq`). Saknas i webbläsaren. */
   readonly lastSeq?: number | undefined;
+  /** Magnetstämpling i appen (prov 2026-12-01): det senaste utslaget ur magnetjournalen som loppet har bedömt (`seq`). */
+  readonly magnetSeq?: number | undefined;
   /** Ökar vid varje ändring; `acked` är den version servern senast kvitterade. */
   readonly version: number;
   readonly acked: number;
@@ -47,7 +49,10 @@ export function parseStoredBingoRun(text: string | null): StoredBingoRun | undef
       || !Array.isArray(value.run.taken) || !Array.isArray(value.run.track) || !Array.isArray(value.run.gaps)) return undefined;
     // En trasig `seq` kastar inte loppet; uppspelningen börjar då från journalens början, och redan räknade punkter ger
     // ingen ny sträcka (deras tid är inte senare än loppets senaste punkt).
-    if (value.lastSeq !== undefined && !(Number.isInteger(value.lastSeq) && value.lastSeq >= 0)) return { ...value, lastSeq: undefined } as StoredBingoRun;
+    const seqOk = (seq: number | undefined) => seq === undefined || (Number.isInteger(seq) && seq >= 0);
+    if (!seqOk(value.lastSeq) || !seqOk(value.magnetSeq)) {
+      return { ...value, ...(seqOk(value.lastSeq) ? {} : { lastSeq: undefined }), ...(seqOk(value.magnetSeq) ? {} : { magnetSeq: undefined }) } as StoredBingoRun;
+    }
     return value as StoredBingoRun;
   } catch { return undefined; }
 }

@@ -38,7 +38,7 @@ import java.util.concurrent.Executors
         Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS])
     ]
 )
-class OTidTrackingPlugin : Plugin(), TrackingListener {
+class OTidTrackingPlugin : Plugin(), TrackingListener, MagnetListener {
 
     companion object {
         private const val FORMAT_VERSION = 1
@@ -57,6 +57,7 @@ class OTidTrackingPlugin : Plugin(), TrackingListener {
         try {
             TrackingStore.init(context)
             TrackingStore.addListener(this)
+            MagnetMonitor.addListener(this)
             // Har processen dött under ett lopp finns ingen tjänst: då stoppade systemet spårningen.
             val state = TrackingStore.state()
             if (state != null && state.active && !TrackingService.running) {
@@ -70,6 +71,15 @@ class OTidTrackingPlugin : Plugin(), TrackingListener {
 
     override fun handleOnDestroy() {
         TrackingStore.removeListener(this)
+        MagnetMonitor.removeListener(this)
+        // Mätsidans läsning (utan pass) slutar med appen; ett pass stoppar den själv när spårningen stoppas.
+        val passActive = try {
+            loadError == null && TrackingStore.state()?.active == true
+        } catch (e: Exception) {
+            Log.w(TAG, "Spårningens läge kunde inte läsas när appen stängdes", e)
+            false
+        }
+        if (!passActive) MagnetMonitor.stop()
         network.shutdown()
     }
 
@@ -155,6 +165,8 @@ class OTidTrackingPlugin : Plugin(), TrackingListener {
             return@guarded
         }
         if (stopAtMs <= System.currentTimeMillis()) return@guarded call.reject("Maxtiden har redan passerat")
+        // Aldrig längre än 2,5 timmar från nu, vad webben än ber om (ägaren 2026-12-01).
+        val stopAt = minOf(stopAtMs, System.currentTimeMillis() + TrackingRules.MAX_MS)
         if (!appIsVisible()) return@guarded call.reject("Appen måste synas när spårningen startas")
         if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
             return@guarded call.reject("Appen har inte tillstånd till exakt plats")
@@ -173,7 +185,7 @@ class OTidTrackingPlugin : Plugin(), TrackingListener {
             return@guarded call.reject("Spårningen håller redan på att starta")
         }
         try {
-            TrackingStore.saveState(SessionState(sessionId, stopAtMs, title, text, active = true, stoppedBy = null))
+            TrackingStore.saveState(SessionState(sessionId, stopAt, title, text, active = true, stoppedBy = null))
             val intent = Intent(context, TrackingService::class.java)
                 .setAction(TrackingService.ACTION_START)
                 .putExtra(TrackingService.EXTRA_SESSION_ID, sessionId)
@@ -241,6 +253,7 @@ class OTidTrackingPlugin : Plugin(), TrackingListener {
             return@guarded call.reject("Spårningen pågår; stoppa den innan journalen tas bort")
         }
         TrackingStore.purge(sessionId)
+        MagnetMonitor.purge(context, sessionId)
         call.resolve()
     }
 
@@ -275,6 +288,63 @@ class OTidTrackingPlugin : Plugin(), TrackingListener {
                 call.reject("Signalen kunde inte ges: ${e.message}")
             }
         }
+    }
+
+    private fun areasOf(call: PluginCall): List<MagnetArea> {
+        val array = call.getArray("areas") ?: JSArray()
+        return (0 until array.length()).map { index ->
+            val item = array.getJSONObject(index)
+            MagnetArea(item.getDouble("latitude"), item.getDouble("longitude"), item.getDouble("radiusM"))
+        }
+    }
+
+    /**
+     * Magnetstämpling (prov): `magnetStart({ sessionId?, thresholdUt, areas, samples })`. Med `sessionId` bara medan det passet
+     * spåras; utan (mätsidan) bara när appen syns. Svar `{ sensor }`.
+     */
+    @PluginMethod
+    fun magnetStart(call: PluginCall) = guarded(call) {
+        val sessionId = call.getString("sessionId")?.takeIf { it.isNotBlank() }
+        val threshold = (call.data.opt("thresholdUt") as? Number)?.toDouble() ?: return@guarded call.reject("thresholdUt saknas")
+        if (threshold !in 50.0..2000.0) return@guarded call.reject("thresholdUt ska vara 50–2000 µT")
+        val state = TrackingStore.state()
+        if (sessionId != null && (state == null || state.sessionId != sessionId || !state.active || !TrackingService.running)) {
+            return@guarded call.reject("Passet spåras inte; magnetometern startar bara under spårningen")
+        }
+        if (sessionId == null && !appIsVisible()) return@guarded call.reject("Appen måste synas")
+        val sensor = MagnetMonitor.start(context, sessionId, threshold, areasOf(call), call.getBoolean("samples", false) == true,
+            state?.stopAtMs)
+        call.resolve(JSObject().put("sensor", sensor))
+    }
+
+    @PluginMethod
+    fun magnetAreas(call: PluginCall) = guarded(call) {
+        MagnetMonitor.updateAreas(areasOf(call))
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun magnetStop(call: PluginCall) = guarded(call) {
+        MagnetMonitor.stop()
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun magnetRead(call: PluginCall) = guarded(call) {
+        val sessionId = requiredString(call, "sessionId") ?: return@guarded
+        val afterSeq = longOption(call, "afterSeq") ?: 0L
+        val hits = MagnetMonitor.readHits(sessionId)
+        val array = JSArray()
+        hits.filter { it.seq > afterSeq }.forEach { array.put(it.toJson()) }
+        call.resolve(JSObject().put("hits", array).put("lastSeq", hits.lastOrNull()?.seq ?: 0L))
+    }
+
+    override fun onMagnetHit(sessionId: String?, hit: MagnetHitRow) {
+        notifyListeners("magnetHit", JSObject.fromJSONObject(hit.toJson()).put("sessionId", sessionId ?: JSONObject.NULL))
+    }
+
+    override fun onMagnetSamples(samples: org.json.JSONArray, baselineUt: Double?) {
+        notifyListeners("magnetSamples", JSObject().put("samples", samples).put("baselineUt", baselineUt ?: JSONObject.NULL))
     }
 
     override fun onFix(fix: Fix) {

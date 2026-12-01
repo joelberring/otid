@@ -94,8 +94,12 @@ export const bingoGroupSchema = z.object({
 });
 export type BingoGroup = z.infer<typeof bingoGroupSchema>;
 
-/** Virtuella kontroller: radien (5–100 m), automatisk stämpling eller knapp, och duellens poäng per kod. */
-export const virtualSettingsSchema = z.object({ radiusM: z.number().int().min(5).max(100), punch: z.enum(["AUTO", "BUTTON"]),
+/**
+ * Virtuella kontroller: radien (5–100 m), automatisk stämpling, knapp eller magnet (prov 2026-12-01: magneten vid kontrollen
+ * mot telefonen i fickan, bara i O-Tids app), magnetens tröskel i µT och duellens poäng per kod.
+ */
+export const virtualSettingsSchema = z.object({ radiusM: z.number().int().min(5).max(100), punch: z.enum(["AUTO", "BUTTON", "MAGNET"]),
+  magnetThresholdUt: z.number().int().min(50).max(2000).optional(),
   points: z.record(z.string().regex(/^[A-Za-z0-9]{1,8}$/), z.number().int().min(0).max(1000)) });
 export type VirtualSettings = z.infer<typeof virtualSettingsSchema>;
 

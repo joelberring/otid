@@ -73,4 +73,16 @@ describe("virtuella kontroller (ADR-0226)", () => {
     expect(saraRow?.punches?.map(item => [item.code, item.fromStartMs])).toEqual([["31", 120_000], ["32", 200_000], ["M", 300_000]]);
     expect(saraRow).toMatchObject({ duel: "AB12", team: "Röda", controls: 2 });
   });
+
+  it("magnetstämpling (prov 2026-12-01): ledaren väljer magnet och tröskel; löparens sida får dem; för låg tröskel avvisas", async () => {
+    const { raceId, admin } = await controlsRace();
+    const set = await setBingoAsAdmin(db, { ...admin, request: { formatVersion: 1, enabled: true, mode: "CONTROLS",
+      settings: { radiusM: 20, punch: "MAGNET", magnetThresholdUt: 300, points: {} } } }, NOW);
+    expect(set.status === "ok" && set.response.settings).toEqual({ radiusM: 20, punch: "MAGNET", magnetThresholdUt: 300, points: {} });
+    const read = await readBingoPublic(db, { raceId, staff: false }, NOW);
+    expect(read.status === "ok" && read.setup.settings).toMatchObject({ punch: "MAGNET", magnetThresholdUt: 300 });
+    const bad = await setBingoAsAdmin(db, { ...admin, request: { formatVersion: 1, enabled: true, mode: "CONTROLS",
+      settings: { radiusM: 20, punch: "MAGNET", magnetThresholdUt: 10, points: {} } } }, NOW);
+    expect(bad.status).toBe("invalid-request");
+  });
 });

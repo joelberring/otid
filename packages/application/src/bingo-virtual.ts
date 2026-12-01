@@ -13,8 +13,9 @@ import {
 type RunnerRow = typeof schema.bingoRunners.$inferSelect;
 
 /** Träningens inställningar med förvalen (radie 25 m, automatisk stämpling, 10 poäng per kontroll i duellen). */
-export function virtualSettings(stored: { radiusM?: number; punch?: "AUTO" | "BUTTON"; points?: Record<string, number> } | null | undefined): VirtualSettings {
-  return { radiusM: stored?.radiusM ?? VIRTUAL_RULES.defaultRadiusM, punch: stored?.punch ?? "AUTO", points: stored?.points ?? {} };
+export function virtualSettings(stored: schema.BingoRaceSettings | null | undefined): VirtualSettings {
+  return { radiusM: stored?.radiusM ?? VIRTUAL_RULES.defaultRadiusM, punch: stored?.punch ?? "AUTO",
+    ...(stored?.magnetThresholdUt !== undefined ? { magnetThresholdUt: stored.magnetThresholdUt } : {}), points: stored?.points ?? {} };
 }
 
 /**

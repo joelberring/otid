@@ -50,7 +50,7 @@ export async function saveRaceSettingsAsAdmin(db: Database, input: Authenticatio
     const [race] = await tx.select({ eventId: schema.races.eventId, name: schema.races.name, raceDate: schema.races.raceDate,
       raceType: schema.races.raceType, eventName: schema.events.name, publicStartListCardNumbers: schema.races.publicStartListCardNumbers,
       info: schema.races.info, firstStartTime: schema.races.firstStartTime, startListLive: schema.races.startListLive,
-      selfRegistration: schema.races.selfRegistration, timeZone: schema.events.timeZone })
+      selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite, timeZone: schema.events.timeZone })
       .from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
       .where(eq(schema.races.id, raceId));
     if (!race) return { status: "not-found" };
@@ -68,7 +68,9 @@ export async function saveRaceSettingsAsAdmin(db: Database, input: Authenticatio
       firstStartTime: intent.firstStartTime === undefined ? race.firstStartTime : intent.firstStartTime,
       startListLive: intent.startListLive ?? race.startListLive,
       // Steg 41: självregistrering finns inte för stafett (en deltagare per lag och sträcka).
-      selfRegistration: intent.raceType === "RELAY" ? false : intent.selfRegistration ?? race.selfRegistration };
+      selfRegistration: intent.raceType === "RELAY" ? false : intent.selfRegistration ?? race.selfRegistration,
+      // ADR-0170 tillägg 2026-12-01: "Betalning på plats". Av döljer bara rutan; redan ikryssade står kvar i listan.
+      paidOnSite: intent.paidOnSite ?? race.paidOnSite };
     const nextRaceType = normalizeRaceType(intent.raceType);
     await tx.update(schema.races).set({ name: intent.raceName, raceDate: intent.raceDate, raceType: nextRaceType, ...info,
       snapshotVersion: snapshotVersionAfter }).where(eq(schema.races.id, raceId));
@@ -92,7 +94,8 @@ export async function saveRaceSettingsAsAdmin(db: Database, input: Authenticatio
       actorKind: "USER_ACCOUNT", actorId: auth.principal.accountId, action: "RACE_SETTINGS_SAVED_BY_ADMIN",
       before: { eventName: race.eventName, raceName: race.name, raceDate: race.raceDate, raceType: race.raceType,
         publicStartListCardNumbers: race.publicStartListCardNumbers, info: race.info, firstStartTime: race.firstStartTime,
-        startListLive: race.startListLive, selfRegistration: race.selfRegistration, snapshotVersion: locked.snapshotVersion },
+        startListLive: race.startListLive, selfRegistration: race.selfRegistration, paidOnSite: race.paidOnSite,
+        snapshotVersion: locked.snapshotVersion },
       after: { eventName: intent.eventName, raceName: intent.raceName, raceDate: intent.raceDate, raceType: intent.raceType,
         ...info, snapshotVersion: snapshotVersionAfter }, createdAt: now });
     return { status: "saved", response };

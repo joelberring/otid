@@ -36,6 +36,7 @@ import { ResultsOfficialSection } from "./results-official-section";
 import { resultsOfficialSv } from "../../i18n/results-official-sv";
 import { decisionReviewSv } from "../../i18n/decision-review-sv";
 import { DecisionReviewList } from "./decision-review";
+import { AddedEntriesSection } from "./paid-on-site";
 import { ClubArchiveReminder } from "./club-archive-section";
 import { joinRaceParts, raceTitle } from "@o-tid/domain";
 
@@ -152,6 +153,8 @@ export function AfterRacePanel({ ws }: { ws: Workspace }) {
         onSubmit={(value) => void submitClassRecalculation(value)} onRetry={() => classRecalculationAttempt && void submitClassRecalculation(classRecalculationAttempt)}
         onCancel={() => { pending.current = undefined; sent.current = false; setClassRecalculationAttempt(undefined); setClassRecalculationUnknown(false); }} />}
     </Disclosure>
+    {/* ADR-0170 tillägg 2026-12-01: de som lagts till i O-Tid, underlag för fakturering (avgifterna faktureras i Eventor). */}
+    <AddedEntriesSection ws={ws} />
     {/* PLAN.md steg 31: alla med avläsning på en gång, med förhandsvisning av statusbyten. */}
     <RecalculateRace raceId={raceId} onChanged={ws.reloadQuietly} />
     </div>

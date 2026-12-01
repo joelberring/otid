@@ -32,7 +32,7 @@ export const raceTypeSv = {
     help: "Namn, datum och typ. Att byta typ ändrar bara vilka delar som syns; inget tas bort.",
     /** Steg F8: avsnittsmenyn (`?avsnitt=…`). */
     menuLabel: "Inställningarnas avsnitt",
-    menu: { tavlingen: "Namn, datum och typ", sjalvregistrering: "Självregistrering", klubb: "Klubben och klubbarkivet", eventor: "Eventor",
+    menu: { tavlingen: "Namn, datum och typ", sjalvregistrering: "Självregistrering", betalning: "Betalning på plats", klubb: "Klubben och klubbarkivet", eventor: "Eventor",
       radio: "Radiokontroller", steg: "Andra steg", kopiera: "Ny tävling som den här", sakerhetskopia: "Säkerhetskopia", "ta-bort": "Ta bort tävling" },
     eventName: "Tävlingens namn",
     raceName: "Etapp/lopp",

@@ -171,7 +171,8 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
         "”Byt tävling” om det blev fel tävling. ”Uppdatera från Eventor” när anmälningarna ändras.",
         "”Uppdatera löpardatabasen från Eventor” ger ”Förslag ur löpardatabasen” när du skriver ett namn."
       ],
-      "Klicka på en löpare i listan för att öppna deltagarkortet. Där ändrar du namn, klubb och starttid, och under ”Rätta” allt som ändrar resultatet: status, tid, kontroller, klass, variant och bricka."
+      "Klicka på en löpare i listan för att öppna deltagarkortet. Där ändrar du namn, klubb och starttid, och under ”Rätta” allt som ändrar resultatet: status, tid, kontroller, klass, variant och bricka.",
+      "Avgifterna faktureras i Eventor, och de som läggs till i O-Tid (efteranmälda, direktanmälda, egna anmälningar) står med när, hur och av vem i ”Tillagda i O-Tid (för fakturering)” under ”Resultat”, som är grunden för att fakturera dem; med ”Betalning på plats” under ”Inställningar” kryssar du i ”Betald på plats” i deltagarkortet."
     ]
   },
   {

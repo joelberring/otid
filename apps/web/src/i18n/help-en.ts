@@ -134,7 +134,8 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
         "”Change event” if it was the wrong event. ”Update from Eventor” when the entries change.",
         "”Update the runner database from Eventor” gives ”Suggestions from the runner database” when you type a name."
       ],
-      "Click a runner in the list to open the participant card. There you change name, club and start time, and under ”Correct” everything that changes the result: status, time, controls, class, variant and card."
+      "Click a runner in the list to open the participant card. There you change name, club and start time, and under ”Correct” everything that changes the result: status, time, controls, class, variant and card.",
+      "Fees are invoiced in Eventor, and those added in O-Tid (late entries, direct entries, self-registrations) are shown with when, how and by whom in ”Added in O-Tid (for invoicing)” under ”Results”, which is the basis for invoicing them; with ”Payment on site” under ”Settings” you tick ”Paid on site” in the participant card."
     ]
   },
   {

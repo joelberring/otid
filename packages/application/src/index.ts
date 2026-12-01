@@ -184,6 +184,7 @@ export * from "./uninterpreted-readout";
 export * from "./party";
 export { readSelfRegistrationInfo, selfRegisterCard, type SelfRegistrationResult } from "./self-registration";
 export { previewSelfRegistrationCleanupAsAdmin, strikeSelfRegisteredAsAdmin } from "./self-registration-cleanup";
+export { listAddedEntriesAsAdmin, readEntryPaidOnSiteAsAdmin, setEntryPaidOnSiteAsAdmin } from "./added-entries";
 export * from "./readout-placement";
 export * from "./training-group-access";
 export * from "./training-groups";

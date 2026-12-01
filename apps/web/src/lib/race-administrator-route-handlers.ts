@@ -198,7 +198,8 @@ const ROUTE_METHODS: Readonly<Partial<Record<Action["kind"], readonly string[]>>
   "relay-class-edit": ["POST"], "relay-team-edit": ["POST"], "relay-team-removal": ["POST"], "relay-team-dns": ["POST"],
   "relay-leg-variant": ["POST"], "race-settings": ["POST"], "readout-registrations": ["POST"], "course-details": ["POST"],
   "entry-removal": ["POST"], "class-removal": ["POST"], "course-removal": ["POST"], "race-corrections-preview": ["POST"],
-  "readout-reread": ["POST"], "readout-reread-preview": ["POST"], bingo: ["GET", "PUT"], mastermind: ["GET", "POST", "PUT"]
+  "readout-reread": ["POST"], "readout-reread-preview": ["POST"], bingo: ["GET", "PUT"], mastermind: ["GET", "POST", "PUT"],
+  "added-entries": ["GET"], "entry-paid-on-site": ["GET", "PUT"]
 };
 
 function allowedMethods(action: Action): string[] {

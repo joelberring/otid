@@ -26,6 +26,7 @@ import { ParticipantControlMap } from "../control-map/runner-control-map";
 import { RemovalReview } from "./removal-review";
 import { DecisionReviewNotice } from "./decision-review";
 import { ParticipantFix } from "./participant-fix";
+import { PaidOnSiteField } from "./paid-on-site";
 import { removalSv } from "../../i18n/removal-sv";
 import { Button, Disclosure } from "../ui";
 import type { Workspace } from "./workspace-state";
@@ -65,6 +66,8 @@ export function ParticipantCard({ ws }: { ws: Workspace }) {
       </nav>
       {data && <RaceParticipantFacts entry={selected} raceClass={classesById.get(selected.classId)!} timeZone={data.timeZone}
         disabled={disabled} activeAction={action} onEdit={chooseAction} />}
+      {/* ADR-0170 tillägg 2026-12-01: bara administratören och bara med "Betalning på plats". */}
+      {!entryEditing && <PaidOnSiteField ws={ws} />}
     </>}
     {!selected && action !== "REGISTRATION" && <p>{navigationText.selectedHelp}</p>}
     <EntryActionForms ws={ws} />

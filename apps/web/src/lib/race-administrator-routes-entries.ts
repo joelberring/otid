@@ -9,9 +9,11 @@ import { entryClassAdminListResponseSchema, entryClassChangeIdempotencyKeySchema
   entryStartTimeChangeIdempotencyKeySchema, entryStartTimeChangeRequestSchema, entryStartTimeChangeResponseSchema,
   entryIdentityAdminListResponseSchema, entryIdentityChangeIdempotencyKeySchema, entryIdentityChangeRequestSchema,
   entryRegistrationIdempotencyKeySchema, entryRegistrationRequestSchema, entryRegistrationCandidatesRequestSchema,
-  entryRegistrationCandidatesResponseSchema } from "@o-tid/contracts";
+  entryRegistrationCandidatesResponseSchema, addedEntriesResponseSchema, entryPaidOnSiteRequestSchema,
+  entryPaidOnSiteResponseSchema } from "@o-tid/contracts";
 import {
   adminFailure as failure,
+  hasNoRequestBody,
   privateJson as json,
   readJsonBody
 } from "./security-policy";
@@ -29,6 +31,32 @@ export async function handleEntryRoute(context: RaceAdministratorRouteContext): 
     if (result.status !== "ok") return resultFailure(result.status);
     const response = entryClassAdminListResponseSchema.parse(result.response);
     if (response.raceId !== raceId) return failure(500, "INTERNAL_ERROR");
+    return json(response);
+  }
+  // ADR-0170 tillägg 2026-12-01: "Tillagda i O-Tid" och "Betald på plats" (bara administratören, `race-roles.ts`).
+  if (action.kind === "added-entries") {
+    if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
+    const result = await dependencies.addedEntries(db, { ...proof, raceId });
+    if (result.status !== "ok") return resultFailure(result.status);
+    const response = addedEntriesResponseSchema.parse(result.response);
+    if (response.raceId !== raceId) return failure(500, "INTERNAL_ERROR");
+    return json(response);
+  }
+  if (action.kind === "entry-paid-on-site") {
+    let result;
+    if (request.method === "GET") {
+      if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
+      result = await dependencies.entryPaidOnSite(db, { ...proof, raceId, entryId: action.entryId });
+    } else {
+      let body: unknown;
+      try { body = await readJsonBody(request); } catch { return failure(400, "INVALID_REQUEST"); }
+      const parsed = entryPaidOnSiteRequestSchema.safeParse(body);
+      if (!parsed.success) return failure(400, "INVALID_REQUEST");
+      result = await dependencies.setEntryPaidOnSite(db, { ...proof, raceId, entryId: action.entryId, request: parsed.data });
+    }
+    if (result.status !== "ok") return resultFailure(result.status);
+    const response = entryPaidOnSiteResponseSchema.parse(result.response);
+    if (response.raceId !== raceId || response.entryId !== action.entryId) return failure(500, "INTERNAL_ERROR");
     return json(response);
   }
   if (action.kind === "transfer-candidates") {

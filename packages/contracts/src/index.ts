@@ -80,6 +80,7 @@ export * from "./self-registration";
 export * from "./bingo";
 export * from "./mastermind";
 export * from "./self-registration-cleanup";
+export * from "./added-entries";
 export * from "./route-choice";
 export * from "./course-setting";
 export * from "./course-setting-collaboration";

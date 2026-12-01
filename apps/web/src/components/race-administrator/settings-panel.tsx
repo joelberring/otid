@@ -20,6 +20,9 @@ import { RaceExportSection } from "./race-export-section";
 import { ClubArchiveSection } from "./club-archive-section";
 import { RadioSection } from "./radio-section";
 import { SelfRegistrationSetting } from "./self-registration-setting";
+import { PaidOnSiteSetting } from "./paid-on-site";
+import { paidOnSiteSv } from "../../i18n/paid-on-site-sv";
+import { paidOnSiteEn } from "../../i18n/paid-on-site-en";
 import type { Workspace } from "./workspace-state";
 
 
@@ -63,6 +66,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const raceCopyText = useTexts(raceCopySv, raceCopyEn);
   const raceTypeText = useTexts(raceTypeSv, raceTypeEn);
   const text = useTexts(raceTypeSv.settings, raceTypeEn.settings);
+  const paidText = useTexts(paidOnSiteSv, paidOnSiteEn);
   const { changeSettings, data, navigateStep, profile, raceId, saveSettings, saving, settingsAttempt, settingsErrors, settingsForm,
     settingsMessage, shows, workflowLocked } = ws;
   const [copySource, setCopySource] = useState<CopySource>();
@@ -85,6 +89,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const sections: SectionPageItem[] = [
     { id: "tavlingen", label: text.menu.tavlingen },
     ...showSelfRegistration ? [{ id: "sjalvregistrering", label: text.menu.sjalvregistrering }] : [],
+    { id: "betalning", label: text.menu.betalning },
     { id: "klubb", label: text.menu.klubb },
     ...profile.features.eventor || profile.features.eventorRunners ? [{ id: "eventor", label: text.menu.eventor }] : [],
     ...profile.features.radio ? [{ id: "radio", label: text.menu.radio }] : [],
@@ -144,6 +149,10 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
         {/* Steg 41: för en fest finns valet i fest-arbetsytan; stafett har inget. */}
         {active === "sjalvregistrering" && <Section id={`${id}-self-registration`} title={ws.selfRegistrationText.settingTitle}>
           <SelfRegistrationSetting ws={ws} />
+        </Section>}
+        {/* ADR-0170 tillägg 2026-12-01: "Betald på plats" i deltagarkortet; avgifterna faktureras i Eventor. */}
+        {active === "betalning" && <Section id={`${id}-paid-on-site`} title={paidText.settingTitle}>
+          <PaidOnSiteSetting ws={ws} />
         </Section>}
         {active === "klubb" && <ClubArchiveSection raceId={raceId} disabled={locked} />}
         {active === "eventor" && <EventorSection ws={ws} runnersOnly={!profile.features.eventor} />}

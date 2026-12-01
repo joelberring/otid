@@ -1706,6 +1706,7 @@ som hör till trycket (färgerna och kartsymbolernas mått) och skapar PDF:erna 
 - [x] Utskriften jämför variantens kontroller med tävlingens (`VARIANT_DIFFERS`); publicerad startlista låser nycklarna på servern (ADR-0175 tillägg).
 - [x] Avläsningen: kort session förnyas medan stationen används (ADR-0205 tillägg), tidsgränser, inloggning i ny flik, skärmen tänd.
 - [x] Servern: tävlingsspärr för laserkörningar (ADR-0219 tillägg), inloggade åskådare till publikens instanser (ADR-0177 tillägg), minnestak och OOM-ordning, 503 vid full disk, hälsokontroll varje minut, «Tävlingskväll» i docs/drift.md.
+- [x] «Betald på plats» (valfritt per tävling, Inställningar → Betalning på plats) och «Tillagda i O-Tid (för fakturering)» under Resultat → Efterarbete med CSV (ADR-0170 tillägg, migration 0156).
 - [ ] Provas av ägaren: i webbläsare och på telefon (avläsning, ny flik, skärmlås), provtryck av SBN-kartorna, Caddy och minnestaken på servern.
 - [ ] Kvar: eget reservantal per klass; nyckellås också vid hel dokumentsparning, .ppen-import och återställd version; tävlingens «Första start» följer inte «Flytta starttider»; avanmälda före anmälningsstoppet stryks inte.
 

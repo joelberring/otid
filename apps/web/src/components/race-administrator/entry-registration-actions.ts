@@ -28,14 +28,16 @@ export function useEntryRegistrationState() {
   /** PLAN.md steg 29: löparen och klubbarna som valts ur löpardatabasen (Eventors id följer med anmälan). */
   const [registrationRunner, setRegistrationRunner] = useState<RunnerSuggestion>();
   const [registrationClubs, setRegistrationClubs] = useState<readonly RunnerClub[]>([]);
-  return { registrationAttempt, setRegistrationAttempt, confirmDistinctPerson, setConfirmDistinctPerson, registrationErrors, setRegistrationErrors,
+  /** ADR-0170 tillägg 2026-12-01: "Betald på plats" vid efteranmälan (bara när tävlingen har "Betalning på plats"). */
+  const [registrationPaid, setRegistrationPaid] = useState(false);
+  return { registrationPaid, setRegistrationPaid, registrationAttempt, setRegistrationAttempt, confirmDistinctPerson, setConfirmDistinctPerson, registrationErrors, setRegistrationErrors,
     registrationSaved, setRegistrationSaved, registrationForm, registrationRunner, setRegistrationRunner, registrationClubs, setRegistrationClubs };
 }
 
 export function createEntryRegistrationActions(ws: Base & RaceDataActions) {
   const text = ws.adminText;
   const { raceId, data, startClock, newCard, givenName, familyName, organisationName, confirmDistinctPerson, target, targetFull, startTimeOptional,
-    registrationForm, writingRef, pending, sent, registrationRunner, registrationClubs, setRegistrationRunner, requireSession, begin, finish,
+    registrationForm, writingRef, pending, sent, registrationRunner, registrationPaid, setRegistrationPaid, registrationClubs, setRegistrationRunner, requireSession, begin, finish,
     current, request, json, csrf, load, setGivenName, setFamilyName, setMessage, setUnknown, setNewCard, setStartClock, setConfirmDistinctPerson,
     setRegistrationAttempt, setRegistrationErrors, setRegistrationSaved } = ws;
   /**
@@ -59,7 +61,8 @@ export function createEntryRegistrationActions(ws: Base & RaceDataActions) {
       // Lottad klass: appen ger första lediga vakanta tid. Inte lottad än och tomt fält: tiden ges vid lottningen.
       fixedStartTime: target.startRule === "FIXED" && !target.startDrawn && clock
         ? parseRaceClockNear(data.raceDate, clock, data.timeZone, startReference(data.entries, target.id)) : null,
-      ...registrationEventorIds({ givenName, familyName, organisationName }, registrationRunner, registrationClubs) });
+      ...registrationEventorIds({ givenName, familyName, organisationName }, registrationRunner, registrationClubs),
+      ...(registrationPaid && data.paidOnSite ? { paidOnSite: true } : {}) });
     if (!parsed.success) { setMessage(text.registrationConflict); return; }
     const frozen = { kind: "REGISTRATION" as const, id: crypto.randomUUID(), className: target.name, timeZone: data.timeZone, request: parsed.data };
     // Dubblettsökningen hör till anmälan och räknas som en skrivning, så att inget annat avbryter den.
@@ -104,6 +107,7 @@ export function createEntryRegistrationActions(ws: Base & RaceDataActions) {
       committed = true; pending.current = undefined; sent.current = false; setRegistrationAttempt(undefined); setUnknown(false);
       // Klass och klubb står kvar för nästa deltagare; namn, bricka och tid töms.
       setGivenName(""); setFamilyName(""); setNewCard(""); setStartClock(""); setRegistrationErrors({}); setRegistrationRunner(undefined);
+      setRegistrationPaid(false);
       const runner = `${receipt.givenName} ${receipt.familyName}`;
       setRegistrationSaved((receipt.fixedStartTime ? text.registrationAddedTime(runner, value.className,
         formatClockTime(receipt.fixedStartTime, value.timeZone)) : text.registrationAdded(runner, value.className)) +

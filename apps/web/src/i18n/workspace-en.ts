@@ -35,7 +35,7 @@ export const raceTypeEn: Texts<typeof raceTypeSv> = {
     title: "Settings",
     help: "Name, date and type. Changing the type only changes which parts are shown; nothing is removed.",
     menuLabel: "Settings sections",
-    menu: { tavlingen: "Name, date and type", sjalvregistrering: "Self-registration", klubb: "Club and club archive", eventor: "Eventor",
+    menu: { tavlingen: "Name, date and type", sjalvregistrering: "Self-registration", betalning: "Payment on site", klubb: "Club and club archive", eventor: "Eventor",
       radio: "Radio controls", steg: "Other steps", kopiera: "New event like this one", sakerhetskopia: "Backup", "ta-bort": "Delete the event" },
     eventName: "Event name",
     raceName: "Stage/race",

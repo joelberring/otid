@@ -16,7 +16,9 @@ export const entryRegistrationRequestSchema = z.object({ formatVersion: z.litera
   fixedStartTime: fixedStartTimeSchema.nullable(),
   // Vald ur löpardatabasen (PLAN.md steg 29): Eventors id för personen och klubben, till IOF-exporten.
   eventorPersonId: eventorIdSchema.optional(),
-  eventorOrganisationId: eventorIdSchema.optional()
+  eventorOrganisationId: eventorIdSchema.optional(),
+  // ADR-0170 tillägg 2026-12-01: "Betald på plats" kryssad vid efteranmälan. Gäller bara när tävlingen har "Betalning på plats".
+  paidOnSite: z.literal(true).optional()
 }).strict().refine((row) => row.expectedStartRule === "FIXED" || row.fixedStartTime === null);
 export const entryRegistrationIdempotencyKeySchema = z.string().regex(
   prefixedUuidPattern("entry-registration"));

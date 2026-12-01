@@ -134,6 +134,8 @@ export const races = pgTable("race", {
   startListLive: boolean("start_list_live").notNull().default(false),
   /** Steg 41 (migration 0018): "Tillåt självregistrering på tävlingsdagen". Av som standard. */
   selfRegistration: boolean("self_registration").notNull().default(false),
+  /** ADR-0170 tillägg 2026-12-01 (migration 0156): "Betalning på plats" – kryssrutan "Betald på plats" i deltagarkortet. Av som standard. */
+  paidOnSite: boolean("paid_on_site").notNull().default(false),
   /** Steg 52 (migration 0026): "Visa banorna publikt nu". NULL = banorna hemliga publikt tills alla är i mål (ADR-0176). */
   coursesPublicAt: timestamp("courses_public_at", { withTimezone: true }),
   /** Steg 52: kartans skala ur banfilen (IOF Map/Scale, t.ex. 10000) för kontrollernas kartlägen. NULL = okänd. */
@@ -312,6 +314,12 @@ export const entries = pgTable("entry", {
   selfRegisteredAt: timestamp("self_registered_at", { withTimezone: true }),
   /** ADR-0189 (migration 0045): när deltagaren anonymiserades. NULL = inte anonymiserad. */
   anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
+  /**
+   * ADR-0170 tillägg 2026-12-01 (migration 0156): när och av vilket konto "Betald på plats" kryssades i. NULL = inte kryssad.
+   * Höjer inte `version` och följer inte med till avläsningen eller publika sidor. Kontot har ingen främmande nyckel.
+   */
+  paidOnSiteAt: timestamp("paid_on_site_at", { withTimezone: true }),
+  paidOnSiteByAccountId: uuid("paid_on_site_by_account_id"),
   version: integer("version").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 }, (table) => [

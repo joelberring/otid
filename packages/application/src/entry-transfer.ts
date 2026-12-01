@@ -36,7 +36,7 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
       raceDate: schema.races.raceDate, raceType: schema.races.raceType, timeZone: schema.events.timeZone,
       shortCode: schema.races.shortCode, publishedAt: schema.races.publishedAt, hiddenBySuperadmin: schema.races.hiddenBySuperadmin,
       publicStartListCardNumbers: schema.races.publicStartListCardNumbers, info: schema.races.info, firstStartTime: schema.races.firstStartTime,
-      startListLive: schema.races.startListLive, selfRegistration: schema.races.selfRegistration })
+      startListLive: schema.races.startListLive, selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite })
       .from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
       .where(eq(schema.races.id, input.raceId));
     if (!metadata) throw new Error("Loppets metadata saknas");

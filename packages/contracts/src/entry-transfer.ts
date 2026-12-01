@@ -60,6 +60,8 @@ export const entryTransferCandidatesSchema = z.object({
   startListLive: z.boolean().optional(),
   /** Steg 41: "Tillåt självregistrering på tävlingsdagen". */
   selfRegistration: z.boolean().optional(),
+  /** ADR-0170 tillägg 2026-12-01: "Betalning på plats". Bara tävlingens val; deltagarnas kryss står aldrig här. */
+  paidOnSite: z.boolean().optional(),
   generatedAt: z.iso.datetime({ offset: true }),
   timeZone: z.string().min(1).max(100).refine(value => {
     try { new Intl.DateTimeFormat("sv-SE", { timeZone: value }); return true; } catch { return false; }

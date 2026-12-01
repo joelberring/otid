@@ -101,6 +101,24 @@ gjordes i ett enda anrop från webbläsaren (arbetsytan avbryter anrop efter 15 
   nya är klar. Bara projektionen (inte XML-texten) hålls i minnet. Ingen kö som tål omstart: avbryts servern startar
   administratören om. Inte provat mot riktiga Eventor (zip-svarets form och storlek).
 
+Tillägg 2026-12-01 (betald på plats och tillagda i O-Tid; ägaren: «kunna kryssa i betalt på plats och kunna få en lista vilka
+som lagts in manuellt och när (och av vem)»; beslutet 2026-11-02: en valfri ruta per tävling, starten hanterar aldrig betalning).
+Avgifterna faktureras i Eventor och O-Tid sparar fortfarande inga avgifter eller belopp (`eventor/src/parse.ts`).
+- Lagring (migration 0156, bara tillägg): `race.paid_on_site` (Inställningar → «Betalning på plats», av som förval) och
+  `entry.paid_on_site_at`/`paid_on_site_by_account_id` (när och av vilket konto «Betald på plats» kryssades i; ur tömmer båda;
+  kontot utan främmande nyckel, som journalernas `actor_account_id`). Krysset höjer varken deltagarens eller tävlingens version
+  och följer aldrig med till avläsningspaketet, funktionärens ögonblicksbild, speakern, startlistan eller publika sidor. En
+  auditpost per ändring (`ENTRY_PAID_ON_SITE_SET_BY_ADMIN`/`…_CLEARED_BY_ADMIN`). Följer med i säkerhetskopian (kontot blir ett
+  okänt id i en återställd tävling); en kopierad tävling har inga deltagare och valet är av.
+- Bara administratören (`requireRaceRole` ADMIN; funktionären får 403). Med valet av vägrar servern att kryssa i (409) men
+  tillåter att kryssa ur; efteranmälans kryss räknas bara när valet är på.
+- «Tillagda i O-Tid (för fakturering)» under Resultat → Efterarbete: deltagare utan externt id (Eventor eller inläst IOF-fil) och
+  utanför inlästa lag. Hur och av vem läses ur journalerna som redan finns: efteranmälan (`entry_registration_request`),
+  direktanmälan vid avläsningen (`readout_registration` CREATED, kontot som stationen var inloggad med, också köad utan nät), ny
+  deltagare ur okänd bricka (`unknown_readout_resolution` NEW_ENTRY), egen anmälan (`self_registered_at`); annat är «Manuellt»
+  utan konto. Struken och Ej start visas; CSV med `toCsv`. Efteranmälan i Sekretariatet och «Ny deltagare» under Deltagare går
+  genom samma tjänst och skiljs inte åt. («Underlag» är förbjudet ord i arbetsytans texter, därav «för fakturering».)
+
 ### 5. Rogaining
 Ny klasstyp med tidsgräns och poäng per kontroll. Löparen stämplar valfria
 kontroller; resultat = summan av unika kontrollers poäng minus straffpoäng per

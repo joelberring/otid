@@ -6,6 +6,8 @@ import { useTexts } from "../language-provider";
 import type { RunnerSuggestion } from "@o-tid/contracts";
 import styles from "../race-administrator-workspace.module.css";
 import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
+import { paidOnSiteSv } from "../../i18n/paid-on-site-sv";
+import { paidOnSiteEn } from "../../i18n/paid-on-site-en";
 import { formatClockTime, parseRaceClockNear, startReference } from "../../lib/clock-time";
 import { TargetClassStartTimes } from "../target-class-start-times";
 import { Button, Field, Notice } from "../ui";
@@ -179,7 +181,8 @@ export function RegistrationForm({ ws }: { ws: Workspace }) {
     prepareRegistration, raceId, registrationAttempt, registrationErrors, registrationForm, registrationSaved, selectRegistrationCandidate,
     sent, setClassId, setConfirmDistinctPerson, setFamilyName, setGivenName, setNewCard, setOrganisationName, setRegistrationAttempt,
     setRegistrationErrors, setRegistrationSaved, setStartClock, startClock, startTimeOptional, submitRegistration, target, targetFull,
-    pending, unknown, setRegistrationRunner, setRegistrationClubs } = ws;
+    pending, unknown, setRegistrationRunner, setRegistrationClubs, registrationPaid, setRegistrationPaid } = ws;
+  const paidText = useTexts(paidOnSiteSv, paidOnSiteEn);
   // PLAN.md steg 29: namnfälten föreslår löpare ur löpardatabasen, klubbfältet klubbar ur Eventor.
   const [typing, setTyping] = useState(false);
   const suggestions = useRunnerSuggestions(raceId, `${givenName} ${familyName}`, organisationName, action === "REGISTRATION" && !!data);
@@ -235,6 +238,9 @@ export function RegistrationForm({ ws }: { ws: Workspace }) {
         : <Field label={text.startClock} error={registrationErrors.startClock}
           help={startTimeOptional ? text.registrationLaterTimeHelp : text.timeHelp}><input value={startClock} inputMode="numeric"
           placeholder="18:30" autoComplete="off" disabled={locked} onChange={event => { setStartClock(event.target.value); clear("startClock"); }} /></Field>)}
+      {/* ADR-0170 tillägg 2026-12-01: kryssas medan deltagaren läggs till, bara med "Betalning på plats". */}
+      {data.paidOnSite && !ws.functionary && <label className={styles.check}><input type="checkbox" checked={registrationPaid}
+        disabled={locked} onChange={event => setRegistrationPaid(event.target.checked)} />{paidText.checkbox}</label>}
       {targetFull && <Notice tone="attention">{text.classFull}</Notice>}
       {duplicates.length > 0 && registrationAttempt && <div className={styles.review} role="alert">
         <h3>{text.registrationReview}</h3>

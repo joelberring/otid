@@ -131,6 +131,7 @@
     { "idx": 126, "version": "7", "when": 1810483200000, "tag": "0152_kartprojekt_automatisk_bild", "breakpoints": true },
     { "idx": 127, "version": "7", "when": 1810569600000, "tag": "0153_tryckarens_lank", "breakpoints": true },
     { "idx": 128, "version": "7", "when": 1810656000000, "tag": "0154_tryckarens_andringar", "breakpoints": true },
-    { "idx": 129, "version": "7", "when": 1810742400000, "tag": "0155_lopardatabasens_jobb", "breakpoints": true }
+    { "idx": 129, "version": "7", "when": 1810742400000, "tag": "0155_lopardatabasens_jobb", "breakpoints": true },
+    { "idx": 130, "version": "7", "when": 1810828800000, "tag": "0156_betald_pa_plats", "breakpoints": true }
   ]
 }

@@ -97,11 +97,16 @@ export async function registerEntryAsAdmin(db: Database,
     // Efteranmäld i en gafflad klass får den minst använda varianten (ADR-0169 beslut 2), samma ordning som klassens
     // reservkartor trycks i (`nextCourseVariants`, Kartor till starten).
     const courseVariantCode = await leastUsedVariantForClass(tx, input.raceId, intent.classId);
+    // ADR-0170 tillägg 2026-12-01: "Betald på plats" vid efteranmälan gäller bara när tävlingen har "Betalning på plats".
+    const [settings] = intent.paidOnSite ? await tx.select({ paidOnSite: schema.races.paidOnSite }).from(schema.races)
+      .where(eq(schema.races.id, input.raceId)) : [];
+    const paidOnSite = settings?.paidOnSite === true;
     const [entry] = await tx.insert(schema.entries).values({ raceId: input.raceId, classId: intent.classId,
       givenName: intent.givenName, familyName: intent.familyName, organisationName: intent.organisationName,
       fixedStartTime, courseVariantCode, version: 1,
       // Vald ur löpardatabasen (PLAN.md steg 29): Eventors id följer med till IOF-exporten.
-      eventorPersonId: intent.eventorPersonId ?? null, eventorOrganisationId: intent.eventorOrganisationId ?? null })
+      eventorPersonId: intent.eventorPersonId ?? null, eventorOrganisationId: intent.eventorOrganisationId ?? null,
+      ...(paidOnSite ? { paidOnSiteAt: now, paidOnSiteByAccountId: auth.principal.accountId } : {}) })
       .returning({ id: schema.entries.id });
     if (!entry) throw new Error("Deltagaren kunde inte sparas");
     let assignmentId: string | null = null;
@@ -124,7 +129,7 @@ export async function registerEntryAsAdmin(db: Database,
       actorId: auth.principal.accountId, requestId, before: { snapshotVersion: race.snapshotVersion },
       after: { classId: intent.classId, assignmentId, entryVersion: 1, snapshotVersion: snapshotVersionAfter,
         fixedStartTime: fixedStartTime?.toISOString() ?? null, startTimeAssigned: assignedStartTime !== null, courseVariantCode,
-        ...(linkedReadout ? { linkedRevision: linkedReadout.revision } : {}) } });
+        ...(linkedReadout ? { linkedRevision: linkedReadout.revision } : {}), ...(paidOnSite ? { paidOnSite: true } : {}) } });
     return { status: "registered" as const, response: response(saved, false, courseVariantCode) };
   });
 }

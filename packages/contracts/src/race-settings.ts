@@ -55,6 +55,8 @@ export const raceSettingsRequestSchema = z.object({
   startListLive: z.boolean().optional(),
   /** Steg 41: "Tillåt självregistrering på tävlingsdagen". Saknas = oförändrad. */
   selfRegistration: z.boolean().optional(),
+  /** ADR-0170 tillägg 2026-12-01: "Betalning på plats" (kryssrutan "Betald på plats" i deltagarkortet). Saknas = oförändrad. */
+  paidOnSite: z.boolean().optional(),
   /**
    * ADR-0188 beslut 3: nytt datum när det finns starttider. Sant = arrangören har sett förhandsvisningen och starttiderna
    * flyttas till det nya datumet med samma klockslag. Utan det avvisas ett nytt datum när det finns starttider.

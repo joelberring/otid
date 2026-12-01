@@ -72,12 +72,6 @@ export function rotateParsedMap(map: ParsedMap, rotation: MapRotation | undefine
   return { ...map, objects, bounds: boundsOf(objects), georeference: map.georeference ? rotateGeoreference(map.georeference, rotation) : null };
 }
 
-/** Samma vridning (vinkeln på en tiondels grad, vridpunkten på en tusendels mm). */
-export function sameMapRotation(a: MapRotation | undefined, b: MapRotation | undefined): boolean {
-  if (!a || !b) return (a?.degrees ?? 0) === (b?.degrees ?? 0);
-  return Math.abs(a.degrees - b.degrees) < 1e-9 && Math.abs(a.pivot.x - b.pivot.x) < 1e-6 && Math.abs(a.pivot.y - b.pivot.y) < 1e-6;
-}
-
 /** Nyckel för cachar som är per kartfil: tom utan vridning, annars vinkel och vridpunkt. */
 export function mapRotationKey(rotation: MapRotation | undefined): string {
   if (!rotation || rotation.degrees === 0) return "";

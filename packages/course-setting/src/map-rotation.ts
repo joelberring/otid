@@ -123,7 +123,7 @@ function transformDocument(document: CourseSettingDocument, t: Transform): Cours
 }
 
 /** Punkten flyttad från kartan vriden `from` till kartan vriden `to` (saknas = originalkartan), avrundad till 0,1 µm. */
-export function movePointBetween(point: Point, from: MapRotation | undefined, to: MapRotation | undefined): Point {
+function movePointBetween(point: Point, from: MapRotation | undefined, to: MapRotation | undefined): Point {
   const original = from ? unrotatePoint(point, from) : point;
   const moved = to ? rotatePoint(original, to) : original;
   return { x: round(moved.x, 4), y: round(moved.y, 4) };

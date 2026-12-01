@@ -11,14 +11,14 @@ import { Button, Field, Notice } from "../ui";
 import styles from "./course-setting.module.css";
 
 /** Vinkeln ur fältet (komma eller punkt, en decimal), eller undefined om den inte går. */
-export function parseRotationDegrees(value: string): number | undefined {
+function parseRotationDegrees(value: string): number | undefined {
   const number = Number(value.trim().replace(",", ".").replace("−", "-"));
   if (value.trim() === "" || !Number.isFinite(number) || Math.abs(number) > MAP_ROTATION_MAX_DEGREES) return undefined;
   return Math.round(number * 10) / 10;
 }
 
 /** Förslaget: nordlinjernas lutning, annars dagens magnetiska nord ur georeferensen (avrundat till en decimal). */
-export function suggestedRotation(north: MapNorth | undefined): number | undefined {
+function suggestedRotation(north: MapNorth | undefined): number | undefined {
   const value = north?.lines?.degrees ?? north?.magnetic;
   if (value === undefined || Math.abs(value) > MAP_ROTATION_MAX_DEGREES) return undefined;
   return Math.round(value * 10) / 10;

@@ -201,7 +201,7 @@ export function describeControl(document: CourseSettingDocument, control: string
 export const DESCRIPTION_LANGUAGES: readonly { readonly id: string; readonly name: string }[] =
   symbolDb().data.languages.map(language => ({ id: language.id, name: language.name }));
 export { controlBounds, moveDocumentPoints } from "./move-points";
-export { documentMapBounds, mapForDocument, movePointBetween, rotateDocument, toOriginalMap, validMapRotation } from "./map-rotation";
+export { documentMapBounds, mapForDocument, rotateDocument, toOriginalMap } from "./map-rotation";
 // Träningsläget (ADR-0192): avsnitt, symbolfilter, korridor, fönster, sista säkra, stjärna, linje, keps och kartbitar.
 export * from "./training-types";
 export {

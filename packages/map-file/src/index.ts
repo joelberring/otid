@@ -40,6 +40,6 @@ export {
 } from "./symbol-dimensions";
 export { type SymbolElementChange, type SymbolElementField, type SymbolElementInfo } from "./symbol-dimensions-parts";
 export {
-  MAP_ROTATION_MAX_DEGREES, mapRotationKey, northLineTilt, rotateGeoreference, rotateMapObject, rotateParsedMap, rotatePoint, sameMapRotation,
+  MAP_ROTATION_MAX_DEGREES, mapRotationKey, northLineTilt, rotateGeoreference, rotateMapObject, rotateParsedMap, rotatePoint,
   unrotatePoint, type MapRotation, type ObjectAngles
 } from "./rotation";

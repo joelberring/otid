@@ -11,6 +11,7 @@ import { lockRaceForMutation, lockRaceForSnapshot } from "./concurrency";
 import { assessReadOutEntries, recalculateAssessedEntries, summarizeAssessment } from "./result-reassessment";
 import { bumpReadoutPackageVersion, loadRaceSnapshot } from "./snapshot";
 import { canonicalHash } from "./serialization";
+import { loadDrawPlans } from "./start-draw-basis";
 
 /**
  * Rättningar för hela tävlingen (PLAN.md steg 31): tidsjustering för en station, kontroll ur funktion och att ta bort dem,
@@ -39,11 +40,41 @@ interface Applied {
 
 const AUDIT_ACTION = "RACE_CORRECTION_APPLIED_BY_ADMIN";
 
+/**
+ * Klassens gällande lottning flyttas med starttiderna (fel 2026-12-01: efteranmälda, nya löpare från Eventor och direktanmälda
+ * i en klass med masstart fick masstartens gamla tid, och vakanserna i startlistan stod kvar på de gamla tiderna). Lottningarna
+ * är oföränderliga: som vid flytt av tävlingsdatum (`race-date-move.ts`) får klassen en ny lottningspost med samma ordning
+ * och vakanser och alla tider, även de vakanta, flyttade lika mycket, och klassen pekar på den. Den gamla står kvar som historik.
+ */
+async function shiftClassDraw(tx: Transaction, input: { raceId: string; classId: string; startDrawId: string | null; offsetMs: number;
+  accountId: string; correctionId: string; snapshotVersionBefore: number; now: Date }): Promise<{ before: string; after: string } | null> {
+  const { raceId, classId, startDrawId, offsetMs } = input;
+  if (startDrawId === null) return null;
+  const plan = (await loadDrawPlans(tx, [{ id: classId, startDrawId }])).get(classId)!;
+  const [original] = await tx.select({ seed: schema.startDrawRequests.seed }).from(schema.startDrawRequests)
+    .where(and(eq(schema.startDrawRequests.id, startDrawId), eq(schema.startDrawRequests.raceId, raceId)));
+  if (!original) throw new Error("Klassens lottning saknas");
+  const shift = (date: Date) => new Date(date.getTime() + offsetMs);
+  const record = { kind: "START_TIME_SHIFT", movedFromDrawId: startDrawId, correctionRequestId: input.correctionId, offsetMs,
+    classIds: [classId] };
+  const [saved] = await tx.insert(schema.startDrawRequests).values({ requestId: randomUUID(), raceId, actorAccountId: input.accountId,
+    seed: original.seed, request: record, response: record, snapshotVersionBefore: input.snapshotVersionBefore,
+    snapshotVersionAfter: input.snapshotVersionBefore + 1, drawnAt: input.now }).returning({ id: schema.startDrawRequests.id });
+  if (!saved) throw new Error("Lottningen kunde inte flyttas");
+  await tx.insert(schema.startDrawClasses).values({ drawId: saved.id, raceId, classId, method: plan.method,
+    firstStartTime: shift(plan.firstStartTime), intervalSeconds: plan.intervalSeconds, vacancyCount: plan.vacancyCount });
+  const slots = plan.slots.map(slot => ({ drawId: saved.id, classId, position: slot.position, startTime: shift(slot.startTime),
+    entryId: slot.entryId }));
+  for (let offset = 0; offset < slots.length; offset += 1_000) await tx.insert(schema.startDrawSlots).values(slots.slice(offset, offset + 1_000));
+  await tx.update(schema.classes).set({ startDrawId: saved.id }).where(and(eq(schema.classes.id, classId), eq(schema.classes.raceId, raceId)));
+  return { before: startDrawId, after: saved.id };
+}
+
 /** Genomför ändringen i databasen. Ger det som revisionen ska bära i auditposten, eller ett fel. */
 type StartTimes = NonNullable<Summary["startTimes"]>;
 
 async function mutate(tx: Transaction, raceId: string, accountId: string, correctionId: string, correction: RaceCorrectionAction,
-  now: Date): Promise<Failure | { entity: { type: string; id: string }; before: Record<string, unknown> | null; after: Record<string, unknown>;
+  now: Date, snapshotVersion: number): Promise<Failure | { entity: { type: string; id: string }; before: Record<string, unknown> | null; after: Record<string, unknown>;
     bump: boolean; startTimes?: StartTimes }> {
   switch (correction.action) {
     case "ADD_TIME_ADJUSTMENT": {
@@ -88,7 +119,8 @@ async function mutate(tx: Transaction, raceId: string, accountId: string, correc
     }
     case "SHIFT_START_TIMES": {
       // Lottade eller tilldelade starttider i klassen, även gemensam start (alla har samma tid). Strukna flyttas inte.
-      const [raceClass] = await tx.select({ id: schema.classes.id, startRule: schema.classes.startRule }).from(schema.classes)
+      const [raceClass] = await tx.select({ id: schema.classes.id, startRule: schema.classes.startRule, startDrawId: schema.classes.startDrawId })
+        .from(schema.classes)
         .where(and(eq(schema.classes.id, correction.classId), eq(schema.classes.raceId, raceId)));
       if (!raceClass) return { status: "not-found" };
       // Stafettens starttider har ett eget flöde (masstart och omstart per sträcka).
@@ -105,13 +137,17 @@ async function mutate(tx: Transaction, raceId: string, accountId: string, correc
         await tx.update(schema.entries).set({ fixedStartTime: new Date(entry.fixedStartTime!.getTime() + offsetMs), version: entry.version + 1 })
           .where(and(eq(schema.entries.id, entry.id), eq(schema.entries.version, entry.version)));
       }
+      const draw = await shiftClassDraw(tx, { raceId, classId: raceClass.id, startDrawId: raceClass.startDrawId, offsetMs, accountId,
+        correctionId, snapshotVersionBefore: snapshotVersion, now });
       const first = entries[0]!.fixedStartTime!, last = entries[entries.length - 1]!.fixedStartTime!;
       const shift = (date: Date) => new Date(date.getTime() + offsetMs).toISOString();
       const startTimes: StartTimes = { count: entries.length, firstBefore: first.toISOString(), firstAfter: shift(first),
         lastBefore: last.toISOString(), lastAfter: shift(last) };
       return { entity: { type: "class", id: raceClass.id }, bump: true, startTimes,
-        before: { firstStartTime: startTimes.firstBefore, lastStartTime: startTimes.lastBefore, entryIds: entries.map(entry => entry.id) },
-        after: { offsetMs, reason: correction.reason, firstStartTime: startTimes.firstAfter, lastStartTime: startTimes.lastAfter } };
+        before: { firstStartTime: startTimes.firstBefore, lastStartTime: startTimes.lastBefore, entryIds: entries.map(entry => entry.id),
+          ...(draw ? { startDrawId: draw.before } : {}) },
+        after: { offsetMs, reason: correction.reason, firstStartTime: startTimes.firstAfter, lastStartTime: startTimes.lastAfter,
+          ...(draw ? { startDrawId: draw.after } : {}) } };
     }
     case "RECALCULATE_ALL":
       // Ingen ändring av underlaget: alla med avläsning bedöms på nytt mot tävlingen som den är nu.
@@ -129,7 +165,7 @@ async function apply(tx: Transaction, raceId: string, accountId: string, correct
   const classes = await tx.select({ id: schema.classes.id, name: schema.classes.name, courseVersionId: schema.classes.courseVersionId })
     .from(schema.classes).where(eq(schema.classes.raceId, raceId)).orderBy(asc(schema.classes.id));
   const before = await loadRaceSnapshot(tx, raceId);
-  const changed = await mutate(tx, raceId, accountId, correctionId, correction, now);
+  const changed = await mutate(tx, raceId, accountId, correctionId, correction, now, race.snapshotVersion);
   if ("status" in changed) return changed;
   if (changed.bump) await bumpReadoutPackageVersion(tx, raceId);
   const after = await loadRaceSnapshot(tx, raceId);

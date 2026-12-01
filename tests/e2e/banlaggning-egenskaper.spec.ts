@@ -11,7 +11,7 @@ import { courseSettingInPhone, createRace, registerAccount, today, unique, warmC
  */
 const fixture = (path: string) => fileURLToPath(new URL(`../../fixtures/${path}`, import.meta.url));
 interface Document { courses: { id: string; name: string; order: number; kind: string; climbMeters?: number; lengthOverrideMeters?: number;
-  first?: string }[]; courseControls: Record<string, { points?: number }> }
+  first?: string }[]; courseControls: Record<string, { points?: number }>; event: { mapRotation?: { degrees: number } } }
 
 async function mapReady(page: Page) {
   await expect(page.getByTestId("course-setting-map")).toHaveAttribute("data-drawn", "true", { timeout: 60_000 });
@@ -138,6 +138,45 @@ test("banläggning-egenskaper: stigning, fast längd, poängbana, ordning, ångr
     await expect(owner.getByText(/OCAD:s banläggning kan läsa banor i IOF XML 3\.0/)).toBeVisible();
     if (shots) await owner.screenshot({ path: `${shots}/banlaggning-egenskaper-iof-1280.png` });
     await owner.keyboard.press("Escape");
+
+    // ADR-0223 del 3: «Räta upp kartan» (fixturen har inga nordlinjer, vinkeln sätts för hand). IOF XML får nya MapPosition
+    // men samma Position (riktiga koordinater); uppräkningen tas sedan bort så att resten av flödet är som förut.
+    const iofNow = async () => {
+      await owner.getByRole("button", { name: /^Fil/ }).click();
+      await owner.getByRole("menuitem", { name: "Fil och versioner …" }).click();
+      const waiting = owner.waitForEvent("download");
+      await owner.getByTestId("course-setting-iof").click();
+      const text = await readFile(await (await waiting).path(), "utf8");
+      await owner.keyboard.press("Escape");
+      return text;
+    };
+    const straighten = async (action: (panel: ReturnType<Page["getByTestId"]>) => Promise<void>) => {
+      await owner.getByRole("button", { name: /^Fil/ }).click();
+      await owner.getByRole("menuitem", { name: "Byt kartfil eller räta upp kartan …" }).click();
+      const panel = owner.getByTestId("course-setting-map-rotation");
+      await expect(panel.getByTestId("map-rotation-lines")).not.toHaveText("Mäter nordlinjerna …", { timeout: 30_000 });
+      await action(panel);
+      await owner.keyboard.press("Escape");
+      await saved(owner);
+      await mapReady(owner);
+    };
+    const positions = (text: string) => [...text.matchAll(/<Position lng="([^"]+)" lat="([^"]+)"/g)].map(match => [Number(match[1]), Number(match[2])]);
+    const mapPositions = (text: string) => [...text.matchAll(/<MapPosition x="([^"]+)" y="([^"]+)"/g)].map(match => `${match[1]} ${match[2]}`);
+    await straighten(async panel => {
+      await panel.getByTestId("map-rotation-degrees").fill("5");
+      await panel.getByTestId("map-rotation-run").click();
+      await expect(panel.getByTestId("map-rotation-current")).toContainText("5,0°");
+    });
+    expect((await documentNow()).event.mapRotation?.degrees).toBe(5);
+    const turned = await iofNow();
+    expect(mapPositions(turned)).not.toEqual(mapPositions(xml));
+    expect(positions(turned).length).toBe(positions(xml).length);
+    positions(turned).forEach(([lng, lat], index) => {
+      expect(Math.abs(lng! - positions(xml)[index]![0]!)).toBeLessThan(1e-5);
+      expect(Math.abs(lat! - positions(xml)[index]![1]!)).toBeLessThan(1e-5);
+    });
+    await straighten(async panel => { await panel.getByTestId("map-rotation-remove").click(); });
+    expect((await documentNow()).event.mapRotation).toBeUndefined();
 
     // Överföringen: Lång får stigningen; ändras den sedan blir det en egen rad (Stigning) utan nya banversioner.
     await owner.getByRole("button", { name: /^Fil/ }).click();

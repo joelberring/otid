@@ -52,7 +52,8 @@ export function startPrintMapSession<S extends Pick<MapRenderSession, "load" | "
   }, () => { if (!closed) input.onFailed(); });
   void input.fetchFile(controller.signal).then(file => {
     if (closed) return;
-    created.load(file.bytes, file.fileName, input.rotation);
+    if (input.rotation) created.load(file.bytes, file.fileName, input.rotation);
+    else created.load(file.bytes, file.fileName);
   }, () => { if (!closed && !controller.signal.aborted) input.onFailed(); });
   return () => { closed = true; controller.abort(); created.close(); };
 }

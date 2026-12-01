@@ -168,6 +168,7 @@ export const mapSourcesLaserEn: Texts<Sources["laser"]> = {
   },
   progress: (step: string, done: number, total: number) => total > 1 ? `${step} (${done} of ${total})` : step,
   queue: (running: number, waiting: number, users: number) => `Right now: ${running} ${running === 1 ? "run in progress" : "runs in progress"}, ${waiting} waiting (${users} ${users === 1 ? "user" : "users"}). Runs are taken one at a time.`,
+  raceBlock: (clock: string) => `A race is running in O-Tid. The laser run starts automatically at about ${clock}.`,
   ahead: (count: number) => count === 0 ? "next in line" : `${count} ahead in the queue`,
   dwgJob: "DWG drawing",
   tiles: (n: number) => n === 1 ? "1 tile" : `${n} tiles`,

@@ -48,13 +48,41 @@
 	}
 
 	# Steg 54 (ADR-0177, docs/drift.md): tävlingen går före publiken. Två slags webbinstanser:
-	# - web: arbetsytan, avläsningen, funktionärerna, inloggningen och admin-API:t (och allt för den som är inloggad),
-	# - web-public och web-public2: publika sidor och API:er, Live och resultatströmmen för besökare utan inloggning.
-	# Publika sökvägar utan sessionskaka går till web-public/web-public2 (färst pågående anrop, även öppna strömmar; svarar
-	# en inte prövas den andra). Allt annat går till web.
+	# - web: arbetsytan, avläsningen, funktionärerna, inloggningen och admin-API:t,
+	# - web-public och web-public2: publika sidor och API:er, Live och resultatströmmen.
+	# Ordningen nedan avgör (Caddy prövar matcharna i den ordning de står):
+	# 1. @staffread: speakerns publika anrop (frågan staff=1, STAFF_QUERY i apps/web/src/lib/public-paths.ts) med sessionskaka
+	#    går till web, så att tävlingens funktionärer aldrig står i publikens kö.
+	# 2. @publicread (ADR-0177 tillägg 2026-12-01): resultat, startlistor, tävlingssidan, de publika tävlings-API:erna och
+	#    statiska filer går till web-public/web-public2 också för inloggade (en klubbmedlem som tittar på Live ska inte ta web).
+	#    Samma lista som PUBLIC_READ_PATHS. Tjänsterna prövar sessionen själva (förhandsvisning, funktionärernas vy).
+	# 3. @public: övriga publika sökvägar utan sessionskaka går till web-public/web-public2 (samma lista som PUBLIC_PATHS).
+	#    Med sessionskaka går "/" (Mitt O-Tid), /g/, /fest/, /kartfel/ och bilderna till web som förut.
+	# Allt annat går till web. Publikens instanser: färst pågående anrop (även öppna strömmar); svarar en prövas den andra.
 	# ADR-0214: kartritarens länk (/kartfel/<nyckel> och /api/public/map-link/…) läses på web-public; svaren och beskeden
 	# (/api/map-link/…) går till web, så att banläggningens ström når de öppna editorerna direkt.
-	# Samma lista som PUBLIC_PATHS i apps/web/src/lib/public-paths.ts (testet kräver det). Ändras den: `dc restart caddy`.
+	# Ändras listorna: testet kräver samma i public-paths.ts, och Caddy måste startas om (`sh deploy/update.sh` gör det,
+	# annars `docker compose -f docker-compose.prod.yml restart caddy`).
+	@staffread {
+		path /api/public/races/*
+		query staff=1
+		header_regexp Cookie (^|;\s*)(__Host-otid-organizer-session|otid_organizer_session)=
+	}
+	handle @staffread {
+		reverse_proxy {$OTID_UPSTREAM:web:3000} {
+			lb_try_duration 10s
+		}
+	}
+	@publicread {
+		path /results /results/* /starts /starts/* /t/* /api/public/races/* /api/races/*/start-list /api/races/*/start-list/* /_next/static/* /startsida/* /malningar/* /spel/* /favicon.ico /icon.svg /apple-icon.png /manifest.webmanifest /icons/* /robots.txt
+	}
+	handle @publicread {
+		reverse_proxy {$OTID_PUBLIC_UPSTREAM:web-public:3000} {$OTID_PUBLIC_UPSTREAM2:web-public2:3000} {
+			lb_policy least_conn
+			lb_try_duration 5s
+			fail_duration 10s
+		}
+	}
 	@public {
 		path / /om /integritet /sprak /kod /kartbank /nytt /results /results/* /starts /starts/* /t/* /fest/* /g/* /kartfel/* /api/public/* /api/races/*/start-list /api/races/*/start-list/* /api/mcp /.well-known/* /_next/static/* /startsida/* /malningar/* /spel/* /favicon.ico /icon.svg /apple-icon.png /manifest.webmanifest /icons/* /robots.txt
 		not header_regexp Cookie (^|;\s*)(__Host-otid-organizer-session|otid_organizer_session)=

@@ -59,16 +59,19 @@ export function logServerError(area: string, action: string, error: unknown): vo
 }
 
 /**
- * Fel som betyder att databasen inte går att nå just nu (anslutningen, för många anslutningar, servern stängs). Svaret
- * blir 503 så att avläsningen väntar och skickar om i stället för att hålla avläsningen åt sidan.
+ * Fel som betyder att databasen inte går att nå just nu (anslutningen, servern stängs, poolen gav ingen anslutning i tid)
+ * eller saknar resurser (SQLSTATE klass 53: 53100 disken full, 53200 minnet slut, 53300 för många anslutningar, 53400
+ * en gräns i inställningarna). Svaret blir 503 med Retry-After så att avläsningen väntar och skickar om i stället för att
+ * hålla avläsningen åt sidan. Drizzle lägger PostgreSQL:s fel i `cause`, så hela kedjan prövas.
  */
 export function isDatabaseUnavailable(error: unknown): boolean {
   for (let current: unknown = error, depth = 0; current && depth < 4; current = (current as { cause?: unknown }).cause, depth += 1) {
     const code = (current as { code?: unknown }).code;
-    if (typeof code !== "string") continue;
-    if (["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE", "ENOTFOUND", "EAI_AGAIN", "57P01", "57P02", "57P03", "53300"].includes(code) ||
-      code.startsWith("08")) return true;
+    if (typeof code === "string" && (["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE", "ENOTFOUND", "EAI_AGAIN", "57P01", "57P02", "57P03"].includes(code) ||
+      code.startsWith("08") || code.startsWith("53"))) return true;
+    // pg-pool: ingen ledig anslutning inom connectionTimeoutMillis, eller anslutningen bröts eller hann inte upprättas.
+    const message = current instanceof Error ? current.message : "";
+    if (/timeout exceeded when trying to connect|Connection terminated/i.test(message)) return true;
   }
-  const message = error instanceof Error ? error.message : "";
-  return /timeout exceeded when trying to connect|Connection terminated/i.test(message);
+  return false;
 }

@@ -201,7 +201,11 @@ export interface GeoJobList { readonly formatVersion: 1; readonly jobs: readonly
   /** PLAN.md M6: om rutan «Spara även rå laserdata åt mig» går att välja (förrådet är på). */
   readonly rawLaserAvailable?: boolean | undefined;
   /** Ägaren 2026-11-30: O-Tids egen motor är spärrad på servern (`OTID_GEO_OTIDGEO=off`); körningarna går då med Karttapullautin. */
-  readonly otidgeoBlocked?: boolean | undefined }
+  readonly otidgeoBlocked?: boolean | undefined;
+  /** ADR-0219 tillägg 2026-12-01: en tävling pågår; jobben väntar i kön till `until` (klockslaget `clock` i tävlingens tidszon). */
+  readonly raceBlock?: GeoRaceBlockView | undefined }
+/** Tävlingsspärren för laserkörningarna: när den slutar (ISO) och samma tid som HH:MM i tävlingens tidszon. */
+export interface GeoRaceBlockView { readonly until: string; readonly clock: string }
 /** Geo-serverns läge som det syns för användaren (K5b): igång, startar, saknas eller kan inte startas och varför. */
 export interface GeoServerView { readonly state: "READY" | "STARTING" | "OFF" | "UNAVAILABLE" | "BUDGET" | "NOT_CONFIGURED"; readonly detail: string | null }
 

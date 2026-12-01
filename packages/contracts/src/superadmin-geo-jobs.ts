@@ -61,6 +61,8 @@ export const superadminGeoJobsSchema = z.object({
   recent: z.array(superadminGeoJobSchema).max(200),
   /** Geo-servrar som finns just nu (inte raderade). */
   servers: z.array(superadminGeoServerSchema).max(50),
+  /** ADR-0219 tillägg 2026-12-01: tävlingsspärren, när en tävling pågår (inga jobb lämnas ut, ingen ny geo-server startas). */
+  raceBlock: z.object({ until: time, clock: z.string().regex(/^\d{2}:\d{2}$/) }).strict().optional(),
   generatedAt: time
 }).strict();
 

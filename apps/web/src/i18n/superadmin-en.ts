@@ -157,6 +157,7 @@ export const superadminEn: Texts<typeof superadminSv> = {
   geo: {
     title: "Laser runs",
     help: "Who is running laser jobs right now, each account's month and the latest runs. Tiles count as against the account's monthly limit.",
+    raceBlock: (clock: string) => `A race is running in O-Tid. The laser run starts automatically at about ${clock}. No jobs are handed out and no new geo server is started until then (OTID_GEO_RACE_BLOCK=off in .env turns the block off).`,
     refresh: "Refresh",
     updated: (time: string) => `Fetched ${time}.`,
     loading: "Fetching the runs …",

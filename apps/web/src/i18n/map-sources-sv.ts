@@ -249,6 +249,7 @@ export const mapSourcesSv = {
     } as Record<string, string>,
     progress: (step: string, done: number, total: number) => total > 1 ? `${step} (${done} av ${total})` : step,
     queue: (running: number, waiting: number, users: number) => `Just nu: ${running} ${running === 1 ? "körning pågår" : "körningar pågår"}, ${waiting} väntar (${users} användare). Körningarna tas en i taget.`,
+    raceBlock: (clock: string) => `En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca ${clock}.`,
     ahead: (count: number) => count === 0 ? "näst på tur" : `${count} före i kön`,
     dwgJob: "DWG-ritning",
     tiles: (count: number) => count === 1 ? "1 ruta" : `${count} rutor`,

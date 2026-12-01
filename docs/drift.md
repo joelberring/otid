@@ -155,6 +155,22 @@ free -h                               # Swap ska visa 3,0Gi
 
 Samma sätt gäller en ARM-server (CAX11, Oracle): de färdiga avbildningarna finns bara för x86.
 
+### Swap
+
+Rekommenderat på CX23 (4 GB) även när servern inte bygger (2026-12-01): 2 GB swap gör att en minnestopp (en publik instans,
+en stor utskrift) går långsammare i stället för att kärnans OOM-killer stoppar en tjänst. Med `vm.swappiness=10` används den
+bara när minnet verkligen tar slut. Kör en gång på värden (inte på en tävlingsdag), som root eller med sudo:
+
+```bash
+swapon --show                         # tomt = ingen swap; finns /swapfile redan (3 GB för bygget ovan) behövs inget mer
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-otid-swap.conf && sudo sysctl -p /etc/sysctl.d/99-otid-swap.conf
+free -m                               # Swap ska visa ca 2047
+```
+
+Swap tar 2 GB av disken; kontrollera först med `df -h /` att minst 5 GB är lediga.
+
 ## Loggar och äldre övergångar
 
 Loggarna begränsas till fem filer på 10 MB per tjänst (`logging` i `docker-compose.prod.yml`), så de fyller inte disken.
@@ -190,9 +206,14 @@ långsammare. Servern skalas inte upp (CX23 räcker), utan tävlingen får gå f
 - **Uppdelning (Caddy, `deploy/Caddyfile`):** publika sökvägar (`/`, `/om`, `/integritet`, `/results/…`, `/starts/…`, `/t/…`,
   `/fest/…`, `/g/…`, `/kartfel/…`, `/api/public/…`, den publika startlistan, Nexts statiska filer, ikonerna och manifestet;
   listan är `PUBLIC_PATHS` i `apps/web/src/lib/public-paths.ts`, och ett test kräver att Caddyfile har samma) går till `web-public` eller `web-public2`
-  (färst pågående anrop; svarar den ena inte prövas den andra) för den som inte är inloggad. Allt annat, och allt för
-  den som är inloggad (arrangörer och funktionärer, även speakern och de publika sidorna), går till `web`. Varje instans
-  klarar alla sökvägar: lokalt och med `pnpm dev` finns bara en (`OTID_INSTANCE_ROLE` saknas, `all`).
+  (färst pågående anrop; svarar den ena inte prövas den andra) för den som inte är inloggad. Sedan 2026-12-01
+  ([ADR-0177](adr/ADR-0177-tavlingen-forst.md) tillägg) går de publika *läsvägarna* (`/results…`, `/starts…`, `/t/…`,
+  `/api/public/races/…`, den publika startlistan, Nexts statiska filer, ikonerna; `PUBLIC_READ_PATHS`) dit också för den som
+  är inloggad: en klubbmedlem som tittar på Live tar inte `web`. Speakerns publika anrop (frågan `staff=1`) med sessionskaka
+  går till `web`. Allt annat för den som är inloggad (`/`, `/g/…`, `/fest/…`, `/kartfel/…`, arbetsytan, admin) går till `web`
+  som förut. Varje instans klarar alla sökvägar: lokalt och med `pnpm dev` finns bara en (`OTID_INSTANCE_ROLE` saknas, `all`).
+  **En ändring i `deploy/Caddyfile` kräver att Caddy startas om:** `sh deploy/update.sh` gör det, annars
+  `docker compose -f docker-compose.prod.yml restart caddy`.
 - **AI-kopplingen (`/api/mcp`) går till `web-public`.** Verktygen som startar laserkörningar och lägger in grundkartan
   behöver därför samma kartuppgifter som `web`: `OTID_EVENTOR_MASTER_KEY` (öppnar kontots uppgifter till Lantmäteriet),
   `OTID_LM_*`, `OTID_OVERPASS_URL`, `OTID_SKS_AVVERKNING_URL`, `OTID_SGU_JORDARTER_URL`, `OTID_GEO_TILES_PER_MONTH` och `OTID_GEO_SPLIT_KM2`. De ges i
@@ -201,12 +222,19 @@ långsammare. Servern skalas inte upp (CX23 räcker), utan tävlingen får gå f
   `web-public` och `web-public2`, 128 för backupen och 64 för utskriftsarbetaren (`print-worker`, steg 65, som dessutom
   kör med nice 19). Vikterna gäller bara när processorn inte räcker till alla: då går
   tävlingen och databasen före publiken. Annars får publiken all ledig tid.
-- **Minne (CX23, 4 GB):** `postgres` 1 GB, `web` 1 GB (Node 768 MB), `web-public` och `web-public2` 640 MB var (Node
-  448 MB), utskriftsarbetaren 640 MB (huvudprocessen 96 MB, varje jobb i en barnprocess med 256 MB; 300 kartor per löpare
-  på Högdalen 2026 tog 130 MB; ADR-0219 K2: ett kartjobb åt AI-kopplingen kan köras samtidigt i en egen barnprocess med
-  256 MB), Caddy och backupen 192 MB var, hälsokontrollen 64 MB. Summan 4,4 GB (taken är gränser, inte reserverat minne;
-  kartjobben är korta och sällsynta). Servern bygger inget (ADR-0195); bygger den ändå (reserv) behövs swap, se
-  [Bygga på servern](#bygga-på-servern-reserv).
+- **Minne (CX23, 4 GB; ändrat inför tävlingskvällen 2026-12-01):** `postgres` 1 GB, `web` 1 GB (Node 768 MB), `web-public` och
+  `web-public2` 384 MB var (Node 256 MB; förut 640/448), utskriftsarbetaren 640 MB (förut 1024; huvudprocessen 96 MB, varje
+  jobb i en barnprocess med 256 MB; 300 kartor per löpare på Högdalen 2026 tog 130 MB; ADR-0219 K2: ett kartjobb åt
+  AI-kopplingen kan köras samtidigt i en egen barnprocess med 256 MB, nivåmätningen och grundkartan 512 MB), Caddy 192 MB,
+  backupen 128 MB, hälsokontrollen 32 MB. Summan ca 3,7 GB (förut 4,75 GB); taken är gränser, inte reserverat minne. Når en
+  tjänst sitt eget tak dödas en process i just den behållaren (en utskrift eller ett kartjobb blir FAILED med en förklaring,
+  en publik instans startar om och Caddy tar den andra). Tar minnet ändå slut på värden väljer kärnan efter `oom_score_adj`:
+  utskriftsarbetaren (800) och publikens instanser (500) först, Caddy (-500), `web` och databasen (-800) sist. En stor
+  nivåmätning mitt i en utskrift kan nå utskriftsarbetarens tak; `OTID_PRINT_WORKER_MEM_LIMIT=1024m` i `.env` ger det gamla
+  taket (inte på tävlingskvällen). `OTID_PUBLIC_MEM_LIMIT` och `OTID_PUBLIC_NODE_HEAP_MB` ändrar publikens. Databasen:
+  `shared_buffers` 192 MB, `work_mem` 8 MB och `max_connections` 60 (poolerna tar högst ca 40), så att värsta fallet ryms i 1 GB.
+  Lägg till swap på värden (se [Swap](#swap)), så att en topp inte väcker OOM-killern alls. Servern bygger inget
+  (ADR-0195); bygger den ändå (reserv) behövs swap, se [Bygga på servern](#bygga-på-servern-reserv).
 - **Utskrift (steg 65, ADR-0184):** PDF:er för tryck skrivs av `print-worker`, ett jobb i taget ur tabellen
   `course_setting_print_job`. Klara PDF:er sparas 7 dagar (högst 10 per tävling) och tas inte med i säkerhetskopian;
   raden om jobbet sparas 30 dagar. ADR-0186: varje jobb körs i en barnprocess med tidsgräns (`OTID_PRINT_JOB_TIMEOUT_MS`,
@@ -222,7 +250,8 @@ långsammare. Servern skalas inte upp (CX23 räcker), utan tävlingen får gå f
   sekund, resultatströmmen väcker publiken högst var tredje sekund och sidan ombeds hämta igen först efter 5 s. Högst 24
   publika anrop åt gången; nästa väntar i kö (högst 600, högst 8 s). Som sista utväg svarar servern 503 med Retry-After
   och sidan försöker igen tyst med det den redan visar. Högst 3 000 öppna resultatströmmar per instans; nästa får 503,
-  och sidan hämtar själv tills den ansluter igen efter 10–30 s.
+  och sidan hämtar själv tills den ansluter igen efter 10–30 s. Bara tävlingens arrangörer och funktionärer (inte alla inloggade) går
+  före kön och räknas inte mot taket för strömmar.
 - **Avläsningar går aldrig förlorade:** avläsningsdatorn lägger varje avläsning i sin lokala kö och tar bort den först
   när servern har kvitterat den. Avläsningen läser bara löparens eller lagets del av tävlingen (steg 54).
 
@@ -237,6 +266,38 @@ docker stats otid-web-1 otid-web-public-1 otid-web-public2-1 otid-postgres-1   #
 docker compose -f docker-compose.prod.yml exec postgres psql -U otid -c \
   "select application_name, state, count(*) from pg_stat_activity group by 1, 2 order by 1"   # otid-web / otid-public
 ```
+
+## Tävlingskväll
+
+Inför en tävling som körs i O-Tid (ägaren 2026-12-01, nattävlingen 9 december). Se också [Tävlingen först](#tävlingen-först).
+
+- **Dagen före:** lås versionen. Sätt `OTID_TAG=<commit-sha>` i `.env` (den som körs nu: `docker compose -f
+  docker-compose.prod.yml images web`), kör `sh deploy/update.sh` en sista gång och prova avläsning, Live och speakern.
+  Ändringar i `deploy/Caddyfile` kräver en omstart av Caddy; `update.sh` gör den.
+- **På tävlingsdagen:** ingen `update.sh`, ingen `pull` och ingen migrering (AGENTS.md: inte på tävlingsdygnet utom för
+  ett fel som stoppar tävlingen).
+- **Före start:** `df -h /` (minst några GB lediga; larm över 80 %), `free -m` (swap finns, se [Swap](#swap)) och
+  `docker compose -f docker-compose.prod.yml ps` (alla `healthy`).
+- **Laserkörningarna spärras** från en timme före första start till 2,5 timmar efter sista start för tävlingar med minst 20
+  deltagare: nya jobb köas och startar av sig själva efteråt, ingen geo-server startas ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)).
+  `OTID_GEO_RACE_BLOCK=off` stänger av spärren.
+- **Hälsokontrollen** kör varje minut (`OTID_MONITOR_INTERVAL_MINUTES`); serverns bevakning larmar superadmin efter tre
+  misslyckade kontroller i rad. `docker compose -f docker-compose.prod.yml logs --tail 20 monitor` visar de senaste.
+- **Om avläsningen hänger eller `web` inte svarar:** avläsningsdatorerna köar lokalt och skickar om (inget går förlorat).
+  Starta om tävlingens instans; den är uppe igen inom ungefär en halv minut:
+
+  ```bash
+  docker compose -f docker-compose.prod.yml restart web
+  docker compose -f docker-compose.prod.yml logs --tail 50 web   # vad hände
+  ```
+
+  Publikens instanser startas om på samma sätt (`restart web-public web-public2`) och påverkar inte avläsningen.
+- **Databasen full eller slut på minne:** avläsningen svarar 503 och avläsningsdatorerna försöker igen (inget hålls åt
+  sidan). Frigör disk (`docker image prune -a` tar bort avbildningar som ingen behållare använder, inte data) eller starta om tjänsten som tar minnet
+  (`docker stats`).
+- **Minnesordningen:** tar minnet slut på värden dödas utskriftsarbetaren och publikens instanser före Caddy, `web` och
+  databasen. Kontrollera efter en driftsättning att ordningen gäller:
+  `cat /proc/$(docker inspect -f '{{.State.Pid}}' otid-postgres-1)/oom_score_adj` ska ge `-800`.
 
 ## Server och domän
 
@@ -581,11 +642,12 @@ ping-adresser i `.env`:
 
 ```bash
 OTID_HEARTBEAT_BACKUP_URL=https://hc-ping.com/<uuid-1>    # period 1 timme, grace 1 timme
-OTID_HEARTBEAT_HEALTH_URL=https://hc-ping.com/<uuid-2>    # period 15 minuter, grace 15 minuter
+OTID_HEARTBEAT_HEALTH_URL=https://hc-ping.com/<uuid-2>    # period 5 minuter, grace 5 minuter (pingar varje minut)
 ```
 
 - Backupen pingar efter varje lyckad dump (och kopia), och `…/fail` när något misslyckades.
-- Hälsokontrollen (`monitor`) pingar var 15:e minut (`OTID_HEALTH_INTERVAL_MINUTES`) när webben och databasen svarar
+- Hälsokontrollen (`monitor`) pingar varje minut (`OTID_MONITOR_INTERVAL_MINUTES`, förval 1 sedan 2026-12-01, förut var 15:e
+  minut) när webben och databasen svarar
   (`/api/health`), publikens instanser svarar, inget utskriftsjobb har väntat mer än 15 minuter, disken är högst 80 % full
   (`OTID_DISK_ALERT_PERCENT`) och den senaste dumpen är färsk; annars `…/fail` med vad som är fel.
 - Går servern ner kommer inga pingar alls, och tjänsten mejlar dig när perioden och grace har gått.
@@ -628,8 +690,8 @@ veckan), och den skickas inte två gånger efter en omstart (tiden sparas i data
 - förrådets läge (svarar eller fel),
 - belastningens topp (1 minut, mätt varje minut; 2 = båda kärnorna fullt använda) och minst ledigt minne.
 
-**Hälsokontrollens siffror** (rapport v. 47: 349 misslyckade av 678): kontrollen kör var 15:e minut, 672 per vecka, så 678 är i
-princip alla. Före 2026-11-22 räknades varje kontroll där disken låg över 80 % som misslyckad, och disken låg över gränsen
+**Hälsokontrollens siffror** (rapport v. 47: 349 misslyckade av 678): kontrollen körde då var 15:e minut, 672 per vecka, så 678 är i
+princip alla (sedan 2026-12-01 varje minut, ca 10 000 per vecka; `monitor.log` behåller en vecka). Före 2026-11-22 räknades varje kontroll där disken låg över 80 % som misslyckad, och disken låg över gränsen
 ungefär halva veckan, samtidigt som disklarmen. Orsaken syns i `monitor.log`, där varje rad har koderna `web`, `db`, `print`,
 `public`, `disk`, `backup`; rapporten visar nu antal per kod och skiljer fel från varningar. Se orsakerna för hela loggen
 (senaste 1 000 raderna, drygt en vecka):
@@ -1122,7 +1184,10 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_DB_OWNER_USER`/`_PASSWORD`, `OTID_DB_APP_*`, `OTID_DB_PRINT_*` | `otid` och `POSTGRES_PASSWORD` | Databasrollerna; skrivs av `deploy/db-roles.sh setup` ([Databasroller](#databasroller)). |
 | `BACKUP_INTERVAL_MINUTES`, `BACKUP_KEEP_HOURLY`, `BACKUP_KEEP_DAYS` | 60, 12, 14 | Dumpens intervall och hur många tim- och dagsdumpar som sparas ([Backup](#backup)). |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | tomma | restic-kopian till S3 ([Kopia utanför servern](#kopia-utanför-servern-valfri-krypterad)). |
-| `OTID_HEALTH_INTERVAL_MINUTES`, `OTID_DISK_ALERT_PERCENT` | 15, 80 | Hälsokontrollens intervall och diskens larmgräns i procent ([Bevakning](#bevakning-valfri)). |
+| `OTID_HEALTH_INTERVAL_MINUTES`, `OTID_DISK_ALERT_PERCENT` | 15, 80 | Serverns bevakning i `web` (mätningen) och diskens larmgräns i procent ([Bevakning](#bevakning-valfri)). |
+| `OTID_MONITOR_INTERVAL_MINUTES` | 1 | Hälsokontrollens (`monitor`) intervall i minuter ([Tävlingskväll](#tävlingskväll)). |
+| `OTID_DB_CONNECTION_TIMEOUT_MS` | 5000 | Hur länge tävlingens pool i `web` väntar på en ledig databasanslutning innan anropet ger fel (avläsningen svarar då 503 och skickar om). Ej i compose. |
+| `OTID_PUBLIC_MEM_LIMIT`, `OTID_PUBLIC_NODE_HEAP_MB`, `OTID_PRINT_WORKER_MEM_LIMIT` | 384m, 256, 640m | Minnestaken för publikens instanser och utskriftsarbetaren ([Tävlingen först](#tävlingen-först), Minne). |
 | `OTID_EVENTOR_API_KEY` | tom (en nyckel som ett klubbarkiv sparat) | Klubbens Eventor-nyckel för klubblistan, bara i `web` ([Eventor](#eventor)). |
 | `OTID_REGISTRATION_LIMIT_PER_HOUR` | 10 | Nya konton per IP-adress och timme. |
 | `OTID_RADIO_POLLER` | på (`off` i publikens instanser) | `off` = instansen hämtar inga radiostämplingar. |
@@ -1152,6 +1217,7 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_HETZNER_TOKEN`, `OTID_GEO_SERVER_TYPES`, `OTID_GEO_SERVER_LOCATIONS` | tom, `cx33,cx23,cax11,cpx32,cpx22`, `fsn1,nbg1,hel1` | Geo-servern hos Hetzner: nyckeln och typerna och platserna som provas i tur och ordning ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)). |
 | `OTID_GEO_IDLE_MINUTES`, `OTID_GEO_BUDGET_EUR_PER_MONTH`, `OTID_GEO_MAX_HOURS`, `OTID_GEO_IMAGE` | 60, 10, 8, `ghcr.io/joelberring/otid-geo:<OTID_TAG>` | Tomgång innan geo-servern raderas, månadens budget, längsta tid per server och avbildningen. |
 | `OTID_GEO_MAX_SERVERS`, `OTID_GEO_EXTRA_IDLE_MINUTES` | 10, 10 | Ägaren 2026-11-22: geo-servrar samtidigt. En ny startas för varje jobb som väntar utöver de lediga (etapperna i en körning går samtidigt). Medan någon server arbetar raderas de lediga efter den korta tomgången; när alla är lediga behåller den som arbetade senast `OTID_GEO_IDLE_MINUTES`. Budgeten gäller alla tillsammans. Hetzner-projektets gräns för antal servrar kan behöva höjas hos Hetzner. |
+| `OTID_GEO_RACE_BLOCK`, `_BEFORE_MIN`, `_AFTER_MIN`, `_MIN_ENTRIES` | på, 60, 150, 20 | Tävlingsspärren för laserkörningarna: inga geo-jobb lämnas ut och ingen geo-server startas från 60 min före första start till 150 min efter sista start, för tävlingar med minst 20 deltagare. `off` = av ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)). |
 | `OTID_LM_STAC_BILD_URL`, `OTID_LM_TOKEN_URL` | tomma = `https://api.lantmateriet.se/stac-bild/v1` och `https://apimanager.lantmateriet.se/oauth2/token` | Ortofoton från Lantmäteriet med användarens egna uppgifter (K4c, provas). Uppgifterna krypteras med `OTID_EVENTOR_MASTER_KEY`; utan den kan de inte sparas. CI pekar på en falsk STAC. |
 
 ## Prova driftuppsättningen lokalt
@@ -1244,3 +1310,14 @@ Karttapullautin på laserdata körs av geo-arbetaren på en egen geo-server, ald
   upplösning, och bilden krymps tills den ryms som underlag (högst 40 MB och 30000 px).
 - **Gränser:** två jobb per konto åt gången, högst 16 rutor per jobb och `OTID_GEO_TILES_PER_MONTH` rutor per konto och
   månad. Resultaten räknas mot kontots kartkvot.
+- **Tävlingsspärren (ADR-0219 tillägg 2026-12-01):** all geo-trafik (laserfiler, resultat) går genom `web`, så under en
+  tävling lämnas inga geo-jobb ut och ingen ny geo-server startas. Fönstret är från `OTID_GEO_RACE_BLOCK_BEFORE_MIN` (60)
+  minuter före tävlingens första start till `OTID_GEO_RACE_BLOCK_AFTER_MIN` (150) minuter efter den sista planerade starten
+  (fasta starttider, stafettens masstarter och omstarter, och "Första start" i inställningarna; vid masstart alltså första
+  start + 2,5 h). Bara tävlingar med minst `OTID_GEO_RACE_BLOCK_MIN_ENTRIES` (20) deltagare som inte är strukna räknas, och
+  inte gästdemons övningstävlingar, så att en liten träning inte stoppar allas kartjobb. En tävling utan några starttider
+  spärrar inte. Nya jobb tas emot och läggs i kön; laserpanelen, guiden, AI-kopplingen (`start_laser_job`, `list_laser_jobs`) och
+  superadmins "Laserkörningar" säger "En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca HH:MM." Jobb som redan
+  körs får köra klart; en geo-server utan jobb raderas efter tomgången som vanligt. När fönstret är slut tas kön av den
+  vanliga pollningen. Stäng av spärren med `OTID_GEO_RACE_BLOCK=off` i `.env` och starta om `web` och publikens instanser
+  (`docker compose -f docker-compose.prod.yml up -d`).

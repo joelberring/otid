@@ -32,6 +32,20 @@ describe("serverfel loggas utan personuppgifter (översynen 2026-11-02)", () => 
     expect(isDatabaseUnavailable(pgError("23505", "duplicate key"))).toBe(false);
   });
 
+  it("tävlingskvällen (2026-12-01): disken full, minnet slut, för många anslutningar och poolens tidsgräns är också 503", () => {
+    for (const code of ["53100", "53200", "53300", "53400"]) {
+      expect(isDatabaseUnavailable(pgError(code, "resurser")), code).toBe(true);
+      // Drizzle lägger PostgreSQL:s fel i cause.
+      expect(isDatabaseUnavailable(new Error("Failed query: insert …", { cause: pgError(code, "resurser") })), code).toBe(true);
+    }
+    expect(isDatabaseUnavailable(new Error("timeout exceeded when trying to connect"))).toBe(true);
+    expect(isDatabaseUnavailable(new Error("Failed query", { cause: new Error("timeout exceeded when trying to connect") }))).toBe(true);
+    expect(isDatabaseUnavailable(new Error("Failed query", { cause: new Error("Connection terminated due to connection timeout") }))).toBe(true);
+    expect(isDatabaseUnavailable(pgError("57014", "canceling statement due to statement timeout"))).toBe(false);
+    expect(isDatabaseUnavailable(pgError("40P01", "deadlock detected"))).toBe(false);
+    expect(isDatabaseUnavailable(new Error("annat fel"))).toBe(false);
+  });
+
   it("gör om 40P01 och 40001 högst tre gånger med växande väntan", async () => {
     const waits: number[] = [];
     let calls = 0;
@@ -92,6 +106,16 @@ describe("serverfel loggas utan personuppgifter (översynen 2026-11-02)", () => 
     const down = await readoutIngestRoute(db, req(), id, services, environment);
     expect(down.status).toBe(503);
     expect(down.headers.get("retry-after")).toBe("5");
+    for (const code of ["53100", "53200", "53300"]) {
+      ingest.mockImplementation(async () => { throw new Error("Failed query", { cause: pgError(code, "resurser") }); });
+      // @ts-expect-error testets förenklade tjänster
+      const full = await readoutIngestRoute(db, req(), id, services, environment);
+      expect(full.status, code).toBe(503);
+      expect(full.headers.get("retry-after"), code).toBe("5");
+    }
+    ingest.mockImplementation(async () => { throw new Error("timeout exceeded when trying to connect"); });
+    // @ts-expect-error testets förenklade tjänster
+    expect((await readoutIngestRoute(db, req(), id, services, environment)).status).toBe(503);
     ingest.mockImplementation(async () => { throw new Error("annat fel"); });
     // @ts-expect-error testets förenklade tjänster
     expect((await readoutIngestRoute(db, req(), id, services, environment)).status).toBe(500);

@@ -33,6 +33,12 @@ describe("TASK129 publikresultat-SSE-klient", () => {
     expect(source.closed).toBe(true);
   });
 
+  it("speakern (ADR-0177 tillägg 2026-12-01) öppnar strömmen med staff=1, så att Caddy skickar den till web", () => {
+    const stop = startPublicResultEventStream("10000000-0000-4000-8000-000000000001", FakeEventSource, () => undefined, undefined, undefined, true);
+    expect(FakeEventSource.current?.url).toBe("/api/public/races/10000000-0000-4000-8000-000000000001/result-events?staff=1");
+    stop();
+  });
+
   it("steg 51: samlar täta väckningar och sprider hämtningen (högst en per minGapMs, slumpad fördröjning)", () => {
     vi.useFakeTimers({ now: 0 });
     const runs: number[] = [];

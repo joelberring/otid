@@ -13,6 +13,7 @@ import { aiGate, mapProjectAllows, requireMapProject, requireMapProjectForAccoun
 import { allowedLaserUrl, fetchLaserFile, type LaserRuntime } from "./map-project-laser";
 import type { LantmaterietFailure } from "./map-project-lantmateriet";
 import { missingMapSourceCredential, openMapSourceCredential, type MapSourceCredentialGap } from "./map-source-credentials";
+import { geoRaceBlock } from "./geo-race-block";
 import { claimedStages, completeStageMerge, geoMergeOf, queueStageMerge } from "./map-project-geo-merge";
 import { geoServerForToken, geoServerSettings, geoServerStateView, noteGeoServerJob, storedGeoServerStateView } from "./geo-server";
 import { adoptRegeneratedJob } from "./map-project-regenerate";
@@ -197,8 +198,9 @@ export async function listGeoJobs(db: Database, input: ClubProof & { projectId: 
       waiting += 1;
     }
     const queue = { running, waiting, users: new Set(active.map(job => job.accountId)).size, ahead };
+    const raceBlock = await geoRaceBlock(tx, now, environment);
     return { status: "ok", list: { formatVersion: 1, jobs: await viewsWithRawLaser(tx, await rows(tx, access.project.id), access.accountId, now, environment), server, queue,
-      rawLaserAvailable: rawLaserAvailable(environment), ...(otidgeoBlocked(environment) ? { otidgeoBlocked: true } : {}) } } as const;
+      rawLaserAvailable: rawLaserAvailable(environment), ...(otidgeoBlocked(environment) ? { otidgeoBlocked: true } : {}), ...(raceBlock ? { raceBlock } : {}) } } as const;
   });
 }
 
@@ -215,8 +217,9 @@ export async function listGeoJobsForAccount(db: Database, input: { accountId: st
       const version = (row.job.result?.summary as { worker?: unknown } | undefined)?.worker;
       return typeof version === "number" ? [[row.job.id, version] as const] : [];
     }));
+    const raceBlock = await geoRaceBlock(tx, now, environment);
     return { status: "ok", list: { formatVersion: 1, jobs: await viewsWithRawLaser(tx, list, access.accountId, now, environment), server: await geoServerView(tx, environment, now),
-      rawLaserAvailable: rawLaserAvailable(environment), ...(otidgeoBlocked(environment) ? { otidgeoBlocked: true } : {}) }, workerVersions } as const;
+      rawLaserAvailable: rawLaserAvailable(environment), ...(otidgeoBlocked(environment) ? { otidgeoBlocked: true } : {}), ...(raceBlock ? { raceBlock } : {}) }, workerVersions } as const;
   });
 }
 
@@ -511,8 +514,14 @@ export async function releaseStaleGeoJobs(db: DbExecutor, now: Date): Promise<vo
   await db.update(jobs).set({ status: "QUEUED", worker: null }).where(and(eq(jobs.status, "RUNNING"), lt(jobs.heartbeatAt, stale)));
 }
 
-export async function claimGeoJob(db: Database, worker: string, now = new Date()): Promise<ClaimedGeoJob | undefined> {
+/**
+ * Nästa jobb i kön till arbetaren. ADR-0219 tillägg 2026-12-01 (tävlingsspärren): under en tävling lämnas inget jobb ut
+ * (inte heller etapper eller en sammanläggning); jobb som redan körs får köra klart och kön går vidare när fönstret är slut.
+ */
+export async function claimGeoJob(db: Database, worker: string, now = new Date(), environment: Record<string, string | undefined> = process.env)
+  : Promise<ClaimedGeoJob | undefined> {
   await releaseStaleGeoJobs(db, now);
+  if (await geoRaceBlock(db, now, environment)) return undefined;
   const result = await db.execute<{ id: string; kind: "PULLAUTIN" | "DWG"; request: { engine?: unknown; tiles?: { id: string; epsg: number | null }[]; settings?: Record<string, number>;
     clip?: ClaimedGeoJob["clip"]; reach?: ClaimedGeoJob["clip"]; extras?: { kind: "LAND_COVER" | "BUILDINGS" | "PARCELS" }[]; cliffs?: ClaimedGeoJob["cliffs"]; moisture?: ClaimedGeoJob["moisture"]; vegetation?: ClaimedGeoJob["vegetation"]; rawLaser?: boolean }; attempts: number }>(sql`
     update map_project_geo_job set status = 'RUNNING', started_at = ${now}, heartbeat_at = ${now}, attempts = attempts + 1, worker = ${worker},

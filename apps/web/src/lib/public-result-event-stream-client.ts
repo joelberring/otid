@@ -1,4 +1,5 @@
 import { publicResultEventStreamPayloadSchema } from "@o-tid/contracts";
+import { STAFF_QUERY } from "./public-paths";
 
 type PublicResultEventSource = {
   addEventListener: (type: "refresh" | "reset" | "open" | "error", callback: (event: MessageEvent<string>) => void) => void;
@@ -28,7 +29,9 @@ export function startPublicResultEventStream(
   refresh: () => void,
   pacing: WakeUpPacing = PUBLIC_WAKE_UP_PACING,
   /** Steg 51: strömmen är öppen (true) eller bruten (false); sidan hämtar då av sig själv oftare. */
-  onHealth?: (open: boolean) => void
+  onHealth?: (open: boolean) => void,
+  /** ADR-0177 tillägg 2026-12-01: speakern (tävlingens funktionär) – Caddy skickar strömmen till `web` (`STAFF_QUERY`). */
+  staff = false
 ): () => void {
   const random = pacing.random ?? Math.random, now = pacing.now ?? Date.now;
   let timer: ReturnType<typeof setTimeout> | undefined, reconnect: ReturnType<typeof setTimeout> | undefined;
@@ -45,7 +48,7 @@ export function startPublicResultEventStream(
   };
   let source: PublicResultEventSource;
   const connect = () => {
-    source = new EventSourceConstructor(`/api/public/races/${raceId}/result-events`);
+    source = new EventSourceConstructor(`/api/public/races/${raceId}/result-events${staff ? `?${STAFF_QUERY}` : ""}`);
     const current = source;
     current.addEventListener("refresh", onUpdate);
     current.addEventListener("reset", onUpdate);

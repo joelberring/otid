@@ -849,3 +849,26 @@ sammansättningen (`assembleBaseMap` med förvalen, laserns kullar ur markrastre
 
 Reglagen för kullar och gropar (1–10) gäller som förut med 5 som de nya förvalen. Kräver ny geo-avbild för otidgeos rastersteg.
 
+### Tillägg 2026-12-01: tävlingsspärren för laserkörningarna
+
+Inför nattävlingen 9 december (ägaren: regler som skyddar servern *under* en tävling). Geo-jobben hade ingen spärr, till
+skillnad från arkivet, förrådets flytt och de automatiska kartbilderna (tävlingsdygnet, `raceDayNow`). Laserfilerna och
+resultaten (upp till 200 MB) går genom `web`, samma process och databaspool som avläsningen.
+
+1. **Fönster per tävling** (`geoRaceWindow`/`geoRaceBlockAt` i `@o-tid/domain`, ren och enhetstestad): från 60 min före
+   första start till 150 min efter sista planerade start. Starterna är deltagarnas fasta starttider (inte strukna),
+   stafettens masstarter och omstarter och "Första start" (HH:MM i tävlingens tidszon); vid masstart blir det första start
+   + 2,5 h. Överlappar fönster gäller det som slutar sist. Utan någon starttid inget fönster. Inställbart:
+   `OTID_GEO_RACE_BLOCK_BEFORE_MIN`, `OTID_GEO_RACE_BLOCK_AFTER_MIN`, `OTID_GEO_RACE_BLOCK_MIN_ENTRIES`, och
+   `OTID_GEO_RACE_BLOCK=off` stänger av.
+2. **Bara riktiga tävlingar:** minst 20 deltagare som inte är strukna, och inte gästdemons övningstävlingar (konto med
+   `guest_expires_at`, som `raceDayNow`). Tävlingsdygnet (ADR-0178) användes inte: det spärrar ett helt dygn för varje
+   tävling, även en träning med fem löpare, och skulle stoppa allas kartjobb de flesta kvällar. Det finns ingen
+   flagga för test- eller demotävlingar utöver gästkontot; `OTID_DEMO_RACE` pekar på en gammal, publicerad tävling och spärrar
+   inte (inga starter nu). Tävlingstypen (t.ex. TRAINING) används inte: en stor klubbträning belastar avläsningen lika mycket.
+3. **Under fönstret:** nya jobb tas emot och köas (status QUEUED som förut), `claimGeoJob` lämnar inget ut (inte heller
+   etapper eller sammanläggningar), och geo-serverns varv räknar kön som tom: ingen ny server startas och en server utan jobb
+   raderas efter tomgången. Jobb som redan körs får köra klart. Listan (`GeoJobList.raceBlock`), AI-kopplingens svar och
+   superadmins "Laserkörningar" säger "En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca HH:MM." (klockslaget i
+   tävlingens tidszon). När fönstret är slut fortsätter kön av sig själv (arbetarens och varvets vanliga pollning).
+4. Ingen migration; fönstret räknas ur befintliga tabeller vid varje fråga (tävlingar med datum två dygn bakåt till ett framåt).

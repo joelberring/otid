@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PrintJob } from "@o-tid/contracts";
 import {
-  BUILT_IN_PRINT_PROFILES, hasPaperAdjust, numberOutlineOf, numbersOnTopOf, parsePrintProfile, PURPLE_PEN_COURSE, withPaper, type CourseSettingEdit, type PressNorm,
+  BUILT_IN_PRINT_PROFILES, hasPaperAdjust, numberOutlineOf, numbersOnTopOf, parsePrintProfile, passagesOnTopOf, PURPLE_PEN_COURSE, withPaper, type CourseSettingEdit, type PressNorm,
   type PrintProfile
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
@@ -12,8 +12,8 @@ import { printColorsSv } from "../../i18n/course-setting-print-colors-sv";
 import { downloadText } from "../../lib/course-setting-api";
 import { approvalEdits, cssOfCmyk } from "../../lib/course-setting-bl-proposal";
 import {
-  blChoices, colorRows, colorStatus, courseChanged, fillMissing, fillProfile, missingDecisions, sourceOf, stalePdfCount, withBlRow, withColor, withCourse,
-  withoutHand, workingCopy, type FillSource
+  blChoices, colorRows, colorStatus, courseChanged, courseSideCells, fillMissing, fillProfile, missingDecisions, sourceOf, stalePdfCount, withBlRow, withColor, withCourse,
+  withCourseSide, withoutHand, workingCopy, type FillSource
 } from "../../lib/course-setting-color-table";
 import { prepareImportedProfile } from "../../lib/course-setting-print-settings";
 import { useTexts } from "../language-provider";
@@ -89,6 +89,7 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
   const source = sourceOf(active);
   const rows = useMemo(() => colorRows(active, colors, usage), [active, colors, usage]);
   const choices = useMemo(() => blChoices(active, colors, usage), [active, colors, usage]);
+  const sideCells = useMemo(() => courseSideCells(active, colors, usage, norm), [active, colors, usage, norm]);
   const missing = useMemo(() => colors.length > 0 ? missingDecisions(active, colors, usage) : 0, [active, colors, usage]);
   const stale = useMemo(() => stalePdfCount(jobs, profile), [jobs, profile]);
   const byId = useMemo(() => new Map(colors.map(color => [color.id, color])), [colors]);
@@ -115,6 +116,7 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
 
   const normOrdered = active.courseLayer === "REFERENCE";
   const numbersTop = numbersOnTopOf(active);
+  const passagesTop = passagesOnTopOf(active);
   const orderHelp = norm === "ISOM" && !numbersTop ? text.orderHelpIsomNumbersLow : text.orderHelp[norm];
   const paper = active.paper;
   return <section id="print-colors" className={styles.panel} aria-labelledby="print-colors-heading" data-testid="print-profile" data-source={source ?? "OTHER"}>
@@ -146,6 +148,10 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
         onCourse={cmyk => change(current => withCourse(current, cmyk))}
         onColor={(row, cmyk, lighten) => change(current => withColor(current, { ocadId: row.ocadId, name: row.name, cmyk: row.before }, cmyk, lighten ?? 0), cmyk === null)}
         onResetAll={() => change(current => withoutHand(current), true)}
+        sides={normOrdered && sideCells.size > 0 ? {
+          of: row => sideCells.get(row.ocadId) ?? { value: undefined, defaultSide: undefined },
+          onChange: (row, side) => change(current => withCourseSide(current, row.ocadId, side, sideCells.get(row.ocadId)?.defaultSide), true)
+        } : undefined}
         extra={active.reference ? {
           header: text.blColumn, course: <span className={styles.muted}>–</span>,
           cell: row => {
@@ -177,10 +183,13 @@ export function PrintColors({ saved, profile, colors, usage, norm, detectedNorm,
         </select></label>
       {norm === "ISOM" && <label className={styles.check}><input type="checkbox" checked={numbersTop} disabled={readOnly || !normOrdered}
         data-testid="print-colors-numbers-top" onChange={event => change(current => ({ ...current, numbersOnTop: event.target.checked }), true)} />{text.numbersOnTop}</label>}
+      {norm === "ISOM" && <label className={styles.check}><input type="checkbox" checked={passagesTop} disabled={readOnly || !normOrdered}
+        data-testid="print-colors-passages-top" onChange={event => change(current => ({ ...current, passagesOnTop: event.target.checked }), true)} />{text.passagesOnTop}</label>}
       <NumberOutlineField value={numberOutlineOf(active)} disabled={readOnly} label={text.numberOutline} widthLabel={text.numberOutlineWidth}
         onChange={value => change(current => value > 0 ? { ...current, numberOutlineMm: value } : withoutKey(current, "numberOutlineMm"), true)} />
     </fieldset>
     <p className={styles.muted} data-testid="print-colors-order-help">{normOrdered ? orderHelp : text.orderTop}</p>
+    {normOrdered && sideCells.size > 0 && <p className={styles.muted} data-testid="print-colors-sides-help">{text.sidesHelp}</p>}
     {compare && <details onToggle={event => setCompareOpen(event.currentTarget.open)} data-testid="print-colors-compare">
       <summary>{text.compare}</summary>
       {compareOpen && compare}

@@ -36,6 +36,8 @@ export const printColorsEn: Texts<typeof printColorsSv> = {
   norms: { ISOM: "Forest (ISOM)", ISSPROM: "Sprint (ISSprOM)" },
   normAuto: (detected: string) => `From the map: ${detected}`,
   numbersOnTop: "Control numbers and texts on top",
+  passagesOnTop: "Crossing points on top",
+  sidesHelp: "The Course column in the table says for each map colour whether it is above or below the course; “(default)” is the standard's order. Choose Below for a colour that covers the course, e.g. road fill. The printer can change the choice in their link.",
   numberOutline: "White outline on control numbers",
   numberOutlineWidth: "Outline width (mm)",
   orderHelp: {

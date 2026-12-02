@@ -107,7 +107,14 @@ export const printLinkEn: Texts<typeof printLinkSv> = {
     saving: "Saving …",
     saved: "Saved",
     saveFailed: "Not saved. Try again.",
-    retry: "Save again"
+    retry: "Save again",
+    side: "Course",
+    sideHelp: "The map colour above or below the course purple when the course is in the standard's colour order. “(default)” is the standard's order; choose Below for a colour that covers the course, e.g. road fill.",
+    over: "Above",
+    under: "Below",
+    sideDefault: "default",
+    sideUnknown: "Default",
+    sideLabel: (name: string) => `Course and ${name}: the map colour above or below the course`
   },
   preview: {
     heading: "Preview",

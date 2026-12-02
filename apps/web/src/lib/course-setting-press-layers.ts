@@ -1,16 +1,19 @@
 import {
-  detectPressNorm, effectiveSourceMapColors, mapColorAdjust, numbersOnTopOf, overColorBands, pressOrder, usageCodes, type OverColorBand, type PressNorm, type PrintProfile
+  courseSidesOf, detectPressNorm, effectiveSourceMapColors, mapColorAdjust, numbersOnTopOf, overColorBands, passagesOnTopOf, pressOrder, usageCodes, type OverColorBand,
+  type PressNorm, type PrintProfile
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 
 /**
  * Normens färgordning i förhandsvisningen (ADR-0211 beslut 3), samma som PDF:en (`colorsOverCourse` i print-pdf): kartans
- * färger under banan, banans undre lila, kartans färger över banan i sammanhängande `overBands` i exakt `rank`-ordning
+ * färger under banan, banans undre lila, kartans färger över banan (normens förval eller profilens val per färg, `courseSides`) i sammanhängande `overBands` i exakt `rank`-ordning
  * (`INK` med Darken, `WHITE` som slår ut) och banans övre lila överst. `undefined` = banan överst (Purple Pens sätt).
  */
 export interface PressLayers {
   readonly norm: PressNorm;
   readonly numbersOnTop: boolean;
+  /** «Passager överst» (ISOM, 2026-12-02). */
+  readonly passagesOnTop: boolean;
   readonly over: readonly number[];
   /** Sammanhängande band i exakt ritordning (understa först, översta sist): INK (blandas med Darken) och WHITE (slår ut). */
   readonly overBands: readonly OverColorBand[];
@@ -34,7 +37,7 @@ export function pressLayersFor(profile: PrintProfile, colors: readonly MapColor[
   const norm = pressNormOf(profile, mapScale, usage);
   const adjust = mapColorAdjust(profile, colors);
   const source = effectiveSourceMapColors(colors, usage, adjust);
-  const order = pressOrder(source, norm);
+  const order = pressOrder(source, norm, courseSidesOf(profile));
   if (order.over.size === 0) return undefined;
   const overBands = overColorBands(colors, order.over, adjust);
   if (overBands.length === 0) return undefined;
@@ -43,6 +46,7 @@ export function pressLayersFor(profile: PrintProfile, colors: readonly MapColor[
   return {
     norm,
     numbersOnTop: numbersOnTopOf(profile),
+    passagesOnTop: passagesOnTopOf(profile),
     over: overIds,
     overBands,
     overWhite: overBands.filter(band => band.kind === "WHITE").flatMap(band => band.ids),

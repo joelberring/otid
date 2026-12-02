@@ -1,6 +1,7 @@
 import type { PrintLinkColor } from "@o-tid/contracts";
 import {
-  applyPrinterChanges, mapColorAdjust, PAPER_ADJUST_LIMIT, withPaper, type Cmyk100, type MapColorAdjust, type PaperAdjust, type PrinterChanges, type PrintProfile
+  applyPrinterChanges, courseSidesOf, mapColorAdjust, PAPER_ADJUST_LIMIT, withPaper, type Cmyk100, type CourseSide, type MapColorAdjust, type PaperAdjust,
+  type PrinterChanges, type PrintProfile
 } from "@o-tid/course-setting";
 
 /**
@@ -61,11 +62,14 @@ export function printerRows(base: PrintProfile, colors: readonly PrintLinkColor[
   });
 }
 
+/** Ändringarna utan ett valfritt fält (allt annat följer med). */
+const withoutChange = (changes: PrinterChanges, key: "paper" | "courseLineScale" | "numberOutlineMm" | "courseSides"): PrinterChanges =>
+  Object.fromEntries(Object.entries(changes).filter(([name]) => name !== key)) as unknown as PrinterChanges;
+
 const NO_PAPER: PaperAdjust = { c: 0, m: 0, y: 0, k: 0 };
 /** Nytt papper (null = arrangörens). Lika med arrangörens tas bort, så att «ändrad» bara visas när något skiljer. */
 export function withPaperChange(changes: PrinterChanges, base: PrintProfile, paper: PaperAdjust | null): PrinterChanges {
-  const rest: PrinterChanges = { course: changes.course, colors: changes.colors, ...(changes.symbols ? { symbols: changes.symbols } : {}),
-    ...(changes.courseLineScale != null ? { courseLineScale: changes.courseLineScale } : {}), ...(changes.numberOutlineMm != null ? { numberOutlineMm: changes.numberOutlineMm } : {}) };
+  const rest = withoutChange(changes, "paper");
   const before = base.paper ?? NO_PAPER;
   if (!paper || (paper.c === before.c && paper.m === before.m && paper.y === before.y && paper.k === before.k)) return rest;
   return { ...rest, paper };
@@ -114,24 +118,46 @@ export const percentText = (value: number, language: "sv" | "en" = "sv") => {
 
 /**
  * Kartans färger till länken: de som används i kartan (alla om användningen inte är känd), i OCAD:s ordning (överst först,
- * lägst rang), med kartfilens CMYK i procent.
+ * lägst rang), med kartfilens CMYK i procent och normens förval för banans sida (`defaults`, 2026-12-02) när det finns.
  */
 export function linkColors(colors: readonly { id: number; name: string; rank: number; cmyk: { c: number; m: number; y: number; k: number } }[],
-  usage: ReadonlyMap<number, unknown>): PrintLinkColor[] {
+  usage: ReadonlyMap<number, unknown>, defaults?: ReadonlyMap<number, CourseSide>): PrintLinkColor[] {
   const used = usage.size === 0 ? colors : colors.filter(color => usage.has(color.id));
-  return [...used].sort((a, b) => a.rank - b.rank || a.id - b.id).map(color => ({ ocadId: color.id, name: color.name.slice(0, 200),
-    cmyk: { c: round1(color.cmyk.c * 100), m: round1(color.cmyk.m * 100), y: round1(color.cmyk.y * 100), k: round1(color.cmyk.k * 100) } }));
+  return [...used].sort((a, b) => a.rank - b.rank || a.id - b.id).map(color => {
+    const side = defaults?.get(color.id);
+    return { ocadId: color.id, name: color.name.slice(0, 200),
+      cmyk: { c: round1(color.cmyk.c * 100), m: round1(color.cmyk.m * 100), y: round1(color.cmyk.y * 100), k: round1(color.cmyk.k * 100) }, ...(side ? { side } : {}) };
+  });
+}
+
+/**
+ * Tryckarens kolumn «Banan»: det som gäller (hans val, annars arrangörens) och normens förval ur länken (saknas i äldre länkar).
+ */
+export function printerSide(base: PrintProfile, changes: PrinterChanges, color: PrintLinkColor): { value: CourseSide | undefined; defaultSide: CourseSide | undefined } {
+  const own = changes.courseSides?.find(row => row.ocadId === color.ocadId)?.side;
+  return { value: own ?? courseSidesOf(base).get(color.ocadId), defaultSide: color.side };
+}
+
+/**
+ * Tryckarens val av banans sida (null = «Förval»). Lika med det som gäller hos arrangören (hans val eller förvalet) tas bort, så
+ * att bara verkliga ändringar sparas; arrangörens val ligger kvar under.
+ */
+export function withSideChange(changes: PrinterChanges, base: PrintProfile, color: PrintLinkColor, side: CourseSide | null): PrinterChanges {
+  const others = (changes.courseSides ?? []).filter(row => row.ocadId !== color.ocadId);
+  const organizer = courseSidesOf(base).get(color.ocadId) ?? color.side;
+  const rest = withoutChange(changes, "courseSides");
+  const next = side === null || side === organizer ? others : [...others, { ocadId: color.ocadId, side }].sort((a, b) => a.ocadId - b.ocadId);
+  return next.length > 0 ? { ...rest, courseSides: next } : rest;
 }
 
 /** Ny faktor på banans linjebredd (null = arrangörens). Lika med arrangörens tas bort. */
 export function withCourseLineChange(changes: PrinterChanges, base: number | undefined, scale: number | null): PrinterChanges {
-  const rest: PrinterChanges = { course: changes.course, colors: changes.colors, ...(changes.symbols ? { symbols: changes.symbols } : {}),
-    ...(changes.paper ? { paper: changes.paper } : {}), ...(changes.numberOutlineMm != null ? { numberOutlineMm: changes.numberOutlineMm } : {}) };
+  const rest = withoutChange(changes, "courseLineScale");
   return scale === null || Math.abs(scale - (base ?? 1)) < 1e-9 ? rest : { ...rest, courseLineScale: scale };
 }
 
 /** Ny vit kant runt kontrollnumren (mm; 0 = ingen, null = arrangörens). Lika med arrangörens tas bort. */
 export function withNumberOutlineChange(changes: PrinterChanges, base: number | undefined, value: number | null): PrinterChanges {
-  const rest = Object.fromEntries(Object.entries(changes).filter(([key]) => key !== "numberOutlineMm")) as unknown as PrinterChanges;
+  const rest = withoutChange(changes, "numberOutlineMm");
   return value === null || Math.abs(value - (base ?? 0)) < 1e-9 ? rest : { ...rest, numberOutlineMm: value };
 }

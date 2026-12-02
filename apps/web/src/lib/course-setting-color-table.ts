@@ -1,8 +1,8 @@
 import type { PrintJob } from "@o-tid/contracts";
 import {
-  BUILT_IN_PRINT_PROFILES, decisionFor, MAP_OWN_PRINT_PROFILE_ID, mapColorAdjust, officePrintProfile, printProfileColorKey, proposeColorMatches, referenceRow,
-  sourceMapColors, SUPERSEDED_PRINT_PROFILES, withDecision, withPaper, type Cmyk100, type ColorDecision, type ColorProposal, type MapColorSetting, type PrintProfile,
-  type ReferenceTable
+  BUILT_IN_PRINT_PROFILES, courseSidesOf, decisionFor, effectiveSourceMapColors, MAP_OWN_PRINT_PROFILE_ID, mapColorAdjust, officePrintProfile, pressOrder,
+  printProfileColorKey, proposeColorMatches, referenceRow, sourceMapColors, SUPERSEDED_PRINT_PROFILES, withDecision, withPaper, type Cmyk100, type ColorDecision,
+  type ColorProposal, type CourseSide, type MapColorSetting, type PressNorm, type PrintProfile, type ReferenceTable
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { lightened, linkColors, sameCmyk, type PrinterColorRow } from "./print-link-colors";
@@ -58,7 +58,7 @@ export function colorStatus(profile: PrintProfile, builtIn: readonly PrintProfil
 }
 
 /** Inställningar som inte är färger och följer med när man fyller i på nytt. */
-const KEPT = ["courseLayer", "pressNorm", "numbersOnTop", "numberOutlineMm", "paper", "courseLineScale", "symbols"] as const;
+const KEPT = ["courseLayer", "pressNorm", "numbersOnTop", "passagesOnTop", "courseSides", "numberOutlineMm", "paper", "courseLineScale", "symbols"] as const;
 
 /** BL:s val för kartans använda färger: säker matchning ger BL:s rad, övriga filens värde (`row: null`). Bara färger utan beslut med `only`. */
 export function fillDecisions(table: ReferenceTable, colors: readonly MapColor[], usage: ReadonlyMap<number, ColorUsage>,
@@ -191,4 +191,24 @@ export function blChoices(profile: PrintProfile, colors: readonly MapColor[], us
 export function stalePdfCount(jobs: readonly Pick<PrintJob, "status" | "profileKey">[], profile: PrintProfile): number {
   const keys = new Set([printProfileColorKey(profile), printProfileColorKey(officePrintProfile(profile, { lighten: true }))]);
   return jobs.filter(job => job.status === "DONE" && job.profileKey !== undefined && !keys.has(job.profileKey)).length;
+}
+
+/**
+ * Kolumnen «Banan» (ADR-0215, tillägg 2026-12-02): per kartfärg profilens val (`courseSides`) och normens förval (`pressOrder`
+ * utan valen), med profilens färgjusteringar som PDF:en. Tom när banan ligger överst.
+ */
+export function courseSideCells(profile: PrintProfile, colors: readonly MapColor[], usage: ReadonlyMap<number, ColorUsage>, norm: PressNorm)
+  : Map<number, { value: CourseSide | undefined; defaultSide: CourseSide }> {
+  if (profile.courseLayer !== "REFERENCE" || colors.length === 0) return new Map();
+  const own = courseSidesOf(profile);
+  const classes = pressOrder(effectiveSourceMapColors(colors, usage, mapColorAdjust(profile, colors)), norm).classes;
+  return new Map(classes.map(item => [item.ocadId, { value: own.get(item.ocadId), defaultSide: item.defaultSide }]));
+}
+
+/** Banans sida för en färg: lika med förvalet (eller null) tar bort valet; utan val kvar försvinner `courseSides`. */
+export function withCourseSide(profile: PrintProfile, ocadId: number, side: CourseSide | null, defaultSide: CourseSide | undefined): PrintProfile {
+  const rest = Object.fromEntries(Object.entries(profile.courseSides ?? {}).filter(([id]) => Number(id) !== ocadId)) as Record<number, CourseSide>;
+  const next = side === null || side === defaultSide ? rest : { ...rest, [ocadId]: side };
+  const without = Object.fromEntries(Object.entries(profile).filter(([key]) => key !== "courseSides")) as unknown as PrintProfile;
+  return Object.keys(next).length > 0 ? { ...without, courseSides: next } : without;
 }

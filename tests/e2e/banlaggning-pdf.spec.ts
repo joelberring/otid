@@ -90,6 +90,10 @@ test("banläggning-pdf: PDF för tryck och för kontorsskrivare ur förhandsvisn
   // Ordningen och "Kontrollnummer och texter överst" står ikryssade utan att någon gjort något, och inget har sparats i tävlingen.
   await expect(colors.getByTestId("bl-course-layer")).toBeChecked();
   await expect(colors.getByTestId("print-colors-numbers-top")).toBeChecked();
+  // «Passager överst» (2026-12-02) på som förval, och kolumnen «Banan» i tabellen med normens förval.
+  await expect(colors.getByTestId("print-colors-passages-top")).toBeChecked();
+  await expect(colors.getByTestId("print-profile-colors").getByRole("columnheader", { name: "Banan", exact: true })).toBeVisible();
+  await expect(colors.getByTestId("print-colors-sides-help")).toBeVisible();
   // Vit kant runt kontrollnumren (ägaren 2026-12-01): av som förval, bredden visas först när rutan kryssas i.
   await expect(colors.getByTestId("print-colors-number-outline")).not.toBeChecked();
   await expect(colors.getByTestId("print-colors-number-outline-mm")).toHaveCount(0);

@@ -90,7 +90,7 @@ export function SheetView({ sheet, index, symbols, images, colorsKey, courseColo
 export function FrameView({ id, frame: drawnFrame, symbols, image, overBandImages, layers, courseColor, courseLine, numberOutline, markTestIds = true }: {
   id: string; frame: SheetFrame; symbols: SymbolLookup; image: string | undefined;
   overBandImages?: readonly OverBandImage[] | undefined;
-  layers?: { readonly norm: PressNorm; readonly numbersOnTop: boolean } | undefined;
+  layers?: { readonly norm: PressNorm; readonly numbersOnTop: boolean; readonly passagesOnTop?: boolean | undefined } | undefined;
   courseColor?: string | undefined;
   courseLine?: number | undefined;
   /** Profilens vita kant runt kontrollnumren (mm på papperet; 0 eller saknas = ingen), som PDF:en. */
@@ -102,7 +102,7 @@ export function FrameView({ id, frame: drawnFrame, symbols, image, overBandImage
   const nodes = pageNodes(frame, symbols, courseColor, courseLine);
   // Figurerna och noderna står i samma ordning (`pageNodes`): vita specialobjekt och bilder och undre lila mellan kartans
   // bilder, övre lila överst (som PDF:en, `courseLayerOf`).
-  const layer = layers ? frame.figures.map(figure => courseLayerOf(figure, layers.norm, layers.numbersOnTop)) : undefined;
+  const layer = layers ? frame.figures.map(figure => courseLayerOf(figure, layers.norm, layers.numbersOnTop, layers.passagesOnTop ?? true)) : undefined;
   // Papperets klippning (ADR-0197): specialobjekten i `markingClip.refs` klipps till polygonen; banan står hel.
   const marked = new Set(frame.markingClip?.refs ?? []);
   const white = frame.whiteAreas ?? [];

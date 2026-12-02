@@ -423,7 +423,7 @@ export function CoursePrintPage({ raceId, initialMode = "COURSES" }: { raceId: s
               ...(bundles ? { date: bundles.raceDate } : {}) }} onSaved={() => setSavedPrints(key => key + 1)} onJobs={setPrintJobs} />
         </div>
         <RacePrintFiles raceId={raceId} canEdit={canEdit} reloadKey={savedPrints} />
-        {isAdmin && <PrintLinkPanel raceId={raceId} raceName={raceTitle ?? ""} colors={colors} usage={usage} reloadKey={savedPrints}
+        {isAdmin && <PrintLinkPanel raceId={raceId} raceName={raceTitle ?? ""} colors={colors} usage={usage} norm={pressNorm} reloadKey={savedPrints}
           mapReady={!hasMap || mapState === "ready" || mapState === "failed"}
           readSymbols={() => new Promise(resolve => { if (session) session.printableSymbols(list => resolve(list)); else resolve([]); })} activeProfile={profile} existingProfileIds={savedProfiles.map(item => item.id)}
           onUseProfile={async copy => { const ok = await save(approvalEdits(copy)); if (ok) setProfileId(undefined); return ok; }} />}

@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PrintJob, PrintLinkJob, PrintLinkState } from "@o-tid/contracts";
 import {
-  applyPrinterChanges, isSavedPrinterColors, matchSavedPrinterColors, validatePrintProfile, type PrintableSymbol, type PrintProfile
+  applyPrinterChanges, isSavedPrinterColors, matchSavedPrinterColors, validatePrintProfile, type PressNorm, type PrintableSymbol, type PrintProfile
 } from "@o-tid/course-setting";
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { printLinkEn } from "../../i18n/print-link-en";
 import { printLinkSv } from "../../i18n/print-link-sv";
 import { downloadText } from "../../lib/course-setting-api";
+import { courseSideCells } from "../../lib/course-setting-color-table";
 import { fetchPrintJobs, printJobPdfUrl } from "../../lib/course-setting-print-jobs";
 import {
   createPrintLink, deleteSavedPrintProfile, fetchPrintLinkState, PrintLinkHttpError, printLinkUrl, revokePrintLink
@@ -44,8 +45,10 @@ function JobLine({ raceId, job }: { raceId: string; job: PrintLinkJob }) {
  * mottagaren och sista dagen; länken och koden visas en gång med kopiera-knappar och «Öppna e-post». Sedan visas läget,
  * tryckarens ändringar och PDF:er, «Använd tryckarens ändringar i tävlingen», «Skapa ny länk» och «Stäng av länken».
  */
-export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, readSymbols, reloadKey, activeProfile, existingProfileIds, onUseProfile }: {
+export function PrintLinkPanel({ raceId, raceName, colors, usage, norm, mapReady, readSymbols, reloadKey, activeProfile, existingProfileIds, onUseProfile }: {
   raceId: string; raceName: string; colors: readonly MapColor[]; usage: ReadonlyMap<number, ColorUsage>; mapReady: boolean; reloadKey: number;
+  /** Normen som gäller, för förvalet i tryckarens kolumn «Banan» (2026-12-02). */
+  norm: PressNorm;
   /** Kartans symboler med måtten i filen (Workerns `printableSymbols`), för symbolfliken och sparade profiler. */
   readSymbols: () => Promise<readonly PrintableSymbol[]>;
   activeProfile: PrintProfile; existingProfileIds: readonly string[]; onUseProfile: (profile: PrintProfile) => Promise<boolean>;
@@ -88,7 +91,9 @@ export function PrintLinkPanel({ raceId, raceName, colors, usage, mapReady, read
   });
   const create = () => run(async () => {
     const symbols = (await readSymbols()).map(symbol => ({ ...symbol, colors: symbol.colors.slice(0, 50) }));
-    const created = await createPrintLink(raceId, { jobIds: chosen, recipient: recipient.trim(), lastDay, colors: linkColors(colors, usage), symbols });
+    // Normens förval för kolumnen «Banan» i tryckarens tabell (bara när banan ligger i normens färgordning).
+    const defaults = new Map([...courseSideCells(activeProfile, colors, usage, norm)].map(([id, cell]) => [id, cell.defaultSide]));
+    const created = await createPrintLink(raceId, { jobIds: chosen, recipient: recipient.trim(), lastDay, colors: linkColors(colors, usage, defaults), symbols });
     const { token, code, ...next } = created;
     setState(next); setSecrets({ url: printLinkUrl(token), code }); setForm(false);
   });

@@ -107,7 +107,14 @@ export const printLinkSv = {
     saving: "Sparar …",
     saved: "Sparat",
     saveFailed: "Inte sparat. Försök igen.",
-    retry: "Spara igen"
+    retry: "Spara igen",
+    side: "Banan",
+    sideHelp: "Kartfärgen över eller under banans lila när banan ligger i normens färgordning. «(förval)» är normens ordning; välj Under för en färg som täcker banan, t.ex. vägfyllning.",
+    over: "Över",
+    under: "Under",
+    sideDefault: "förval",
+    sideUnknown: "Förval",
+    sideLabel: (name: string) => `Banan och ${name}: kartfärgen över eller under banan`
   },
   preview: {
     heading: "Förhandsvisning",

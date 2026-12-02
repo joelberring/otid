@@ -71,7 +71,7 @@ export function BlCompare({ frame: sheetFrame, profile, adjust, layers, symbols,
   }, [view, after, afterKey, render]);
   const { clip } = frame;
   const viewBox = `${clip.x} ${clip.y} ${clip.width} ${clip.height}`;
-  const afterLayers = layers && layers.overBands.length > 0 ? { norm: layers.norm, numbersOnTop: layers.numbersOnTop } : undefined;
+  const afterLayers = layers && layers.overBands.length > 0 ? { norm: layers.norm, numbersOnTop: layers.numbersOnTop, passagesOnTop: layers.passagesOnTop } : undefined;
   const ready = before && images;
   return <section className={styles.compare} aria-labelledby="bl-compare">
     <h3 id="bl-compare">{text.compare}</h3>

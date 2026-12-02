@@ -35,7 +35,7 @@ describe("arket med normens färgordning (förhandsvisningen)", () => {
     const key = frameImageKey(printed.frames[0]!, "c");
     const images = { [key]: "data:image/png;base64,", [overBandImageKey(key, 0)]: "data:image/png;base64," };
     const html = renderToStaticMarkup(<SheetView sheet={printed} index={0} symbols={new Map()} images={images} colorsKey="c" label="Ark"
-      pressLayers={{ norm: "ISOM", numbersOnTop: false, over: [1], overBands: [{ kind: "INK", ids: [1] }], overWhite: [], overInk: [1], under: [2] }} />);
+      pressLayers={{ norm: "ISOM", numbersOnTop: false, passagesOnTop: true, over: [1], overBands: [{ kind: "INK", ids: [1] }], overWhite: [], overInk: [1], under: [2] }} />);
     const at = (pattern: string) => html.indexOf(pattern);
     const beneath = at('data-layer="beneath"'), lower = at('data-layer="lower"'), over = at('data-testid="print-map-over"'), upper = at('data-layer="upper"');
     expect(beneath).toBeGreaterThan(-1);
@@ -82,7 +82,7 @@ describe("arket med normens färgordning (förhandsvisningen)", () => {
     };
     const html = renderToStaticMarkup(<SheetView sheet={withExtras} index={0} symbols={new Map()} images={images} colorsKey="c" label="Ark"
       pressLayers={{
-        norm: "ISOM", numbersOnTop: false, over: [6, 2, 1],
+        norm: "ISOM", numbersOnTop: false, passagesOnTop: true, over: [6, 2, 1],
         overBands: [{ kind: "INK", ids: [6] }, { kind: "WHITE", ids: [2] }, { kind: "INK", ids: [1] }],
         overWhite: [2], overInk: [6, 1], under: [7]
       }} />);
@@ -126,7 +126,7 @@ describe("arket med normens färgordning (förhandsvisningen)", () => {
       }]
     };
     const layers = {
-      norm: "ISOM" as const, numbersOnTop: false, over: [6, 2, 1],
+      norm: "ISOM" as const, numbersOnTop: false, passagesOnTop: true, over: [6, 2, 1],
       overBands: [{ kind: "INK" as const, ids: [6] }, { kind: "WHITE" as const, ids: [2] }, { kind: "INK" as const, ids: [1] }],
       overWhite: [2], overInk: [6, 1], under: [7]
     };

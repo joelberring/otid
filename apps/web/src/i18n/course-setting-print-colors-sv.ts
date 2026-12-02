@@ -33,6 +33,8 @@ export const printColorsSv = {
   norms: { ISOM: "Skog (ISOM)", ISSPROM: "Sprint (ISSprOM)" } as Record<"ISOM" | "ISSPROM", string>,
   normAuto: (detected: string) => `Ur kartan: ${detected}`,
   numbersOnTop: "Kontrollnummer och texter överst",
+  passagesOnTop: "Passager överst",
+  sidesHelp: "Kolumnen Banan i tabellen säger för varje kartfärg om den ligger över eller under banan; «(förval)» är normens ordning. Välj Under för en färg som täcker banan, t.ex. vägfyllning. Tryckaren kan ändra valet i sin länk.",
   numberOutline: "Vit kant runt kontrollnumren",
   numberOutlineWidth: "Kantens bredd (mm)",
   orderHelp: {

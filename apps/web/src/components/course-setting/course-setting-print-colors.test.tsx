@@ -53,6 +53,20 @@ describe("Färger för tryck (ADR-0215, tillägg 2026-11-30)", () => {
     expect(/<input[^>]*data-testid="print-colors-number-outline-mm"[^>]*>/.exec(on)![0]).toContain('value="0.3"');
   });
 
+  it("kolumnen «Banan» och «Passager överst» bara med normens färgordning; förvalet står som (förval) (2026-12-02)", () => {
+    const top = render({ ...mapOwn, id: "x", courseLayer: "TOP" });
+    expect(top).not.toContain('data-testid="print-colors-side-2"');
+    expect(/<input[^>]*data-testid="print-colors-passages-top"[^>]*>/.exec(top)![0]).toContain("disabled");
+    const ordered = render({ ...mapOwn, id: "x", courseLayer: "REFERENCE", courseSides: { 3: "OVER" } });
+    expect(ordered).toContain('data-testid="print-colors-side-2"');
+    expect(ordered).toContain("Över (förval)");
+    expect(ordered).toMatch(/data-testid="print-colors-side-3" data-changed="true"/);
+    expect(ordered).toContain('data-testid="print-colors-sides-help"');
+    const passages = (markup: string) => /<input[^>]*data-testid="print-colors-passages-top"[^>]*>/.exec(markup)![0];
+    expect(passages(ordered)).toContain('checked=""');
+    expect(passages(render({ ...mapOwn, id: "x", courseLayer: "REFERENCE", passagesOnTop: false }))).not.toContain('checked=""');
+  });
+
   it("BL: kolumnen BL-rad och antalet ändrade för hand; en egen profil står som Egen", () => {
     const filled = fillProfile(mapOwn, "BL_FOREST", colors, usage);
     const hand = withColor(filled, { ocadId: 2, name: "Brun 100%", cmyk: { c: 0, m: 56, y: 100, k: 18 } }, { c: 0, m: 60, y: 100, k: 20 });

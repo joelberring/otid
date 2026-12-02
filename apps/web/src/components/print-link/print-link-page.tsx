@@ -9,7 +9,10 @@ import {
   createPrinterPdf, downloadPrinterPdf, fetchPrintLinkJobs, fetchPrintLinkView, openSavedProfile, PrintLinkHttpError, savePrinterChanges,
   saveSavedProfile, type PrintLinkKey
 } from "../../lib/print-link-api";
-import { paperOf, previewAdjust, printerRows, sameCmyk, withColorChange, withCourseChange, withCourseLineChange, withNumberOutlineChange, withPaperChange } from "../../lib/print-link-colors";
+import {
+  paperOf, previewAdjust, printerRows, printerSide, sameCmyk, withColorChange, withCourseChange, withCourseLineChange, withNumberOutlineChange, withPaperChange,
+  withSideChange
+} from "../../lib/print-link-colors";
 import { paperScale } from "../../lib/print-link-symbols";
 import { LanguageSwitch } from "../language-switch";
 import { useLanguage, useTexts } from "../language-provider";
@@ -209,6 +212,7 @@ export function PrintLinkPage() {
 
   const courseChanged = changes.course !== null && !sameCmyk(changes.course, base.course.cmyk);
   const steps = [{ id: "colors" as const, label: text.stepColors }, { id: "symbols" as const, label: text.stepSymbols }];
+  const colorById = new Map(view.colors.map(color => [color.ocadId, color]));
   const colorOf = (id: number): Cmyk100 | undefined => rows.find(row => row.ocadId === id)?.after;
   const paper = paperOf(base, changes);
   const courseCmyk = changes.course ?? base.course.cmyk;
@@ -236,7 +240,11 @@ export function PrintLinkPage() {
             after: withPaper(courseCmyk, paper), changed: courseChanged }} rows={rows}
             onCourse={cmyk => change(withCourseChange(changes, base.course.cmyk, cmyk))}
             onColor={(row, cmyk: Cmyk100 | null, lighten?: number) => change(withColorChange(changes, row.before, row.ocadId, cmyk, lighten ?? 0))}
-            onResetAll={() => change({ ...changes, course: null, colors: [] })} />
+            onResetAll={() => change({ ...changes, course: null, colors: [] })}
+            sides={base.courseLayer === "REFERENCE" ? {
+              of: row => { const color = colorById.get(row.ocadId); return color ? printerSide(base, changes, color) : { value: undefined, defaultSide: undefined }; },
+              onChange: (row, side) => { const color = colorById.get(row.ocadId); if (color) change(withSideChange(changes, base, color, side)); }
+            } : undefined} />
         </> : <>
           <PrinterCourse baseMm={baseLineMm} mixed={lineMms.size > 1} scale={changes.courseLineScale ?? base.courseLineScale ?? 1}
             changed={changes.courseLineScale != null} color={withPaper(courseCmyk, paper)}

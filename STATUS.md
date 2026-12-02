@@ -2356,3 +2356,10 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Uppdateringen är ett jobb i serverprocessen (migration 0155 `runner_database_job`): POST svarar direkt, webben visar «Hämtar från Eventor …», «Packar upp … N löpare», «Sparar …» och utfallet; ett jobb per klubb, avbrutet efter 20 min.
 - Verifierat: enhetstester (zip-läsaren, klienten), integration `steg-29-lopardatabas` och schemadrift mot PostgreSQL 16, typecheck, lint, hela testsviten.
 - Inte provat: riktiga Eventor (zip-svarets form, hela landets storlek och tid), e2e och webbläsare.
+
+## Banans sida per färg och «Passager överst» (2026-12-02, grenen over-under)
+
+- Färgtabellen har kolumnen «Banan» (Över/Under, förvalet markerat) per kartfärg; valet sparas i profilens `courseSides` och gäller PDF:en, förhandsvisningen och tryckarens länk (hans val före arrangörens). ADR-0215 tillägg 2026-12-02.
+- Förvalet (snittpunkten) är oförändrat: vägfyllning m.fl. raster täcker korsande objekt i filens ordning; för SBN väljs vägfyllningen Under för hand.
+- Kryssrutan «Passager överst» (`passagesOnTop`, saknas = på) i skog.
+- Verifierat: typecheck, hela testsviten, integration adr-0231 och steg-65 mot PostgreSQL. Inte provat: e2e och SBN-kartan i webbläsare.

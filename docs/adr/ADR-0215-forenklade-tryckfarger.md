@@ -86,3 +86,25 @@ hör till O-Tids utskriftsprofil. Serverns banbilder (`course-render.ts`, MCP) r
 **Tillägg 2026-12-02 (valfri passage).** Stockholm by Nights passager är ritade som specialobjektet «valfri passage» (710.1),
 inte som kontrollslaget passage, så gårdagens rättning nådde dem inte. Passagens bågar märks nu `passage` och ligger i skog i övre
 lila oavsett om de är kontroll eller specialobjekt. Ingen vit kant runt dem (ägaren); den vita kanten gäller bara kontrollnumren.
+
+**Tillägg 2026-12-02 (banans sida per färg och «Passager överst»).** Stockholm by Nights tryck (Högdalen, svensk ISOM 2017-mall)
+visade sträcklinjerna under vägfyllningen: snittpunkten i `pressOrder` (allt från den lägsta använda svarta/bruna/blåa 100 % och
+uppåt ligger över banan) tar med «Brun 50% – Vägfyllning», vitt för järnväg och gröna punkter. Beslut:
+
+1. **Över/under per färg.** Utskriftsprofilen har `courseSides` (OCAD-id → `OVER`/`UNDER`, validerat, högst 500). `pressOrder(colors,
+   norm, sides)` ger både förvalet (`defaultSide`) och det som gäller (`side`). Färgerna över banan är då inte längre ett sammanhängande
+   block i filens ordning; PDF:en (`onlyColors`) och förhandsvisningen (`overColorBands`) ritar fortfarande i exakt `rank`-ordning inom
+   «över» och inom «under», så kartfilens inbördes ordning bevaras på var sida. Kolumnen «Banan» i färgtabellen (arrangörens och
+   tryckarens, `PrinterColorTable`) visar «Över (förval)»/«Under»; ett val lika med förvalet tas bort. Kolumnen finns bara med normens
+   färgordning. Tryckaren får välja om (`PrinterChanges.courseSides`, hans val gäller före arrangörens, arrangörens nycklar finns kvar);
+   länkens färger bär normens förval (`side`) från när länken skapades (äldre länkar visar «Förval»). Valen följer «Fyll i från», sparade
+   tryckprofiler (nummer och namn) och journalen («<id> side»). Nyckeln (`printProfileColorKey`) är oförändrad utan val.
+2. **Förvalet för raster ändras inte.** Att lägga `SCREEN`-färger över snittpunkten under banan prövades i tanken: för OCAD:s dubbellinjer
+   är det ofarligt inom symbolen (kanterna ligger utanför fyllningen, `offset = (DblWidth + kant)/2`), men en bred svart linje med smalare
+   fyllning ovanpå blir en svart väg, och framför allt bygger kartfilens ordning på att fyllningen täcker *andra objekt*: korsande vägars
+   kanter och stigändar som går in i vägen. Det syns i varje korsning och går inte att se på färgerna eller symbolerna, bara på objekten.
+   Bilagans egen lösning är en separat färg för vägkanter under fyllningen, vilket SBN-filen inte har («Svart 100% – Vägar» bär också
+   stigar). Därför behålls snittpunkten som förval, golden-testerna är orörda, och valet i punkt 1 är vägen (för SBN: vägfyllningen Under).
+3. **«Passager överst».** Gårdagens rättning (passagens bågar och «valfri passage» i övre lila i skog) är ett val i profilen,
+   `passagesOnTop` (saknas = på), med kryssrutan «Passager överst» bredvid «Kontrollnummer och texter överst» (bara skog, inaktiv utan
+   normens ordning). Av = undre lila som i bilagan. Ingen vit kant runt passagerna. Tryckaren kan inte ändra den.

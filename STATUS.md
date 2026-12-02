@@ -2363,3 +2363,8 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Förvalet (snittpunkten) är oförändrat: vägfyllning m.fl. raster täcker korsande objekt i filens ordning; för SBN väljs vägfyllningen Under för hand.
 - Kryssrutan «Passager överst» (`passagesOnTop`, saknas = på) i skog.
 - Verifierat: typecheck, hela testsviten, integration adr-0231 och steg-65 mot PostgreSQL. Inte provat: e2e och SBN-kartan i webbläsare.
+
+## Papperets kant, marginal och skrivarens kant i layoutläget (2026-12-02, grenen pappersmarginal)
+
+- Arket i Layout visar papperets kant (heldragen), «Marginal (mm)» (streckad) och 5 mm skrivarkant (prickad, `PRINTER_EDGE_MM`), 1 px grått, bara på skärmen; elementets egenskaper varnar när det ligger utanför den prickade linjen.
+- Verifierat: enhetstester, typecheck, lint, hela testsviten (golden-testerna orörda). Inte provat i webbläsare eller e2e.

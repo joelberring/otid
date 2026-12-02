@@ -57,6 +57,8 @@ export const paperSpaceEn: Texts<typeof paperSpaceSv> = {
   select: (label: string) => `Select ${label}`,
   selected: "Selected",
   notOnSheet: "The element is not on any sheet shown (choose the course above).",
+  guides: "Solid: the paper edge. Dashed: the margin. Dotted: 5 mm where most printers do not print.",
+  outsidePrintable: "Lies outside the printer's printable area.",
   inspector: "Selected element",
   text: "Text",
   variables: "Insert variable",

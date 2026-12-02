@@ -56,6 +56,9 @@ export const paperSpaceSv = {
   select: (label: string) => `Markera ${label}`,
   selected: "Markerad",
   notOnSheet: "Elementet står inte på något ark som visas (välj banan ovan).",
+  /** Ägaren 2026-12-02: hjälplinjerna på arket (bara på skärmen). */
+  guides: "Heldragen: papperets kant. Streckad: marginalen. Prickad: 5 mm där de flesta skrivare inte skriver ut.",
+  outsidePrintable: "Ligger utanför skrivarens utskrivbara yta.",
   inspector: "Markerat element",
   text: "Text",
   variables: "Infoga variabel",

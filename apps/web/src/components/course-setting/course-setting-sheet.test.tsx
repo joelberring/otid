@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { applyEdit, emptyDocument, layoutCoursePage, sheetOfPage, type CourseSettingDocument, type CourseSettingEdit, type Sheet } from "@o-tid/course-setting";
 import { overBandImageKey } from "../../lib/course-setting-press-layers";
 import { pageNodes } from "../../lib/course-setting-print";
+import { readOnlyPaper } from "./course-setting-paper-items";
 import { frameImageKey, SheetView } from "./course-setting-sheet";
 import { renderMissingSheetImages } from "./use-print-map";
 
@@ -176,5 +177,20 @@ describe("arket med normens färgordning (förhandsvisningen)", () => {
     releaseStale("blob:old");
     await staleRun;
     expect(oldSessionImages).toEqual({});
+  });
+});
+
+describe("hjälplinjerna i layoutläget (ägaren 2026-12-02)", () => {
+  it("ritas bara när papperet går att ändra, och bara på skärmen", () => {
+    const { sheet: printed } = sheet();
+    const draw = (editable: boolean) => renderToStaticMarkup(<SheetView sheet={printed} index={0} symbols={new Map()} images={{}} colorsKey="c" label="Ark"
+      paper={{ ...readOnlyPaper(() => ""), editable }} />);
+    const editing = draw(true);
+    expect(editing).toContain('data-testid="paper-guides"');
+    expect(editing).toContain('data-testid="paper-guide-edge"');
+    expect(editing).toContain('data-testid="paper-guide-printable"');
+    expect(editing).toMatch(/class="[^"]*paperOutline[^"]*"[^>]*data-testid="paper-guides"/);
+    expect(editing).toContain('vector-effect="non-scaling-stroke"');
+    expect(draw(false)).not.toContain("paper-guides");
   });
 });

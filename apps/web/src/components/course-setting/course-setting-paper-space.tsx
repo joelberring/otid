@@ -19,6 +19,7 @@ import { runnerPrintSv } from "../../i18n/course-setting-runner-print-sv";
 import { uploadPaperImage } from "../../lib/course-setting-paper-api";
 import { Button } from "../ui";
 import { CLIP_SELECTION, WHITE_SELECTION, type PaperSelection } from "./course-setting-paper-items";
+import { outsidePrintable } from "../../lib/course-setting-paper-guides";
 import { alignMoves, distributeMoves } from "../../lib/course-setting-paper-snap";
 import { PaperTemplatesSection } from "./course-setting-paper-templates";
 import { PaperCopy } from "./course-setting-paper-copy";
@@ -92,6 +93,7 @@ export function PaperSpacePanel({ raceId, document, courses, course, onCourse, s
   return <section className={styles.panel} aria-labelledby="paper-space" data-testid="paper-space">
     <h2 id="paper-space">{text.heading}</h2>
     <p className={styles.muted}>{readOnly ? text.readOnly : text.help} <HelpLink article="papperet" view={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]} /></p>
+    {!readOnly && <p className={styles.muted} data-testid="paper-guides-legend">{text.guides}</p>}
     <div className={styles.row}>
       <label className={styles.field}>{text.course}<select value={course} onChange={event => { onCourse(event.target.value); onSelect(undefined); }}
         data-testid="paper-course">{courses.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
@@ -190,6 +192,8 @@ function Inspector({ item, source, placed, readOnly, links, onChange, onRemove, 
       <Button variant="quiet" onClick={onClose} data-testid="paper-deselect">{text.deselect}</Button>
     </div>
     {!placed && <p className={styles.muted}>{text.notOnSheet}</p>}
+    {placed && outsidePrintable(placed.item.rect, placed.sheet.paper) && <p role="note" className={styles.paperWarning} data-testid="paper-outside-printable">
+      {text.outsidePrintable}</p>}
     <fieldset className={styles.stack} disabled={readOnly}>
       {item.kind === "TEXT" && <>
         <Field label={text.text}><textarea className={styles.wide} rows={2} value={draft} maxLength={400} onChange={event => setDraft(event.target.value)}

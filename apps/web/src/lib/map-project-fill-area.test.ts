@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MapObject, MapSymbol, Path } from "@o-tid/map-file";
 import { objectBox } from "@o-tid/map-revision";
 import { mergeFaceRings } from "@o-tid/map-revision/faces";
@@ -108,7 +108,10 @@ describe("Fyll yta", () => {
 
   it("reserven: där steg 2 vägrar (20 %-regeln) ger klicket en ungefärlig yta, men inte förbi en öppning större än Glapp", () => {
     const leaky = [line("kant", 0.25, 1.5, 0, 1.5, 0, 0, 0.25, 0), line("kant", 1.125, 0, 1.5, 0, 1.5, 1.5, 1.125, 1.5)];
+    // Reserven har en tidsgräns (FILL_ROUGH_MS). Klockan står still här, så att en långsam testmaskin inte ger "open".
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
     const result = ask(leaky, 0.75, 0.75);
+    clock.mockRestore();
     expect(result).toMatchObject({ status: "found", approx: true, closed: 0, bridges: [] });
     expect(result.status === "found" && result.areaM2).toBeGreaterThan(34);
     expect(result.status === "found" && result.areaM2).toBeLessThan(38);

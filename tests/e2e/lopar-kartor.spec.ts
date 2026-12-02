@@ -35,7 +35,8 @@ test("löparkartor: variablerna på arket, två valda löpare, baksidan i samma 
   // Utvecklingsservern kompilerar rutterna vid första anropet: i förväg, så att arbetsytans anrop hinner.
   for (const path of ["courses", "entries", "classes"]) await warmRoute(owner, `${admin}/${path}`);
   for (const path of ["course-classes", "registration", "registration-candidates"]) await warmRoute(owner, `${admin}/${path}`, "POST");
-  await addCourseAndClass(owner, "Lång", "H21", "31 32 33");
+  // Samma kontroller som Lång i kartfil.ppen: utskriften stoppas annars (VARIANT_DIFFERS, banorna paras på namnet).
+  await addCourseAndClass(owner, "Lång", "H21", "31 32 33 34 35 36");
   for (const [givenName, familyName] of [["Ada", "Ek"], ["Bo", "Lind"], ["Cia", "Holm"]] as const) {
     await addEntry(owner, { className: "H21", givenName, familyName, club: "OK Natt", card: String(8000100 + givenName.length + familyName.charCodeAt(0)) });
   }

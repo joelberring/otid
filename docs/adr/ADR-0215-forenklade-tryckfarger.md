@@ -82,3 +82,7 @@ knockout (aldrig övertryck), förhandsvisningen som SVG-text med linje. Kryssru
 får ändra kanten i länken (`PrinterChanges.numberOutlineMm`, prövas av `printerChangesAllowed`). Nyckeln (`printProfileColorKey`) är
 oförändrad utan kant. Purple Pens `course-appearance number-outline-width` följer med i .ppen orörd men tolkas inte: inställningen
 hör till O-Tids utskriftsprofil. Serverns banbilder (`course-render.ts`, MCP) ritar utan profil och har ingen kant.
+
+**Tillägg 2026-12-02 (valfri passage).** Stockholm by Nights passager är ritade som specialobjektet «valfri passage» (710.1),
+inte som kontrollslaget passage, så gårdagens rättning nådde dem inte. Passagens bågar märks nu `passage` och ligger i skog i övre
+lila oavsett om de är kontroll eller specialobjekt. Ingen vit kant runt dem (ägaren); den vita kanten gäller bara kontrollnumren.

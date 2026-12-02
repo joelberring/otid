@@ -140,7 +140,8 @@ function crossing(at: Point, orientation: number, stretch: number, sizes: Sizes,
       { x: -0.48, y: stretch / 2 }, { x: -0.48, y: 0.5 + stretch / 2 }, { x: -0.6, y: 1.08 + stretch / 2 }, { x: -0.85, y: 1.5 + stretch / 2 }];
   const kinds = stretch <= 0 ? "NBBN" : "NBBNNBBN";
   const shape = (side: 1 | -1) => symPath(left.map(p => ({ x: side * (p.x - shift), y: p.y })), kinds).map(p => place(p, at, orientation, scale));
-  return [1, -1].map(side => ({ kind: "polyline" as const, role: "SPECIAL" as const, color: "COURSE_LOWER" as const, points: shape(side as 1 | -1), width, ref }));
+  return [1, -1].map(side => ({ kind: "polyline" as const, role: "SPECIAL" as const, color: "COURSE_LOWER" as const, points: shape(side as 1 | -1), width, ref,
+    passage: true as const }));
 }
 
 const FIRST_AID: readonly [number, number][] = [

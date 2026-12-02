@@ -22,7 +22,9 @@ export type OverprintRole =
 type Cmyk = readonly [number, number, number, number];
 interface Paint { readonly role: OverprintRole; readonly color: OverprintColor; readonly cmyk?: Cmyk | undefined; readonly ref?: string | undefined;
   /** Tonad (0–1): andelen av färgen, t.ex. överlappet vid ett kartbyte (ADR-0203, 0,35). */
-  readonly fade?: number | undefined }
+  readonly fade?: number | undefined;
+  /** Passagens bågar (710/710.1, också specialobjektet «valfri passage»): i skog i övre lila (`lowerPurple`). */
+  readonly passage?: true | undefined }
 
 /**
  * Banpåtrycket som enkla figurer i kartans mm, samma för skärm (canvas) och tryck (PDF, steg 65). Storlekarna följer

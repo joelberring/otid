@@ -182,7 +182,8 @@ export function lowerPurple(figure: OverprintPrimitive, norm: PressNorm, numbers
   if (figure.kind === "image" || figure.kind === "description") return false;
   // Ägaren 2026-12-01 («vägpassagen hamnar under vägen»): i ISOM ligger passagens bågar (708) i övre lila, så att vägens
   // svarta kanter inte skär dem. ISSprOM har dem kvar i undre lila enligt sin lista.
-  if (figure.role === "CROSSING_POINT" && norm === "ISOM") return false;
+  // 2026-12-02: gäller också specialobjektet «valfri passage» (märkt `passage`), som SBN:s passager är ritade som.
+  if ((figure.role === "CROSSING_POINT" || ("passage" in figure && figure.passage)) && norm === "ISOM") return false;
   if (figure.color === "COURSE_LOWER") return true;
   // Numrets vita kant (`withNumberOutlines`) ligger i numrets lager.
   if (figure.color !== "COURSE" && !isNumberOutline(figure)) return false;

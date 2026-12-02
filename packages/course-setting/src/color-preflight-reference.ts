@@ -10,7 +10,7 @@ import type { ColorUsage } from "@o-tid/map-file";
 import { decisionFor, pendingProposals, proposeColorMatches, staleDecisions } from "./color-match";
 import { pressOrder, type PressColorKind, type PressNorm } from "./press-order";
 import { referenceRow, referenceSide, type ReferenceTable } from "./print-reference";
-import { effectiveSourceMapColors, mapColorAdjust, type PreflightFinding, type PrintProfile, type SourceMapColor } from "./print-profile";
+import { courseSidesOf, effectiveSourceMapColors, mapColorAdjust, type PreflightFinding, type PrintProfile, type SourceMapColor } from "./print-profile";
 
 /** Fyndet om färger som inte är godkända i förslaget; sidan visar det på en egen rad och upprepar det inte i listan. */
 export const UNCONFIRMED_RULE = "unconfirmed-colors";
@@ -75,7 +75,7 @@ export function referencePreflight(profile: PrintProfile, table: ReferenceTable,
   if (profile.courseLayer === "REFERENCE") {
     const norm: PressNorm = profile.pressNorm ?? (table.kind === "SPRINT" ? "ISSPROM" : "ISOM");
     const effective = effectiveFromSource(profile, colors);
-    const order = pressOrder(effective, norm);
+    const order = pressOrder(effective, norm, courseSidesOf(profile));
     if (order.over.size === 0) {
       findings.push({ severity: "INFO", rule: "order", text: "Banan ritas överst eftersom ingen använd kartfärg hamnar över banan i normens ordning." });
     } else {

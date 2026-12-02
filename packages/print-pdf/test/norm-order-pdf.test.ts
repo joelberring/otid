@@ -142,4 +142,18 @@ describe("normens färgordning i PDF:en (ADR-0211 beslut 3)", () => {
       expect(before.match(/W\* n/g)).toHaveLength(2);
     }
   });
+
+  it("banans sida per färg (2026-12-02): brunt 100 % under banan och asfalten över, i PDF:ens under- och överlager", async () => {
+    const { map } = sheetsFor(10000);
+    const id = (name: string) => map.colors.find(item => item.name === name)!.id;
+    const chosen: PrintProfile = { ...profile, courseSides: { [id("Brun 100%")]: "UNDER", [id("Asfalt")]: "OVER" } };
+    expect(map.colors.filter(item => colorsOverCourse(map, chosen)!.has(item.id)).map(item => item.name).sort()).toEqual(["Asfalt", "Svart 100%"]);
+    const pdf = await pdfFor(10000, chosen);
+    expect(pdf.under).toContain("0 0.56 1 0.18 K");
+    expect(pdf.over).not.toContain("0 0.56 1 0.18 K");
+    expect(pdf.over).toContain("0 0.28 0.45 0.12 k");
+    expect(pdf.under).not.toContain("0 0.28 0.45 0.12 k");
+    // Inom överlagret behåller kartfilens ordning: asfalten (lägre i filen) före stigen.
+    expect(pdf.over.indexOf("0 0.28 0.45 0.12 k")).toBeLessThan(pdf.over.indexOf("0 0 0 1 K"));
+  });
 });

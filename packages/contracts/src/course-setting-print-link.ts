@@ -15,8 +15,12 @@ const percent = z.number().finite().min(0).max(100);
 const cmyk100Schema = z.object({ c: percent, m: percent, y: percent, k: percent }).strict();
 const ocadId = z.number().int().min(-1_000_000).max(1_000_000);
 
-/** En kartfärg i tabellen: OCAD-id, namn och färgen i kartfilen (procent), i OCAD:s ordning (överst först). */
-export const printLinkColorSchema = z.object({ ocadId, name: z.string().max(200), cmyk: cmyk100Schema }).strict();
+const courseSide = z.enum(["OVER", "UNDER"]);
+/**
+ * En kartfärg i tabellen: OCAD-id, namn och färgen i kartfilen (procent), i OCAD:s ordning (överst först). `side` (2026-12-02) är
+ * normens förval för banans sida när länken skapades med banan i normens färgordning; saknas i äldre länkar.
+ */
+export const printLinkColorSchema = z.object({ ocadId, name: z.string().max(200), cmyk: cmyk100Schema, side: courseSide.optional() }).strict();
 export type PrintLinkColor = z.infer<typeof printLinkColorSchema>;
 export const PRINT_LINK_MAX_ITEMS = 10;
 
@@ -77,7 +81,9 @@ export const printerChangesSchema = z.object({
   paper: z.object({ c: paperPoints, m: paperPoints, y: paperPoints, k: paperPoints }).strict().nullable().optional(),
   courseLineScale: z.number().finite().min(0.5).max(2).nullable().optional(),
   /** 2026-12-01: den vita kanten runt kontrollnumren i mm på papperet (0 = ingen); null eller saknas = arrangörens. */
-  numberOutlineMm: z.number().finite().min(0).max(1).nullable().optional()
+  numberOutlineMm: z.number().finite().min(0).max(1).nullable().optional(),
+  /** 2026-12-02: banans sida per kartfärg (tryckarens val, gäller före arrangörens); saknas = inga. */
+  courseSides: z.array(z.object({ ocadId, side: courseSide }).strict()).max(500).optional()
 }).strict();
 
 /** ADR-0231, tillägg: en sparad tryckprofil (ägaren är arrangemangets klubb eller kontot som skapade länken). */

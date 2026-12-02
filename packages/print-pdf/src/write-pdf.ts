@@ -9,7 +9,7 @@
  */
 import { Duplex, PDFDocument, PDFName, type PDFRawStream, type PDFRef } from "pdf-lib";
 import {
-  cmykOfHex, courseLayerOf, numberOutlineOf, numbersOnTopOf, withNumberOutlines, descriptionSymbols, detectPressNorm, drawTrainingMap, effectiveSourceMapColors, mapColorAdjust, overColorBands, passesKey,
+  cmykOfHex, courseLayerOf, courseSidesOf, numberOutlineOf, numbersOnTopOf, passagesOnTopOf, withNumberOutlines, descriptionSymbols, detectPressNorm, drawTrainingMap, effectiveSourceMapColors, mapColorAdjust, overColorBands, passesKey,
   PDF_PRINT_CAPABILITIES, pressOrder, usageCodes,
   type DescriptionStandard, type OverColorBand, type OverprintPrimitive, type PressNorm, type PrintProfile, type Sheet, type SheetFrame
 } from "@o-tid/course-setting";
@@ -71,13 +71,14 @@ export function pressNormFor(map: Pick<ParsedMap, "colors" | "scale"> & Partial<
 
 /**
  * Banans plats i kartans färgordning (`courseLayer: "REFERENCE"`): kartfärgerna som ritas över banans undre lila, enligt
- * normen (ISOM eller ISSprOM, ADR-0211 beslut 3). `undefined` = banan överst (Purple Pens sätt).
+ * normen (ISOM eller ISSprOM, ADR-0211 beslut 3) och profilens val per färg (`courseSides`, 2026-12-02). `undefined` = banan överst
+ * (Purple Pens sätt).
  */
 export function colorsOverCourse(map: Pick<ParsedMap, "colors" | "scale"> & Partial<Pick<ParsedMap, "objects" | "symbols">>, profile: PrintProfile): ReadonlySet<number> | undefined {
   if (profile.courseLayer !== "REFERENCE") return undefined;
   const usage = map.objects && map.symbols ? colorUsage(map as ParsedMap) : undefined;
   const adjust = mapColorAdjust(profile, map.colors);
-  const over = pressOrder(effectiveSourceMapColors(map.colors, usage, adjust), pressNormFor(map, profile)).over;
+  const over = pressOrder(effectiveSourceMapColors(map.colors, usage, adjust), pressNormFor(map, profile), courseSidesOf(profile)).over;
   return over.size === 0 ? undefined : over;
 }
 
@@ -326,6 +327,7 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
     ? overColorBands(input.map.colors, over, adjust) : [];
   const norm: PressNorm = input.map ? pressNormFor(input.map, input.profile) : "ISOM";
   const numbersOnTop = numbersOnTopOf(input.profile);
+  const passagesOnTop = passagesOnTopOf(input.profile);
   const numberOutline = numberOutlineOf(input.profile);
   if (numberOutline > 0) notes.add(`Kontrollnumren har en vit kant på ${String(numberOutline).replace(".", ",")} mm (vitt utsparat, utan övertryck).`);
   if (input.map && over) {
@@ -333,6 +335,8 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
     const how = mode === "OFFICE" ? "(lila syns genom dem, som övertryck)" : mode === "PROCESS" ? "(ren CMYK-ordning utan övertryck)" : "med kartans övertryck";
     notes.add(`Banan ligger i färgordningen enligt ${norm === "ISSPROM" ? "ISSprOM 2019-2" : "ISOM 2017-2"}: undre lila under ${names.length} kartfärger (${names.slice(0, 5).join(", ")}${names.length > 5 ? " m.fl." : ""}) ${how}, ${norm === "ISSPROM" || numbersOnTop ? "nummer och markeringar överst" : "numren i undre lila, markeringar överst"}.`);
   }
+  const ownSides = courseSidesOf(input.profile).size;
+  if (input.map && over && ownSides > 0) notes.add(`${ownSides} ${ownSides === 1 ? "kartfärg" : "kartfärger"} har en egen plats över eller under banan (profilens val, inte normens förval).`);
   const underIds = input.map && over && mode !== "OFFICE"
     ? new Set(input.map.colors.filter(color => !over.has(color.id) && !hiddenColors.has(color.id)).map(color => color.id)) : undefined;
   const overIds = input.map && over
@@ -498,7 +502,7 @@ export async function writeSheetsPdf(input: WritePdfInput): Promise<WritePdfResu
         content.restore();
       };
       if (over) {
-        const layer = (figure: OverprintPrimitive) => courseLayerOf(figure, norm, numbersOnTop);
+        const layer = (figure: OverprintPrimitive) => courseLayerOf(figure, norm, numbersOnTop, passagesOnTop);
         const beneath = frameFigures.filter(figure => layer(figure) === "BENEATH");
         const covers = beneath.map(figure => ({ ref: figure.ref, path: coverPath(figure, mapMatrix) })).filter(cover => cover.path !== "");
         const unmarkedCoverClips = covers.filter(cover => !marked.has(cover.ref ?? "")).map(cover => `${frameRect} ${cover.path} W* n`);

@@ -212,6 +212,17 @@ describe("ADR-0231: tryckarens länk", () => {
     const { rows: [entry] } = await pool.query<{ after: { colors: Record<string, unknown> } }>(
       "select after from audit_event where race_id = $1 and action = 'PRINT_LINK_COLORS'", [owner.raceId]);
     expect(entry!.after.colors).toEqual({ 4: { before: null, after: "12.3/45.6/78.9/1.2" }, course: { before: null, after: "30/100/0/0" } });
+    // Banans sida per färg (2026-12-02): bara kartans färger, en gång var, OVER eller UNDER; journalen får "<id> side".
+    for (const courseSides of [[{ ocadId: 99, side: "UNDER" }], [{ ocadId: 4, side: "UNDER" }, { ocadId: 4, side: "OVER" }], [{ ocadId: 4, side: "BELOW" }]]) {
+      expect(await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [], courseSides } })).toEqual({ status: "invalid-request" });
+    }
+    expect((await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: { c: 30, m: 100, y: 0, k: 0 }, colors: [green],
+      courseSides: [{ ocadId: 4, side: "UNDER" }] } })).status).toBe("ok");
+    const sided = await readPrintLinkView(db, key);
+    expect(sided.status === "ok" && sided.response.changes.courseSides).toEqual([{ ocadId: 4, side: "UNDER" }]);
+    const { rows: entries } = await pool.query<{ after: { colors: Record<string, unknown> } }>(
+      "select after from audit_event where race_id = $1 and action = 'PRINT_LINK_COLORS' order by created_at", [owner.raceId]);
+    expect(entries.at(-1)!.after.colors).toEqual({ "4 side": { before: null, after: "UNDER" } });
     // Alla ändringar borttagna = ingen egen profil.
     expect((await savePrintLinkProfile(db, { ...key, request: { formatVersion: 1, course: null, colors: [] } })).status).toBe("ok");
     expect(((await readPrintLinkAsAdmin(db, owner)) as { response: { link: { profile: unknown } } }).response.link.profile).toBeNull();

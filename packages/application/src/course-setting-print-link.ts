@@ -356,6 +356,8 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   const known = new Set((link.colors as unknown as PrintLinkColor[]).map(color => color.ocadId));
   const ids = changes.colors.map(color => color.ocadId);
   if (new Set(ids).size !== ids.length || ids.some(id => !known.has(id))) return "invalid-request";
+  const sideIds = (changes.courseSides ?? []).map(row => row.ocadId);
+  if (new Set(sideIds).size !== sideIds.length || sideIds.some(id => !known.has(id))) return "invalid-request";
   if (!symbolsFit(link.symbols as unknown as PrintLinkSymbol[], changes.symbols ?? [])) return "invalid-request";
   const { base } = await liveBaseOf(tx, link);
   const next = applyPrinterChanges(base, changes);
@@ -375,6 +377,11 @@ export async function storePrinterChanges(tx: Transaction, link: LinkRow, change
   if (lineText(before) !== lineText(changes)) diff.courseLineScale = { before: lineText(before), after: lineText(changes) };
   const outlineText = (value: PrinterChanges) => value.numberOutlineMm != null ? String(value.numberOutlineMm) : null;
   if (outlineText(before) !== outlineText(changes)) diff.numberOutlineMm = { before: outlineText(before), after: outlineText(changes) };
+  // Banans sida per färg ("12 side"): OVER, UNDER eller null (arrangörens).
+  const sideText = (value: PrinterChanges, id: number) => value.courseSides?.find(row => row.ocadId === id)?.side ?? null;
+  for (const id of new Set([...(before.courseSides ?? []), ...(changes.courseSides ?? [])].map(row => row.ocadId))) {
+    if (sideText(before, id) !== sideText(changes, id)) diff[`${id} side`] = { before: sideText(before, id), after: sideText(changes, id) };
+  }
   // Symbolernas mått: före och efter per mått ("308.0 hatchWidth", "308.1 element 1 lineWidth").
   for (const [key, values] of symbolMeasures(before.symbols, changes.symbols)) if (values.before !== values.after) diff[key] = values;
   const empty = !hasPrinterChanges(changes);
@@ -435,7 +442,8 @@ export async function savePrintLinkProfile(db: Database, input: PrintLinkInput &
   if (!parsed.success) return { status: "invalid-request" };
   const changes: PrinterChanges = { course: parsed.data.course, colors: parsed.data.colors, symbols: parsed.data.symbols ?? [],
     ...(parsed.data.paper ? { paper: parsed.data.paper } : {}), ...(parsed.data.courseLineScale != null ? { courseLineScale: parsed.data.courseLineScale } : {}),
-    ...(parsed.data.numberOutlineMm != null ? { numberOutlineMm: parsed.data.numberOutlineMm } : {}) };
+    ...(parsed.data.numberOutlineMm != null ? { numberOutlineMm: parsed.data.numberOutlineMm } : {}),
+    ...((parsed.data.courseSides?.length ?? 0) > 0 ? { courseSides: parsed.data.courseSides } : {}) };
   return withLink(db, input, now, async (tx, link) => await storePrinterChanges(tx, link, changes, now) === "ok"
     ? { status: "ok" as const, profileUpdatedAt: now.toISOString() } : { status: "invalid-request" as const });
 }

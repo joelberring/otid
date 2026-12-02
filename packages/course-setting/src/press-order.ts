@@ -16,7 +16,7 @@
  */
 import type { ColorUsage, MapColor } from "@o-tid/map-file";
 import { colorComponents, normalizeColorName } from "./color-match";
-import { BUILT_IN_PRINT_PROFILES, type Cmyk100, type MapColorAdjust, type PrintProfile, type SourceMapColor } from "./print-profile";
+import { BUILT_IN_PRINT_PROFILES, type Cmyk100, type CourseSide, type MapColorAdjust, type PrintProfile, type SourceMapColor } from "./print-profile";
 import type { OverprintPrimitive } from "./types";
 
 export type PressNorm = "ISOM" | "ISSPROM";
@@ -30,8 +30,10 @@ export interface PressColorClass {
   readonly ocadId: number;
   readonly name: string;
   readonly kind: PressColorKind;
-  /** Över eller under banans (undre) lila. */
-  readonly side: "OVER" | "UNDER";
+  /** Över eller under banans (undre) lila: profilens val (`courseSides`) om den har ett, annars förvalet. */
+  readonly side: CourseSide;
+  /** Normens förval (snittpunkten nedan), som tabellen visar som «(förval)». */
+  readonly defaultSide: CourseSide;
 }
 
 /** Ett sammanhängande band av färger i `OVER` (ritordning): bläck som kan blandas/övertrycka, eller vitt som alltid slår ut. */
@@ -130,8 +132,14 @@ const OVER_KINDS: Readonly<Record<PressNorm, ReadonlySet<PressColorKind>>> = {
  * `OVER` i exakt ursprunglig `rank`-ordning så att ingen symbol tappar sin inbördes ritordning (t.ex. vägfyllning över
  * vägkanter eller gröna träd över sin vita gloria). Enda undantaget är solida svarta byggnadsytor (`BLACK_BUILDING`, K ≥ 90)
  * i ISOM som hålls `UNDER` så att 100 % svarta byggnader inte döljer lila.
+ *
+ * `sides` (profilens `courseSides`, ADR-0215 tillägg 2026-12-02) flyttar enskilda färger över eller under banan efter förvalet.
+ * Färgerna över banan är då inte längre ett sammanhängande block i kartfilens ordning, men ritas fortfarande i exakt `rank`-ordning
+ * inom «över» och inom «under» (`overColorBands`, PDF:ens `onlyColors`). Förvalet ändras inte för rasterfärger ovanför snittpunkten
+ * (t.ex. vägfyllning): de täcker vägkanter och stigändar i korsningar mellan olika objekt, vilket kartfilens ordning bygger på.
  */
-export function pressOrder(colors: readonly SourceMapColor[], norm: PressNorm): { readonly over: ReadonlySet<number>; readonly classes: readonly PressColorClass[] } {
+export function pressOrder(colors: readonly SourceMapColor[], norm: PressNorm, sides?: ReadonlyMap<number, CourseSide>)
+  : { readonly over: ReadonlySet<number>; readonly classes: readonly PressColorClass[] } {
   const kinds = colors.map(color => ({ color, kind: pressColorKind(color) }));
   const hasUsage = colors.some(color => color.usage !== undefined);
   const isUsed = (color: SourceMapColor) => !hasUsage || (color.usage !== undefined && color.usage.objects > 0);
@@ -139,8 +147,8 @@ export function pressOrder(colors: readonly SourceMapColor[], norm: PressNorm): 
   const cutpoint = anchors.length > 0 ? Math.min(...anchors.map(item => item.color.drawOrder)) : Infinity;
   const classes = kinds.map((item): PressColorClass => {
     const solidIsomBuilding = norm === "ISOM" && item.kind === "BLACK_BUILDING" && item.color.cmyk.k >= 90;
-    const over = item.color.drawOrder >= cutpoint && !solidIsomBuilding;
-    return { ocadId: item.color.ocadId, name: item.color.name, kind: item.kind, side: over ? "OVER" : "UNDER" };
+    const defaultSide: CourseSide = item.color.drawOrder >= cutpoint && !solidIsomBuilding ? "OVER" : "UNDER";
+    return { ocadId: item.color.ocadId, name: item.color.name, kind: item.kind, side: sides?.get(item.color.ocadId) ?? defaultSide, defaultSide };
   });
   return { over: new Set(classes.filter(item => item.side === "OVER").map(item => item.ocadId)), classes };
 }
@@ -176,14 +184,16 @@ export function overColorBands(
  * lista; ISOM delar på samma sätt utom passagen, som i ISOM ligger i övre lila sedan 2026-12-01), samt alla figurer uttryckligen märkta med `COURSE_LOWER`. Allt annat (nummer,
  * markeringar, texter) är övre lila och ritas över kartans färger. I ISOM ligger numren i övre lila som i sprint (förval,
  * `numbersOnTop`, ADR-0215 tillägg 2026-11-30); `numbersOnTop = false` lägger dem i undre lila som i bilagan, så att svart,
- * brunt och blått 100 % korsar dem.
+ * brunt och blått 100 % korsar dem. Passagerna likadant med `passagesOnTop` («Passager överst», tillägg 2026-12-02): `false` lägger
+ * dem i undre lila som i bilagan.
  */
-export function lowerPurple(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = true): boolean {
+export function lowerPurple(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = true, passagesOnTop = true): boolean {
   if (figure.kind === "image" || figure.kind === "description") return false;
   // Ägaren 2026-12-01 («vägpassagen hamnar under vägen»): i ISOM ligger passagens bågar (708) i övre lila, så att vägens
   // svarta kanter inte skär dem. ISSprOM har dem kvar i undre lila enligt sin lista.
   // 2026-12-02: gäller också specialobjektet «valfri passage» (märkt `passage`), som SBN:s passager är ritade som.
-  if ((figure.role === "CROSSING_POINT" || ("passage" in figure && figure.passage)) && norm === "ISOM") return false;
+  // 2026-12-02 (eftermiddag): ett val i profilen, «Passager överst» (`passagesOnTop`, saknas = på).
+  if ((figure.role === "CROSSING_POINT" || ("passage" in figure && figure.passage)) && norm === "ISOM" && passagesOnTop) return false;
   if (figure.color === "COURSE_LOWER") return true;
   // Numrets vita kant (`withNumberOutlines`) ligger i numrets lager.
   if (figure.color !== "COURSE" && !isNumberOutline(figure)) return false;
@@ -226,8 +236,8 @@ export function beneathCourse(figure: OverprintPrimitive): boolean {
 }
 
 /** Figurens lager i normens färgordning: under banan (`beneathCourse`), undre lila (`lowerPurple`) eller övre lila. */
-export function courseLayerOf(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = true): "BENEATH" | "LOWER" | "UPPER" {
-  return beneathCourse(figure) ? "BENEATH" : lowerPurple(figure, norm, numbersOnTop) ? "LOWER" : "UPPER";
+export function courseLayerOf(figure: OverprintPrimitive, norm: PressNorm, numbersOnTop = true, passagesOnTop = true): "BENEATH" | "LOWER" | "UPPER" {
+  return beneathCourse(figure) ? "BENEATH" : lowerPurple(figure, norm, numbersOnTop, passagesOnTop) ? "LOWER" : "UPPER";
 }
 
 /**

@@ -1,10 +1,10 @@
 /**
  * ADR-0215, tillägg 2026-11-30: en kort nyckel för det i en utskriftsprofil som ändrar färgerna och ordningen i PDF:en (banans
- * färg, kartans rader, BL-tabellen och besluten, färgordningen, normen, nummer överst, processfärger, papperet, banans linjebredd
+ * färg, kartans rader, BL-tabellen och besluten, färgordningen, normen, nummer och passager överst, banans sida per färg, processfärger, papperet, banans linjebredd
  * och symbolernas mått). Namn, id, beskrivning, förhandskontrollens regler och kraven ingår inte, så att kontorsskrivarens kopia
  * (`officePrintProfile` utan ljusning) får samma nyckel. Används för att säga att en PDF gjordes med äldre färger; ingen lagring.
  */
-import { hasPaperAdjust, numberOutlineOf, numbersOnTopOf, type PrintProfile } from "./print-profile";
+import { courseSidesOf, hasPaperAdjust, numberOutlineOf, numbersOnTopOf, passagesOnTopOf, type PrintProfile } from "./print-profile";
 
 /** JSON med nycklarna i bokstavsordning och utan `undefined`, så att samma innehåll alltid ger samma text. */
 function stable(value: unknown): string {
@@ -34,7 +34,10 @@ export function printProfileColorKey(profile: PrintProfile): string {
     processColors: profile.processColors === true, paper: hasPaperAdjust(profile.paper) ? profile.paper : null,
     courseLineScale: profile.courseLineScale ?? 1, symbols: profile.symbols ?? [],
     // Den vita kanten runt numren bara när den finns: nycklarna för profiler utan den är som förut.
-    ...(numberOutlineOf(profile) > 0 ? { numberOutlineMm: numberOutlineOf(profile) } : {})
+    ...(numberOutlineOf(profile) > 0 ? { numberOutlineMm: numberOutlineOf(profile) } : {}),
+    // Passager överst och banans sida per färg (2026-12-02) bara när de skiljer från förvalet: nycklarna är annars som förut.
+    ...(!passagesOnTopOf(profile) ? { passagesOnTop: false } : {}),
+    ...(courseSidesOf(profile).size > 0 ? { courseSides: [...courseSidesOf(profile)].sort((a, b) => a[0] - b[0]) } : {})
   });
   return `${fnv(text, 0x811c9dc5)}${fnv(text, 0x9e3779b9)}`;
 }

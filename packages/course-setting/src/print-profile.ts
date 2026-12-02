@@ -78,6 +78,18 @@ export interface PrintProfile {
    */
   readonly numbersOnTop?: boolean | undefined;
   /**
+   * "Passager överst" i ISOM (ADR-0215, tillägg 2026-12-02): passagens bågar (kontrollslaget passage och specialobjektet «valfri
+   * passage») i övre lila; saknas = på, `false` = undre lila som i bilagan. ISSprOM har dem alltid i undre lila. Läs med
+   * `passagesOnTopOf`.
+   */
+  readonly passagesOnTop?: boolean | undefined;
+  /**
+   * Banans sida per kartfärg (ADR-0215, tillägg 2026-12-02), nycklat på OCAD-färgens id: över eller under banans undre lila i
+   * normens färgordning, i stället för det `pressOrder` ger. Saknas en färg gäller förvalet. Bara med `courseLayer: "REFERENCE"`.
+   * Läs med `courseSidesOf`.
+   */
+  readonly courseSides?: Readonly<Record<number, CourseSide>> | undefined;
+  /**
    * Vit kant runt kontrollnumren (ägaren 2026-12-01, som Condes «White outline on control numbers»): kantens bredd på papperet
    * i mm (0,05–1). Numret ritas först i vitt med en linje av dubbla bredden och rund hörnfog, direkt under den lila siffran i
    * samma lager. Saknas eller 0 = ingen kant. Läs med `numberOutlineOf`.
@@ -107,6 +119,11 @@ export interface PrintProfile {
   readonly requirements: { readonly pdfX: boolean; readonly icc: boolean; readonly trueOverprint: boolean };
 }
 
+/** Kartfärgens plats mot banans undre lila. */
+export type CourseSide = "OVER" | "UNDER";
+/** Högst så många egna val av banans sida (en per kartfärg). */
+export const COURSE_SIDES_LIMIT = 500;
+
 /** Papperets justering: procentenheter per kanal, −30…30. */
 export interface PaperAdjust { readonly c: number; readonly m: number; readonly y: number; readonly k: number }
 export const PAPER_ADJUST_LIMIT = 30;
@@ -122,6 +139,16 @@ export const numberOutlineOf = (profile: Pick<PrintProfile, "numberOutlineMm"> |
 
 /** "Kontrollnummer och texter överst": på om inget annat valts (ADR-0215, tillägg 2026-11-30); bara uttryckligt `false` stänger av. */
 export const numbersOnTopOf = (profile: Pick<PrintProfile, "numbersOnTop"> | undefined): boolean => profile?.numbersOnTop !== false;
+
+/** "Passager överst": på om inget annat valts (ADR-0215, tillägg 2026-12-02); bara uttryckligt `false` stänger av. */
+export const passagesOnTopOf = (profile: Pick<PrintProfile, "passagesOnTop"> | undefined): boolean => profile?.passagesOnTop !== false;
+
+/** Profilens egna val av banans sida som karta OCAD-id → sida (tom = förvalet för alla). */
+export function courseSidesOf(profile: Pick<PrintProfile, "courseSides"> | undefined): ReadonlyMap<number, CourseSide> {
+  const out = new Map<number, CourseSide>();
+  for (const [key, side] of Object.entries(profile?.courseSides ?? {})) if (side === "OVER" || side === "UNDER") out.set(Number(key), side);
+  return out;
+}
 
 /** Har papperet någon justering? */
 export const hasPaperAdjust = (paper: PaperAdjust | undefined): paper is PaperAdjust =>
@@ -297,6 +324,8 @@ export function validatePrintProfile(value: unknown): PrintProfile {
   if (profile.processColors !== undefined && typeof profile.processColors !== "boolean") throw invalid("processfärgerna");
   if (profile.pressNorm !== undefined && profile.pressNorm !== "ISOM" && profile.pressNorm !== "ISSPROM") throw invalid("normen är ISOM eller ISSPROM");
   if (profile.numbersOnTop !== undefined && typeof profile.numbersOnTop !== "boolean") throw invalid("nummer överst anges som ja eller nej");
+  if (profile.passagesOnTop !== undefined && typeof profile.passagesOnTop !== "boolean") throw invalid("passager överst anges som ja eller nej");
+  if (profile.courseSides !== undefined) checkCourseSides(profile.courseSides);
   if (profile.numberOutlineMm !== undefined) {
     const value = profile.numberOutlineMm as unknown;
     if (typeof value !== "number" || !Number.isFinite(value) || (value !== 0 && (value < NUMBER_OUTLINE_LIMITS.min - 1e-9 || value > NUMBER_OUTLINE_LIMITS.max + 1e-9))
@@ -331,6 +360,17 @@ export function validatePrintProfile(value: unknown): PrintProfile {
     }
   }
   return profile;
+}
+
+/** Banans sida per kartfärg: ett objekt med OCAD-id (heltal) som nycklar och OVER eller UNDER som värden. */
+function checkCourseSides(value: unknown): void {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw invalid("banans sida per färg är inte ett objekt");
+  const entries = Object.entries(value);
+  if (entries.length > COURSE_SIDES_LIMIT) throw invalid(`banans sida: högst ${COURSE_SIDES_LIMIT} färger`);
+  for (const [key, side] of entries) {
+    if (!/^-?\d{1,7}$/.test(key)) throw invalid(`banans sida: ${key} är inget OCAD-id`);
+    if (side !== "OVER" && side !== "UNDER") throw invalid(`banans sida för färg ${key} är OVER eller UNDER`);
+  }
 }
 
 function checkReference(table: ReferenceTable): void {

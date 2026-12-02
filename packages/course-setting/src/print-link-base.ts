@@ -38,7 +38,8 @@ export function livePrintBase(current: () => PrintProfile | undefined, snapshot:
 }
 
 export const hasPrinterChanges = (changes: PrinterChanges) => changes.course !== null || changes.colors.length > 0
-  || (changes.symbols?.length ?? 0) > 0 || !!changes.paper || changes.courseLineScale != null || changes.numberOutlineMm != null;
+  || (changes.symbols?.length ?? 0) > 0 || !!changes.paper || changes.courseLineScale != null || changes.numberOutlineMm != null
+  || (changes.courseSides?.length ?? 0) > 0;
 
 /** Tryckarens profil på basen; undefined om ändringarna inte går att lägga på den (prövas som när de sparas). */
 export function printerProfileOn(base: PrintProfile, changes: PrinterChanges): PrintProfile | undefined {

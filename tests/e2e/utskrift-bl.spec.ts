@@ -103,7 +103,7 @@ test("utskrift-bl: Fyll i från BL skog, BL-rad för grönt och PDF:en får BL:s
   const swatches = await brown.evaluate(row => [...row.querySelectorAll<HTMLElement>("[role=img]")].map(item => getComputedStyle(item).backgroundColor));
   expect(swatches[0]).not.toBe(swatches[1]);
   const green = rowOf(table, "Grön");
-  const greenRow = green.locator("select");
+  const greenRow = green.locator("select[data-testid^=\"print-colors-bl-\"]");
   await expect(greenRow).toHaveValue("");
   await expect(greenRow.locator("option:checked")).toHaveText("ingen – filens värde");
   const pdf = owner.getByTestId("print-pdf");

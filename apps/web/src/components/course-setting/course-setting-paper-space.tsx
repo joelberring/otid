@@ -93,7 +93,6 @@ export function PaperSpacePanel({ raceId, document, courses, course, onCourse, s
   return <section className={styles.panel} aria-labelledby="paper-space" data-testid="paper-space">
     <h2 id="paper-space">{text.heading}</h2>
     <p className={styles.muted}>{readOnly ? text.readOnly : text.help} <HelpLink article="papperet" view={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]} /></p>
-    {!readOnly && <p className={styles.muted} data-testid="paper-guides-legend">{text.guides}</p>}
     <div className={styles.row}>
       <label className={styles.field}>{text.course}<select value={course} onChange={event => { onCourse(event.target.value); onSelect(undefined); }}
         data-testid="paper-course">{courses.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
@@ -101,7 +100,7 @@ export function PaperSpacePanel({ raceId, document, courses, course, onCourse, s
       {!readOnly && onRedo && <Button variant="quiet" onClick={onRedo} disabled={!canRedo} data-testid="paper-redo">{text.redo}</Button>}
     </div>
     {!readOnly && snap && onSnap && <div className={styles.row} data-testid="paper-snap">
-      <label className={styles.check} title={text.editor.snapHelp}><input type="checkbox" checked={snap.enabled} onChange={event => onSnap({ ...snap, enabled: event.target.checked })}
+      <label className={styles.check} title={`${text.editor.snapHelp} ${text.guides}`} data-testid="paper-guides-legend"><input type="checkbox" checked={snap.enabled} onChange={event => onSnap({ ...snap, enabled: event.target.checked })}
         data-testid="paper-snap-enabled" />{text.editor.snap}</label>
       <Field label={text.editor.grid}><select value={String(snap.gridMm)} onChange={event => onSnap({ ...snap, gridMm: Number(event.target.value) })} data-testid="paper-grid">
         {["0", "1", "5"].map(value => <option key={value} value={value}>{text.editor.grids[value]}</option>)}</select></Field>

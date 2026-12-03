@@ -30,7 +30,7 @@ export const mapMergeGuideSv = {
       + "gälla och lägg gränsen längs en gata eller en husvägg, där skarven syns minst. Etappernas kanter ska ligga kant i kant.",
     count: (count: number) => count === 0 ? "Inga etapper än." : `${plural(count, "etapp", "etapper")} i kartan.`,
     areas: "Till Delområden",
-    tip: "Tips: kartans bild för varje källkarta går att lägga som underlag (Lager) medan du ritar etapperna."
+    tip: "Tips: öppna en källkarta i «Läs in vektorfil eller OpenStreetMap» utan att lägga in den; förslaget syns i kartan och visar var kartan slutar."
   },
   load: {
     help: "Läs in den nyaste kartan först. Välj kartfilen för etappen: symbolerna översätts (den äldre svenska sprintnumreringen och "

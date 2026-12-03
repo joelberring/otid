@@ -30,7 +30,7 @@ export const mapMergeGuideEn: Texts<typeof mapMergeGuideSv> = {
       + "apply and put the boundary along a street or a building wall, where the seam shows least. The stages' edges should meet.",
     count: (count: number) => count === 0 ? "No stages yet." : `${n(count, "stage", "stages")} in the map.`,
     areas: "To Sub-areas",
-    tip: "Tip: an image of each source map can be added as an underlay (Layers) while you draw the stages."
+    tip: "Tip: open a source map in «Load a vector file or OpenStreetMap» without adding it; the proposal shows on the map where that map ends."
   },
   load: {
     help: "Load the newest map first. Choose the map file for the stage: the symbols are translated (the older Swedish sprint numbering and "

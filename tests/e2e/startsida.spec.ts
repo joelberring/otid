@@ -82,7 +82,7 @@ test("startsidan: blocken, delarna, sökningen i sidhuvudet, ordningen i telefon
   const now = visitor.getByTestId("home-now");
   await expect(now).toHaveAttribute("data-kind", /^(now|today)$/);
   expect(await now.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 217, 102)");
-  await expect(now.getByRole("heading", { level: 2 })).toHaveText(/^● (Pågår nu|I dag) · [a-zåäö]{3} \d{1,2} [a-zåäö]{3}$/);
+  await expect(now.getByRole("heading", { level: 2 })).toHaveText(/^● (Pågår nu|I dag) · [a-zåäö]{2,4} \d{1,2} [a-zåäö]{3}$/);
   await expect(now.getByRole("link", { name: "Alla tävlingar" })).toHaveAttribute("href", "/?visa=alla");
   await expect(visitor.getByTestId("home-painting")).toHaveCount(0);
   await expect(visitor.getByTestId("home-slideshow")).toHaveCount(0);

@@ -70,7 +70,7 @@ test("ny tävling: direkt in, tomlägen med åtgärd, svenska fältfel och tre d
   await expect(owner.getByRole("heading", { name: `Arbetsyta ${suffix}` })).toBeVisible();
   // Utan etapp visar arbetsytan bara tävlingens namn: inget "Lopp 1" under rubriken.
   // Steg F7: datumet som man säger det («sön 29 nov», lib/human-date.ts).
-  await expect(owner.getByText(/^(mån|tis|ons|tor|fre|lör|sön) \d{1,2} [a-zåäö]+ · /)).toBeVisible();
+  await expect(owner.getByText(/^(mån|tis|ons|tors?|fre|lör|sön) \d{1,2} [a-zåäö]+ · /)).toBeVisible();
   await expect(owner.getByText("Lopp 1")).toHaveCount(0);
   await warmRoute(owner, `/api/admin/races/${raceId}/administrator/course-classes`, "POST");
   await warmRoute(owner, `/api/admin/races/${raceId}/administrator/registration`, "POST");

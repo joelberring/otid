@@ -24,7 +24,9 @@ export const mapStartModeSchema = z.enum(["MINUTE", "MASS", "FREE"]);
 
 const itemSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("RUNNER"), number, entryId: uuid, name, club: name.nullable(), className: name, startTime: instant.nullable(),
-    team: team.optional(), leg: leg.optional() }).strict(),
+    team: team.optional(), leg: leg.optional(),
+    /** ADR-0213 tillägg 2026-12-03: deltagarens egen bricka för {bricka}; saknas vid hyrbricka eller ingen bricka. */
+    card: z.string().min(1).max(20).optional() }).strict(),
   z.object({ kind: z.literal("VACANT"), number, className: name, startTime: instant }).strict()
 ]);
 

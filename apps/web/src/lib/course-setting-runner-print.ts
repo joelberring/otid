@@ -135,7 +135,8 @@ export function runnerPrintItems(document: CourseSettingDocument,
 function runnerOf(page: Exclude<MapBackPage, { kind: "DIVIDER" }>, clock: (instant: string | null) => string): NonNullable<SheetItem["runner"]> {
   if (page.kind === "RUNNER") return { kind: "RUNNER", name: page.item.name, club: page.item.club, className: page.item.className,
     startTime: page.item.startTime ? clock(page.item.startTime) : null, startNumber: page.item.number, entryId: page.item.entryId,
-    ...(page.item.team ? { team: page.item.team } : {}), ...(page.item.leg !== undefined ? { leg: page.item.leg } : {}) };
+    ...(page.item.team ? { team: page.item.team } : {}), ...(page.item.leg !== undefined ? { leg: page.item.leg } : {}),
+    ...(page.item.card ? { card: page.item.card } : {}) };
   if (page.kind === "VACANT") return { kind: "VACANT", name: null, className: page.item.className, startTime: clock(page.item.startTime), startNumber: page.item.number };
   return { kind: "RESERVE", name: null, className: null, startTime: null, startNumber: null };
 }

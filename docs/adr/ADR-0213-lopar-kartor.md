@@ -74,3 +74,13 @@ sträcka igen, och få baksidan i samma PDF. Stafettklasserna fanns inte alls i 
      utskrift (anmälda + reserver) och Layout-flikens överblick. Kartor till starten skickar klassens `reserveVariants`.
    - Kvittot vid efteranmälan i sekretariatet säger varianten ("Variant AC – lämna ut kartan med den varianten.").
    - Reserven ställs fortfarande en gång för tävlingen; ett eget antal per klass är inte byggt (ingen migration).
+
+## Tillägg 2026-12-03 (grenen bricka-variabel, ägarens önskemål 2026-12-03)
+
+8. **`{bricka}`: löparens bricka på kartan.** En ny löparvariabel (`RUNNER_PAPER_VARIABLES`, `runnerValues`) med deltagarens
+   bricknummer. Brickan är deltagarens aktiva `card_assignment` (den som avläsningen kopplar), läst i `loadBasis` för Kartor
+   till starten och buren som valfritt `card` på kartans rad (`MapBundleRunnerItem`, kontraktets `itemSchema`), i
+   `RunnerInfo` och i PDF-jobbets löpare (`runnerSchema`, `card`: text högst 20 tecken, null eller saknas). Teamsprint:
+   brickan på lagkamratens första sträcka (`relay_card_entry_id`). Hyrbricka eller ingen bricka ger tom text (hyrbrickan
+   delas ut vid starten). Utan löpare står `{bricka}` som platshållare i förhandsvisningen av banor, som de andra; Kartor till
+   startens baksida fyller också i den. Ingen migration.

@@ -108,3 +108,26 @@ describe("ADR-0217: klassens layout i Kartor till starten", () => {
     expect(after.classes.every(item => item.layout === undefined)).toBe(true);
   });
 });
+
+describe("ADR-0213 tillägg 2026-12-03: brickan för {bricka}", () => {
+  it("löparens aktiva egna bricka följer med kartan; hyrbricka ger ingen", async () => {
+    const proof = await race();
+    await importFile(proof, "course-data-forked.xml");
+    await importFile(proof, "entry-list-forked.xml");
+    await importFile(proof, "course-assignment-forked.xml");
+    const runnerItems = (list: Awaited<ReturnType<typeof bundles>>) => list.groups.flatMap(group => group.items)
+      .flatMap(item => item.kind === "RUNNER" ? [item] : []);
+    const before = runnerItems(await bundles(proof));
+    const cards = (await pool.query<{ entry_id: string; card_number: string }>(
+      "select entry_id, card_number from card_assignment where race_id = $1 and active order by card_number", [proof.raceId])).rows
+      .filter(row => before.some(item => item.entryId === row.entry_id));
+    expect(cards.length).toBeGreaterThan(1);
+    const [rented, own] = cards;
+    expect(before.find(item => item.entryId === own!.entry_id)?.card).toBe(own!.card_number);
+    expect(before.find(item => item.entryId === rented!.entry_id)?.card).toBe(rented!.card_number);
+    await pool.query("update card_assignment set is_rental = true where race_id = $1 and entry_id = $2", [proof.raceId, rented!.entry_id]);
+    const after = runnerItems(await bundles(proof));
+    expect(after.find(item => item.entryId === rented!.entry_id)?.card).toBeUndefined();
+    expect(after.find(item => item.entryId === own!.entry_id)?.card).toBe(own!.card_number);
+  });
+});

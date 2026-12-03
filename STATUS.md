@@ -2376,3 +2376,8 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 - Layout-fliken har rutan «Löpare med egen layout»: sök deltagare, välj layout (t.ex. A3 1:7 500); sparas som `event.runnerLayouts` (deltagarens id → layout, `SET_RUNNER_LAYOUTS`). ADR-0217 tillägg 2026-12-03.
 - Löparens karta blir en egen grupp i Kartor till starten och en egen rad i tryckantalet i kartor per löpare; följer med i jobbet och tryckarens länk.
 - Verifierat: enhetstester, typecheck, lint, hela testsviten (golden-testerna orörda), integration adr-0217/0231, steg-61/62/65 och banläggningens sparande mot PostgreSQL. Inte provat: e2e och webbläsare.
+
+## {bricka} på kartan per löpare (2026-12-03, grenen bricka-variabel)
+
+- Ny löparvariabel `{bricka}`: deltagarens aktiva egna bricka (tom vid hyrbricka eller ingen) från Kartor till starten till kartan, PDF-jobbet och tryckarens länk; i variabellistan och hjälptexterna. ADR-0213 tillägg 2026-12-03.
+- Verifierat: enhetstester, typecheck, lint, hela testsviten, integration adr-0217/0213/0231, steg-61/65 mot PostgreSQL. Inte provat: e2e och webbläsare.

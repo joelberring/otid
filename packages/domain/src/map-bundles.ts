@@ -65,6 +65,8 @@ export interface MapBundleEntryInput {
    * (bana, variant och den layouten); reserverna och klassens övriga kartor är oförändrade.
    */
   readonly layout?: MapBundleLayout | undefined;
+  /** ADR-0213 tillägg 2026-12-03: deltagarens egen bricka för {bricka}; saknas eller null vid hyrbricka eller ingen bricka. */
+  readonly card?: string | null | undefined;
 }
 
 export type MapReserve = { readonly kind: "PERCENT" | "COUNT"; readonly value: number };
@@ -80,6 +82,8 @@ export interface MapBundleRunnerItem {
   readonly startTime: string | null;
   readonly team?: MapBundleTeam | undefined;
   readonly leg?: number | undefined;
+  /** ADR-0213 tillägg 2026-12-03: brickan för {bricka} (saknas vid hyrbricka eller ingen bricka). */
+  readonly card?: string | undefined;
 }
 export interface MapBundleVacantItem {
   readonly kind: "VACANT";
@@ -268,7 +272,7 @@ export function planMapBundles(input: {
       ...(layout ? { layout } : {}) };
     group.items.push(slot.entry ? { kind: "RUNNER", number: row.number, entryId: slot.entry.id, name: slot.entry.name,
       club: slot.entry.club, className: slot.raceClass.name, startTime: row.startTime, ...(slot.entry.team ? { team: slot.entry.team } : {}),
-      ...(slot.raceClass.leg !== undefined ? { leg: slot.raceClass.leg } : {}) }
+      ...(slot.raceClass.leg !== undefined ? { leg: slot.raceClass.leg } : {}), ...(slot.entry.card ? { card: slot.entry.card } : {}) }
       : { kind: "VACANT", number: row.number, className: slot.raceClass.name, startTime: slot.vacancy! });
     groups.set(key, group);
   }

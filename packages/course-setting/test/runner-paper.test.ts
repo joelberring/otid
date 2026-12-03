@@ -22,6 +22,10 @@ describe("löparens variabler och baksidan (ADR-0213)", () => {
     expect(expandPaperText("{namn} {startnummer} {klubb} {klass} {starttid} {variant}", b.document, frame(anna))).toBe("Anna Andersson 112 OK Ravinen D21 18:32 ABD");
     expect(expandPaperText("Lag {lagnummer} · Sträcka {sträcka} · {variant}", b.document, frame(leg2))).toBe("Lag 12 · Sträcka 2 · ABD");
     expect(expandPaperText("{lag}", b.document, frame(leg2))).toBe("IFK Lidingö 1");
+    // Tillägg 2026-12-03: {bricka} är löparens egen bricka; hyrbricka eller ingen bricka ger tomt.
+    expect(expandPaperText("Bricka {bricka}", b.document, frame({ ...anna, card: "8101001" }))).toBe("Bricka 8101001");
+    expect(expandPaperText("{namn} {bricka}", b.document, frame({ ...anna, card: null }))).toBe("Anna Andersson");
+    expect(expandPaperText("{namn} {bricka}", b.document, frame(anna))).toBe("Anna Andersson");
     // En reserv: namnet "Reserv", inget nummer.
     expect(expandPaperText("{namn} {startnummer}", b.document, frame({ kind: "RESERVE", name: null, className: null, startTime: null, startNumber: null }))).toBe("Reserv");
   });
@@ -31,6 +35,8 @@ describe("löparens variabler och baksidan (ADR-0213)", () => {
     const plain = { course, printScale: 10000 };
     expect(expandPaperText("{namn} {startnummer} {lag}", b.document, { ...plain, runnerPlaceholders: true })).toBe("{namn} {startnummer} {lag}");
     expect(expandPaperText("Nr {startnummer} {namn}", b.document, plain)).toBe("Nr");
+    expect(expandPaperText("Bricka {bricka}", b.document, { ...plain, runnerPlaceholders: true })).toBe("Bricka {bricka}");
+    expect(expandPaperText("Bricka {bricka}", b.document, plain)).toBe("Bricka");
     const document = applyEdit(b.document, { type: "SET_PAPER_LAYOUT", course, layout: { items: [{ ...front, text: "{namn} {startnummer}" }] } }).document;
     const preview = layoutCoursePage(document, { course, runnerPlaceholders: true })[0]!;
     expect(preview.paperItems?.[0]?.parts.find(part => part.kind === "text")).toMatchObject({ text: "{namn} {startnummer}" });

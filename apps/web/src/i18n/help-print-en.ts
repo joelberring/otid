@@ -258,7 +258,7 @@ export const fieldPrintHelpArticlesEn: readonly HelpArticle[] = [
     body: [
       "”One map per runner (in the same order as Maps for the start)” under ”Print” gives a map for each runner, vacant time and spare.",
       [
-        "Texts on the paper can have the runner's variables: {namn} {startnummer} {klubb} {klass} {starttid} {variant}, and for relay {lag} {lagnummer} {sträcka}.",
+        "Paper texts can have the runner's variables: {namn} {startnummer} {klubb} {klass} {starttid} {variant} {bricka}, and for relay {lag} {lagnummer} {sträcka}.",
         "Example for the front: Team {lagnummer} · Leg {sträcka} · {variant}. In the course print the variables show as placeholders.",
         "”Back with the runner's details”: double-sided in the same PDF, or a separate run under Maps for the start → Backs.",
         "The back is edited in the tab ”Layout”: tick ”The back (per runner)” among the courses. The default is the same as Maps for the start's back.",

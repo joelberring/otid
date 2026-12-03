@@ -80,6 +80,8 @@ export interface RunnerInfo {
   /** Stafett (ADR-0213): laget och sträckan. */
   readonly team?: { readonly number: number; readonly name: string } | undefined;
   readonly leg?: number | undefined;
+  /** ADR-0213 tillägg 2026-12-03: deltagarens bricka för {bricka}; saknas eller null = hyrbricka eller ingen bricka. */
+  readonly card?: string | null | undefined;
 }
 
 export interface SheetItem {

@@ -192,6 +192,6 @@ export const runnerPrintEn: Texts<typeof runnerPrintSv> = {
   reserve: "Spare",
   variablesRunner: "The runner",
   variablesCourse: "The course",
-  runnerHint: "{namn} {startnummer} {klubb} {starttid} {lag} {lagnummer} {sträcka} are filled in per runner in One map per runner; here they show as placeholders.",
+  runnerHint: "{namn} {startnummer} {klubb} {starttid} {lag} {lagnummer} {sträcka} {bricka} are filled in per runner in One map per runner; here they show as placeholders.",
   backCourse: "The back (per runner)"
 };

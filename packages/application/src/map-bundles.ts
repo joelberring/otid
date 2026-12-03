@@ -79,11 +79,30 @@ async function loadBasis(tx: DbExecutor, raceId: string): Promise<MapBundleBasis
   if (entries.length > 20_000) throw new Error("För många deltagare");
   const startRule = new Map(classRows.map(row => [row.id, row.startRule]));
   const reserve = race.reserve ?? DEFAULT_MAP_RESERVE;
-  const relay = await loadRelayBasis(tx, raceId, layoutOf);
+  const cards = await loadOwnCards(tx, raceId);
+  const relay = await loadRelayBasis(tx, raceId, layoutOf, cards);
   const plan = planMapBundles({ classes: [...classes, ...relay.classes], reserve, entries: [...entries.map(row => ({ id: row.id, name: `${row.givenName} ${row.familyName}`.trim(),
-    club: row.club, classId: row.classId, variantCode: row.variantCode,
+    club: row.club, classId: row.classId, variantCode: row.variantCode, card: cards.get(row.id) ?? null,
     startTime: startRule.get(row.classId) === "FIXED" ? row.startTime?.toISOString() ?? null : null })), ...relay.entries].map(ownLayout) });
   return { race, reserve, classes: [...classes, ...relay.classes], plan, runnerBack: runnerBackTexts(setting?.document) };
+}
+
+/**
+ * ADR-0213 tillägg 2026-12-03: deltagarens aktiva bricka (den som avläsningen kopplar) för {bricka}. Hyrbrickor tas inte med
+ * (den delas ut vid starten), och inte heller ett nummer som inte ryms i kontraktet.
+ */
+async function loadOwnCards(tx: DbExecutor, raceId: string): Promise<ReadonlyMap<string, string>> {
+  const rows = await tx.select({ entryId: schema.cardAssignments.entryId, cardNumber: schema.cardAssignments.cardNumber,
+    isRental: schema.cardAssignments.isRental }).from(schema.cardAssignments)
+    .where(and(eq(schema.cardAssignments.raceId, raceId), eq(schema.cardAssignments.active, true)))
+    .orderBy(asc(schema.cardAssignments.createdAt)).limit(40_001);
+  if (rows.length > 40_000) throw new Error("För många brickor");
+  const cards = new Map<string, string>();
+  for (const row of rows) {
+    if (row.isRental || row.cardNumber.length === 0 || row.cardNumber.length > 20) cards.delete(row.entryId);
+    else cards.set(row.entryId, row.cardNumber);
+  }
+  return cards;
 }
 
 /** Banläggningens baksida (ADR-0213) som texter uppifrån, eller inget om den inte är inställd. */
@@ -103,8 +122,8 @@ function runnerBackTexts(document: unknown): { text: string; sizeMm: number; bol
  * löparna med lag, sträcka och lagets variant. Masstartens tid för sträckor med masstart; växling och omstart har ingen
  * lottad tid. Rogaining ingår som ogafflade sträckor (som de individuella).
  */
-async function loadRelayBasis(tx: DbExecutor, raceId: string, layoutOf: (name: string) => Pick<MapBundleClassInput, "layout">):
-  Promise<{ classes: MapBundleClassInput[]; entries: MapBundleEntryInput[] }> {
+async function loadRelayBasis(tx: DbExecutor, raceId: string, layoutOf: (name: string) => Pick<MapBundleClassInput, "layout">,
+  cards: ReadonlyMap<string, string>): Promise<{ classes: MapBundleClassInput[]; entries: MapBundleEntryInput[] }> {
   const legs = await tx.select({ classId: schema.relayLegs.classId, leg: schema.relayLegs.leg, startMethod: schema.relayLegs.startMethod,
     startTime: schema.relayLegs.startTime, fixedVariant: schema.relayLegs.courseVariantCode, legCourseVersionId: schema.relayLegs.courseVersionId,
     className: schema.classes.name, classCourseVersionId: schema.classes.courseVersionId,
@@ -131,7 +150,7 @@ async function loadRelayBasis(tx: DbExecutor, raceId: string, layoutOf: (name: s
   const legOf = new Map(legs.map(leg => [`${leg.classId}:${leg.leg}`, leg]));
   const rows = await tx.select({ id: schema.entries.id, givenName: schema.entries.givenName, familyName: schema.entries.familyName,
     club: schema.entries.organisationName, classId: schema.entries.classId, leg: schema.entries.relayLeg, legOrder: schema.entries.relayLegOrder,
-    variantCode: schema.entries.courseVariantCode, teamNumber: schema.teams.number, teamName: schema.teams.name, teamClub: schema.teams.organisationName })
+    variantCode: schema.entries.courseVariantCode, cardEntryId: schema.entries.relayCardEntryId, teamNumber: schema.teams.number, teamName: schema.teams.name, teamClub: schema.teams.organisationName })
     .from(schema.entries).innerJoin(schema.teams, eq(schema.teams.id, schema.entries.teamId))
     .where(and(eq(schema.entries.raceId, raceId), isNull(schema.entries.struckAt), isNull(schema.teams.struckAt), isNotNull(schema.entries.relayLeg)))
     .limit(20_001);
@@ -141,6 +160,8 @@ async function loadRelayBasis(tx: DbExecutor, raceId: string, layoutOf: (name: s
     if (!leg || row.leg === null) return [];
     return [{ id: row.id, name: `${row.givenName} ${row.familyName}`.trim(), club: row.club ?? row.teamClub, classId: row.classId, leg: row.leg,
       legOrder: row.legOrder ?? 1, team: { number: row.teamNumber, name: row.teamName },
+      // Teamsprint: sträcklöparen springer med brickan på lagkamratens första sträcka.
+      card: cards.get(row.cardEntryId ?? row.id) ?? null,
       // Lagets variant (lagets gafflingar); en sträcka med fast variant ger den.
       variantCode: row.variantCode ?? leg.fixedVariant, startTime: leg.startMethod === "MASS_START" ? leg.startTime?.toISOString() ?? null : null }];
   });

@@ -17,7 +17,8 @@ export function backValues(page: Exclude<MapBackPage, { kind: "DIVIDER" }>, cloc
   return { variant: page.variantCode ?? "", bana: page.courseName, startnummer: page.kind === "RESERVE" ? "" : String(page.item.number),
     namn: name, "löpare": name, klubb: runner?.club ?? "", klass: page.kind === "RESERVE" ? "" : page.item.className,
     starttid: page.kind === "RESERVE" ? "" : page.item.startTime ? clock(page.item.startTime) : text.freeStart,
-    lag: runner?.team?.name ?? "", lagnummer: runner?.team ? String(runner.team.number) : "", "sträcka": runner?.leg !== undefined ? String(runner.leg) : "" };
+    lag: runner?.team?.name ?? "", lagnummer: runner?.team ? String(runner.team.number) : "", "sträcka": runner?.leg !== undefined ? String(runner.leg) : "",
+    bricka: runner?.card ?? "" };
 }
 
 /** Raderna med variablerna ifyllda; en rad som bara hade variabler och blev tom står inte. */

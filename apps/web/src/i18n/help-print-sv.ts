@@ -261,7 +261,7 @@ export const fieldPrintHelpArticles: readonly HelpArticle[] = [
     body: [
       "”En karta per löpare (i samma ordning som Kartor till starten)” under ”Skriv ut” ger en karta för varje löpare, ledig tid och reserv.",
       [
-        "Texter på papperet kan ha löparens variabler: {namn} {startnummer} {klubb} {klass} {starttid} {variant}, och för stafett {lag} {lagnummer} {sträcka}.",
+        "Texter på papperet kan ha löparens variabler: {namn} {startnummer} {klubb} {klass} {starttid} {variant} {bricka}, och för stafett {lag} {lagnummer} {sträcka}.",
         "Exempel på framsidan: Lag {lagnummer} · Sträcka {sträcka} · {variant}. I utskriften av banor syns variablerna som platshållare.",
         "”Baksida med löparens uppgifter”: dubbelsidigt i samma PDF, eller separat körning under Kartor till starten → Baksidor.",
         "Baksidan redigeras i fliken ”Layout”: kryssa i ”Baksidan (per löpare)” bland banorna. Förvalet är samma som Kartor till startens baksida.",

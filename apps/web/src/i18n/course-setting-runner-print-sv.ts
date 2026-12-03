@@ -45,6 +45,6 @@ export const runnerPrintSv = {
   reserve: "Reserv",
   variablesRunner: "Löparen",
   variablesCourse: "Banan",
-  runnerHint: "{namn} {startnummer} {klubb} {starttid} {lag} {lagnummer} {sträcka} fylls i per löpare i En karta per löpare; här syns de som platshållare.",
+  runnerHint: "{namn} {startnummer} {klubb} {starttid} {lag} {lagnummer} {sträcka} {bricka} fylls i per löpare i En karta per löpare; här syns de som platshållare.",
   backCourse: "Baksidan (per löpare)"
 } as const;

@@ -15,7 +15,9 @@ export interface PaperTextFrame {
   readonly runner?: { readonly kind: "RUNNER" | "VACANT" | "RESERVE"; readonly name: string | null; readonly club?: string | null | undefined;
     readonly className: string | null; readonly startTime: string | null; readonly startNumber: number | null;
     /** Stafett (ADR-0213): laget och sträckan. */
-    readonly team?: { readonly number: number; readonly name: string } | undefined; readonly leg?: number | undefined } | undefined;
+    readonly team?: { readonly number: number; readonly name: string } | undefined; readonly leg?: number | undefined;
+    /** Tillägg 2026-12-03: brickan för {bricka}; saknas eller null = tom. */
+    readonly card?: string | null | undefined } | undefined;
   /**
    * ADR-0213: utan löpare står löparens variabler kvar som {namn} … (förhandsvisningen av banor, så att man ser var de hamnar);
    * annars blir de tomma (PDF:en och utskriften av banor).
@@ -73,7 +75,8 @@ function runnerValues(frame: PaperTextFrame | undefined): Record<string, string>
     startnummer: runner.startNumber !== null && runner.startNumber !== undefined ? String(runner.startNumber) : "",
     lag: runner.team?.name ?? "",
     lagnummer: runner.team ? String(runner.team.number) : "",
-    "sträcka": runner.leg !== undefined ? String(runner.leg) : ""
+    "sträcka": runner.leg !== undefined ? String(runner.leg) : "",
+    bricka: runner.card ?? ""
   };
 }
 

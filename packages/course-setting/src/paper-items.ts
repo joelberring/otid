@@ -189,7 +189,7 @@ export const PAPER_VARIABLES = ["bana", "klass", "längd", "stigning", "tävling
  * ADR-0213: löparens variabler i en karta per löpare (och på baksidan). {klass} och {variant} finns redan (banans klasser och
  * ramens variant utan löpare). Stafett: {lag}, {lagnummer} och {sträcka}. Mallarna sparar bara variablerna, aldrig löparen.
  */
-export const RUNNER_PAPER_VARIABLES = ["namn", "startnummer", "klubb", "starttid", "lag", "lagnummer", "sträcka"] as const;
+export const RUNNER_PAPER_VARIABLES = ["namn", "startnummer", "klubb", "starttid", "lag", "lagnummer", "sträcka", "bricka"] as const;
 export const PAPER_LIMITS = {
   items: 40, templates: 30, textLength: 400, nameLength: 80, minTextMm: 1.5, maxTextMm: 40, minWidthMm: 5, maxWidthMm: 1000,
   minScaleBarMm: 10, maxScaleBarMm: 300, minArrowMm: 5, maxArrowMm: 100, minOpacity: 0.05, polygonPoints: 64, imageBytes: 2 * 1024 * 1024

@@ -8,7 +8,7 @@ import {
   DEFAULT_MAP_RESERVE, mapPrintChanges, planMapBundles, printedMapState, type MapBundleClassInput, type MapBundleEntryInput, type MapBundlePlan,
   type MapReserve
 } from "@o-tid/domain";
-import { classLayoutMap } from "@o-tid/course-setting";
+import { classLayoutMap, runnerLayoutMap } from "@o-tid/course-setting";
 import { requireRaceRole, type RaceSessionProof } from "./race-session";
 import { loadCourseVersionVariants } from "./course-variants";
 import { loadStartListFacts } from "./start-draw-basis";
@@ -55,6 +55,12 @@ async function loadBasis(tx: DbExecutor, raceId: string): Promise<MapBundleBasis
   const [setting] = await tx.select({ document: schema.courseSettings.document }).from(schema.courseSettings).where(eq(schema.courseSettings.raceId, raceId));
   const layouts = classLayoutMap(setting?.document);
   const layoutOf = (name: string) => { const found = layouts.get(name); return found ? { layout: found } : {}; };
+  // Tillägg 2026-12-03: löparens egen layout (deltagarens id) går före klassens för just den kartan.
+  const runnerLayouts = runnerLayoutMap(setting?.document);
+  const ownLayout = <T extends { id: string }>(entry: T): T & Pick<MapBundleEntryInput, "layout"> => {
+    const found = runnerLayouts.get(entry.id);
+    return found ? { ...entry, layout: found } : entry;
+  };
   const classes: MapBundleClassInput[] = classRows.map(row => {
     const fact = facts.get(row.id);
     const startMode = row.startRule === "PUNCH" ? "FREE" : fact?.drawMethod === "MASS" ? "MASS" : "MINUTE";
@@ -76,7 +82,7 @@ async function loadBasis(tx: DbExecutor, raceId: string): Promise<MapBundleBasis
   const relay = await loadRelayBasis(tx, raceId, layoutOf);
   const plan = planMapBundles({ classes: [...classes, ...relay.classes], reserve, entries: [...entries.map(row => ({ id: row.id, name: `${row.givenName} ${row.familyName}`.trim(),
     club: row.club, classId: row.classId, variantCode: row.variantCode,
-    startTime: startRule.get(row.classId) === "FIXED" ? row.startTime?.toISOString() ?? null : null })), ...relay.entries] });
+    startTime: startRule.get(row.classId) === "FIXED" ? row.startTime?.toISOString() ?? null : null })), ...relay.entries].map(ownLayout) });
   return { race, reserve, classes: [...classes, ...relay.classes], plan, runnerBack: runnerBackTexts(setting?.document) };
 }
 

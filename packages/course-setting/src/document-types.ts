@@ -355,6 +355,11 @@ export interface CourseSettingDocument {
     readonly layouts?: readonly PrintLayout[] | undefined;
     readonly layoutSheets?: Readonly<Record<string, Readonly<Record<string, LayoutSheet>>>> | undefined;
     readonly classLayouts?: Readonly<Record<string, string>> | undefined;
+    /**
+     * ADR-0217 tillägg 2026-12-03: löpare med egen layout (deltagarens id i tävlingen → layout), t.ex. en löpare som ska ha större
+     * skala. Går före klassens layout för just den löparens karta; bana och variant är oförändrade. Bara id:t sparas.
+     */
+    readonly runnerLayouts?: Readonly<Record<string, string>> | undefined;
     readonly mainLayout?: MainLayoutSettings | undefined;
     readonly layoutStates?: readonly LayoutState[] | undefined;
     /**

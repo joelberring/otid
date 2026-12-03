@@ -59,7 +59,7 @@ export function RunnerControls({ bundlesState, runners, raceId, order, setOrder,
       <a href="#runner-check">{runnerText.checkLink}</a></p>
     {runners.items.length === 0 && <p className={styles.muted}>{text.page.runnersNone}</p>}
     {runners.counts.length > 0 && <p className={styles.muted}>{text.page.runnerCounts}: {runners.counts.map(row =>
-      `${row.courseName} ${row.variantCode ?? text.page.noVariant}${row.layout ? ` (${row.layout})` : ""} ${row.count}`).join(" · ")}</p>}
+      `${row.courseName} ${row.variantCode ?? text.page.noVariant}${row.layout ? ` (${row.layout})` : ""} ${row.count}${row.runners ? ` – ${row.runners.join(", ")}` : ""}`).join(" · ")}</p>}
     {runners.problems.length === 0 ? <Notice tone="ok"><p data-testid="print-runner-check">{text.page.runnerOk}</p></Notice>
       : <Notice tone="error"><p data-testid="print-runner-check">{text.page.runnerProblems}</p>
         <ul className={styles.problems}>{runners.problems.map((problem, index) => <li key={index}>{problemText(problem, text)}</li>)}</ul>

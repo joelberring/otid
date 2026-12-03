@@ -2370,3 +2370,9 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 
 - Arket i Layout visar papperets kant (heldragen), «Marginal (mm)» (streckad) och 5 mm skrivarkant (prickad, `PRINTER_EDGE_MM`), 1 px grått, bara på skärmen; elementets egenskaper varnar när det ligger utanför den prickade linjen.
 - Verifierat: enhetstester, typecheck, lint, hela testsviten (golden-testerna orörda). Inte provat i webbläsare eller e2e.
+
+## Löpare med egen layout (2026-12-03, grenen lopare-layout)
+
+- Layout-fliken har rutan «Löpare med egen layout»: sök deltagare, välj layout (t.ex. A3 1:7 500); sparas som `event.runnerLayouts` (deltagarens id → layout, `SET_RUNNER_LAYOUTS`). ADR-0217 tillägg 2026-12-03.
+- Löparens karta blir en egen grupp i Kartor till starten och en egen rad i tryckantalet i kartor per löpare; följer med i jobbet och tryckarens länk.
+- Verifierat: enhetstester, typecheck, lint, hela testsviten (golden-testerna orörda), integration adr-0217/0231, steg-61/62/65 och banläggningens sparande mot PostgreSQL. Inte provat: e2e och webbläsare.

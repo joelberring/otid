@@ -12,7 +12,7 @@ import { fetchCourseSetting, saveCourseSettingEdits } from "../../lib/course-set
 import { saveOnLatest, serialSaves } from "../../lib/course-setting-save-latest";
 import { symbolLookup } from "../../lib/course-setting-description-draw";
 import { fetchMapBundles } from "../../lib/map-bundles-client";
-import { classRows, layoutMatrix } from "../../lib/course-setting-layouts";
+import { classRows, layoutMatrix, runnerLayoutRows } from "../../lib/course-setting-layouts";
 import { Button, Notice } from "../ui";
 import { CourseSettingHead } from "./course-setting-head";
 import { LayoutMatrix } from "./course-setting-layout-matrix";
@@ -20,6 +20,7 @@ import { LayoutList } from "./course-setting-layout-list";
 import { LayoutSheets } from "./course-setting-layout-sheets";
 import { usePrintMap } from "./use-print-map";
 import { LayoutClasses } from "./course-setting-layout-classes";
+import { LayoutRunners } from "./course-setting-layout-runners";
 import { LayoutStates } from "./course-setting-layout-states";
 import styles from "./course-setting-layout.module.css";
 
@@ -116,6 +117,7 @@ export function CourseLayoutPage({ raceId }: { raceId: string }) {
   }, [document?.event.descriptionStandard]);
   const matrix = useMemo(() => document ? layoutMatrix(document, bundles, text.mainName, { mapBounds }) : undefined, [document, bundles, mapBounds]);
   const classes = useMemo(() => document ? classRows(document, bundles) : [], [document, bundles]);
+  const runners = useMemo(() => document ? runnerLayoutRows(document, bundles) : [], [document, bundles]);
   const entries = useMemo(() => document ? layoutEntries(document, text.mainName) : [], [document]);
 
   const head = <CourseSettingHead raceId={raceId} current="LAYOUT" help={["CS_PRINT_PAGE", "CS_PRINT", "COURSE_SETTING"]}>
@@ -145,6 +147,7 @@ export function CourseLayoutPage({ raceId }: { raceId: string }) {
       <LayoutList document={document} entries={entries} readOnly={!canEdit} save={save}
         sheetCount={id => matrix.rows.filter(row => row.cells.some(cell => cell.layout === id && cell.exists)).length} />
       <LayoutClasses rows={classes} entries={entries} readOnly={!canEdit} save={save} />
+      <LayoutRunners rows={runners} bundleRows={bundles?.rows} entries={entries} matrix={matrix.rows} readOnly={!canEdit} save={save} />
       <LayoutStates document={document} readOnly={!canEdit} save={save} layoutName={layoutName} courseName={courseName} />
     </div>
   </main>;

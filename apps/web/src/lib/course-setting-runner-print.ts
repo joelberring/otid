@@ -1,5 +1,7 @@
 import type { MapBundleResponse } from "@o-tid/contracts";
-import { courseVariants, excludedVariantCodes, raceVariantDifference, type CourseSettingDocument, type SheetItem } from "@o-tid/course-setting";
+import {
+  courseVariants, excludedVariantCodes, findPrintLayout, raceVariantDifference, runnerLayoutOf, type CourseSettingDocument, type SheetItem
+} from "@o-tid/course-setting";
 import { mapBackPages, type MapBackPage } from "@o-tid/domain";
 
 /**
@@ -28,8 +30,9 @@ export interface RunnerPrint {
   readonly items: readonly SheetItem[];
   readonly excluded: readonly ExcludedRunner[];
   readonly problems: readonly RunnerPrintProblem[];
-  /** Kartor per variant (för översikten). */
-  readonly counts: readonly { readonly courseName: string; readonly variantCode: string | null; readonly count: number; readonly layout?: string | undefined }[];
+  /** Kartor per variant (för översikten); `runners` = löpare med egen layout i raden (ADR-0217 tillägg 2026-12-03). */
+  readonly counts: readonly { readonly courseName: string; readonly variantCode: string | null; readonly count: number; readonly layout?: string | undefined;
+    readonly runners?: readonly string[] | undefined }[];
 }
 
 /** Startordningen: löpare och lediga med starttid först, fri start sedan, reserverna sist. */
@@ -49,7 +52,7 @@ export function runnerPrintItems(document: CourseSettingDocument,
   clock: (instant: string | null) => string, order: RunnerPrintOrder = "BUNDLE"): RunnerPrint {
   const problems: RunnerPrintProblem[] = bundles.missingVariant.map(row => ({ kind: "MISSING_VARIANT", name: row.name, className: row.className }));
   const items: SheetItem[] = [];
-  const counts = new Map<string, { courseName: string; variantCode: string | null; count: number; layout?: string }>();
+  const counts = new Map<string, { courseName: string; variantCode: string | null; count: number; layout?: string; runners?: string[] }>();
   // ADR-0217: gruppens layout (klassens) följer med till kartan; tryckantalet räknas per bana, variant och layout.
   const countKey = (courseName: string, variantCode: string | null, layout: { id: string } | undefined) => `${courseName}|${variantCode ?? ""}|${layout?.id ?? ""}`;
   const known = new Set<string>();
@@ -93,10 +96,14 @@ export function runnerPrintItems(document: CourseSettingDocument,
       }
     }
     const runner = runnerOf(page, clock);
-    items.push({ course: course.id, ...(variant ? { variant } : {}), runner, ...(page.layout ? { layout: page.layout.id } : {}) });
+    // Tillägg 2026-12-03: löparens egen layout (t.ex. större skala) går före klassens; bana och variant är desamma.
+    const own = page.kind === "RUNNER" ? runnerLayoutOf(document, page.item.entryId) : undefined;
+    const layout = own ? { id: own, name: findPrintLayout(document, own)!.name } : page.layout;
+    items.push({ course: course.id, ...(variant ? { variant } : {}), runner, ...(layout ? { layout: layout.id } : {}) });
     instants.push(page.kind === "RESERVE" ? null : page.item.startTime);
-    const layoutKey = countKey(page.courseName, page.variantCode, page.layout);
-    const count = counts.get(layoutKey) ?? { courseName: page.courseName, variantCode: page.variantCode, count: 0, ...(page.layout ? { layout: page.layout.name } : {}) };
+    const layoutKey = countKey(page.courseName, page.variantCode, layout);
+    const count = counts.get(layoutKey) ?? { courseName: page.courseName, variantCode: page.variantCode, count: 0, ...(layout ? { layout: layout.name } : {}) };
+    if (own && page.kind === "RUNNER") count.runners = [...(count.runners ?? []), page.item.name];
     count.count += 1;
     counts.set(layoutKey, count);
   }

@@ -60,6 +60,11 @@ export interface MapBundleEntryInput {
   readonly leg?: number | undefined;
   readonly team?: MapBundleTeam | undefined;
   readonly legOrder?: number | undefined;
+  /**
+   * ADR-0217 tillägg 2026-12-03: löparens egen layout (t.ex. större skala), före klassens. Löparens karta hamnar i en egen grupp
+   * (bana, variant och den layouten); reserverna och klassens övriga kartor är oförändrade.
+   */
+  readonly layout?: MapBundleLayout | undefined;
 }
 
 export type MapReserve = { readonly kind: "PERCENT" | "COUNT"; readonly value: number };
@@ -250,15 +255,17 @@ export function planMapBundles(input: {
 
   const groups = new Map<string, { courseVersionId: string; courseName: string; variantCode: string | null; order: number; items: MapBundleItem[];
     layout?: MapBundleLayout }>();
-  // ADR-0217: en grupp per bana, variant och layout (reserverna följer klassens layout).
+  // ADR-0217: en grupp per bana, variant och layout (reserverna följer klassens layout); löparens egen layout går före klassens.
   const layoutOf = (raceClass: MapBundleClassInput) => raceClass.layout ? { layout: raceClass.layout } : {};
+  const slotLayout = (slot: Slot) => slot.entry?.layout ?? slot.raceClass.layout;
   const variantOrder = new Map<string, readonly string[]>(classes.map((row) => [row.courseVersionId, row.variantCodes]));
   for (const [index, slot] of slots.entries()) {
     const row = rows[index]!;
-    const key = `${slot.raceClass.courseVersionId}:${slot.variantCode ?? ""}:${slot.raceClass.layout?.id ?? ""}`;
+    const layout = slotLayout(slot);
+    const key = `${slot.raceClass.courseVersionId}:${slot.variantCode ?? ""}:${layout?.id ?? ""}`;
     const group = groups.get(key) ?? { courseVersionId: slot.raceClass.courseVersionId, courseName: slot.raceClass.courseName,
       variantCode: slot.variantCode, order: (variantOrder.get(slot.raceClass.courseVersionId) ?? []).indexOf(slot.variantCode ?? ""), items: [],
-      ...layoutOf(slot.raceClass) };
+      ...(layout ? { layout } : {}) };
     group.items.push(slot.entry ? { kind: "RUNNER", number: row.number, entryId: slot.entry.id, name: slot.entry.name,
       club: slot.entry.club, className: slot.raceClass.name, startTime: row.startTime, ...(slot.entry.team ? { team: slot.entry.team } : {}),
       ...(slot.raceClass.leg !== undefined ? { leg: slot.raceClass.leg } : {}) }

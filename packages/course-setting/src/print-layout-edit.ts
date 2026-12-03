@@ -1,5 +1,5 @@
 /**
- * ADR-0217 beslut 7: ändringarna i Layout-fliken. Layouter, ark (bana × layout), justeringar, klassernas layout och sparade
+ * ADR-0217 beslut 7: ändringarna i Layout-fliken. Layouter, ark (bana × layout), justeringar, klassernas och löparnas layout och sparade
  * lägen; `SET_PRINT_AREA`, `SET_PAPER_LAYOUT` och `MOVE_NUMBER` med `printLayout` ändrar ett ark i en annan layout än huvudlayouten.
  * Ångra går som för andra ändringar (`objectPatch` på händelsens fält); kollaborationsnycklarna (`layoutEditTouches`) är per
  * layout, ark, kontroll, klass och läge.
@@ -28,7 +28,7 @@ export interface LayoutChanges {
 export type LayoutEdit =
   | { readonly type: "ADD_LAYOUT"; readonly layout: PrintLayout }
   | { readonly type: "UPDATE_LAYOUT"; readonly layout: string; readonly changes: LayoutChanges }
-  /** Tar bort layouten, dess ark och klassernas val av den (klasserna får huvudlayouten). */
+  /** Tar bort layouten, dess ark och klassernas och löparnas val av den (klasserna får huvudlayouten, löparna klassens). */
   | { readonly type: "DELETE_LAYOUT"; readonly layout: string }
   /** Arket i en layout: lägg till (tomt = som layouten), ersätt eller ta bort (null). */
   | { readonly type: "PUT_LAYOUT_SHEET"; readonly layout: string; readonly course: string; readonly sheet: LayoutSheet | null }
@@ -40,16 +40,21 @@ export type LayoutEdit =
   | { readonly type: "CLEAR_LAYOUT_ADJUSTMENTS"; readonly layout: string; readonly course: string }
   /** Klassernas layout per klassnamn (null eller "MAIN" = huvudlayouten). */
   | { readonly type: "SET_CLASS_LAYOUTS"; readonly classes: Readonly<Record<string, string | null>> }
+  /** Tillägg 2026-12-03: löparnas egen layout per deltagarens id (null eller "MAIN" = som klassen igen). */
+  | { readonly type: "SET_RUNNER_LAYOUTS"; readonly runners: Readonly<Record<string, string | null>> }
   | { readonly type: "SAVE_LAYOUT_STATE"; readonly id: string; readonly name: string; readonly savedAt: string }
   | { readonly type: "RESTORE_LAYOUT_STATE"; readonly id: string }
   | { readonly type: "DELETE_LAYOUT_STATE"; readonly id: string };
 
 /** Fälten i händelsen som Layout-fliken äger (för kollaborationens värden). */
-export const LAYOUT_EVENT_FIELDS: ReadonlySet<string> = new Set(["layouts", "layoutSheets", "classLayouts", "mainLayout", "layoutStates"]);
+export const LAYOUT_EVENT_FIELDS: ReadonlySet<string> = new Set(["layouts", "layoutSheets", "classLayouts", "runnerLayouts", "mainLayout", "layoutStates"]);
 
 const invalid = (message: string) => new CourseSettingEditError("INVALID", message);
 const notFound = (message: string) => new CourseSettingEditError("NOT_FOUND", message);
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
+/** Deltagarens id i tävlingen (uuid). */
+const ENTRY_ID = /^[A-Za-z0-9-]{1,64}$/;
+const MAX_RUNNER_LAYOUTS = 500;
 
 type Event = CourseSettingDocument["event"];
 const withEvent = (document: CourseSettingDocument, changes: Partial<Record<keyof Event, unknown>>): CourseSettingDocument => {
@@ -191,7 +196,9 @@ export function applyLayoutEdit(document: CourseSettingDocument, edit: LayoutEdi
       const sheets = { ...(document.event.layoutSheets ?? {}) };
       delete sheets[edit.layout];
       const classes = Object.fromEntries(Object.entries(document.event.classLayouts ?? {}).filter(([, layout]) => layout !== edit.layout));
-      return { document: withEvent(document, { layouts: (document.event.layouts ?? []).filter(item => item.id !== edit.layout), layoutSheets: sheets, classLayouts: classes }) };
+      const runners = Object.fromEntries(Object.entries(document.event.runnerLayouts ?? {}).filter(([, layout]) => layout !== edit.layout));
+      return { document: withEvent(document, { layouts: (document.event.layouts ?? []).filter(item => item.id !== edit.layout), layoutSheets: sheets, classLayouts: classes,
+        runnerLayouts: runners }) };
     }
     case "PUT_LAYOUT_SHEET": {
       requireLayout(document, edit.layout);
@@ -251,6 +258,17 @@ export function applyLayoutEdit(document: CourseSettingDocument, edit: LayoutEdi
       }
       return { document: withEvent(document, { classLayouts: classes }) };
     }
+    case "SET_RUNNER_LAYOUTS": {
+      const runners: Record<string, string> = { ...(document.event.runnerLayouts ?? {}) };
+      for (const [entry, layout] of Object.entries(edit.runners)) {
+        if (!ENTRY_ID.test(entry)) throw invalid("Löparens id");
+        if (layout === null || layout === MAIN_LAYOUT) { delete runners[entry]; continue; }
+        requireLayout(document, layout);
+        runners[entry] = layout;
+      }
+      if (Object.keys(runners).length > MAX_RUNNER_LAYOUTS) throw invalid(`Högst ${MAX_RUNNER_LAYOUTS} löpare med egen layout`);
+      return { document: withEvent(document, { runnerLayouts: runners }) };
+    }
     case "SAVE_LAYOUT_STATE": {
       if (!ID.test(edit.id)) throw invalid("Lägets id");
       const name = edit.name.trim();
@@ -285,15 +303,16 @@ export function layoutEditTouches(edit: LayoutEdit): string[] {
   switch (edit.type) {
     case "ADD_LAYOUT": return [`event:layouts:${edit.layout.id}`];
     case "UPDATE_LAYOUT": return Object.keys(edit.changes).sort().map(key => edit.layout === MAIN_LAYOUT ? `event:mainLayout:${key}` : `event:layouts:${edit.layout}:${key}`);
-    case "DELETE_LAYOUT": return [`event:layouts:${edit.layout}`, `event:layoutSheets:${edit.layout}`, "event:classLayouts"];
+    case "DELETE_LAYOUT": return [`event:layouts:${edit.layout}`, `event:layoutSheets:${edit.layout}`, "event:classLayouts", "event:runnerLayouts"];
     case "PUT_LAYOUT_SHEET": return [`event:layoutSheets:${edit.layout}:${edit.course}`];
     case "SET_LAYOUT_CIRCLE_GAPS": return [`event:layouts:${edit.layout}:circleGaps:${edit.control}`];
     case "SET_LAYOUT_LEG_GAPS": return [`event:layouts:${edit.layout}:legGaps:${legKey(edit.from, edit.to)}`];
     case "CLEAR_LAYOUT_ADJUSTMENTS": return [`event:layoutSheets:${edit.layout}:${edit.course}:numbers`, `event:layouts:${edit.layout}:circleGaps`,
       `event:layouts:${edit.layout}:legGaps`];
     case "SET_CLASS_LAYOUTS": return Object.keys(edit.classes).sort().map(name => `event:classLayouts:${name}`);
+    case "SET_RUNNER_LAYOUTS": return Object.keys(edit.runners).sort().map(entry => `event:runnerLayouts:${entry}`);
     case "SAVE_LAYOUT_STATE": case "DELETE_LAYOUT_STATE": return [`event:layoutStates:${edit.id}`];
-    case "RESTORE_LAYOUT_STATE": return ["event:layouts", "event:layoutSheets", "event:classLayouts", "event:mainLayout", "event:paperLayouts", "event:paperTemplates",
+    case "RESTORE_LAYOUT_STATE": return ["event:layouts", "event:layoutSheets", "event:classLayouts", "event:runnerLayouts", "event:mainLayout", "event:paperLayouts", "event:paperTemplates",
       "event:layoutTemplates", "event:printArea", "event:printProfileId", "event:printProfiles"];
   }
 }
@@ -308,6 +327,7 @@ export function layoutTouchValue(document: CourseSettingDocument, touch: string)
   const [, field, ...path] = touch.split(":");
   const event = document.event;
   if (field === "classLayouts") return path.length === 0 ? event.classLayouts : event.classLayouts?.[path.join(":")];
+  if (field === "runnerLayouts") return path.length === 0 ? event.runnerLayouts : event.runnerLayouts?.[path.join(":")];
   let value: unknown = field === "layouts" ? event.layouts : field === "layoutStates" ? event.layoutStates : field === "layoutSheets" ? event.layoutSheets
     : field === "mainLayout" ? event.mainLayout : undefined;
   for (const key of path) {

@@ -1,6 +1,6 @@
 import type { MapBundleResponse } from "@o-tid/contracts";
 import {
-  classLayoutOf, countCourseParts, findPrintLayout, layoutAdjustments, layoutDocument, layoutEntries, layoutSheetOf, MAIN_LAYOUT,
+  classLayoutOf, countCourseParts, runnerLayoutOf, findPrintLayout, layoutAdjustments, layoutDocument, layoutEntries, layoutSheetOf, MAIN_LAYOUT,
   printAreaOf, printSheetGroups, type CourseSettingDocument, type CourseSettingEdit, type CoursePaperLayout, type LayoutEntry, type MapRect, type OverprintOptions,
   type PrintLayout, type Sheet
 } from "@o-tid/course-setting";
@@ -20,6 +20,8 @@ export interface MatrixCell {
   /** Arket finns: huvudlayouten alltid, en annan layout när arket lagts till eller en klass med banan har layouten. */
   readonly exists: boolean;
   readonly classes: readonly string[];
+  /** Löpare med egen layout i rutan (tillägg 2026-12-03), namn. */
+  readonly runners: readonly string[];
   /** Anmälda (och lediga tider) och reserver för klasserna i rutan, som Kartor till starten räknar. */
   readonly entered: number;
   readonly reserves: number;
@@ -33,6 +35,29 @@ export interface MatrixCell {
 export interface MatrixRow { readonly course: string; readonly name: string; readonly cells: readonly MatrixCell[] }
 
 type Bundles = Pick<MapBundleResponse, "classes" | "rows" | "reserve">;
+
+/** ADR-0217 tillägg 2026-12-03: en löpare med egen layout, med namn, klubb, klass och bana ur kartbuntarna (om löparen finns där). */
+export interface RunnerLayoutRow {
+  readonly entryId: string;
+  readonly layout: string;
+  readonly name?: string | undefined;
+  readonly club?: string | null | undefined;
+  readonly className?: string | undefined;
+  readonly courseName?: string | undefined;
+  readonly variantCode?: string | null | undefined;
+}
+
+/** Löparna med egen layout (bara layouter som finns), i namnordning; löpare som inte finns i kartbuntarna sist. */
+export function runnerLayoutRows(document: CourseSettingDocument, bundles: Pick<MapBundleResponse, "rows"> | undefined): RunnerLayoutRow[] {
+  const rows = new Map((bundles?.rows ?? []).flatMap(row => row.entryId ? [[row.entryId, row] as const] : []));
+  return Object.keys(document.event.runnerLayouts ?? {}).flatMap(entryId => {
+    const layout = runnerLayoutOf(document, entryId);
+    if (!layout) return [];
+    const row = rows.get(entryId);
+    return [{ entryId, layout, ...(row ? { name: row.name ?? undefined, club: row.club, className: row.className, courseName: row.courseName,
+      variantCode: row.variantCode } : {}) }];
+  }).sort((a, b) => Number(a.name === undefined) - Number(b.name === undefined) || (a.name ?? a.entryId).localeCompare(b.name ?? b.entryId, "sv-SE"));
+}
 
 /** Klasserna (stafett: en rad per klass, inte per sträcka) med banan och layouten. */
 export interface ClassRow { readonly name: string; readonly courseNames: readonly string[]; readonly layout: string }
@@ -92,16 +117,22 @@ export function layoutMatrix(document: CourseSettingDocument, bundles: Bundles |
   sheetsOf: (course: string, layout: string) => readonly Sheet[] | undefined = (course, layout) => sheetOf(document, course, layout, aids)): { columns: LayoutEntry[]; rows: MatrixRow[] } {
   const columns = layoutEntries(document, mainName);
   const classes = classRows(document, bundles);
+  const runners = runnerLayoutRows(document, bundles);
   const courses = [...document.courses].sort((a, b) => a.order - b.order);
   const rows = courses.map(course => ({ course: course.id, name: course.name, cells: columns.map(column => {
     const cellClasses = classes.filter(row => row.layout === column.id && row.courseNames.includes(course.name)).map(row => row.name);
-    const exists = column.main || cellClasses.length > 0 || document.event.layoutSheets?.[column.id]?.[course.id] !== undefined;
-    const maps = cellMaps(bundles, course.name, cellClasses);
-    if (!exists) return { layout: column.id, course: course.id, exists, classes: cellClasses, ...maps, parts: 1, adjustments: 0 };
+    // Löpare med egen layout: arket finns i deras layout och de räknas där i stället för i klassens (reserverna följer klassen).
+    const cellRunners = runners.filter(row => row.layout === column.id && row.courseName === course.name);
+    const moved = runners.filter(row => row.layout !== column.id && row.courseName === course.name && cellClasses.includes(row.className ?? "")).length;
+    const exists = column.main || cellClasses.length > 0 || cellRunners.length > 0 || document.event.layoutSheets?.[column.id]?.[course.id] !== undefined;
+    const counted = cellMaps(bundles, course.name, cellClasses);
+    const maps = { entered: counted.entered - moved + cellRunners.length, reserves: counted.reserves };
+    const runnerNames = cellRunners.map(row => row.name ?? row.entryId);
+    if (!exists) return { layout: column.id, course: course.id, exists, classes: cellClasses, runners: runnerNames, ...maps, parts: 1, adjustments: 0 };
     const sheets = sheetsOf(course.id, column.id);
     const { status, parts } = cellStatus(document, course.id, column.id, sheets);
     const adjust = layoutAdjustments(document, column.id, course.id);
-    return { layout: column.id, course: course.id, exists, classes: cellClasses, ...maps, ...(status ? { status } : {}), parts,
+    return { layout: column.id, course: course.id, exists, classes: cellClasses, runners: runnerNames, ...maps, ...(status ? { status } : {}), parts,
       scale: sheets?.[0]?.frames[0]?.printScale, ...(sheets?.[0] ? { paper: paperText(sheets[0].paper) } : {}),
       adjustments: adjust.numbers.length + adjust.circleGaps.length + adjust.legGaps.length };
   }) }));

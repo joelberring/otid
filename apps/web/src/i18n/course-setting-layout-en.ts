@@ -94,6 +94,18 @@ export const layoutEn: Texts<typeof layoutSv> = {
     apply: "Apply",
     marked: (n: number) => `${n} marked`
   },
+  runners: {
+    heading: "Runners with their own layout",
+    help: "E.g. a runner who needs a larger scale. Only this runner's map changes.",
+    noLayouts: "First add a layout (e.g. A3 1:7,500). Then a runner can get it.",
+    layout: "Layout",
+    search: "Find runner (name, club, class)",
+    add: (layout: string) => `Give ${layout}`,
+    remove: "Remove",
+    unknown: "The runner is no longer in the race",
+    count: (course: string, variant: string | null, layout: string) => `${course}${variant ? `, variant ${variant}` : ""}, ${layout}: 1`,
+    outside: "The course does not fit – choose an area on the sheet"
+  },
   states: {
     heading: "Saved copies of the layout",
     help: "A saved copy keeps the layouts, the sheets, the adjustments, the classes' choices and the colour profile (not the courses).",

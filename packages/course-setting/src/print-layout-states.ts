@@ -25,6 +25,8 @@ export interface LayoutState {
   readonly layouts?: readonly PrintLayout[] | undefined;
   readonly layoutSheets?: Readonly<Record<string, Readonly<Record<string, LayoutSheet>>>> | undefined;
   readonly classLayouts?: Readonly<Record<string, string>> | undefined;
+  /** Tillägg 2026-12-03: löparnas egna layouter (deltagarens id → layout). */
+  readonly runnerLayouts?: Readonly<Record<string, string>> | undefined;
   readonly mainLayout?: MainLayoutSettings | undefined;
   readonly paperLayouts?: Readonly<Record<string, CoursePaperLayout>> | undefined;
   readonly paperTemplates?: readonly PaperTemplate[] | undefined;
@@ -38,7 +40,7 @@ export interface LayoutState {
 }
 
 /** Händelsens fält som ett läge sätter (saknas i läget = tas bort). */
-export const STATE_EVENT_FIELDS = ["layouts", "layoutSheets", "classLayouts", "mainLayout", "paperLayouts", "paperTemplates", "layoutTemplates"] as const;
+export const STATE_EVENT_FIELDS = ["layouts", "layoutSheets", "classLayouts", "runnerLayouts", "mainLayout", "paperLayouts", "paperTemplates", "layoutTemplates"] as const;
 
 /** Läget för dokumentet som det är nu. */
 export function snapshotLayoutState(document: CourseSettingDocument, meta: { id: string; name: string; savedAt: string; source?: "PPEN" | undefined }): LayoutState {

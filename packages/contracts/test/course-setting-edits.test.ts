@@ -91,6 +91,8 @@ describe("banläggningens åtgärder", () => {
     ok({ type: "CLEAR_LAYOUT_ADJUSTMENTS", layout: "elit", course: "3" });
     ok({ type: "SET_LAYOUT_LEG_GAPS", layout: "elit", from: "4", to: "5", gaps: [{ start: 3, length: 1.5 }] });
     ok({ type: "SET_CLASS_LAYOUTS", classes: { H21: "elit", D21: null } });
+    ok({ type: "SET_RUNNER_LAYOUTS", runners: { "00000000-0000-4000-8000-0000000000a1": "elit", "00000000-0000-4000-8000-0000000000b2": null } });
+    expect(courseSettingEditSchema.safeParse({ type: "SET_RUNNER_LAYOUTS", runners: { "Anna Andersson": "elit" } }).success).toBe(false);
     ok({ type: "SAVE_LAYOUT_STATE", id: "s1", name: "Före provtryck", savedAt: "2026-11-07T10:00:00.000Z" });
     ok({ type: "RESTORE_LAYOUT_STATE", id: "s1" });
     ok({ type: "DELETE_LAYOUT_STATE", id: "s1" });

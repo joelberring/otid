@@ -1,7 +1,7 @@
 /** ADR-0217: layouter, ark (bana × layout), justeringar per skala och projektionen till utskriften. */
 import { describe, expect, it } from "vitest";
 import {
-  applyEdit, classLayoutOf, editTouches, keepPaperOnImport, layoutAdjustments, layoutDocument, MAIN_LAYOUT, objectPatch, printSheetGroups, readPpen,
+  applyEdit, classLayoutOf, editTouches, keepPaperOnImport, layoutAdjustments, layoutDocument, MAIN_LAYOUT, objectPatch, printSheetGroups, readPpen, runnerLayoutMap, runnerLayoutOf,
   writePpen, type CourseSettingDocument, type CourseSettingEdit, type OverprintPrimitive, type PrintLayout
 } from "../src";
 import { lineCourse } from "./build";
@@ -144,6 +144,27 @@ describe("layouterna (ADR-0217)", () => {
     expect(deleted.event.layoutSheets).toBeUndefined();
     expect(deleted.event.classLayouts).toEqual({ H70: "aldre" });
     expect(() => apply(doc, { type: "SET_CLASS_LAYOUTS", classes: { H21: "finns-inte" } })).toThrow();
+  });
+
+  it("löparens egen layout (tillägg 2026-12-03): sätt, ändra, ta bort, layouten tas bort, ångra och sparade lägen", () => {
+    const { b } = setup();
+    const anna = "00000000-0000-4000-8000-0000000000a1", bert = "00000000-0000-4000-8000-0000000000b2";
+    const doc = apply(b.document, { type: "SET_RUNNER_LAYOUTS", runners: { [anna]: "elit", [bert]: "aldre" } });
+    expect(runnerLayoutOf(doc, anna)).toBe("elit");
+    expect(runnerLayoutOf(doc, "okand")).toBeUndefined();
+    const changed = apply(doc, { type: "SET_RUNNER_LAYOUTS", runners: { [anna]: "aldre" } });
+    expect(changed.event.runnerLayouts).toEqual({ [anna]: "aldre", [bert]: "aldre" });
+    const removed = apply(changed, { type: "SET_RUNNER_LAYOUTS", runners: { [anna]: null, [bert]: MAIN_LAYOUT } });
+    expect(removed.event.runnerLayouts).toBeUndefined();
+    expect(apply(doc, { type: "DELETE_LAYOUT", layout: "elit" }).event.runnerLayouts).toEqual({ [bert]: "aldre" });
+    expect(() => apply(doc, { type: "SET_RUNNER_LAYOUTS", runners: { [anna]: "finns-inte" } })).toThrow();
+    expect(() => apply(doc, { type: "SET_RUNNER_LAYOUTS", runners: { "a b": "elit" } })).toThrow();
+    expect(editTouches({ type: "SET_RUNNER_LAYOUTS", runners: { [bert]: null, [anna]: "elit" } })).toEqual([`event:runnerLayouts:${anna}`, `event:runnerLayouts:${bert}`]);
+    expect(apply(doc, objectPatch(doc, b.document)!).event).toEqual(b.document.event);
+    const saved = apply(doc, { type: "SAVE_LAYOUT_STATE", id: "s1", name: "Före", savedAt: "2026-12-03T10:00:00Z" });
+    const restored = apply(saved, { type: "SET_RUNNER_LAYOUTS", runners: { [anna]: null } }, { type: "RESTORE_LAYOUT_STATE", id: "s1" });
+    expect(restored.event.runnerLayouts).toEqual(doc.event.runnerLayouts);
+    expect(runnerLayoutMap(doc).get(anna)).toEqual({ id: "elit", name: "Elit A3" });
   });
 
   it("huvudlayouten skrivs till .ppen; övriga layouter, ark och val följer med en ny inläsning", () => {

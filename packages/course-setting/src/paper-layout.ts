@@ -332,6 +332,7 @@ function layoutFieldsOnImport(current: CourseSettingDocument, imported: CourseSe
   const sheets = Object.fromEntries(Object.entries(event.layoutSheets ?? {}).map(([layout, byCourse]) =>
     [layout, Object.fromEntries(Object.entries(byCourse).filter(([course]) => courses.has(course)))] as const).filter(([, byCourse]) => Object.keys(byCourse).length > 0));
   return { ...(event.layouts ? { layouts: event.layouts } : {}), ...(Object.keys(sheets).length > 0 ? { layoutSheets: sheets } : {}),
-    ...(event.classLayouts ? { classLayouts: event.classLayouts } : {}), ...(event.mainLayout ? { mainLayout: event.mainLayout } : {}),
+    ...(event.classLayouts ? { classLayouts: event.classLayouts } : {}), ...(event.runnerLayouts ? { runnerLayouts: event.runnerLayouts } : {}),
+    ...(event.mainLayout ? { mainLayout: event.mainLayout } : {}),
     ...(event.layoutStates ? { layoutStates: event.layoutStates } : {}) };
 }

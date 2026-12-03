@@ -67,3 +67,16 @@ delarnas papper) tills arket ändras; har layouten en mall gäller mallen som f�
   (`event.layoutStates`) är oförändrat.
 - Verktygen som kräver en bana (Lägg in, Brytpunkt, Gaffling) är gråa i Alla kontroller men går att trycka på; ett tryck
   säger varför.
+
+## Tillägg 2026-12-03 (ägaren: en löpare med läkarintyg ska ha 1:7 500 på A3)
+
+- **Löpare → layout** (`event.runnerLayouts`, deltagarens id i tävlingen → layout): går före klassens layout för just den
+  löparens karta; bana och variant är oförändrade. Bara id:t sparas, inget om varför. Ändras med `SET_RUNNER_LAYOUTS`
+  (null eller "MAIN" = som klassen igen), högst 500 löpare; ångra som övriga Layout-ändringar. `DELETE_LAYOUT` tar också bort
+  löparnas val av layouten, och sparade lägen bär löparnas val som klassernas.
+- **Kartor till starten** (`planMapBundles`): löparens karta ligger i en egen grupp (bana, variant och layouten) utan reserv;
+  klassens grupp och reserv räknas som förut. Därmed följer valet med i tryckantalet, baksidorna, kartor per löpare
+  (`runnerPrintItems`, som också läser valet direkt ur dokumentet) och tryckjobbets `items[].layout`, och via jobbet tryckarens länk.
+- **Arket** bana × layout finns när en löpare har layouten (layoutens förval för utsnittet som för klasser); överblicken
+  räknar löparen i den layouten och rutan «Löpare med egen layout» i Layout varnar när banan inte ryms.
+- Klassernas kartor (läget Klasser i Utskrift, antal per klass) räknar fortfarande löparen i klassens layout.

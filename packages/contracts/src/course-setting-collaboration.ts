@@ -162,6 +162,9 @@ export const courseSettingEditSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("CLEAR_LAYOUT_ADJUSTMENTS"), layout: id, course: id }).strict(),
   z.object({ type: z.literal("SET_CLASS_LAYOUTS"), classes: z.record(z.string().min(1).max(200), id.nullable())
     .refine(record => Object.keys(record).length <= 2000) }).strict(),
+  // ADR-0217 tillägg 2026-12-03: löparens egen layout per deltagarens id.
+  z.object({ type: z.literal("SET_RUNNER_LAYOUTS"), runners: z.record(z.string().regex(/^[A-Za-z0-9-]{1,64}$/), id.nullable())
+    .refine(record => Object.keys(record).length <= 500) }).strict(),
   z.object({ type: z.literal("SAVE_LAYOUT_STATE"), id, name: z.string().max(200), savedAt: instant }).strict(),
   z.object({ type: z.literal("RESTORE_LAYOUT_STATE"), id }).strict(),
   z.object({ type: z.literal("DELETE_LAYOUT_STATE"), id }).strict(),

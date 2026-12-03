@@ -1,5 +1,5 @@
 import type { MapBundleResponse } from "@o-tid/contracts";
-import { classLayoutOf, MAIN_LAYOUT, printVariants, type CourseSettingDocument, type SheetItem } from "@o-tid/course-setting";
+import { classLayoutOf, MAIN_LAYOUT, printVariants, runnerLayoutOf, type CourseSettingDocument, type SheetItem } from "@o-tid/course-setting";
 import { mapCountsByVariant } from "@o-tid/domain";
 
 /**
@@ -31,6 +31,12 @@ export function classesIn(document: CourseSettingDocument, bundles: Pick<MapBund
   return [...new Set((bundles?.classes ?? []).filter(row => row.courseName === courseName && classLayoutOf(document, row.name) === layout).map(row => row.name))];
 }
 
+/** ADR-0217 tillägg 2026-12-03: banan har en löpare med egen layout i layouten (då finns arket). */
+function runnerIn(document: CourseSettingDocument, bundles: Partial<Pick<MapBundleResponse, "rows">> | undefined, courseName: string, layout: string): boolean {
+  if (!document.event.runnerLayouts) return false;
+  return (bundles?.rows ?? []).some(row => row.courseName === courseName && row.entryId !== null && runnerLayoutOf(document, row.entryId) === layout);
+}
+
 /**
  * Antalet för en karta: eget antal, eller anmälda + reserver för klasserna i layouten (per variant om kartan har en variant,
  * annars alla varianter tillsammans). Utan klasser blir det ett ark (provtryck).
@@ -46,11 +52,12 @@ export function copiesOf(document: CourseSettingDocument, bundles: Bundles | und
 
 /** Alla ark i en layout för de valda banorna (huvudlayouten: de valda; en annan layout: de som har ett ark i den). */
 export function layoutItems(document: CourseSettingDocument, layout: string, chosen: readonly string[], eachVariant: boolean,
-  bundles?: Pick<MapBundleResponse, "classes">  ): SheetItem[] {
+  bundles?: Pick<MapBundleResponse, "classes"> & Partial<Pick<MapBundleResponse, "rows">>): SheetItem[] {
   const courses = [...document.courses].sort((a, b) => a.order - b.order);
   const ids = ["ALL_CONTROLS", ...courses.map(course => course.id)].filter(id => chosen.includes(id)).filter(id => layout === MAIN_LAYOUT
     || document.event.layoutSheets?.[layout]?.[id] !== undefined
-    || (id !== "ALL_CONTROLS" && classesIn(document, bundles, courses.find(row => row.id === id)!.name, layout).length > 0));
+    || (id !== "ALL_CONTROLS" && (classesIn(document, bundles, courses.find(row => row.id === id)!.name, layout).length > 0
+      || runnerIn(document, bundles, courses.find(row => row.id === id)!.name, layout))));
   return ids.flatMap(course => printVariants(document, course, eachVariant).map(variant => ({ course, ...(variant ? { variant } : {}),
     ...(layout !== MAIN_LAYOUT ? { layout } : {}) })));
 }
@@ -77,11 +84,12 @@ export function classItems(document: CourseSettingDocument, bundles: Bundles | u
 }
 
 /** Provark: ett av varje ark (banorna i huvudlayouten och arken i de andra layouterna). */
-export function proofItems(document: CourseSettingDocument, bundles: Pick<MapBundleResponse, "classes"> | undefined): SheetItem[] {
+export function proofItems(document: CourseSettingDocument, bundles: (Pick<MapBundleResponse, "classes"> & Partial<Pick<MapBundleResponse, "rows">>) | undefined): SheetItem[] {
   const courses = [...document.courses].sort((a, b) => a.order - b.order);
   const out: SheetItem[] = courses.map(course => ({ course: course.id }));
   for (const layout of document.event.layouts ?? []) for (const course of courses) {
-    if (document.event.layoutSheets?.[layout.id]?.[course.id] !== undefined || classesIn(document, bundles, course.name, layout.id).length > 0) {
+    if (document.event.layoutSheets?.[layout.id]?.[course.id] !== undefined || classesIn(document, bundles, course.name, layout.id).length > 0
+      || runnerIn(document, bundles, course.name, layout.id)) {
       out.push({ course: course.id, layout: layout.id });
     }
   }

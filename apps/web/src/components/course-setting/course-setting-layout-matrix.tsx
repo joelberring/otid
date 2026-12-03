@@ -23,8 +23,8 @@ export function LayoutMatrix({ columns, rows, open, readOnly, onOpen, onAdd }: {
     ? <button type="button" className={styles.cell} aria-pressed={open?.course === row.course && open.layout === item.layout}
       aria-label={text.overview.open(row.name, nameOf(item.layout))} onClick={() => onOpen(row.course, item.layout)}
       data-testid={list ? "layout-cell-list" : "layout-cell"} data-course={row.course} data-layout={item.layout} data-status={item.status ?? ""}>
-      <span className={styles.cellClasses}>{item.classes.length > 0 ? item.classes.join(", ") : text.overview.noClasses}</span>
-      {item.classes.length > 0 && <span>{text.overview.maps(item.entered, item.reserves)}</span>}
+      <span className={styles.cellClasses}>{item.classes.length + item.runners.length > 0 ? [...item.classes, ...item.runners].join(", ") : text.overview.noClasses}</span>
+      {item.classes.length + item.runners.length > 0 && <span>{text.overview.maps(item.entered, item.reserves)}</span>}
       <span className={styles.muted}>{[item.scale ? scaleText(item.scale) : "", item.paper ? paperName(item.paper, language) : ""].filter(Boolean).join(" · ")}</span>
       {item.status && <span className={styles.badge} data-status={item.status}>{item.status === "PARTS" ? text.overview.parts(item.parts) : text.overview.status[item.status]}</span>}
       {item.adjustments > 0 && <span className={styles.badge} data-status="ADJUSTED">{text.overview.adjustments(item.adjustments)}</span>}

@@ -92,6 +92,19 @@ export const layoutSv = {
     apply: "Använd",
     marked: (count: number) => `${count} markerade`
   },
+  /** ADR-0217 tillägg 2026-12-03: löpare med egen layout. */
+  runners: {
+    heading: "Löpare med egen layout",
+    help: "T.ex. en löpare som ska ha större skala. Bara den här löparens karta ändras.",
+    noLayouts: "Lägg först till en layout (t.ex. A3 1:7 500). Sedan kan en löpare få den.",
+    layout: "Layout",
+    search: "Sök löpare (namn, klubb, klass)",
+    add: (layout: string) => `Ge ${layout}`,
+    remove: "Ta bort",
+    unknown: "Löparen finns inte längre i tävlingen",
+    count: (course: string, variant: string | null, layout: string) => `${course}${variant ? `, variant ${variant}` : ""}, ${layout}: 1`,
+    outside: "Banan ryms inte – välj utsnitt i arket"
+  },
   states: {
     heading: "Sparade kopior av layouten",
     help: "En sparad kopia innehåller layouterna, arken, justeringarna, klassernas val och färgprofilen (inte banorna).",

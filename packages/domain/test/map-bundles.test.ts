@@ -197,6 +197,17 @@ describe("kartbuntar per layout", () => {
     const changes = mapPrintChanges(printedMapState(before), printedMapState(plan), { counts: true });
     expect(changes).toEqual(expect.arrayContaining([{ kind: "COUNT", courseName: "Kort", variantCode: null, from: 0, to: 2, layout: "Elit A3" }]));
   });
+
+  it("en löpare med egen layout (tillägg 2026-12-03) får en egen grupp utan reserv; klassens grupp och reserv är oförändrade", () => {
+    const a3 = { id: "a3", name: "A3 1:7 500" };
+    const h20: MapBundleClassInput = { id: "c-h20", name: "H20", courseVersionId: "v-kort", courseName: "Kort", variantCodes: [], startMode: "MINUTE", vacancies: [] };
+    const entries = [runner("e1", "Bo Lind", "c-h20", 1, null), runner("e2", "Cia Holm", "c-h20", 2, null), runner("e3", "Dan Ek", "c-h20", 3, null)];
+    const plain = planMapBundles({ classes: [h20], reserve: { kind: "COUNT", value: 1 }, entries });
+    const plan = planMapBundles({ classes: [h20], reserve: { kind: "COUNT", value: 1 }, entries: entries.map(entry => entry.id === "e2" ? { ...entry, layout: a3 } : entry) });
+    expect(plan.groups.map(group => [group.layout?.name ?? "", group.items.map(item => item.kind === "RUNNER" ? item.entryId : ""), group.reserveCount, group.printCount]))
+      .toEqual([["", ["e1", "e3"], 1, 3], ["A3 1:7 500", ["e2"], 0, 1]]);
+    expect(plan.rows).toEqual(plain.rows);
+  });
 });
 
 

@@ -84,4 +84,27 @@ describe("ADR-0217: klassens layout i Kartor till starten", () => {
     expect(runners(after.groups)).toBe(runners(before.groups));
     expect(after.stateHash).not.toBe(before.stateHash);
   });
+
+  it("en löpare med egen layout (tillägg 2026-12-03) får en egen grupp med en karta; klassens övriga är kvar", async () => {
+    const proof = await race();
+    await importFile(proof, "course-data-forked.xml");
+    await importFile(proof, "entry-list-forked.xml");
+    await importFile(proof, "course-assignment-forked.xml");
+    const before = await bundles(proof);
+    const row = before.rows.find(item => item.entryId !== null)!;
+    const document = { version: 1, event: { title: "Layoutprov", mapScale: 10000, runnerLayouts: { [row.entryId!]: "a3" },
+      layouts: [{ id: "a3", name: "A3 1:7 500", scale: 7500, page: { width: 1169, height: 1654, margins: 28, landscape: false } }] },
+      controls: {}, courseControls: {}, courses: [], legs: {}, specialObjects: [], raw: [] };
+    await pool.query("insert into course_setting (race_id, document, version, updated_at, updated_by) values ($1, $2, 1, now(), $3)",
+      [proof.raceId, JSON.stringify(document), proof.accountId]);
+    const after = await bundles(proof);
+    const own = after.groups.filter(group => group.layout !== undefined);
+    expect(own).toHaveLength(1);
+    expect(own[0]).toMatchObject({ courseName: row.courseName, variantCode: row.variantCode, runnerCount: 1, reserveCount: 0, printCount: 1,
+      layout: { id: "a3", name: "A3 1:7 500" } });
+    expect(own[0]!.items.map(item => item.kind === "RUNNER" ? item.entryId : null)).toEqual([row.entryId]);
+    const runners = (list: typeof before.groups) => list.reduce((sum, group) => sum + group.runnerCount, 0);
+    expect(runners(after.groups)).toBe(runners(before.groups));
+    expect(after.classes.every(item => item.layout === undefined)).toBe(true);
+  });
 });

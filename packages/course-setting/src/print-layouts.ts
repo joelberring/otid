@@ -201,6 +201,13 @@ export function classLayoutOf(document: CourseSettingDocument, className: string
   return id && findPrintLayout(document, id) ? id : MAIN_LAYOUT;
 }
 
+/** ADR-0217 tillägg 2026-12-03: löparens egen layout (`event.runnerLayouts`, deltagarens id), om layouten finns. */
+export function runnerLayoutOf(document: CourseSettingDocument, entryId: string | null | undefined): string | undefined {
+  if (!entryId) return undefined;
+  const id = document.event.runnerLayouts?.[entryId];
+  return id && findPrintLayout(document, id) ? id : undefined;
+}
+
 /** Justeringarna på ett ark: numren på arket och ringavbrotten för banans kontroller i layouten. */
 export function layoutAdjustments(document: CourseSettingDocument, layout: string, course: string): { numbers: string[]; circleGaps: string[]; legGaps: string[] } {
   if (layout === MAIN_LAYOUT) return { numbers: [], circleGaps: [], legGaps: [] };
@@ -343,16 +350,26 @@ export function layoutScaleOf(document: CourseSettingDocument, layout: string, c
  * för layouter som finns. Läser dokumentet försiktigt (det kommer ur databasen som JSON).
  */
 export function classLayoutMap(document: unknown): Map<string, { id: string; name: string }> {
+  return storedLayoutMap(document, "classLayouts");
+}
+
+/** Löparnas egna layouter ur ett sparat dokument (ADR-0217 tillägg 2026-12-03): deltagarens id → layoutens id och namn. */
+export function runnerLayoutMap(document: unknown): Map<string, { id: string; name: string }> {
+  return storedLayoutMap(document, "runnerLayouts");
+}
+
+function storedLayoutMap(document: unknown, field: "classLayouts" | "runnerLayouts"): Map<string, { id: string; name: string }> {
   const out = new Map<string, { id: string; name: string }>();
-  const event = (document as { event?: { classLayouts?: unknown; layouts?: unknown } } | null | undefined)?.event;
-  if (!event || typeof event.classLayouts !== "object" || event.classLayouts === null || !Array.isArray(event.layouts)) return out;
+  const event = (document as { event?: Record<string, unknown> } | null | undefined)?.event;
+  const chosen = event?.[field];
+  if (!event || typeof chosen !== "object" || chosen === null || !Array.isArray(event.layouts)) return out;
   const names = new Map<string, string>();
   for (const layout of event.layouts as unknown[]) {
     const row = layout as { id?: unknown; name?: unknown };
     if (typeof row?.id === "string" && typeof row.name === "string") names.set(row.id, row.name);
   }
-  for (const [className, id] of Object.entries(event.classLayouts as Record<string, unknown>)) {
-    if (typeof id === "string" && names.has(id)) out.set(className, { id, name: names.get(id)! });
+  for (const [key, id] of Object.entries(chosen as Record<string, unknown>)) {
+    if (typeof id === "string" && names.has(id)) out.set(key, { id, name: names.get(id)! });
   }
   return out;
 }

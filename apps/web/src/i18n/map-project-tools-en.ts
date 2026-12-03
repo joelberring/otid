@@ -50,12 +50,19 @@ export const mapProjectImportEn: Texts<typeof mapProjectImportSv> = {
   replaceYes: "Load anyway",
   replaceNo: "Keep these",
   heading: "Load a vector file or OpenStreetMap",
-  help: "A base map or other vector file (GeoJSON, DXF or Shapefile, preferably as .zip) becomes a draft: choose a symbol per layer, see it on the map and leave it as suggestions "
+  help: "A base map or other vector file (GeoJSON, DXF or Shapefile, preferably as .zip), or another orienteering map (OCAD or Mapper), becomes a draft: choose a symbol per layer, see it on the map and leave it as suggestions "
     + "approved like other suggestions. Save DWG as DXF for now. Everything is read here in the browser. Some base maps are recognised "
     + "by their layer names, but not all. Stockholm's base map is recognised even when the DXF file has shortened the layer names; there, property "
     + "boundaries, contours and trees are skipped by default (choose a symbol for the layer if you want them). The choices can be saved as a profile for the next file. "
     + "If you have a base map: load it first as a primary source and make the base map afterwards, so that the buildings and roads do not come from both the base map and OpenStreetMap.",
   choose: "Choose file",
+  sourceMap: (norm: string, scale: number, year: number | undefined) => `An orienteering map in ${norm === "ISSOM" ? "the older sprint norm (ISSOM, Swedish numbering)" : norm === "ISSPROM" ? "ISSprOM 2019-2" : "the forest norm"}, 1:${scale.toLocaleString("en-GB")}${year ? `, ${year}` : ""}. The symbols are translated to the map's; check the ones without a suggestion.`,
+  clipTo: "Clip to",
+  clipWhole: "Whole map",
+  clipHelp: "Each map is loaded into its own stage, so that two maps do not draw the same place. Draw the stages under Review › Sub-areas.",
+  heightFromLaser: "Leave out the contours (the contour picture is made from the laser for the whole map)",
+  heightFromLaserHelp: "Contours, index contours, form lines and slope lines. Knolls, depressions and cliffs come along.",
+  unmapped: (count: number) => `${count} ${count === 1 ? "layer has" : "layers have"} no suggestion and ${count === 1 ? "is" : "are"} skipped until you choose a symbol.`,
   osmHeading: "Fetch from OpenStreetMap",
   osmHelp: "Buildings, roads, paths, fences, walls, water and land use for the whole map or a sub-area. The server fetches them; they become a draft like a file. Data © OpenStreetMap contributors (ODbL).",
   osmWhere: "Area",

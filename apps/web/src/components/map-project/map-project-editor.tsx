@@ -764,7 +764,8 @@ export function MapProjectEditor({ view, offlineSince }: { view: MapProjectView;
         basemap={georeference ? <MapProjectBaseMapPanel view={view} georeference={georeference} bounds={editor.bounds ?? undefined} areas={collab.areas}
           layers={layers} importer={importer} symbols={symbols} work={work} photoFill={photoFill} onSplit={view.viewer.canDecide ? area => startSplit(area ?? null) : undefined}
           onAreas={() => { setTab("review"); setTimeout(() => document.getElementById("map-project-areas")?.scrollIntoView({ block: "start" }), 60); }}
-          onDraw={() => setTab("symbols")} /> : undefined}
+          onDraw={() => setTab("symbols")} merge={{ session, catalog, commitMany: editor.commitMany, onNorm: () => setTab("review"),
+            onRevise: canDecide ? (areaId, revisedOn) => void collab.updateArea(areaId, { revisedOn }) : undefined }} /> : undefined}
         review={<>
           {/* Översynen av kartstegen 2026-11-17: i arbetsordning – förslagen, normkontrollen, notiserna och rekningen, delområdena,
               och arbetssättet och AI-kopplingen (sällan ändrade) i en utfällning sist. */}

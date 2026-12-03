@@ -19,6 +19,17 @@ export interface SourceData {
   readonly crs?: number | undefined;
   /** Objekt som inte kunde läsas (okänd typ, för få punkter). */
   readonly skipped: number;
+  /**
+   * Satt när underlaget är en annan orienteringskarta (OCAD eller Mapper, `map-file-source.ts`): lagren är kartans symboler
+   * («526.1 Byggnad (fyllning)») och översätts till kartans egna med `symbol-crosswalk.ts`.
+   */
+  readonly sourceMap?: SourceMapInfo | undefined;
+}
+/** En inläst kartfils norm, skala och antal symboler och objekt (`map-file-source.ts`). */
+export interface SourceMapInfo {
+  readonly norm: "ISOM" | "ISSPROM" | "ISSOM"; readonly scale: number; readonly symbols: number; readonly objects: number;
+  /** Året i filens namn (t.ex. 2021 ur «Östbergahöjden210117»), som guiden föreslår som etappens revideringsdatum. */
+  readonly year?: number | undefined;
 }
 export class VectorParseError extends Error {}
 

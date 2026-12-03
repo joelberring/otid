@@ -3,12 +3,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { MapProjectView } from "@o-tid/contracts";
-import type { MapGeoreference, Point } from "@o-tid/map-file";
+import type { MapGeoreference } from "@o-tid/map-file";
 import type { Bounds } from "../../lib/course-setting-viewport";
-import type { CatalogSymbol } from "../../lib/map-project-protocol";
+import type { CatalogSymbol, MapProjectSession } from "../../lib/map-project-protocol";
 import { MapProjectDepthPanel, MapProjectGreenPanel, MapProjectRockPanel } from "./map-project-slider-panels";
 import { MapProjectFolderIntake } from "./map-project-folder-intake";
 import { MapProjectGuide } from "./map-project-guide";
+import { MapProjectMergeGuide, type MergeArea } from "./map-project-merge-guide";
+import { useMapProjectSeams } from "./use-map-project-seams";
+import type { ObjectChange } from "./use-map-project-editor";
 import { MapProjectClearCutPanel, MapProjectForestImagePanel } from "./map-project-forest-panels";
 import { MapProjectImportPanel } from "./map-project-import-panel";
 import { MapProjectPrimarySources } from "./map-project-primary";
@@ -39,9 +42,9 @@ import type { useMapProjectWorkLayers } from "./use-map-project-work-layers";
  * steg – 1 hämta underlag (valfritt), 2 ta fram grundkartan (guiden, med laserkörningarna som en utfällning sist i guiden, K2;
  * sedan «Andra sätt»), 3 gå igenom utkastet – och en rad om vad som kommer sedan. Underlagen själva ligger under Lager.
  */
-export function MapProjectBaseMapPanel({ view, georeference, bounds, areas, layers, importer, symbols, work, photoFill, onSplit, onAreas, onDraw }: {
+export function MapProjectBaseMapPanel({ view, georeference, bounds, areas, layers, importer, symbols, work, photoFill, onSplit, onAreas, onDraw, merge }: {
   view: MapProjectView; georeference: MapGeoreference; bounds: Bounds | undefined;
-  areas: readonly { areaId: string; name: string; polygon: readonly (readonly Point[])[] }[];
+  areas: readonly MergeArea[];
   layers: ReturnType<typeof useMapProjectLayers>;
   importer: ReturnType<typeof useMapProjectImport>; symbols: ReadonlyMap<string, CatalogSymbol>; work: ReturnType<typeof useMapProjectWorkLayers>;
   /** Fyll ytor ur flygbilden (ägaren 2026-11-23). */
@@ -52,10 +55,14 @@ export function MapProjectBaseMapPanel({ view, georeference, bounds, areas, laye
   onAreas: () => void;
   /** «Rita färdigt»: till fliken Symboler. */
   onDraw: () => void;
+  /** Guiden «Slå ihop kartor» (ägaren 2026-12-03): skarvfogning i ett ångrasteg, revideringsdatum per etapp och vägen till normrättningen. */
+  merge: { session: MapProjectSession | undefined; catalog: readonly CatalogSymbol[]; commitMany: (changes: readonly ObjectChange[]) => number;
+    onRevise: ((areaId: string, revisedOn: string) => void) | undefined; onNorm: () => void };
 }) {
   const steps = useTexts(mapUnderlayStepsSv, mapUnderlayStepsEn);
   // Körningarna och uppgifterna läses en gång och delas av guiden och laserpanelen.
   const laser = useMapProjectLaser({ view, layers, importer, georeference, bounds, areas });
+  const seams = useMapProjectSeams({ session: merge.session, catalog: merge.catalog, scale: georeference.scale, areas, commitMany: merge.commitMany });
   return <section className={styles.panel} aria-labelledby="map-project-basemap" data-testid="map-project-basemap">
     <h2 id="map-project-basemap">{steps.heading}</h2>
     <p className={styles.muted}>{steps.intro}</p>
@@ -72,6 +79,8 @@ export function MapProjectBaseMapPanel({ view, georeference, bounds, areas, laye
         advanced={<MapProjectLaserPanel view={view} laser={laser} importer={importer} georeference={georeference} bounds={bounds} areas={areas} />} />
       {importer.canImport && <>
         <h4 className={styles.groupTitle}>{steps.baseMapOther}</h4>
+        <MapProjectMergeGuide view={view} scale={georeference.scale} symbols={symbols} areas={areas} importer={importer} seams={view.viewer.canEdit ? seams : undefined}
+          onAreas={onAreas} onNorm={merge.onNorm} onRevise={merge.onRevise} />
         <MapProjectImportPanel importer={importer} symbols={symbols} areas={areas} />
         <MapProjectPrimarySources importer={importer} />
         {/* Ägaren 2026-11-16: för den som ritar själv – ladda ner underlaget i stället för att läsa in ett utkast. */}

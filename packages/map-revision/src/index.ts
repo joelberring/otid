@@ -43,6 +43,9 @@ export * from "./duplicates";
 export { sprintLayerSymbol, sprintSymbolForCode, type SprintNorm } from "./sprint-layers";
 export * from "./warp";
 export * from "./vector-fit";
+export * from "./map-file-source";
+export * from "./symbol-crosswalk";
+export { seamBorders, seamPlan, type SeamChange, type SeamObject, type SeamOptions, type SeamPlan } from "./seam-plan";
 export {
   autoDashPointsPlan,
   isDashPointCommand,

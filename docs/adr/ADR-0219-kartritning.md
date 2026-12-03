@@ -872,3 +872,20 @@ resultaten (upp till 200 MB) går genom `web`, samma process och databaspool som
    superadmins "Laserkörningar" säger "En tävling pågår i O-Tid. Laserkörningen startar automatiskt ca HH:MM." (klockslaget i
    tävlingens tidszon). När fönstret är slut fortsätter kön av sig själv (arbetarens och varvets vanliga pollning).
 4. Ingen migration; fönstret räknas ur befintliga tabeller vid varje fråga (tävlingar med datum två dygn bakåt till ett framåt).
+
+### Tillägg 2026-12-03: sammanslagning av sprintkartor
+
+Ägaren: sprintkartorna kring Älvsjö, Långbro och Fruängen (olika år och normer) ska bli en karta i ISSprOM 2019-2, med
+luckor som ritas nytt. Beslut:
+
+1. En äldre karta läses in som en vektorkälla (`mapFileSource`), inte som en kopia: varje symbol blir ett lager med koden och
+   namnet, och lagren översätts med en fast tabell (`symbol-crosswalk.ts`) som kan ändras per lager i importen. Kartan måste
+   vara georefererad (EPSG); annars stoppas inläsningen.
+2. Varje källkarta läggs i en egen etapp och klipps till den; luckor är egna etapper. Etappens revideringsdatum sätts ur
+   kartans år, så att «Färga delområdena efter revidering» visar vad som är gammalt.
+3. Kurvbilden tas ur lasern (höjdlagren av som förval), eftersom de gamla kartornas kurvor är i olika ekvidistans och läge.
+4. Skarvarna fogas efter inläsningen och bara mellan olika etapper (`seamPlan`), inom en tolerans i meter; det som inte får en
+   partner listas för hand. Allt blir ett ångrasteg.
+5. Guiden minns per karta i webbläsaren (som guiden «Ny grundkarta»); inget sparas på servern utöver kartans ändringar och
+   etappens revideringsdatum.
+

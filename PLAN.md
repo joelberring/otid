@@ -1710,6 +1710,17 @@ som hör till trycket (färgerna och kartsymbolernas mått) och skapar PDF:erna 
 - [ ] Provas av ägaren: i webbläsare och på telefon (avläsning, ny flik, skärmlås), provtryck av SBN-kartorna, Caddy och minnestaken på servern.
 - [ ] Kvar: eget reservantal per klass; nyckellås också vid hel dokumentsparning, .ppen-import och återställd version; tävlingens «Första start» följer inte «Flytta starttider»; avanmälda före anmälningsstoppet stryks inte.
 
+## [ ] Steg S – Slå ihop sprintkartor till ISSprOM 2019-2 (ägaren 2026-12-03)
+
+Kartorna kring Älvsjö, Långbro och Fruängen ska bli en karta i ny norm. Förberett (sammanslagningen görs inte nu); plan i
+projektdokumentet `claude/plan-sla-ihop-sprintkartor-2026-12-03.md`, beslut i ADR-0219 tillägg 2026-12-03.
+
+- [x] Kartfiler (.ocd, .omap, .xmap) som källa i «Läs in vektorfil» (`mapFileSource`): klipps till en etapp, ingen sprintrensning eller husmask, trappor som de är ritade.
+- [x] Symbolöversättning ISSOM/äldre ISSprOM → ISSprOM 2019-2 (`symbol-crosswalk.ts`); höjdlagren av som förval (kurvorna ur lasern).
+- [x] Skarvfogning mellan etapper (`seamPlan`, `useMapProjectSeams`): linjer, ytor och dubbla punkter, ett ångrasteg.
+- [x] Guiden «Slå ihop kartor» (8 steg) under Grundkarta, revideringsdatum per etapp ur kartans år.
+- [ ] Provas av ägaren med de riktiga kartorna; kvar: förhandsvisning av skarvarna i kartan, översättningstabell som går att ändra i O-Tid.
+
 ## Efter målet (inte nu)
 
 Ordningen bestäms av ägaren efter piloten. Kandidater: inloggning med Google

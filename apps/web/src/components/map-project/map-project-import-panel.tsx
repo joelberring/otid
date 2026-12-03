@@ -43,7 +43,7 @@ export function MapProjectImportPanel({ importer, symbols, areas }: { importer: 
     {!file ? <>
       <span className={styles.actions}>
         <Button variant="secondary" onClick={() => input.current?.click()}>{text.choose}</Button>
-        <input ref={input} type="file" hidden multiple accept=".geojson,.json,.dxf,.dwg,.shp,.dbf,.prj,.cpg,.zip,application/geo+json,application/zip"
+        <input ref={input} type="file" hidden multiple accept=".geojson,.json,.dxf,.dwg,.shp,.dbf,.prj,.cpg,.zip,.ocd,.omap,.xmap,application/geo+json,application/zip"
           data-testid="map-project-import-file"
           onChange={event => { const chosen = [...event.target.files ?? []]; event.target.value = ""; if (chosen.length) void importer.open(chosen); }} />
       </span>
@@ -62,6 +62,7 @@ export function MapProjectImportPanel({ importer, symbols, areas }: { importer: 
       </fieldset>
     </> : <form className={styles.areaForm} onSubmit={event => { event.preventDefault(); void importer.propose(); }}>
       <p className={styles.muted}>{text.file(file.name, file.data.features.length, file.data.skipped)}</p>
+      {file.data.sourceMap && <SourceMapControls importer={importer} areas={areas} />}
       <label>{text.crs}<input inputMode="numeric" value={importer.crs ?? ""} data-testid="map-project-import-crs"
         onChange={event => { const value = Number(event.target.value.replace(/\D/g, "")); importer.setCrs(value > 0 ? value : undefined); }} /></label>
       <p className={styles.muted}>{text.crsHelp}</p>
@@ -146,3 +147,30 @@ function ProfileForm({ importer }: { importer: Import }) {
     {saved && <p role="status" className={styles.muted}>{text.profileSaved}</p>}
   </fieldset>;
 }
+
+/**
+ * Ägaren 2026-12-03 (sammanslagning av kartor): en annan orienteringskarta som underlag. Etappen den klipps mot, om kurvorna
+ * följer med och hur många lager som saknar förslag.
+ */
+function SourceMapControls({ importer, areas }: { importer: Import; areas: readonly { areaId: string; name: string; polygon: readonly (readonly Point[])[] }[] }) {
+  const text = useTexts(mapProjectImportSv, mapProjectImportEn);
+  const info = importer.file?.data.sourceMap;
+  if (!info) return null;
+  const unmapped = importer.layers.filter(layer => !importer.mapping.has(layer.name)).length;
+  return <div data-testid="map-project-import-source-map">
+    <p className={styles.muted}>{text.sourceMap(info.norm, info.scale, info.year)}</p>
+    {areas.length > 0 && <>
+      <label>{text.clipTo}<select value={importer.stageAreaId ?? ""} data-testid="map-project-import-clip"
+        onChange={event => importer.clipToArea(areas.find(area => area.areaId === event.target.value))}>
+        <option value="">{text.clipWhole}</option>
+        {areas.map(area => <option key={area.areaId} value={area.areaId}>{area.name}</option>)}
+      </select></label>
+      <p className={styles.muted}>{text.clipHelp}</p>
+    </>}
+    <label className={styles.check}><input type="checkbox" checked={importer.heightFromLaser} data-testid="map-project-import-height"
+      onChange={event => importer.setHeightFromLaser(event.target.checked)} />{text.heightFromLaser}</label>
+    <p className={styles.muted}>{text.heightFromLaserHelp}</p>
+    {unmapped > 0 && <p className={styles.muted} role="status">{text.unmapped(unmapped)}</p>}
+  </div>;
+}
+

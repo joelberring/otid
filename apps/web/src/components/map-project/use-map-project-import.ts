@@ -9,9 +9,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mapProjectImportEn } from "../../i18n/map-project-tools-en";
 import { useTexts } from "../language-provider";
 import { MAP_PROJECT_SYNC_MAX_EDITS, type MapLayerProfileView, type MapProjectDecisionRequest, type MapProjectView } from "@o-tid/contracts";
-import { isSupportedEpsg, type MapGeoreference, type MapObject, type PathCommand } from "@o-tid/map-file";
+import { isSupportedEpsg, MapFileError, type MapGeoreference, type MapObject, type PathCommand } from "@o-tid/map-file";
 import {
-  autoBuildingEdgeOf, fitClassOf, SPRINT_BUILT_METRES, guessCrs, importLayers, isSprintNorm, isStockholmLayer, mapNorm, newKey, splitLargeAreas, objectBox, samplePath, sourcePointToMap, suggestSymbol, VectorParseError, WGS84_EPSG,
+  autoBuildingEdgeOf, crosswalkMapping, crosswalkSymbol, fitClassOf, HEIGHT_TARGET_CODES, SPRINT_BUILT_METRES, guessCrs, importLayers, isSprintNorm, isStockholmLayer, mapNorm, newKey, splitLargeAreas, objectBox, samplePath, sourcePointToMap, suggestSymbol, VectorParseError, WGS84_EPSG,
   type FitPoint, type ImportLayer, type SourceData, type SourceFeature, type VectorFit
 } from "@o-tid/map-revision";
 import { clubRequest, csrf } from "../../lib/club-request";
@@ -72,6 +72,17 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
   const [clip, setClip] = useState<Bounds>();
   /** Etappens gräns (kartans mm) när ett laserjobb för en etapp läses in: kandidaterna klipps mot den också. */
   const [stage, setStage] = useState<readonly (readonly { x: number; y: number }[])[]>();
+  /** Etappen som en inläst fil klipps mot (ägaren 2026-12-03, sammanslagning av kartor: varje karta i sin etapp). */
+  const [stageAreaId, setStageAreaId] = useState<string>();
+  /**
+   * Ägaren 2026-12-03 (kartritarens förslag: «en gemensam kurvbild för hela området … ignorera sprintkartornas olika
+   * höjdrepresentation»): när en annan karta läses in följer kurvorna, hjälpkurvorna och lutningsstrecken inte med (förval på).
+   */
+  const [heightFromLaser, setHeightFromLaserOn] = useState(true);
+  /** Den senaste kartfilen som lades in eller lämnades som förslag, och etappen (guiden «Slå ihop kartor» minns den). */
+  /** Sprintstädningen och masken slogs av för en kartfil och slås på igen för nästa fil som inte är det. */
+  const mapFileDefaults = useRef(false);
+  const [lastPlaced, setLastPlaced] = useState<{ readonly fileName: string; readonly areaId: string | undefined; readonly year: number | undefined; readonly objects: number }>();
   const [fetching, setFetching] = useState(false);
   const [layers, setLayers] = useState<readonly ImportLayer[]>([]);
   const [mapping, setMapping] = useState<ReadonlyMap<string, string>>(new Map());
@@ -151,7 +162,10 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
   const [hills, setHills] = useState<HillOutcome>();
   const hillsWith = useRef<HillOutcome | undefined>(undefined);
   const show = useCallback((fileName: string, data: SourceData, area?: Bounds, general = false, within?: readonly (readonly { x: number; y: number }[])[]) => {
-    setNormed(general); setStage(within); setPrimaryEligible(false); setCalm(undefined); setClear(undefined); clearWith.current = undefined; setPits(undefined); pitsWith.current = undefined; setHills(undefined); hillsWith.current = undefined; setOrigin(undefined); setMode("add"); setReplaced(undefined); setTicks(undefined);
+    setNormed(general); setStage(within); setStageAreaId(undefined);
+    // En annan orienteringskarta är redan ritad efter en norm: sprintstädningen och masken mot bebyggt gäller inte den (går att slå på).
+    if (data.sourceMap) { setSprintCleanOn(false); setMaskBuiltOn(false); mapFileDefaults.current = true; }
+    else if (mapFileDefaults.current) { setSprintCleanOn(true); setMaskBuiltOn(true); mapFileDefaults.current = false; } setPrimaryEligible(false); setCalm(undefined); setClear(undefined); clearWith.current = undefined; setPits(undefined); pitsWith.current = undefined; setHills(undefined); hillsWith.current = undefined; setOrigin(undefined); setMode("add"); setReplaced(undefined); setTicks(undefined);
     const found = importLayers(data);
     const list = symbolList;
     setFile({ name: fileName, data });
@@ -160,7 +174,8 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
     setFit(undefined);
     setClip(area);
     setLayers(found);
-    const suggested = suggestedMapping(found, list, norm);
+    // Ägaren 2026-12-03: en annan orienteringskarta översätts symbol för symbol (`symbol-crosswalk.ts`), inte efter lagrens namn.
+    const suggested = data.sourceMap ? crosswalkMapping(found, list, data.sourceMap.norm, { heightFromLaser }) : suggestedMapping(found, list, norm);
     // En profil vars lager täcker minst hälften av filens lager används; dess val går före förslagen ur namnen.
     const names = new Set(found.map(layer => layer.name));
     const best = profiles.map(row => ({ row, matched: row.rules.filter(rule => names.has(rule.layer)).length }))
@@ -175,7 +190,41 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
     } else setProfile(undefined);
     setMapping(suggested);
     setCrs(data.crs ?? guessCrs(data, georeference) ?? mapEpsg);
-  }, [symbolList, norm, mapEpsg, profiles, georeference]);
+  }, [symbolList, norm, mapEpsg, profiles, georeference, heightFromLaser]);
+
+  /** Kurvorna ur kartfilen med eller utan: bara höjdlagren byts, de andra valen står kvar. */
+  const setHeightFromLaser = useCallback((on: boolean) => {
+    setHeightFromLaserOn(on);
+    const sourceNorm = file?.data.sourceMap?.norm;
+    if (!sourceNorm) return;
+    setMapping(current => {
+      const next = new Map(current);
+      for (const layer of layers) {
+        const kept = crosswalkSymbol(layer, symbolList, sourceNorm, { heightFromLaser: false });
+        if (!kept || crosswalkSymbol(layer, symbolList, sourceNorm, { heightFromLaser: true }) !== null) continue;
+        if (on) next.delete(layer.name); else next.set(layer.name, kept);
+      }
+      return next;
+    });
+  }, [file, layers, symbolList]);
+
+  /**
+   * Guiden «Slå ihop kartor» (ägaren 2026-12-03): i grundkartans utkast bara kurvbilden (för hela kartan, när källkartornas kurvor
+   * lämnats) eller allt utom kurvbilden (i en lucka mellan kartorna, när kurvbilden redan ligger i kartan). Lagren som inte ska
+   * med hoppas över; «all» tar med alla igen.
+   */
+  const presetHeight = useCallback((mode: "only" | "without" | "all") => {
+    setSkipped(new Set(mode === "all" ? [] : layers.flatMap(layer => {
+      const code = symbols.get(mapping.get(layer.name) ?? "")?.code.replace(/\.0$/, "");
+      const height = !!code && HEIGHT_TARGET_CODES.has(code);
+      return (mode === "only" ? !height : height) ? [layer.name] : [];
+    })));
+  }, [layers, mapping, symbols]);
+
+  /** Klipp den inlästa filen mot en etapp (eller inte alls): kandidaterna räknas om. */
+  const clipToArea = useCallback((area: { readonly areaId: string; readonly polygon: readonly (readonly { x: number; y: number }[])[] } | undefined) => {
+    setStage(area?.polygon); setStageAreaId(area?.areaId); setFit(undefined);
+  }, []);
 
   /** Spara lagrens val som en profil (ersätter samma namn); symbolerna sparas som nummer så att profilen gäller andra kartor. */
   const saveProfile = useCallback(async (name: string, shareWithClub: boolean): Promise<boolean> => {
@@ -214,9 +263,10 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
     try {
       const read = await readVectorFiles(files);
       if (!read) { setProblem("unsupported"); return; }
-      show(read.name, read.data); allowPrimary(read.data);
+      show(read.name, read.data);
+      if (!read.data.sourceMap) allowPrimary(read.data);
     } catch (error) {
-      setProblem(error instanceof VectorParseError ? error.message : "unsupported");
+      setProblem(error instanceof VectorParseError || error instanceof MapFileError ? error.message : "unsupported");
     }
   }, [show, base, allowPrimary]);
 
@@ -248,9 +298,11 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
       built, fields, maskBuilt: maskBuiltOn, symbols: [...symbols.values()].map(symbol => [symbol.id, symbol.code, symbol.kind] as const),
       // Ägaren 2026-11-23: kantlinjer runt de inlästa husen när kartans byggnad är en yta utan egen kant (och 521.1 finns).
       buildingEdge: autoBuildingEdgeOf([...symbols.values()]),
+      // Ägaren 2026-12-03: en annan orienteringskartas trappor är redan trapplinjer.
+      stairsAsDrawn: !!file?.data.sourceMap,
       sprintClean: sprint && sprintCleanOn ? { builtMetres, built: { polygons: [...built, ...paved.roads].map(toRings), lines: paved.edges.map(toRing) },
         roads: { polygons: paved.roads.map(toRings), lines: paved.edges.map(toRing) } } : undefined };
-  }, [georeference, crs, mapping, symbols, bounds, clip, stage, fitted, skipped, normed, view.area, built, fields, maskBuiltOn, sprint, sprintCleanOn, builtMetres, paved]);
+  }, [georeference, crs, mapping, symbols, bounds, clip, stage, fitted, skipped, normed, view.area, built, fields, maskBuiltOn, sprint, sprintCleanOn, builtMetres, paved, file]);
   const [computed, setComputed] = useState<{ name: string; features: readonly SourceFeature[]; input: CandidateInput; result: CandidateResult | undefined }>();
   useEffect(() => {
     if (!file || !input) return;
@@ -316,10 +368,12 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
       if (response.status !== 200 && response.status !== 201) { setProblem(response.status); setProgress(undefined); return; }
       setProgress({ done: index + 1, total: parts.length });
     }
-    setProgress(undefined); setSent(parts.length); setFile(undefined); setLayers([]); setMapping(new Map());
+    setProgress(undefined); setSent(parts.length);
+    if (file.data.sourceMap) setLastPlaced({ fileName: file.name, areaId: stageAreaId, year: file.data.sourceMap.year, objects: objects.length });
+    setFile(undefined); setLayers([]); setMapping(new Map());
     if (primaryEligible && primaryOn) void markPrimary(file.name, objects, new Set(edits.map(edit => edit.key)));
     onSent();
-  }, [file, result, computing, base, onSent, primaryEligible, primaryOn, markPrimary, georeference, symbols, norm]);
+  }, [file, result, computing, base, onSent, primaryEligible, primaryOn, markPrimary, georeference, symbols, norm, stageAreaId]);
 
   /**
    * Ägaren 2026-11-10 («godkännas i ett svep»): alla kandidater läggs i kartan som egna ändringar i ett steg (Ångra tar bort
@@ -365,7 +419,9 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
       // K4c: en huvudkälla sparas med området och slagen ur det som lades in, och O-Tid frågar om OpenStreetMaps objekt där.
       if (primaryEligible && primaryOn) void markPrimary(file.name, objects, new Set(adds.map(change => change.key)));
       // Antalet nya objekt: allt som lades in utom borttagningarna (lutningsstrecken som följde med räknas med).
-      setAccepted(Math.max(0, count - removals.length)); setFile(undefined); setLayers([]); setMapping(new Map()); setMode("add");
+      setAccepted(Math.max(0, count - removals.length));
+      if (file.data.sourceMap && count > 0) setLastPlaced({ fileName: file.name, areaId: stageAreaId, year: file.data.sourceMap.year, objects: objects.length });
+      setFile(undefined); setLayers([]); setMapping(new Map()); setMode("add");
     };
     setExtended(undefined);
     if (mode === "add" || !session) { finish([]); return; }
@@ -423,7 +479,7 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
       });
     };
     next(0);
-  }, [file, result, computing, commitMany, origin, georeference, symbols, bounds, markingText, calm, clear, mode, session, layers, mapping, base, primaryEligible, primaryOn, markPrimary, norm]);
+  }, [file, result, computing, commitMany, origin, georeference, symbols, bounds, markingText, calm, clear, mode, session, layers, mapping, base, primaryEligible, primaryOn, markPrimary, norm, stageAreaId]);
 
   const choose = useCallback((layer: string, symbolId: string) => setMapping(current => {
     const next = new Map(current);
@@ -560,6 +616,8 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
     metersPerMm: georeference ? georeference.scale / 1000 : 1, problem, setProblem, progress, sent, dwgSent, open, openData, refine, fetchOsm, fetching, propose, cancel,
     accept, accepted, canAccept: !!commitMany && view.viewer.canEdit,
     profile, saveProfile, canShareProfile: !!view.club,
+    /** Sammanslagning av kartor (ägaren 2026-12-03): etappen filen klipps mot, kurvorna ur lasern och den senast inlagda kartfilen. */
+    stage, stageAreaId, clipToArea, heightFromLaser, setHeightFromLaser, lastPlaced, presetHeight,
     hideOnMap, setHideOnMap, skipped,
     toggleLayer: (layer: string) => setSkipped(current => { const next = new Set(current); if (next.has(layer)) next.delete(layer); else next.add(layer); return next; }),
     normed, setNormed, maskBuiltOn, setMaskBuiltOn, sprintCleanOn, setSprintCleanOn, builtMetres, setBuiltMetres, candidates: hideOnMap ? NO_CANDIDATES : result?.objects ?? primary.question?.objects ?? NO_CANDIDATES, canImport: view.viewer.canPropose,

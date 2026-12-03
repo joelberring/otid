@@ -50,6 +50,11 @@ export interface CandidateInput {
    * huvudkälla som redan lästs in), i kartans mm; kandidaternas egna hus, hårdgjorda ytor, kanter och tomter räknas också.
    */
   readonly sprintClean?: { readonly builtMetres: number; readonly built?: Shapes | undefined; readonly roads?: Shapes | undefined } | undefined;
+  /**
+   * Ägaren 2026-12-03: underlaget är en annan orienteringskarta, där trapporna redan är trapplinjer (inte baskartans steg). De
+   * byggs då inte om ur steg; de läggs in som de är.
+   */
+  readonly stairsAsDrawn?: boolean | undefined;
 }
 
 /** Vad sprintreglerna tog bort: sankmark och vattendrag, stigar och små kantringar (objekt borttagna eller klippta). */
@@ -107,7 +112,7 @@ export function computeCandidates(features: readonly SourceFeature[], input: Can
       return fit ? applyFit(fit, at) : at;
     };
     const options = { mapping: targets, toMap, bounds: clip ?? input.bounds,
-      stairs: { symbols: stairSymbols, scale: georeference.scale },
+      stairs: input.stairsAsDrawn ? undefined : { symbols: stairSymbols, scale: georeference.scale },
       // Kartans område (polygonen) klipper också, utom när en etapp valts (den har sin ruta).
       polygon: clip ? undefined : input.area };
     const clean = input.sprintClean;

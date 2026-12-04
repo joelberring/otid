@@ -2381,3 +2381,8 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 
 - Ny löparvariabel `{bricka}`: deltagarens aktiva egna bricka (tom vid hyrbricka eller ingen) från Kartor till starten till kartan, PDF-jobbet och tryckarens länk; i variabellistan och hjälptexterna. ADR-0213 tillägg 2026-12-03.
 - Verifierat: enhetstester, typecheck, lint, hela testsviten, integration adr-0217/0213/0231, steg-61/65 mot PostgreSQL. Inte provat: e2e och webbläsare.
+
+## Ärvd klippning följer terrängen (2026-12-04, grenen klipp-skala)
+
+- Ett ark i en annan layout som ärver huvudlayoutens klippning får den omräknad via kartans mm (ADR-0217 tillägg 2026-12-04); går ramen inte att räkna ut ärvs ingen klippning och arket säger det.
+- Verifierat: se commit (enhetstester, typecheck, lint, hela testsviten; golden-testerna orörda). Inte provat: e2e och webbläsare.

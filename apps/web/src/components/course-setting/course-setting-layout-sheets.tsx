@@ -9,7 +9,7 @@ import { layoutEn } from "../../i18n/course-setting-layout-en";
 import { useLanguage, useTexts } from "../language-provider";
 import { sheetLayoutName } from "../../lib/built-in-names";
 import {
-  expandPartItems, layoutDocument, sheetLayoutOfLayout, MAIN_LAYOUT, paperAnchorOf, printAreaOf, printSheetGroups, runnerBackSheet, RUNNER_BACK,
+  expandPartItems, inheritedClipLost, layoutDocumentFollowingClip, sheetLayoutOfLayout, MAIN_LAYOUT, paperAnchorOf, printAreaOf, printSheetGroups, runnerBackSheet, RUNNER_BACK,
   type CourseSettingDocument, type CourseSettingEdit, type SheetLayout, type MapRect, type PaperRect, type PaperTemplate, type Sheet,
   type SheetDescription, type SheetFrame, type SheetItem
 } from "@o-tid/course-setting";
@@ -63,7 +63,8 @@ export function LayoutSheets({ raceId, document, layout, focus, canEdit, save, m
   const outputText = useTexts(printOutputSv, printOutputEn);
   const printText = useTexts(coursePrintSv, coursePrintEn);
   const text = useTexts(layoutSv, layoutEn);
-  const projected = useMemo(() => layoutDocument(document, layout), [document, layout]);
+  // ADR-0217 tillägg 2026-12-04: ärvd klippning räknas om via kartans mm (följer terrängen i layoutens skala och papper).
+  const projected = useMemo(() => layoutDocumentFollowingClip(document, layout, { mapBounds }), [document, layout, mapBounds]);
   const sheetSave = useMemo(() => (edits: CourseSettingEdit[]) => save(sheetEdits(document, layout, edits)), [save, document, layout]);
   const [chosen, setChosen] = useState<readonly string[]>([focus]);
   const [back, setBack] = useState(false);
@@ -180,7 +181,8 @@ export function LayoutSheets({ raceId, document, layout, focus, canEdit, save, m
       onApplyTemplate={applyTemplate} onPrintMarked={keys => setPrintOnly(new Set(keys))}
       thumb={card => <SheetView sheet={sheets[card.index]!.sheet} index={1000 + card.index} symbols={symbols} images={images} colorsKey={colors.colorsKey}
         courseColor={colors.courseColor} courseLine={colors.courseLine} numberOutline={colors.numberOutline} label={card.label} pressLayers={colors.pressLayers} testId="print-thumb" paper={{ ...paperSpace.interaction, editable: false }} />} />
-    {adjustable && <AdjustPanel document={document} layout={layout} course={focus} scale={sheets[0]?.sheet.frames[0]?.printScale} canEdit={canEdit} save={save} />}
+    {adjustable && <AdjustPanel document={document} layout={layout} course={focus} scale={sheets[0]?.sheet.frames[0]?.printScale} canEdit={canEdit} save={save}
+      clipLost={inheritedClipLost(document, projected, focus)} />}
     <div className={printStyles.editorBody}>
       <div className={printStyles.sheets}>
         {sheets.map((item, index) => <div key={item.key} id={`print-sheet-${index}`} className={`${printStyles.sheetSlot} ${styles.sheetWrap}`}

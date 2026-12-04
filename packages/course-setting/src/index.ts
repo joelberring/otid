@@ -111,6 +111,7 @@ export * from "./paper-qr";
 export * from "./paper-white";
 export { expandPartItems, printSheetGroups, type SheetGroup, type SheetGroupOptions, type PrintSheetsLayout } from "./print-sheets";
 export * from "./print-layouts";
+export { clipBetweenFrames, courseClipFrame, inheritedClipLost, layoutDocumentFollowingClip, type ClipFrame } from "./layout-clip";
 export { fileTitleDiffers, printedTitle, withPrintedTitle } from "./print-title";
 export { DESCRIPTION_TITLE_REF } from "./description-layout";
 export * from "./print-layout-edit";

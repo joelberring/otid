@@ -17,7 +17,8 @@ import { whiteAreasOnFrame } from "./paper-white";
 import { trainingPieceSheets } from "./training-print";
 import { withPrintedTitle } from "./print-title";
 import type { PaperLinks } from "./paper-qr";
-import { findPrintLayout, layoutDocument, sheetLayoutOfLayout, MAIN_LAYOUT, singleMapTemplate } from "./print-layouts";
+import { layoutDocumentFollowingClip } from "./layout-clip";
+import { findPrintLayout, sheetLayoutOfLayout, MAIN_LAYOUT, singleMapTemplate } from "./print-layouts";
 
 export type PrintSheetsLayout =
   | { readonly kind: "TEMPLATE"; readonly template: SheetLayout; readonly perRunner?: boolean | undefined; readonly duplex?: boolean | undefined;
@@ -68,7 +69,8 @@ export function printSheetGroups(source: Parameters<typeof layoutCoursePage>[0],
   const document = withPrintedTitle(source, options.raceTitle);
   if (!items.some(item => item.layout !== undefined && item.layout !== MAIN_LAYOUT)) return withMapPasses(document, sheetGroups(document, layout, items, options));
   // ADR-0217: arken per layout. Varje följd av kartor i samma layout läggs ut på dokumentet som utskriften ser det för
-  // layouten (`layoutDocument`: layoutens skala och papper, arkets utsnitt, papper och justeringar) med layoutens "Kartor per ark".
+  // layouten (`layoutDocument`: layoutens skala och papper, arkets utsnitt, papper och justeringar; ärvd klippning omräknad via
+  // kartans mm, `layoutDocumentFollowingClip`) med layoutens "Kartor per ark".
   // Projektionen återanvänds per layout-id så att varvade löparark delar samma `layout()`-memo.
   const projectedByLayout = new Map<string, Parameters<typeof layoutCoursePage>[0]>();
   const out: SheetGroup[] = [];
@@ -82,7 +84,7 @@ export function printSheetGroups(source: Parameters<typeof layoutCoursePage>[0],
     let projected = projectedByLayout.get(id);
     if (!projected) {
       try {
-        projected = layoutDocument(document, id);
+        projected = layoutDocumentFollowingClip(document, id, { mapBounds: options.mapBounds });
         projectedByLayout.set(id, projected);
       } catch (error) {
         if (!options.onError) throw error;

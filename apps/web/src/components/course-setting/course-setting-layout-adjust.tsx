@@ -15,8 +15,10 @@ import styles from "./course-setting-layout.module.css";
  * ADR-0217 beslut 4: "Justera för 1:7 500". Antalet justeringar, de justerade numren ("Som i banläggningen"), ringavbrotten per
  * kontroll och sträckavbrotten per sträcka i layouten, och "Ta bort justeringar". Numren dras på arket.
  */
-export function AdjustPanel({ document, layout, course, scale, canEdit, save }: { document: CourseSettingDocument; layout: string; course: string;
-  scale: number | undefined; canEdit: boolean; save: (edits: CourseSettingEdit[]) => Promise<boolean> }) {
+export function AdjustPanel({ document, layout, course, scale, canEdit, save, clipLost }: { document: CourseSettingDocument; layout: string; course: string;
+  scale: number | undefined; canEdit: boolean; save: (edits: CourseSettingEdit[]) => Promise<boolean>;
+  /** ADR-0217 tillägg 2026-12-04: huvudlayoutens klippning gick inte att räkna om till layoutens ram. */
+  clipLost?: boolean | undefined }) {
   const text = useTexts(layoutSv, layoutEn);
   const found = findPrintLayout(document, layout);
   if (layout === MAIN_LAYOUT || course === "ALL_CONTROLS" || !found) {
@@ -37,6 +39,7 @@ export function AdjustPanel({ document, layout, course, scale, canEdit, save }: 
     <p className={styles.muted}>{text.sheet.adjustHelp}</p>
     <p data-testid="layout-adjust-count">{text.sheet.adjustments(count)}</p>
     <p className={styles.muted} data-testid="layout-paper-source" data-own={ownPaper ? "" : undefined}>{text.sheet.paperSource(ownPaper, hasTemplate)}
+      {clipLost && !ownPaper && <> <span data-testid="layout-clip-lost">{text.sheet.clipLost}</span></>}
       {ownPaper && <> <Button variant="quiet" disabled={!canEdit} data-testid="layout-paper-reset"
         onClick={() => void save([{ type: "SET_PAPER_LAYOUT", course, layout: null, printLayout: layout }])}>{text.sheet.resetPaper(hasTemplate)}</Button></>}</p>
     {adjustments.numbers.length > 0 && <ul className={styles.list}>{adjustments.numbers.map(cc => {

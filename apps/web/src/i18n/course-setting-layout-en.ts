@@ -79,6 +79,7 @@ export const layoutEn: Texts<typeof layoutSv> = {
     gapsReset: "As in the course setting",
     paperSource: (own: boolean, template: boolean) => own ? "The paper (cropping, texts, images) is the sheet's own."
       : template ? "The paper follows the layout's template until you change it here." : "The paper (cropping, texts, images) follows the main layout until you change it here.",
+    clipLost: "The cropping does not carry over to another scale – draw a new one under Cropping the map.",
     resetPaper: (template: boolean) => template ? "Reset to the template" : "As the main layout",
   },
   classes: {

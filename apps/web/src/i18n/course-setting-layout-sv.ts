@@ -77,6 +77,7 @@ export const layoutSv = {
     gapsReset: "Som i banläggningen",
     paperSource: (own: boolean, template: boolean) => own ? "Papperet (klippning, texter, bilder) är eget för arket."
       : template ? "Papperet följer layoutens mall tills du ändrar det här." : "Papperet (klippning, texter, bilder) följer huvudlayouten tills du ändrar det här.",
+    clipLost: "Klippningen följer inte med till en annan skala – rita en ny under Klippning av kartan.",
     resetPaper: (template: boolean) => template ? "Återställ till mallen" : "Som huvudlayouten",
   },
   classes: {

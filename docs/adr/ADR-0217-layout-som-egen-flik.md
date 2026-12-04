@@ -80,3 +80,15 @@ delarnas papper) tills arket ändras; har layouten en mall gäller mallen som f�
 - **Arket** bana × layout finns när en löpare har layouten (layoutens förval för utsnittet som för klasser); överblicken
   räknar löparen i den layouten och rutan «Löpare med egen layout» i Layout varnar när banan inte ryms.
 - Klassernas kartor (läget Klasser i Utskrift, antal per klass) räknar fortfarande löparen i klassens layout.
+
+## Tillägg 2026-12-04 (ägaren: ärvd klippning i en annan skala klippte bort halva banan)
+
+- Klippningen (`PaperClip`) står i ramens mm på papperet. Ett ark i en layout utan mall som ärver huvudlayoutens papper
+  (banans, delens eller via banans mall) får nu klippningen **omräknad via kartans mm**: huvudarkets ram och transform
+  (papper → karta), sedan arkets egen ram och transform (karta → papper), så att den täcker samma terräng
+  (`layoutDocumentFollowingClip`, `packages/course-setting/src/layout-clip.ts`). En rektangel förblir en rektangel.
+- Ramarna räknas som utskriften gör: layoutens «Kartor per ark», annars en sida per bana (första sidan, utan rubrik).
+  Samma ram (samma skala, papper och utsnitt) ger exakt samma klippning. Går en ram inte att räkna ut ärvs ingen
+  klippning, och arket säger «Klippningen följer inte med till en annan skala – rita en ny under Klippning av kartan.»
+- Gäller PDF:en, förhandsvisningen och överblickens status (alla via `printSheetGroups` respektive layoutens arkvy).
+  Texter, bilder, logotyper, vita ytor och beskrivningen ärvs som förut i papperets mm. En layout med egen mall berörs inte.

@@ -10,7 +10,8 @@ import type { DbExecutor } from "./snapshot";
  * Vilka rader som hör till följer databasens främmande nycklar: en rad tas bort om den pekar på en rad
  * som tas bort. Raderna samlas först i temporära tabeller och tas sedan bort barn före förälder.
  * Nycklar med ON DELETE SET NULL följs inte: barnraden bevaras och databasen nollställer nyckeln när föräldern tas bort.
- * Uppskjutna nycklar (DEFERRABLE) kontrolleras vid commit och styr inte ordningen. Nya tabeller med
+ * Uppskjutna nycklar (DEFERRABLE) kontrolleras vid commit och styr inte ordningen. Tabeller som pekar på varandra med
+ * omedelbara nycklar (klass och lottningens klassrad) tas bort i ett och samma kommando. Nya tabeller med
  * nycklar kommer därför med automatiskt. Skyddstriggrarna släpper igenom DELETE bara när
  * `otid.purge` är satt i samma transaktion (migration 0099).
  */
@@ -123,7 +124,18 @@ export async function purgeRows(tx: DbExecutor, root: PurgeRoot, ids: readonly s
       key.child !== table && !key.deferrable && remaining.has(key.child)));
     let ready = readyBy(allKeys);
     if (ready.length === 0) ready = readyBy(keys);
-    if (ready.length === 0) throw new Error(`Borttagningen har en cykel av omedelbara nycklar: ${[...remaining].join(", ")}`);
+    if (ready.length === 0) {
+      // En cykel av omedelbara nycklar (klassen pekar på sin gällande lottning, lottningens rad på klassen): raderna tas bort
+      // i ett enda kommando. Nycklarna kontrolleras när kommandot är klart, och då är både barn och förälder borta.
+      const stuck = [...remaining].sort();
+      const parts = stuck.map((table, index) =>
+        `d${index} as (delete from ${quote(table)} where ctid in (select purge_ctid from ${marked.get(table)}) returning 1)`);
+      const counts = stuck.map((_, index) => `(select count(*) from d${index})::int as c${index}`);
+      const result = await tx.execute<Record<string, number>>(sql.raw(`with ${parts.join(", ")} select ${counts.join(", ")}`));
+      stuck.forEach((table, index) => deleted.set(table, Number(result.rows[0]?.[`c${index}`] ?? 0)));
+      remaining.clear();
+      break;
+    }
     for (const table of ready.sort()) {
       const result = await tx.execute(sql.raw(`delete from ${quote(table)} where ctid in (select purge_ctid from ${marked.get(table)})`));
       deleted.set(table, result.rowCount ?? 0);

@@ -3,13 +3,14 @@
 import { publicResultEn, publicResultSv } from "../../i18n/public-en";
 import { useEffect, useRef, useState } from "react";
 import { raceAdministratorEn } from "../../i18n/workspace-admin-en";
-import { useTexts } from "../language-provider";
+import { useLanguage, useTexts } from "../language-provider";
 import styles from "./readout-control.module.css";
 import workspaceStyles from "../race-administrator-workspace.module.css";
 import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
 import { courseVariantsSv } from "../../i18n/course-variants-sv";
 import { courseVariantsEn } from "../../i18n/workspace-tools-en";
 import { formatClockTime } from "../../lib/clock-time";
+import { recentDay } from "../../lib/human-date";
 import { inRaceDay, raceDayStarted } from "@o-tid/domain";
 import { awaitingStart, inForest, mispunchedEntries } from "../../lib/section-status";
 import { resultDuration } from "./types";
@@ -150,10 +151,12 @@ export function MispunchedList({ ws }: { ws: Workspace }) {
 function LatestReadouts({ ws }: { ws: Workspace }) {
   const resultText = useTexts(publicResultSv, publicResultEn);
   const text = useTexts(raceAdministratorSv, raceAdministratorEn);
+  const language = useLanguage();
   const { latestReadouts } = ws;
   if (!latestReadouts) return <p>{text.controlNotLoaded}</p>;
   if (latestReadouts.rows.length === 0) return <p>{text.controlLatestNone}</p>;
   const tone = (status: string): StatusTone => status === "OK" ? "ok" : status === "MP" || status === "DSQ" ? "error" : "neutral";
+  const now = new Date();
   // Steg F7 (C04): tabell med tid, namn, klass, sluttid och beskedet med tecken och ord; i telefonen (C08) en tät rad per avläsning.
   return <table className={styles.latestTable}>
     <thead><tr><th scope="col">{text.controlLatestTime}</th><th scope="col">{text.controlLatestName}</th>
@@ -161,8 +164,12 @@ function LatestReadouts({ ws }: { ws: Workspace }) {
     <tbody>{latestReadouts.rows.slice(0, 10).map(row => {
       const result = row.state === "ACTIVE_RESULT" ? row.result : undefined;
       const elapsed = result && "elapsedMs" in result && result.elapsedMs !== undefined ? resultDuration(result.elapsedMs) : "–";
+      // En rad från en annan dag (ej start anmäld i förväg, en avläsning dagen före) får datumet före klockslaget.
+      const day = recentDay(row.registeredAt, language, latestReadouts.timeZone, now);
       return <tr key={`${row.slot}-${row.selectedRevision}`}>
         <td className={styles.latestTime}><time dateTime={row.registeredAt}>
+          {day.kind !== "today" && <span className={styles.latestDay} data-testid="latest-day">
+            {day.kind === "yesterday" ? text.controlLatestYesterday : day.text}</span>}
           {formatClockTime(row.registeredAt, latestReadouts.timeZone).slice(0, 5).replace(":", ".")}</time></td>
         <th scope="row">{row.givenName} {row.familyName}</th>
         <td className={styles.latestClass}>{row.className}</td>

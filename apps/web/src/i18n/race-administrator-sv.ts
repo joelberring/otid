@@ -30,7 +30,7 @@ export const raceAdministratorSv = {
   controlOngoing: "Pågår",
   controlSpeaker: "Speaker",
   controlReadOut: "Avlästa",
-  controlLatestTime: "Tid",
+  controlLatestTime: "Tid", controlLatestYesterday: "i går",
   controlLatestName: "Namn",
   controlLatestClass: "Klass",
   controlLatestElapsed: "Sluttid",

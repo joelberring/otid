@@ -62,7 +62,7 @@ export const raceAdministratorEn: AdminTexts = {
   controlOngoing: "Ongoing",
   controlSpeaker: "Speaker",
   controlReadOut: "Read out",
-  controlLatestTime: "Time",
+  controlLatestTime: "Time", controlLatestYesterday: "yesterday",
   controlLatestName: "Name",
   controlLatestClass: "Class",
   controlLatestElapsed: "Time taken",

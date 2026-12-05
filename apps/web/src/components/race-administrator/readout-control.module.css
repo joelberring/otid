@@ -42,6 +42,7 @@
 .latestTable tbody th { color: var(--ink); font-size: var(--text-row); font-weight: 600; overflow-wrap: anywhere; }
 .latestTime, .latestElapsed { font-family: var(--font-dense); font-weight: 600; white-space: nowrap; }
 .latestTime { width: 5rem; }
+.latestDay { display: block; color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
 .latestClass { width: 6rem; }
 .latestElapsed { width: 7rem; }
 .latestVerdict { font-weight: 600; }

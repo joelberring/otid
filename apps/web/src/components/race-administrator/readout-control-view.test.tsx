@@ -63,6 +63,15 @@ describe("ReadoutControlView", () => {
     expect(html).toContain("Öppna Ada Ek");
   });
 
+  it("visar dagen före klockslaget för en rad från en annan dag (ej start anmäld i förväg)", () => {
+    const row = (registeredAt: string, slot: string) => ({ slot, selectedRevision: 1, registeredAt, givenName: "Bo", familyName: "Ek",
+      className: "H21", state: "ACTIVE_RESULT", result: { status: "DNS" } });
+    const html = renderToStaticMarkup(<ReadoutControlView ws={fakeWorkspace({ latestReadouts: { timeZone: "Europe/Stockholm",
+      rows: [row("2020-12-02T19:19:00.000Z", "a"), row(new Date().toISOString(), "b")] } as unknown as Workspace["latestReadouts"] })} />);
+    expect(html.match(/data-testid="latest-day"/g)).toHaveLength(1);
+    expect(html).toContain(">2 dec 2020</span>20.19");
+  });
+
   it("ger funktionärer en direkt knapp för manuell återkomst i Kvar i skogen-kortet", () => {
     const html = renderToStaticMarkup(<ReadoutControlView ws={fakeWorkspace({ functionary: true })} />);
     expect(html).toContain("Manuell återkomst");

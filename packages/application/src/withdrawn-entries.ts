@@ -46,6 +46,8 @@ async function candidates(tx: DbExecutor, raceId: string, race: RaceFacts, now: 
       isNull(schema.entries.dnsKeptAt), entryId ? eq(schema.entries.id, entryId) : undefined))
     .orderBy(asc(schema.entries.familyName), asc(schema.entries.givenName), asc(schema.entries.id)).limit(10_001);
   if (entries.length === 0) return [];
+  // Svensk ordning (å, ä, ö sist) oavsett databasens kollationering.
+  entries.sort((a, b) => a.familyName.localeCompare(b.familyName, "sv") || a.givenName.localeCompare(b.givenName, "sv") || a.id.localeCompare(b.id));
   // Den senaste revisionen per löpare: ej start som beslut (från Eventor eller för hand), satt före tävlingsdagen.
   const heads = await tx.selectDistinctOn([schema.resultRevisions.entryId], { entryId: schema.resultRevisions.entryId,
     status: schema.resultRevisions.status, cause: schema.resultRevisions.cause, actorAccountId: schema.resultRevisions.actorAccountId,

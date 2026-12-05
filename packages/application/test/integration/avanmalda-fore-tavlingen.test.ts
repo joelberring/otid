@@ -156,7 +156,9 @@ async function manualDidNotStart(proof: Proof, entryId: string) {
 }
 
 const withdrawnRows = (value: SyncPreviewResponse) => value.rows.filter(row => row.kind === "WITHDRAWN")
-  .map(row => ({ label: row.label, suggested: row.withdrawal?.suggested ?? null }));
+  .map(row => ({ label: row.label, suggested: row.withdrawal?.suggested ?? null }))
+  // Radernas ordning följer databasens kollationering (olika på olika maskiner); testet jämför efter efternamn.
+  .sort((a, b) => a.label.split(" ").at(-1)!.localeCompare(b.label.split(" ").at(-1)!, "sv"));
 
 describe("avanmälda i Eventor före tävlingen (ADR-0170 tillägg 2026-12-05)", () => {
   it("före stoppet stryks, efter blir återbud, val per rad, avläst blir konflikt och tävlingsdagen ger ej start", async () => {

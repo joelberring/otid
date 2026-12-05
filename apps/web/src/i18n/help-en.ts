@@ -132,6 +132,11 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
         "Save the club's API key and choose the event with ”Show the club's events”.",
         "”Fetch from Eventor” fetches classes and entries. You see the differences before anything is saved.",
         "”Change event” if it was the wrong event. ”Update from Eventor” when the entries change.",
+        "Withdrawn before race day: before the ”Ordinary entry deadline” the runner is removed, after it a late withdrawal who pays. Choose per runner.",
+        "Set the deadline under ”Settings” → ”Entry deadline and payment”; empty = one week before the race at 23.59.",
+        "Removed runners and late withdrawals are gone from all lists and exports (also the IOF file). See ”Late withdrawals (pay)” under ”Results”.",
+        "From race day it becomes did not start. A runner who enters again is shown in the review and can be restored.",
+        "Runners who have been did not start since before the race come up as Withdrawn before the race under ”Entries”: remove, late withdrawal or keep.",
         "”Update the runner database from Eventor” gives ”Suggestions from the runner database” when you type a name."
       ],
       "Click a runner in the list to open the participant card. There you change name, club and start time, and under ”Correct” everything that changes the result: status, time, controls, class, variant and card.",

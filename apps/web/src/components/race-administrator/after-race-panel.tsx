@@ -37,6 +37,7 @@ import { resultsOfficialSv } from "../../i18n/results-official-sv";
 import { decisionReviewSv } from "../../i18n/decision-review-sv";
 import { DecisionReviewList } from "./decision-review";
 import { AddedEntriesSection } from "./paid-on-site";
+import { LateWithdrawalsSection, WithdrawnBeforeRaceNotice } from "./withdrawn-entries";
 import { ClubArchiveReminder } from "./club-archive-section";
 import { joinRaceParts, raceTitle } from "@o-tid/domain";
 
@@ -93,6 +94,8 @@ export function AfterRacePanel({ ws }: { ws: Workspace }) {
       </nav>} />
     {/* ADR-0209: påminnelsen efter tävlingen (bara när det finns en klubbyta där kontot är administratör). */}
     {/* Hämtas när Resultat visas, så att banor som lästs in under tiden räknas. */}
+    {/* ADR-0170 tillägg 2026-12-05: avanmälda som står som ej start före tävlingsdagen avgörs under Anmälda. */}
+    {shows("RESULTS") && <WithdrawnBeforeRaceNotice ws={ws} />}
     {shows("RESULTS") && <ClubArchiveReminder raceId={raceId} onOpen={() => ws.navigateStep("SETTINGS")} />}
     {data && mispunchedEntries(data).length > 0 && <section className={controlStyles.controlCard} aria-labelledby={`control-mp-${raceId}`}>
       <MispunchedList ws={ws} />
@@ -155,6 +158,8 @@ export function AfterRacePanel({ ws }: { ws: Workspace }) {
     </Disclosure>
     {/* ADR-0170 tillägg 2026-12-01: de som lagts till i O-Tid, underlag för fakturering (avgifterna faktureras i Eventor). */}
     <AddedEntriesSection ws={ws} />
+    {/* ADR-0170 tillägg 2026-12-05: återbud (avanmälda efter anmälningsstoppet) ska betala; dolda i alla listor. */}
+    <LateWithdrawalsSection ws={ws} />
     {/* PLAN.md steg 31: alla med avläsning på en gång, med förhandsvisning av statusbyten. */}
     <RecalculateRace raceId={raceId} onChanged={ws.reloadQuietly} />
     </div>

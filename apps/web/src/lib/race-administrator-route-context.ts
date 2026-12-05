@@ -54,6 +54,7 @@ import { loadStartDrawSetupAsAdmin, previewStartDrawAsAdmin, commitStartDrawAsAd
   receiveUninterpretedReadout, listUninterpretedReadoutsAsAdmin, rereadUninterpretedReadoutAsAdmin,
   readPartyAsAdmin, changePartyAsAdmin, setPartyGuestAsAdmin, registerPartyDeskEventAsAdmin, savePartyLogoAsAdmin,
   previewSelfRegistrationCleanupAsAdmin, strikeSelfRegisteredAsAdmin, listAddedEntriesAsAdmin, readEntryPaidOnSiteAsAdmin,
+  listWithdrawnBeforeRaceAsAdmin, decideWithdrawnBeforeRaceAsAdmin, listLateWithdrawalsAsAdmin,
   setEntryPaidOnSiteAsAdmin } from "@o-tid/application";
 import {
   adminFailure as failure,
@@ -196,6 +197,9 @@ export const raceAdministratorServices = { conflictCandidate: readStartCheckinCo
   selfRegistrationCleanup: previewSelfRegistrationCleanupAsAdmin, strikeSelfRegistered: strikeSelfRegisteredAsAdmin,
   // ADR-0170 tillägg 2026-12-01: "Betald på plats" och "Tillagda i O-Tid" (underlag för fakturering).
   addedEntries: listAddedEntriesAsAdmin, entryPaidOnSite: readEntryPaidOnSiteAsAdmin, setEntryPaidOnSite: setEntryPaidOnSiteAsAdmin,
+  // ADR-0170 tillägg 2026-12-05: "Avanmälda före tävlingen" och "Återbud (ska betala)".
+  withdrawnBeforeRace: listWithdrawnBeforeRaceAsAdmin, decideWithdrawnBeforeRace: decideWithdrawnBeforeRaceAsAdmin,
+  lateWithdrawals: listLateWithdrawalsAsAdmin,
   // ADR-0225: bingoorientering med telefonen.
   bingo: readBingoAsAdmin, bingoSetting: setBingoAsAdmin,
   // ADR-0228: Mastermind med kontroller sparas på servern.
@@ -228,6 +232,7 @@ export type RaceAdministratorAction = { kind: "conflict-candidate"; entryId: str
   { kind: "class-result-recalculation"; classId: string } | { kind: "effective-result"; entryId: string } | { kind: "speaker-board" } |
   { kind: "identity-candidates" } | { kind: "identity"; entryId: string } | { kind: "registration" } | { kind: "registration-candidates" } |
   { kind: "changes"; entryId: string } | { kind: "added-entries" } | { kind: "entry-paid-on-site"; entryId: string } |
+  { kind: "withdrawn-before-race" } | { kind: "late-withdrawals" } |
   { kind: "race-map" } | { kind: "race-map-image" } | { kind: "race-map-georeference" } | { kind: "race-map-source"; sha256?: string } | { kind: "race-map-project" } | { kind: "participant-route" } |
   { kind: "route-choice" } | { kind: "route-choice-settings" } | { kind: "route-choice-published" } | { kind: "route-choice-calibration"; courseId: string } |
   { kind: "course-setting" } | { kind: "course-setting-import" } | { kind: "course-setting-revisions" } |

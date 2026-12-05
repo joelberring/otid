@@ -149,7 +149,12 @@ export const sourcesSv = {
       RELAY_CLASS_MISMATCH: "Klassen är stafett i ena källan men inte i den andra. Ändra klassen och läs in igen.",
       CLASS_CANCELLED: "Klassen är inställd i Eventor. Klassen och dess deltagare finns kvar här.",
       NOT_IN_FILE: "Banan finns inte i den nya filen. Den tas inte bort; ändra eller ta bort den själv om den inte ska användas.",
-      COURSE_IN_USE: "Banan används av klasser här."
+      COURSE_IN_USE: "Banan används av klasser här.",
+      // ADR-0170 tillägg 2026-12-05.
+      REENTERED_STRUCK: "Anmäld igen i Eventor – struken i O-Tid. Återställs om raden är vald.",
+      REENTERED_LATE: "Anmäld igen i Eventor – återbud i O-Tid. Återställs om raden är vald.",
+      REENTERED_DID_NOT_START: "Anmäld igen i Eventor – står som ej start. Ej start tas bort om raden är vald.",
+      STRUCK_IN_OTID: "Anmäld i Eventor men struken för hand i O-Tid. Inget görs: ta bort anmälan i Eventor, eller lägg till löparen igen som efteranmäld."
     } satisfies Record<SyncNote, string>,
     consequenceTitle: "Så påverkas resultaten",
     noResults: "Ingen av ändringarna påverkar resultat.",

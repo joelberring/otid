@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateTileParts, tileYear, daysBefore, humanDate, monthHeading, recentDay } from "./human-date";
+import { dateTileParts, tileYear, daysBefore, humanDate, humanDateTime, monthHeading, recentDay } from "./human-date";
 
 const ZONE = "Europe/Stockholm";
 
@@ -62,5 +62,13 @@ describe("daysBefore, dateTileParts och monthHeading", () => {
   it("månadens rubrik med stor bokstav", () => {
     expect(monthHeading("2026-11-03", "sv")).toBe("November 2026");
     expect(monthHeading("2026-05-03", "en")).toBe("May 2026");
+  });
+});
+
+describe("humanDateTime (ADR-0170 tillägg 2026-12-05)", () => {
+  it("ger datum och klockslag i tävlingens tidszon", () => {
+    expect(humanDateTime("2026-12-02T22:59:00.000Z", "sv", "Europe/Stockholm", "2026-12-05")).toBe("ons 2 dec 23.59");
+    expect(humanDateTime("2026-12-02T22:59:00.000Z", "en", "Europe/Stockholm", "2026-12-05")).toBe("Wed 2 Dec 23:59");
+    expect(humanDateTime("2027-01-02T22:59:00.000Z", "sv", "Europe/Stockholm", "2026-12-05")).toBe("lör 2 jan 2027 23.59");
   });
 });

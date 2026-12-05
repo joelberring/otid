@@ -2,7 +2,8 @@ import { useState } from "react";
 import { sourcesEn } from "../../i18n/workspace-tools-en";
 import { useTexts } from "../language-provider";
 import {
-  syncApplyResponseSchema, syncConsequenceResponseSchema, type SyncApplyRequest, type SyncConsequence, type SyncPreviewResponse
+  syncApplyResponseSchema, syncConsequenceResponseSchema, type SyncApplyRequest, type SyncConsequence, type SyncPreviewResponse,
+  type WithdrawalChoice
 } from "@o-tid/contracts";
 import { sourcesSv } from "../../i18n/sources-sv";
 import type { Workspace } from "./workspace-state";
@@ -22,11 +23,25 @@ export function useSourceReview(ws: Workspace) {
   const [consequence, setConsequence] = useState<SyncConsequence>();
   const [attempt, setAttempt] = useState<SyncApplyRequest>();
   const [message, setMessage] = useState<Message>();
+  // ADR-0170 tillägg 2026-12-05: avanmälda rader där administratören valt annat än förvalet (stryk eller återbud).
+  const [choices, setChoices] = useState<Record<string, WithdrawalChoice>>({});
 
   function show(next: SyncPreviewResponse) {
-    setPreview(next); setExcluded([]); setConsequence(next.consequence); setAttempt(undefined); setMessage(undefined);
+    setPreview(next); setExcluded([]); setChoices({}); setConsequence(next.consequence); setAttempt(undefined); setMessage(undefined);
   }
-  function close() { setPreview(undefined); setExcluded([]); setConsequence(undefined); setAttempt(undefined); }
+  function close() { setPreview(undefined); setExcluded([]); setChoices({}); setConsequence(undefined); setAttempt(undefined); }
+
+  /** Stryk eller återbud för en avanmäld rad. Påverkar inga resultat, så beskedet räknas inte om. */
+  function choose(rowId: string, choice: WithdrawalChoice) {
+    if (attempt) return;
+    const suggested = preview?.rows.find(row => row.id === rowId)?.withdrawal?.suggested;
+    if (!suggested) return;
+    setChoices(current => {
+      const next = { ...current };
+      if (choice === suggested) delete next[rowId]; else next[rowId] = choice;
+      return next;
+    });
+  }
 
   /** Bocka ur eller i en rad; beskedet räknas om för det nya urvalet. */
   async function toggle(rowId: string) {
@@ -50,7 +65,9 @@ export function useSourceReview(ws: Workspace) {
   async function apply() {
     if (!preview || !consequence || writingRef.current || !requireSession()) return;
     const value: SyncApplyRequest = attempt ?? { formatVersion: 1, requestId: crypto.randomUUID(), snapshotId: preview.snapshotId,
-      excludedRowIds: excluded, confirmResultChanges: consequence.requiresConfirmation };
+      excludedRowIds: excluded, confirmResultChanges: consequence.requiresConfirmation,
+      ...(Object.keys(choices).length > 0 ? { withdrawalChoices: Object.entries(choices).filter(([rowId]) => !excluded.includes(rowId))
+        .map(([rowId, choice]) => ({ rowId, choice })) } : {}) };
     setAttempt(value); setMessage(undefined);
     const op = beginRequest(true);
     try {
@@ -79,6 +96,9 @@ export function useSourceReview(ws: Workspace) {
     finally { finish(op); }
   }
 
-  return { preview, excluded, consequence, attempt, message, setMessage, show, close, toggle, apply };
+  return { preview, excluded, consequence, attempt, message, setMessage, show, close, toggle, apply, choices, choose,
+    timeZone: ws.data?.timeZone };
 }
 export type SourceReview = ReturnType<typeof useSourceReview>;
+/** Banläggningens överföring (banfil) har inga avanmälda och skickar inte valen (ADR-0170 tillägg 2026-12-05). */
+export type SourceReviewState = Omit<SourceReview, "choices" | "choose" | "timeZone"> & Partial<Pick<SourceReview, "choices" | "choose" | "timeZone">>;

@@ -1,4 +1,4 @@
-import { zonedDate } from "@o-tid/domain";
+import { formatZonedDateTime, zonedDate } from "@o-tid/domain";
 
 /**
  * Steg F2 (ADR-0170 tillägg 2026-11-28): datum som människor säger dem i listorna – «ons 9 dec», «Wed 9 Dec» – med år bara när
@@ -36,6 +36,16 @@ export function humanDate(date: string, language: DateLanguage, today: string, {
   const found = parts(value, language, { weekday: "short", day: "numeric", month: "short" });
   const year = date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`;
   return `${weekday ? `${found.weekday} ` : ""}${found.day} ${found.month}${year}`;
+}
+
+/**
+ * ADR-0170 tillägg 2026-12-05: ett ögonblick som datum och klockslag i tävlingens tidszon, «ons 2 dec 23.59» (engelska «Wed 2 Dec
+ * 23:59»), med år när det inte är samma som i `today`.
+ */
+export function humanDateTime(instant: string, language: DateLanguage, timeZone: string, today: string): string {
+  if (!Number.isFinite(new Date(instant).getTime())) return instant;
+  const [date = "", time = ""] = formatZonedDateTime(instant, timeZone).split(" ");
+  return `${humanDate(date, language, today)} ${language === "sv" ? time.replace(":", ".") : time}`;
 }
 
 /** Hela dagar från `date` till `today` (positivt = tidigare); null om något inte är ett datum. */

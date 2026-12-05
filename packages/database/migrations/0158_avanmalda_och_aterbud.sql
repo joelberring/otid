@@ -8,7 +8,7 @@
 -- NULL = inte avanmäld (eller struken för hand som förut).
 -- entry.withdrawal_seen_at: när O-Tid såg avanmälan (Eventor-uppdateringen eller ej start-beslutet).
 -- entry.withdrawal_source: 'EVENTOR' (försvann ur Eventor) eller 'MANUAL' (ej start satt för hand).
--- Värdena står i koden (`ENTRY_WITHDRAWAL_KINDS`/`…_SOURCES` i contracts); databasen kräver bara formen (README).
+-- Värdena står i koden (Drizzle-schemats `enum` för kolumnerna); databasen kräver bara formen (README).
 -- entry.dns_kept_at: «Låt stå som ej start» i panelen Avanmälda före tävlingen; NULL = inte avgjort.
 ALTER TABLE race ADD COLUMN IF NOT EXISTS entry_deadline timestamptz;
 ALTER TABLE entry ADD COLUMN IF NOT EXISTS withdrawal_kind text

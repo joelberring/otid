@@ -27,6 +27,7 @@ import { Button, EmptyState, Explain, SearchField, Section } from "../ui";
 import { leadsStep, useStepPlace } from "./shell";
 import type { Workspace } from "./workspace-state";
 import { SelfRegistrationCleanup } from "./self-registration-cleanup";
+import { WithdrawnBeforeRacePanel } from "./withdrawn-entries";
 import { joinRaceParts, raceTitle } from "@o-tid/domain";
 
 /**
@@ -104,6 +105,8 @@ export function ParticipantList({ ws }: { ws: Workspace }) {
       </> : undefined} />
     {/* PLAN.md steg 46: städa bort självregistrerade som inte läst ut, efter förhandsvisning. */}
     <SelfRegistrationCleanup ws={ws} />
+    {/* ADR-0170 tillägg 2026-12-05: ej start sedan före tävlingsdagen – stryk, återbud eller låt stå, per löpare. */}
+    <WithdrawnBeforeRacePanel ws={ws} />
     {/* PLAN.md steg 27: beskedet efter "Ta bort deltagare" eller "Stryk" står över listan när kortet är stängt. */}
     {ws.removalMessage?.kind === "ENTRY" && !ws.selected && <RemovalReview ws={ws} kind="ENTRY" id={ws.removalMessage.id} />}
     {empty && <EmptyState title={navigationText.entriesEmpty} action={<>

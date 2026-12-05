@@ -21,6 +21,9 @@ import { ClubArchiveSection } from "./club-archive-section";
 import { RadioSection } from "./radio-section";
 import { SelfRegistrationSetting } from "./self-registration-setting";
 import { PaidOnSiteSetting } from "./paid-on-site";
+import { EntryDeadlineSetting } from "./withdrawn-entries";
+import { withdrawnEntriesSv } from "../../i18n/withdrawn-entries-sv";
+import { withdrawnEntriesEn } from "../../i18n/withdrawn-entries-en";
 import { paidOnSiteSv } from "../../i18n/paid-on-site-sv";
 import { paidOnSiteEn } from "../../i18n/paid-on-site-en";
 import type { Workspace } from "./workspace-state";
@@ -67,6 +70,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const raceTypeText = useTexts(raceTypeSv, raceTypeEn);
   const text = useTexts(raceTypeSv.settings, raceTypeEn.settings);
   const paidText = useTexts(paidOnSiteSv, paidOnSiteEn);
+  const deadlineText = useTexts(withdrawnEntriesSv, withdrawnEntriesEn).deadline;
   const { changeSettings, data, navigateStep, profile, raceId, saveSettings, saving, settingsAttempt, settingsErrors, settingsForm,
     settingsMessage, shows, workflowLocked } = ws;
   const [copySource, setCopySource] = useState<CopySource>();
@@ -151,6 +155,10 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
           <SelfRegistrationSetting ws={ws} />
         </Section>}
         {/* ADR-0170 tillägg 2026-12-01: "Betald på plats" i deltagarkortet; avgifterna faktureras i Eventor. */}
+        {/* ADR-0170 tillägg 2026-12-05: anmälningsstoppet avgör om en avanmäld stryks eller blir återbud (ska betala). */}
+        {active === "betalning" && <Section id={`${id}-entry-deadline`} title={deadlineText.title}>
+          <EntryDeadlineSetting ws={ws} />
+        </Section>}
         {active === "betalning" && <Section id={`${id}-paid-on-site`} title={paidText.settingTitle}>
           <PaidOnSiteSetting ws={ws} />
         </Section>}

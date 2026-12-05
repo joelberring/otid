@@ -169,6 +169,11 @@ const raceDayHelpArticles: readonly HelpArticle[] = [
         "Spara klubbens API-nyckel och välj tävlingen med ”Visa klubbens tävlingar”.",
         "”Hämta från Eventor” hämtar klasser och anmälda. Du ser skillnaderna innan något sparas.",
         "”Byt tävling” om det blev fel tävling. ”Uppdatera från Eventor” när anmälningarna ändras.",
+        "Avanmäld före tävlingsdagen: före ”Ordinarie anmälningsstopp” stryks löparen, efter blir det återbud som ska betala. Välj per löpare.",
+        "Stoppet sätts under ”Inställningar” → ”Anmälningsstopp och betalning”; tomt = en vecka före tävlingen kl 23.59.",
+        "Struken och återbud är borta ur alla listor och exporter (också IOF-filen). Återbuden står i ”Återbud (ska betala)” under ”Resultat”.",
+        "Från tävlingsdagen blir det ej start. Den som anmäler sig igen syns i granskningen och kan återställas.",
+        "Står någon som ej start sedan före tävlingen kommer Avanmälda före tävlingen upp under ”Anmälda”: stryk, återbud eller låt stå.",
         "”Uppdatera löpardatabasen från Eventor” ger ”Förslag ur löpardatabasen” när du skriver ett namn."
       ],
       "Klicka på en löpare i listan för att öppna deltagarkortet. Där ändrar du namn, klubb och starttid, och under ”Rätta” allt som ändrar resultatet: status, tid, kontroller, klass, variant och bricka.",

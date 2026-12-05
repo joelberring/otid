@@ -6,9 +6,13 @@ import { raceAdministratorEn } from "../../i18n/workspace-admin-en";
 import { useTexts } from "../language-provider";
 import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
 import { sourcesSv } from "../../i18n/sources-sv";
-import { Button, Notice } from "../ui";
+import { Button, Chip, Notice } from "../ui";
+import { useLanguage } from "../language-provider";
+import { withdrawnEntriesSv } from "../../i18n/withdrawn-entries-sv";
+import { withdrawnEntriesEn } from "../../i18n/withdrawn-entries-en";
+import { humanDateTime } from "../../lib/human-date";
 import styles from "./sources.module.css";
-import type { SourceReview } from "./source-sync-actions";
+import type { SourceReviewState } from "./source-sync-actions";
 
 const groups: readonly SyncRow["kind"][] = ["NEW", "CHANGED", "WITHDRAWN", "CONFLICT"];
 
@@ -21,15 +25,34 @@ function Change({ change }: { change: SyncRow["changes"][number] }) {
     {change.to !== null ? <span>{change.to}</span> : <span className={styles.from}>{text.none}</span>}</li>;
 }
 
+/** ADR-0170 tillägg 2026-12-05: stryk eller återbud för en avanmäld löpare före tävlingsdagen, förvalet efter anmälningsstoppet. */
+function WithdrawalChoice({ row, chosen, disabled, onChoose }: { row: SyncRow; chosen: "STRIKE" | "LATE"; disabled: boolean;
+  onChoose: (choice: "STRIKE" | "LATE") => void }) {
+  const text = useTexts(withdrawnEntriesSv, withdrawnEntriesEn).review;
+  return <div className={styles.withdrawalChoice} data-testid="withdrawal-choice">
+    <p className={styles.note}><strong>{text.action[chosen]}</strong></p>
+    <div role="group" aria-label={text.choiceLabel(row.label)} className={styles.withdrawalChoices}>
+      {(["STRIKE", "LATE"] as const).map(choice => <Chip key={choice} pressed={chosen === choice} disabled={disabled}
+        onClick={() => onChoose(choice)}>{text.choice[choice]}</Chip>)}
+    </div>
+  </div>;
+}
+
 /**
  * Skillnaderna mot en källa, grupperade som nya, ändrade, strukna och att lösa själv. Varje rad som
  * går att välja har en kryssruta; beskedet om resultaten följer urvalet (samma text som "Redigera bana").
  */
-export function SourceReviewPanel({ review, busy, sourceName }: { review: SourceReview; busy: boolean; sourceName: string }) {
+export function SourceReviewPanel({ review, busy, sourceName }: { review: SourceReviewState; busy: boolean; sourceName: string }) {
   const text = useTexts(sourcesSv.review, sourcesEn.review);
   const adminText = useTexts(raceAdministratorSv, raceAdministratorEn);
-  const { preview, excluded, consequence, attempt, toggle, apply, close } = review;
+  const withdrawnText = useTexts(withdrawnEntriesSv, withdrawnEntriesEn).review;
+  const language = useLanguage();
+  const { preview, excluded, consequence, attempt, toggle, apply, close, choices = {}, choose = () => undefined, timeZone } = review;
   if (!preview) return null;
+  // ADR-0170 tillägg 2026-12-05: regeln och anmälningsstoppet som avgjorde förvalen (före tävlingsdagen).
+  const deadline = preview.entryDeadline && timeZone ? humanDateTime(preview.entryDeadline.at, language, timeZone,
+    preview.fetchedAt.slice(0, 10)) : undefined;
+  const beforeRaceDay = preview.rows.some(row => row.withdrawal);
   const selected = preview.rows.filter(row => row.kind !== "CONFLICT" && !excluded.includes(row.id)).length;
   const actionable = preview.rows.some(row => row.kind !== "CONFLICT");
   return <section className={styles.review} aria-label={text.title(sourceName)}>
@@ -43,7 +66,8 @@ export function SourceReviewPanel({ review, busy, sourceName }: { review: Source
       if (rows.length === 0) return null;
       return <div key={kind} className={styles.group} data-kind={kind}>
         <h4><span aria-hidden="true" className={styles.symbol}>{text.kindSymbol[kind]}</span> {text.groups[kind]} <span className={styles.count}>{rows.length}</span></h4>
-        {kind === "WITHDRAWN" && <p className={styles.summary}>{text.withdrawnHelp}</p>}
+        {kind === "WITHDRAWN" && <p className={styles.summary}>{beforeRaceDay && deadline && preview.entryDeadline
+          ? withdrawnText.rule(deadline, preview.entryDeadline.source) : text.withdrawnHelp}</p>}
         <ul className={styles.rows}>{rows.map(row => <li key={row.id} className={styles.row} data-kind={row.kind}>
           <span className={styles.include}>{row.kind === "CONFLICT" ? null : row.optional
             ? <input type="checkbox" checked={!excluded.includes(row.id)} disabled={busy || !!attempt} aria-label={text.include(row.label)}
@@ -60,6 +84,11 @@ export function SourceReviewPanel({ review, busy, sourceName }: { review: Source
             </div>
             {row.changes.length > 0 && <ul className={styles.changes}>{row.changes.map((change, index) => <Change key={index} change={change} />)}</ul>}
             {row.note && <p className={styles.note}>{text.note[row.note]}</p>}
+            {row.withdrawal && <WithdrawalChoice row={row} chosen={choices[row.id] ?? row.withdrawal.suggested}
+              disabled={busy || !!attempt || excluded.includes(row.id)} onChoose={choice => choose(row.id, choice)} />}
+            {row.restore && <p className={styles.note}>{[row.restore.card !== "NONE" ? withdrawnText.card[row.restore.card] : "",
+              row.restore.variant !== "NONE" ? withdrawnText.variant[row.restore.variant] : "",
+              row.restore.clearsDidNotStart ? withdrawnText.clearsDidNotStart : ""].filter(Boolean).join(" ")}</p>}
           </div>
         </li>)}</ul>
       </div>;

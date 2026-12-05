@@ -328,7 +328,11 @@ export const sourcesEn: Texts<typeof sourcesSv> = {
       RELAY_CLASS_MISMATCH: "The class is a relay in one source but not in the other. Change the class and import again.",
       CLASS_CANCELLED: "The class is cancelled in Eventor. The class and its participants stay here.",
       NOT_IN_FILE: "The course is not in the new file. It is not removed; change or remove it yourself if it should not be used.",
-      COURSE_IN_USE: "The course is used by classes here."
+      COURSE_IN_USE: "The course is used by classes here.",
+      REENTERED_STRUCK: "Entered again in Eventor – removed in O-Tid. Restored if the row is selected.",
+      REENTERED_LATE: "Entered again in Eventor – late withdrawal in O-Tid. Restored if the row is selected.",
+      REENTERED_DID_NOT_START: "Entered again in Eventor – stands as did not start. Did not start is removed if the row is selected.",
+      STRUCK_IN_OTID: "Entered in Eventor but removed by hand in O-Tid. Nothing is done: remove the entry in Eventor, or add the runner again as a late entry."
     },
     consequenceTitle: "How the results are affected",
     noResults: "None of the changes affect results.",

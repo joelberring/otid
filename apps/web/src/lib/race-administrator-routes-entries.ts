@@ -10,7 +10,8 @@ import { entryClassAdminListResponseSchema, entryClassChangeIdempotencyKeySchema
   entryIdentityAdminListResponseSchema, entryIdentityChangeIdempotencyKeySchema, entryIdentityChangeRequestSchema,
   entryRegistrationIdempotencyKeySchema, entryRegistrationRequestSchema, entryRegistrationCandidatesRequestSchema,
   entryRegistrationCandidatesResponseSchema, addedEntriesResponseSchema, entryPaidOnSiteRequestSchema,
-  entryPaidOnSiteResponseSchema } from "@o-tid/contracts";
+  entryPaidOnSiteResponseSchema, withdrawnBeforeRaceResponseSchema, withdrawnBeforeRaceDecisionRequestSchema,
+  withdrawnBeforeRaceDecisionResponseSchema, lateWithdrawalsResponseSchema } from "@o-tid/contracts";
 import {
   adminFailure as failure,
   hasNoRequestBody,
@@ -58,6 +59,32 @@ export async function handleEntryRoute(context: RaceAdministratorRouteContext): 
     const response = entryPaidOnSiteResponseSchema.parse(result.response);
     if (response.raceId !== raceId || response.entryId !== action.entryId) return failure(500, "INTERNAL_ERROR");
     return json(response);
+  }
+  // ADR-0170 tillägg 2026-12-05: "Avanmälda före tävlingen" och "Återbud (ska betala)" (bara administratören, i tjänsterna).
+  if (action.kind === "withdrawn-before-race") {
+    let result;
+    if (request.method === "GET") {
+      if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
+      result = await dependencies.withdrawnBeforeRace(db, { ...proof, raceId });
+      if (result.status !== "ok") return resultFailure(result.status);
+      const response = withdrawnBeforeRaceResponseSchema.parse(result.response);
+      return response.raceId === raceId ? json(response) : failure(500, "INTERNAL_ERROR");
+    }
+    let body: unknown;
+    try { body = await readJsonBody(request); } catch { return failure(400, "INVALID_REQUEST"); }
+    const parsed = withdrawnBeforeRaceDecisionRequestSchema.safeParse(body);
+    if (!parsed.success) return failure(400, "INVALID_REQUEST");
+    const decided = await dependencies.decideWithdrawnBeforeRace(db, { ...proof, raceId, request: parsed.data });
+    if (decided.status !== "saved") return resultFailure(decided.status);
+    const response = withdrawnBeforeRaceDecisionResponseSchema.parse(decided.response);
+    return response.raceId === raceId && response.requestId === parsed.data.requestId ? json(response) : failure(500, "INTERNAL_ERROR");
+  }
+  if (action.kind === "late-withdrawals") {
+    if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
+    const result = await dependencies.lateWithdrawals(db, { ...proof, raceId });
+    if (result.status !== "ok") return resultFailure(result.status);
+    const response = lateWithdrawalsResponseSchema.parse(result.response);
+    return response.raceId === raceId ? json(response) : failure(500, "INTERNAL_ERROR");
   }
   if (action.kind === "transfer-candidates") {
     const result = await dependencies.transferCandidates(db, { ...proof, raceId });

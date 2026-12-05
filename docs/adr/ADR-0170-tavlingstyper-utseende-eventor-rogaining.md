@@ -119,6 +119,38 @@ Avgifterna faktureras i Eventor och O-Tid sparar fortfarande inga avgifter eller
   utan konto. Struken och Ej start visas; CSV med `toCsv`. Efteranmälan i Sekretariatet och «Ny deltagare» under Deltagare går
   genom samma tjänst och skiljs inte åt. («Underlag» är förbjudet ord i arbetsytans texter, därav «för fakturering».)
 
+Tillägg 2026-12-05 (avanmälda före tävlingen; ägaren 2026-11-30: «den som avanmäler sig före ordinarie anmälningsstopp ska
+strykas helt, inte visas som ej start; avgörs av när O-Tid ser avanmälan», 2026-12-05: «vill inte att de ska synas i
+resultatlistor innan tävlingen är genomförd och inte sen heller», «stryka löpare per löpare som är avanmälda innan tävlingsdag»,
+«de som avanmäler sig efter att den ordinarie tiden går ut ska ändå betala … markeras som återbud?» och «ordinarie
+anmälningsstopp är en vecka innan om inte man fyller i något annat»).
+- Anmälningsstoppet: «Ordinarie anmälningsstopp» under Inställningar → Anmälningsstopp och betalning (`race.entry_deadline`,
+  migration 0158). Tomt = en vecka före tävlingsdagen kl 23.59 i tävlingens tidszon, räknat på väggklockan (en
+  sommartidsövergång under veckan flyttar inte stoppet). Stoppet gäller hela sin minut. Ren funktion `effectiveEntryDeadline`
+  och `withdrawalOutcome` i domain; Eventors stopp läses inte.
+- En anmälan som försvunnit ur Eventor och som O-Tid ser (ögonblicksbildens `fetched_at`) före tävlingsdagen (00.00 i tävlingens
+  tidszon): före stoppet **stryks** löparen, efter stoppet blir det **återbud**. Granskningen visar förvalet och ett val per rad
+  (Stryk/Återbud, `withdrawalChoices` i godkännandet) och en mening med stoppet som avgjorde. Från tävlingsdagen blir det ej start
+  som förut. En avläst löpare eller en med annat resultat än ej start stryks aldrig (konflikten står kvar). Lag (stafett) blir
+  alltid ej start.
+- Stryk och återbud är samma strykning som «Stryk» i arbetsytan (`strikeEntryRow`): `struck_at`, versionen, brickan släpps,
+  dold i alla listor (startlista, resultat, live, speaker, avläsningspaketet, kartbuntar, kvar i skogen och exporterna, också
+  IOF-resultatet till Eventor), den lottade tiden blir vakant och varianten räknas inte. Återbud har dessutom
+  `entry.withdrawal_kind = 'LATE'` (struken före stoppet `'STRUCK'`), när O-Tid såg avanmälan och källan (Eventor eller ej start
+  för hand). Ingen ny resultatstatus. «Återbud (ska betala)» under Resultat → Efterarbete listar dem med CSV och Betald på plats;
+  avgiften faktureras i Eventor av arrangören. En auditpost per löpare (`ENTRY_STRUCK_BY_EVENTOR_SYNC`,
+  `ENTRY_LATE_WITHDRAWAL_BY_EVENTOR_SYNC`).
+- Anmäld igen: finns en struken eller återbud från Eventor i Eventors lista igen blir det en rad «Återställ» (förbockad):
+  strykningen tas bort, brickan kopplas igen om ingen annan har den (annars utan bricka, sägs i raden), varianten behålls om
+  klassens bana har den (annars den minst använda som för en efteranmäld), en lottad klass ger tid som för en efteranmäld, och ett
+  ej start tas bort med samma beslut som «Ta bort ej start» (ny revision `MANUAL_DID_NOT_START_WITHDRAWAL`). Ej start från en
+  tidigare uppdatering ger på samma sätt «Ta bort ej start». Struken för hand men anmäld i Eventor är bara ett besked (inget
+  görs). Ingen dubblett skapas (matchning på Eventors id).
+- Panelen «Avanmälda före tävlingen (N)» under Anmälda, och en rad under Resultat, kommer upp före tävlingsdagen när någon står
+  som ej start (beslut från Eventor eller för hand, satt före tävlingsdagen, utan avläsning): Stryk, Återbud (förvalet efter när
+  ej start sattes) och «Låt stå som ej start» (`entry.dns_kept_at`, visas inte igen), en löpare i taget med tvåstegsknapp. Ej
+  start-revisionen står kvar. Bara administratören. Översiktens status visar inte panelen.
+
 ### 5. Rogaining
 Ny klasstyp med tidsgräns och poäng per kontroll. Löparen stämplar valfria
 kontroller; resultat = summan av unika kontrollers poäng minus straffpoäng per

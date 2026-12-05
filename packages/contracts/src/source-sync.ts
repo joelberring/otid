@@ -68,9 +68,7 @@ export const syncNoteSchema = z.enum([
 
 /** ADR-0170 tillägg 2026-12-05: vad en avanmälan blir före tävlingsdagen. STRIKE = stryks, LATE = återbud (ska betala). */
 export const withdrawalChoiceSchema = z.enum(["STRIKE", "LATE"]);
-/** Värdena i `entry.withdrawal_kind` och `entry.withdrawal_source` (migration 0158; databasen kräver bara formen). */
-export const ENTRY_WITHDRAWAL_KINDS = ["STRUCK", "LATE"] as const;
-export const ENTRY_WITHDRAWAL_SOURCES = ["EVENTOR", "MANUAL"] as const;
+
 
 export const syncRowSchema = z.object({
   /** Kort, stabilt id för raden (samma källa och samma läge ger samma id). */

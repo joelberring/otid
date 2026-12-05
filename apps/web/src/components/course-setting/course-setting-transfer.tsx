@@ -13,7 +13,7 @@ import { courseSettingSv } from "../../i18n/course-setting-sv";
 import { sourcesSv } from "../../i18n/sources-sv";
 import { courseSettingBase, previewCourseSettingTransfer } from "../../lib/course-setting-api";
 import { SourceReviewPanel } from "../race-administrator/source-review";
-import type { Message, SourceReview } from "../race-administrator/source-sync-actions";
+import type { Message, SourceReviewState } from "../race-administrator/source-sync-actions";
 import { Button, Notice } from "../ui";
 import styles from "./course-setting.module.css";
 import { adminFetch } from "../../lib/retrying-fetch";
@@ -24,7 +24,7 @@ import { inLanguage } from "../../lib/in-language";
  * Banfilssynkens granskning (ADR-0170 beslut 4) utan arbetsytan: samma rader, urval, besked och godkännande med request-id
  * (`source-sync-actions.ts`), med egna anrop från banläggningens sida.
  */
-function useStandaloneReview(raceId: string, onApplied: () => void): SourceReview & { busy: boolean } {
+function useStandaloneReview(raceId: string, onApplied: () => void): SourceReviewState & { busy: boolean } {
   const review = useTexts(sourcesSv.review, sourcesEn.review);
   const [preview, setPreview] = useState<SyncPreviewResponse>();
   const [excluded, setExcluded] = useState<string[]>([]);

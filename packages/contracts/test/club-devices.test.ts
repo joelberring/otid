@@ -23,6 +23,10 @@ describe("klubbens enhetsregister", () => {
     expect(clubDeviceRecordSchema.safeParse(record).success).toBe(true);
     expect(clubDeviceRecordSchema.safeParse({ ...record, code: 512 }).success).toBe(false);
     expect(clubDeviceRecordSchema.safeParse({ ...record, status: "SPARE" }).success).toBe(false);
+    // Ägaren 2026-12-05: aktiv tid i minuter (0x7E–0x7F); valfri för äldre klienter.
+    expect(clubDeviceRecordSchema.safeParse({ ...record, activeMinutes: 720 }).success).toBe(true);
+    expect(clubDeviceRecordSchema.safeParse({ ...record, activeMinutes: null }).success).toBe(true);
+    expect(clubDeviceRecordSchema.safeParse({ ...record, activeMinutes: 65_536 }).success).toBe(false);
     expect(clubDeviceDeleteSchema.safeParse({ formatVersion: 1, serialNumber: 0 }).success).toBe(false);
   });
 });

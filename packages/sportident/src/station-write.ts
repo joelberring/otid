@@ -1,6 +1,6 @@
 import { Command, MASTER_DIRECT, StationMode, SystemOffset } from "./constants";
 import { encodeCommand, FrameDecoder } from "./frame";
-import { parseStationSystem, STATION_REMOTE, type StationSystemData } from "./station-read";
+import { ACTIVE_TIME_OFFSET, parseStationSystem, STATION_REMOTE, type StationSystemData } from "./station-read";
 import { decodeStationClock, encodeStationClock, type StationClock } from "./time";
 
 /**
@@ -14,12 +14,34 @@ import { decodeStationClock, encodeStationClock, type StationClock } from "./tim
  */
 export const WRITABLE_MODES = [StationMode.CONTROL, StationMode.START, StationMode.FINISH, StationMode.CLEAR, StationMode.CHECK] as const;
 export const MAX_STATION_CODE = 511;
+/**
+ * Ägaren 2026-12-05: AIR+ av och på. Kontroll, start och mål har var sitt beacon-läge (AIR+): 0x12, 0x13, 0x14. Bara de här
+ * lägena skrivs för AIR+; SIAC-specialläget (0x01) och beacon-avläsning (0x15) skrivs inte.
+ */
+export const BEACON_MODES = [0x12, 0x13, 0x14] as const;
+export type WritableMode = (typeof WRITABLE_MODES)[number] | (typeof BEACON_MODES)[number];
+
+/** Läget med AIR+ på eller av för kontroll, start och mål (och deras beacon-lägen), annars undefined. */
+export function withAirPlus(mode: number, on: boolean): WritableMode | undefined {
+  const plain = mode >= 0x12 && mode <= 0x14 ? mode - 0x10 : mode;
+  if (plain < StationMode.CONTROL || plain > StationMode.FINISH) return undefined;
+  return (on ? plain + 0x10 : plain) as WritableMode;
+}
+
+/**
+ * Ägaren 2026-12-05: aktiv tid i minuter (0x7E–0x7F). SPORTident anger 2 minuter till 95 timmar; en enhet i beacon-läge under
+ * en huvudstation i utökat läge får minst 12 timmar.
+ */
+export const MIN_ACTIVE_MINUTES = 2;
+export const MAX_ACTIVE_MINUTES = 95 * 60;
 
 export interface StationWritePlan {
   /** Klockan att ställa (lokal tid) och veckodagen (0 = söndag). */
   readonly time?: { readonly clock: StationClock; readonly dayOfWeek: number } | undefined;
   readonly code?: number | undefined;
-  readonly mode?: (typeof WRITABLE_MODES)[number] | undefined;
+  readonly mode?: WritableMode | undefined;
+  /** Aktiv tid i minuter (`MIN_ACTIVE_MINUTES`–`MAX_ACTIVE_MINUTES`). */
+  readonly activeMinutes?: number | undefined;
   /**
    * Ägaren 2026-12-05 (Kontrollera enheter i serie): skriv bara om enheten mot huvudstationen har det här serienumret. Är det en
    * annan enhet skrivs ingenting och sessionen ger `wrong-unit`.
@@ -34,6 +56,8 @@ export interface StationWriteReport {
   /** Koden och läget är som planen sa (sant när de inte skulle ändras). */
   readonly codeOk: boolean;
   readonly modeOk: boolean;
+  /** Den aktiva tiden är som planen sa (sant när den inte skulle ändras). */
+  readonly activeOk: boolean;
 }
 
 export type StationWriteEvent =
@@ -43,7 +67,7 @@ export type StationWriteEvent =
 
 export interface StationWriteOutput { readonly send: readonly Uint8Array[]; readonly events: readonly StationWriteEvent[] }
 
-type Step = "set-time" | "set-config" | "read-after" | "read-clock";
+type Step = "set-time" | "set-config" | "set-active" | "read-after" | "read-clock";
 type State =
   | { readonly name: "idle" }
   | { readonly name: "set-target" }
@@ -53,8 +77,10 @@ type State =
 
 export function validWritePlan(plan: StationWritePlan): boolean {
   if (plan.code !== undefined && (!Number.isInteger(plan.code) || plan.code < 1 || plan.code > MAX_STATION_CODE)) return false;
-  if (plan.mode !== undefined && !(WRITABLE_MODES as readonly number[]).includes(plan.mode)) return false;
-  return plan.time !== undefined || plan.code !== undefined || plan.mode !== undefined;
+  if (plan.mode !== undefined && ![...WRITABLE_MODES, ...BEACON_MODES].includes(plan.mode)) return false;
+  if (plan.activeMinutes !== undefined && (!Number.isInteger(plan.activeMinutes) || plan.activeMinutes < MIN_ACTIVE_MINUTES
+    || plan.activeMinutes > MAX_ACTIVE_MINUTES)) return false;
+  return plan.time !== undefined || plan.code !== undefined || plan.mode !== undefined || plan.activeMinutes !== undefined;
 }
 
 export class StationWriteSession {
@@ -128,13 +154,14 @@ export class StationWriteSession {
           return;
         }
         const steps: Step[] = [...(this.#plan.time ? ["set-time" as const] : []),
-          ...(this.#plan.code !== undefined || this.#plan.mode !== undefined ? ["set-config" as const] : []), "read-after", "read-clock"];
+          ...(this.#plan.code !== undefined || this.#plan.mode !== undefined ? ["set-config" as const] : []),
+          ...(this.#plan.activeMinutes !== undefined ? ["set-active" as const] : []), "read-after", "read-clock"];
         this.#next({ name: "writing", step: steps[0]!, before, steps }, send);
         return;
       }
       case "writing": {
-        const expected = { "set-time": Command.SET_TIME, "set-config": Command.SET_SYSTEM_VALUE, "read-after": Command.GET_SYSTEM_VALUE,
-          "read-clock": Command.GET_TIME }[state.step];
+        const expected = { "set-time": Command.SET_TIME, "set-config": Command.SET_SYSTEM_VALUE, "set-active": Command.SET_SYSTEM_VALUE,
+          "read-after": Command.GET_SYSTEM_VALUE, "read-clock": Command.GET_TIME }[state.step];
         if (command !== expected) return;
         if (state.step === "read-after") {
           const after = parseStationSystem(data);
@@ -162,13 +189,18 @@ export class StationWriteSession {
       const code = plan.code ?? state.before.code;
       const flags = (state.before.flags73 & 0x3f) | ((code >> 8) & 0x03) << 6;
       send.push(encodeCommand(Command.SET_SYSTEM_VALUE, [SystemOffset.MODE, mode, code & 0xff, flags]));
+    } else if (state.step === "set-active") {
+      // Bara de två byten för den aktiva tiden (0x7E–0x7F), högsta byten först.
+      const minutes = plan.activeMinutes!;
+      send.push(encodeCommand(Command.SET_SYSTEM_VALUE, [ACTIVE_TIME_OFFSET, (minutes >> 8) & 0xff, minutes & 0xff]));
     } else if (state.step === "read-after") send.push(encodeCommand(Command.GET_SYSTEM_VALUE, [0x00, 0x80]));
     else send.push(encodeCommand(Command.GET_TIME));
   }
 
   #done(before: StationSystemData, after: StationSystemData, clockAfter: StationClock | null, send: Uint8Array[], events: StationWriteEvent[]): void {
     const report: StationWriteReport = { before, after, clockAfter,
-      codeOk: this.#plan.code === undefined || after.code === this.#plan.code, modeOk: this.#plan.mode === undefined || after.mode === this.#plan.mode };
+      codeOk: this.#plan.code === undefined || after.code === this.#plan.code, modeOk: this.#plan.mode === undefined || after.mode === this.#plan.mode,
+      activeOk: this.#plan.activeMinutes === undefined || after.activeMinutes === this.#plan.activeMinutes };
     this.#restore({ type: "station-written", report }, send, events);
   }
 

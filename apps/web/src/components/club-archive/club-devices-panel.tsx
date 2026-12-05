@@ -5,7 +5,9 @@ import { CLUB_DEVICE_STATUSES, type ClubDeviceStatus } from "@o-tid/contracts";
 import { clubDevicesEn } from "../../i18n/club-archive-more-en";
 import { useTexts, useLocale } from "../language-provider";
 import { clubDevicesSv } from "../../i18n/club-devices-sv";
-import { batteryYears, checkedToday, clubDevicesCsv, defaultSince, deviceAttention, filterDevices } from "../../lib/club-device-check";
+import {
+  batteryYears, checkedToday, clubDevicesCsv, defaultSince, deviceAirPlus, deviceAttention, filterDevices, formatActive
+} from "../../lib/club-device-check";
 import { download } from "../../lib/station-unit";
 import { Button, DateInput, LinkButton, Notice, NowBadge, SearchField, Status, type StatusTone } from "../ui";
 import { useClubDevices, type ClubDevicesRegister } from "./use-club-devices";
@@ -46,7 +48,8 @@ export function ClubDevicesPanel({ register }: { register: ClubDevicesRegister }
     .filter(device => !words || String(device.code ?? "").startsWith(words) || String(device.serialNumber).includes(words));
   const today = list.devices.filter(device => checkedToday(device.lastReadAt, now)).length;
   const csv = () => download(`${text.csvFile}-${list.clubName.replace(/[^\p{L}\p{N}]+/gu, "-")}-${new Date(now).toISOString().slice(0, 10)}.csv`,
-    "text/csv;charset=utf-8", clubDevicesCsv(shown, { header: text.csvHeader, modes: text.modes, statuses: text.statuses, attention: text.attention }, now));
+    "text/csv;charset=utf-8", clubDevicesCsv(shown, { header: text.csvHeader, modes: text.modes, statuses: text.statuses, attention: text.attention,
+      airPlus: text.airPlus }, now));
   return <section data-testid="club-devices">
     <p className={styles.muted}>{text.help}</p>
     {failed && <Notice tone="error" role="alert">{text.failed}</Notice>}
@@ -76,6 +79,8 @@ export function ClubDevicesPanel({ register }: { register: ClubDevicesRegister }
             </select> : <Status tone={STATUS_TONE[device.status]}>{text.statuses[device.status]}</Status>}</td>
             <td>{device.batteryDate ? <>{device.batteryDate} ({years !== undefined ? text.batteryAge(years) : ""})</> : "–"}</td>
             <td>{device.batteryCapacityRaw ?? "–"}</td>
+            <td data-testid="club-device-air">{text.airPlus(deviceAirPlus(device.mode))}</td>
+            <td>{formatActive(device.activeMinutes)}</td>
             <td>{text.clock(device.clockOffsetMs)}</td>
             <td>{device.backupCount ?? "–"}</td>
             <td>{text.read(new Date(device.lastReadAt).toLocaleDateString(locale), device.lastReadBy)}

@@ -7,7 +7,8 @@ export const clubDevicesSv = {
   none: "Inga enheter än. Läs ut en enhet under en tävling och välj klubben för att spara den här.",
   count: (count: number) => plural(count, "enhet", "enheter"),
   columns: { code: "Kod", serial: "Serienummer", model: "Modell", mode: "Läge", status: "Status", battery: "Batteri bytt", capacity: "Kapacitet (rått värde)",
-    clock: "Klocka", backup: "Backup", read: "Senast kontrollerad", note: "Anteckning" },
+    airPlus: "AIR+", active: "Aktiv tid", clock: "Klocka", backup: "Backup", read: "Senast kontrollerad", note: "Anteckning" },
+  airPlus: (on: boolean | null) => on === null ? "–" : on ? "På" : "Av",
   batteryAge: (years: number) => years < 1 ? "under ett år" : `${years.toLocaleString("sv-SE", { maximumFractionDigits: 1 })} år`,
   clock: (ms: number | null) => ms === null ? "–" : Math.abs(ms) < 2000 ? "stämde" : `${ms > 0 ? "+" : "−"}${Math.round(Math.abs(ms) / 1000)} s`,
   read: (date: string, by: string | null) => `${date}${by ? `, ${by}` : ""}`,
@@ -33,6 +34,7 @@ export const clubDevicesSv = {
   csv: "Ladda ner CSV",
   csvFile: "enheter",
   csvHeader: ["Kod", "Serienummer", "Modell", "Programversion", "Läge", "Status", "Batteri bytt", "Batteriets ålder (år)", "Batterikapacitet (rått värde)",
-    "Klockans fel (s)", "Backupminne (stämplingar)", "Senast kontrollerad", "Av", "Behöver åtgärd", "Anteckning"],
-  modes: { 2: "Kontroll", 3: "Start", 4: "Mål", 5: "Avläsning", 7: "Nollställning", 10: "Check" } as Record<number, string>
+    "AIR+", "Aktiv tid (min)", "Klockans fel (s)", "Backupminne (stämplingar)", "Senast kontrollerad", "Av", "Behöver åtgärd", "Anteckning"],
+  modes: { 2: "Kontroll", 3: "Start", 4: "Mål", 5: "Avläsning", 7: "Nollställning", 10: "Check", 1: "SIAC-special", 11: "Utskrift",
+    18: "Kontroll (AIR+)", 19: "Start (AIR+)", 20: "Mål (AIR+)", 21: "Avläsning (AIR+)" } as Record<number, string>
 } as const;

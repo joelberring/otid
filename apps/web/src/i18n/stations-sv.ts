@@ -34,7 +34,9 @@ export const stationsSv = {
     memoryValue: (kb: number, count: number, overflow: boolean) => `${kb} kB, ${plural(count, "stämpling", "stämplingar")}${overflow ? " (minnet har gått runt)" : ""}`
   },
   modes: { CONTROL: "Kontroll", START: "Start", FINISH: "Mål", READOUT: "Avläsning", CLEAR: "Nollställning", CHECK: "Check",
-    BEACON_CONTROL: "Kontroll (Air+)", BEACON_START: "Start (Air+)", BEACON_FINISH: "Mål (Air+)" } as Record<string, string>,
+    BEACON_CONTROL: "Kontroll (Air+)", BEACON_START: "Start (Air+)", BEACON_FINISH: "Mål (Air+)", BEACON_READOUT: "Avläsning (Air+)",
+    SIAC_SPECIAL: "SIAC-special (ON, OFF, test, batteritest eller radioavläsning)", PRINTOUT: "Utskrift", START_TRIGGER: "Start (extern utlösning)",
+    FINISH_TRIGGER: "Mål (extern utlösning)" } as Record<string, string>,
   punches: "Stämplingar i backupminnet",
   truncated: "Bara de senaste 4 000 stämplingarna visas.",
   none: "Inga stämplingar.",

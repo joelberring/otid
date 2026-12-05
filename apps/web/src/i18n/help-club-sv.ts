@@ -73,13 +73,13 @@ export const clubHelpArticles: readonly HelpArticle[] = [
     body: [
       "Ledare och administratörer når sidan från fliken ”Enheter” → ”Kontrollera enheter (experimentell)”, utan att gå via en tävling. Den kräver Chrome eller Edge på en dator, eller Chrome på Android, och en huvudstation med USB.",
       [
-        "Välj först om ”Ställ klockan efter datorn” ska gälla. Den är avslagen från början och skriver klockan till varje enhet som läses.",
+        "Välj först om ”Ställ klockan efter datorn”, AIR+ och ”Sätt aktiv tid” ska gälla. Allt är av från början och skrivs till varje enhet efter en bekräftelse.",
         "Anslut huvudstationen. Lägg en enhet mot den och tryck ”Läs nästa enhet”, mellanslag eller Enter.",
         "Sidan visar kod, läge, batteri, klockans fel och backupminnet, sparar enheten i registret och säger ”Klar – lägg nästa enhet” med ett ljud.",
         "Går läsningen inte: ”Försök igen” eller ”Hoppa över”. Samma enhet två gånger uppdaterar sin rad.",
-        "”Ändra kod/läge” skriver till enheten först efter en bekräftelse, och enheten läses igen så att du ser om ändringen gick fram."
+        "”Ändra kod, läge, AIR+ eller aktiv tid” skriver först efter en bekräftelse, och enheten läses igen så att du ser om ändringen gick fram."
       ],
-      "Funktionen är experimentell och inte provad med riktiga enheter. Att läsa ändrar ingenting, men klocka, kod och läge skrivs till enheten, så kontrollera en enhet mot SPORTident Config+ först. Backupminnet töms aldrig, och ser något fel ut skickar du filen från ”Ladda ner rålogg”.",
+      "Funktionen är experimentell och inte provad med riktiga enheter. Att läsa ändrar ingenting, men klocka, kod, läge, AIR+ och aktiv tid skrivs till enheten, så kontrollera en enhet mot SPORTident Config+ först. Backupminnet töms aldrig, och ser något fel ut skickar du filen från ”Ladda ner rålogg”.",
       "I registret sätter ledaren status (”I bruk”, ”Reserv” eller ”Trasig eller ska bytas”), filtrerar på ”Inte kontrollerade sedan” och laddar ner listan med ”Ladda ner CSV”, och märket ”I dag” visar vilka som kontrollerats i dag."
     ]
   },

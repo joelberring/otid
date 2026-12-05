@@ -26,10 +26,30 @@ export const STATION_MODELS: Readonly<Record<number, string>> = {
   0x8118: "BSF8", 0x8198: "BSF8", 0x8187: "BS7-Master", 0x8188: "BS8-Master", 0x9197: "BSM7", 0x9198: "BSM8", 0x9597: "BS7-S",
   0xb197: "BS7-P", 0xb198: "BS8-P", 0xb897: "BS7-GSM", 0x9d9a: "BS11-BL", 0xcd9b: "BS11-BS"
 };
+/**
+ * Lägena på 0x71. Ägaren 2026-12-05: också SIAC-specialläget (0x01: SIAC ON, OFF, test, batteritest eller radioavläsning; vilken
+ * av dem står inte i 0x71 och är inte avkodad), utskrift (0x0B), start och mål med extern utlösning (0x0C, 0x0D) och beacon-avläsning
+ * (0x15). Värdena ur öppna beskrivningar (docs/sportident.md, «Källor för AIR+ och aktiv tid»).
+ */
 const MODE_NAMES: Readonly<Record<number, string>> = {
-  [StationMode.CONTROL]: "CONTROL", [StationMode.START]: "START", [StationMode.FINISH]: "FINISH", [StationMode.READOUT]: "READOUT",
-  [StationMode.CLEAR]: "CLEAR", [StationMode.CHECK]: "CHECK", 0x12: "BEACON_CONTROL", 0x13: "BEACON_START", 0x14: "BEACON_FINISH"
+  0x01: "SIAC_SPECIAL", [StationMode.CONTROL]: "CONTROL", [StationMode.START]: "START", [StationMode.FINISH]: "FINISH",
+  [StationMode.READOUT]: "READOUT", [StationMode.CLEAR]: "CLEAR", [StationMode.CHECK]: "CHECK", 0x0b: "PRINTOUT", 0x0c: "START_TRIGGER",
+  0x0d: "FINISH_TRIGGER", 0x12: "BEACON_CONTROL", 0x13: "BEACON_START", 0x14: "BEACON_FINISH", 0x15: "BEACON_READOUT"
 };
+/** Lägets namn (nyckel i texterna), eller null för ett okänt läge. */
+export const stationModeName = (mode: number): string | null => MODE_NAMES[mode] ?? null;
+/** Systemvärdet för enhetens aktiva tid (minuter, två byte, högsta byten först). */
+export const ACTIVE_TIME_OFFSET = 0x7e;
+
+/**
+ * AIR+ (beacon) för ett läge: sant för beacon-lägena (0x12–0x15), falskt för kontroll, start, mål och avläsning, null för
+ * lägen som inte har någon AIR+-variant (nollställning, check, SIAC-special …).
+ */
+export function airPlusOf(mode: number): boolean | null {
+  if (mode >= 0x12 && mode <= 0x15) return true;
+  if (mode >= StationMode.CONTROL && mode <= StationMode.READOUT) return false;
+  return null;
+}
 
 export interface StationSystemData {
   readonly serialNumber: number;
@@ -53,6 +73,8 @@ export interface StationSystemData {
   readonly memoryOverflow: boolean;
   /** Systemvärdet 0x73 (pip, blink och kodens höga bitar), för att skriva koden utan att ändra resten. */
   readonly flags73: number;
+  /** Ägaren 2026-12-05: aktiv tid i minuter (0x7E–0x7F): hur länge enheten är vaken efter senaste stämplingen. */
+  readonly activeMinutes: number;
 }
 
 export interface BackupPunch {
@@ -97,7 +119,8 @@ export function parseStationSystem(data: Uint8Array): StationSystemData | undefi
     batteryStateHex: hex(v.subarray(0x34, 0x38)),
     backupPointer: ((at(0x1c) << 24) | (at(0x1d) << 16) | (at(0x21) << 8) | at(0x22)) >>> 0,
     memoryOverflow: at(0x3d) !== 0,
-    flags73: at(0x73)
+    flags73: at(0x73),
+    activeMinutes: (at(ACTIVE_TIME_OFFSET) << 8) | at(ACTIVE_TIME_OFFSET + 1)
   };
 }
 

@@ -25,8 +25,12 @@ describe("klubbens enhetsregister inför en tävling", () => {
     expect((await recordClubDevice(db, input(leader.proof, record(200514, 31)), NOW)).status).toBe("ok");
     expect((await recordClubDevice(db, input(leader.proof, record(200600, 32)), NOW)).status).toBe("ok");
     const later = new Date(NOW.getTime() + 60_000);
-    const again = await recordClubDevice(db, input(leader.proof, record(200514, 45, { clockOffsetMs: 0, backupCount: 5 })), later);
-    expect(again).toMatchObject({ status: "ok", device: { serialNumber: 200514, code: 45, clockOffsetMs: 0, backupCount: 5, status: "IN_USE" } });
+    const again = await recordClubDevice(db, input(leader.proof, record(200514, 45, { clockOffsetMs: 0, backupCount: 5, mode: 0x12, activeMinutes: 720 })), later);
+    expect(again).toMatchObject({ status: "ok", device: { serialNumber: 200514, code: 45, clockOffsetMs: 0, backupCount: 5, status: "IN_USE",
+      mode: 0x12, activeMinutes: 720 } });
+    // En äldre klient (utan aktiv tid) sparar null; en orimlig aktiv tid avvisas.
+    expect(await recordClubDevice(db, input(leader.proof, record(200600, 32)), NOW)).toMatchObject({ status: "ok", device: { activeMinutes: null } });
+    expect((await recordClubDevice(db, input(leader.proof, record(200600, 32, { activeMinutes: 70_000 })), NOW)).status).toBe("invalid-request");
 
     // Medlemmen ser listan (med klubbens namn och serverns klocka) men får inte spara, ändra status eller ta bort.
     const seen = await listClubDevices(db, { ...reader.proof, clubId: club.clubId }, later);

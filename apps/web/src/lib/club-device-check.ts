@@ -1,5 +1,6 @@
 import type { ClubDeviceStatus, ClubDeviceView } from "@o-tid/contracts";
 import { toCsv } from "@o-tid/domain";
+import { airPlusOf } from "@o-tid/sportident";
 
 /**
  * Ägaren 2026-12-05: klubbens enhetsregister inför en tävling, utan React. Vilka enheter som behöver åtgärd (batteriet,
@@ -28,6 +29,16 @@ export function deviceAttention(device: Pick<ClubDeviceView, "batteryDate" | "cl
     ...(device.status === "BROKEN" ? ["broken" as const] : [])
   ];
 }
+
+/** Aktiv tid som «4 h», «12 h 5 min» eller «45 min». */
+export function formatActive(minutes: number | null): string {
+  if (minutes === null) return "–";
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return [hours > 0 ? `${hours} h` : "", rest > 0 || hours === 0 ? `${rest} min` : ""].filter(Boolean).join(" ");
+}
+
+/** AIR+ ur registrets läge: på, av eller null (läget saknas eller har ingen AIR+). */
+export const deviceAirPlus = (mode: number | null): boolean | null => mode === null ? null : airPlusOf(mode);
 
 /** Datumet (ÅÅÅÅ-MM-DD) i datorns tidszon. */
 export function localDate(at: number): string {
@@ -61,6 +72,7 @@ export interface DeviceCsvTexts {
   readonly modes: Record<number, string>;
   readonly statuses: Record<ClubDeviceStatus, string>;
   readonly attention: Record<DeviceAttention, string>;
+  readonly airPlus: (on: boolean | null) => string;
 }
 
 /** CSV för Excel (`toCsv`): en rad per enhet i listans ordning; tider i datorns tidszon, batteriets ålder med en decimal. */
@@ -71,7 +83,7 @@ export function clubDevicesCsv(devices: readonly ClubDeviceView[], text: DeviceC
     const years = batteryYears(device.batteryDate, now);
     return [device.code, device.serialNumber, device.model, device.firmware, device.mode === null ? null : text.modes[device.mode] ?? device.mode,
       text.statuses[device.status], device.batteryDate, years === undefined ? null : years.toFixed(1), device.batteryCapacityRaw,
-      device.clockOffsetMs === null ? null : Math.round(device.clockOffsetMs / 1000), device.backupCount, time(device.lastReadAt), device.lastReadBy,
+      text.airPlus(deviceAirPlus(device.mode)), device.activeMinutes, device.clockOffsetMs === null ? null : Math.round(device.clockOffsetMs / 1000), device.backupCount, time(device.lastReadAt), device.lastReadBy,
       deviceAttention(device, now).map(reason => text.attention[reason]).join(", "), device.note];
   }));
 }

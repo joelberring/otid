@@ -62,7 +62,8 @@ export const clubDevicesEn: Texts<typeof clubDevicesSv> = {
   none: "No units yet. Read out a unit during an event and choose the club to save it here.",
   count: (n: number) => count(n, "unit", "units"),
   columns: { code: "Code", serial: "Serial number", model: "Model", mode: "Mode", status: "Status", battery: "Battery changed", capacity: "Capacity (raw value)",
-    clock: "Clock", backup: "Backup", read: "Last checked", note: "Note" },
+    airPlus: "AIR+", active: "Active time", clock: "Clock", backup: "Backup", read: "Last checked", note: "Note" },
+  airPlus: (on: boolean | null) => on === null ? "–" : on ? "On" : "Off",
   batteryAge: (years: number) => years < 1 ? "under a year" : `${years.toLocaleString("en-GB", { maximumFractionDigits: 1 })} years`,
   clock: (ms: number | null) => ms === null ? "–" : Math.abs(ms) < 2000 ? "was right" : `${ms > 0 ? "+" : "−"}${Math.round(Math.abs(ms) / 1000)} s`,
   read: (date: string, by: string | null) => `${date}${by ? `, ${by}` : ""}`,
@@ -87,8 +88,9 @@ export const clubDevicesEn: Texts<typeof clubDevicesSv> = {
   csv: "Download CSV",
   csvFile: "units",
   csvHeader: ["Code", "Serial number", "Model", "Firmware", "Mode", "Status", "Battery changed", "Battery age (years)", "Battery capacity (raw value)",
-    "Clock error (s)", "Backup memory (punches)", "Last checked", "By", "Needs action", "Note"],
-  modes: { 2: "Control", 3: "Start", 4: "Finish", 5: "Readout", 7: "Clear", 10: "Check" }
+    "AIR+", "Active time (min)", "Clock error (s)", "Backup memory (punches)", "Last checked", "By", "Needs action", "Note"],
+  modes: { 2: "Control", 3: "Start", 4: "Finish", 5: "Readout", 7: "Clear", 10: "Check", 1: "SIAC special", 11: "Printout",
+    18: "Control (AIR+)", 19: "Start (AIR+)", 20: "Finish (AIR+)", 21: "Readout (AIR+)" }
 };
 
 export const clubWebImportEn: Texts<typeof clubWebImportSv> = {

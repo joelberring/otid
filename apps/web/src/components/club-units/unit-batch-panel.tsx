@@ -7,15 +7,17 @@ import { stationsSv } from "../../i18n/stations-sv";
 import { stationsEn } from "../../i18n/workspace-small-en";
 import { ReadoutSound } from "../../readout/sound";
 import { StationReadError } from "../../lib/station-read-runner";
+import { MAX_ACTIVE_MINUTES, MIN_ACTIVE_MINUTES } from "@o-tid/sportident";
+import { formatActive } from "../../lib/club-device-check";
 import { deviceRecord, download, rawLogJson } from "../../lib/station-unit";
 import {
-  batchCount, batchList, batchReducer, checkUnit, configureUnit, emptyBatch, itemAttention, type BatchItem, type UnitCheck
+  batchCount, batchList, batchReducer, checkUnit, configureUnit, emptyBatch, itemAttention, type BatchItem, type BatchOptions, type UnitCheck
 } from "../../lib/unit-batch";
 import type { ClubDevicesRegister } from "../club-archive/use-club-devices";
 import { useTexts } from "../language-provider";
 import { useMasterStation } from "../use-master-station";
 import { Button, Notice, Section, Status } from "../ui";
-import { UnitResultCard, type ConfigPlan } from "./unit-result-card";
+import { ActiveInputs, UnitResultCard, type ConfigPlan } from "./unit-result-card";
 import styles from "./club-units.module.css";
 
 /** Datorns klocka räknas som fel mot serverns över så här många sekunder. */
@@ -23,7 +25,8 @@ const SKEW_WARNING_S = 30;
 
 /**
  * Ägaren 2026-12-05: Kontrollera enheter i serie. Huvudstationen ansluts en gång; för varje enhet trycker operatören «Läs nästa
- * enhet» (eller mellanslag/Enter): enheten läses, klockan ställs om det valts, enheten sparas i registret och sidan ger ett
+ * enhet» (eller mellanslag/Enter): enheten läses, valen före start (klockan, AIR+, aktiv tid) skrivs om de valts och bekräftats,
+ * enheten sparas i registret och sidan ger ett
  * synligt och hörbart «Klar – lägg nästa enhet». Läsfel stoppar inte serien: «Försök igen» eller «Hoppa över».
  */
 export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) {
@@ -31,8 +34,19 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
   const stations = useTexts(stationsSv, stationsEn);
   const station = useMasterStation();
   const { transport, traffic } = station;
+  // Valen före start: allt av; det som skrivs till varje enhet kräver en bekräftelse (och nollställs när ett val ändras).
   const [setClock, setSetClock] = useState(false);
-  const [confirmClock, setConfirmClock] = useState(false);
+  const [air, setAir] = useState<"" | "on" | "off">("");
+  const [activeOn, setActiveOn] = useState(false);
+  const [hours, setHours] = useState("12");
+  const [minutes, setMinutes] = useState("0");
+  const [confirmed, setConfirmed] = useState<BatchOptions>();
+  const activeValue = Number(hours || 0) * 60 + Number(minutes || 0);
+  const activeValid = !activeOn || (activeValue >= MIN_ACTIVE_MINUTES && activeValue <= MAX_ACTIVE_MINUTES);
+  const draft: BatchOptions = { setClock, ...(air !== "" ? { airPlus: air === "on" } : {}), ...(activeOn ? { activeMinutes: activeValue } : {}) };
+  const writes = setClock || air !== "" || activeOn;
+  const needsConfirm = writes && !confirmed;
+  const change = (apply: () => void) => { apply(); setConfirmed(undefined); };
   const [state, dispatch] = useReducer(batchReducer, emptyBatch);
   const [busy, setBusy] = useState<"reading" | "writing">();
   const busyRef = useRef(false);
@@ -49,7 +63,7 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
     busyRef.current = true; setBusy("reading");
     void sound.current.unlock();
     try {
-      const check = await checkUnit(transport, { setClock, traffic: traffic.current });
+      const check = await checkUnit(transport, { ...(confirmed ?? { setClock: false }), traffic: traffic.current });
       dispatch({ type: "checked", check });
       const ok = await save(check, check.clockSeconds);
       dispatch({ type: "saved", serial: check.system.serialNumber, ok });
@@ -65,7 +79,8 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
     if (!transport || busyRef.current) return;
     busyRef.current = true; setBusy("writing");
     try {
-      const write = await configureUnit(transport, item.serial, { code: item.check.system.code, mode: item.check.system.mode }, plan,
+      const write = await configureUnit(transport, item.serial, { code: item.check.system.code, mode: item.check.system.mode,
+        activeMinutes: item.check.system.activeMinutes }, plan,
         { traffic: traffic.current });
       dispatch({ type: "configured", serial: item.serial, write });
       if (write.system) {
@@ -100,21 +115,37 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
 
   return <>
     <Section id="enheter-fore-start" title={text.start.title} help={text.start.help}>
-      <label><input type="checkbox" checked={setClock || confirmClock} disabled={Boolean(transport)} data-testid="unit-set-clock"
-        onChange={event => { if (event.target.checked) setConfirmClock(true); else { setSetClock(false); setConfirmClock(false); } }} /> {text.start.setClock}</label>
-      <p className={styles.muted}>{text.start.setClockHelp}</p>
-      {confirmClock && !setClock && <Notice tone="attention" data-testid="unit-set-clock-confirm"><p><strong>{text.start.confirm}</strong></p>
+      <fieldset className={styles.form} disabled={Boolean(transport)} data-testid="unit-options">
+        <label><input type="checkbox" checked={setClock} data-testid="unit-set-clock" onChange={event => change(() => setSetClock(event.target.checked))} />
+          {" "}{text.start.setClock}</label>
+        <span className={styles.muted}>{text.start.setClockHelp}</span>
+        <label>{text.start.airPlus}<select value={air} data-testid="unit-air-plus" onChange={event => change(() => setAir(event.target.value as "" | "on" | "off"))}>
+          <option value="">{text.start.airPlusKeep}</option>
+          <option value="on">{text.start.airPlusOn}</option>
+          <option value="off">{text.start.airPlusOff}</option>
+        </select></label>
+        <span className={styles.muted}>{text.start.airPlusHelp}</span>
+        <label><input type="checkbox" checked={activeOn} data-testid="unit-active" onChange={event => change(() => setActiveOn(event.target.checked))} />
+          {" "}{text.start.active}</label>
+        {activeOn && <ActiveInputs hours={hours} minutes={minutes} onHours={value => change(() => setHours(value))}
+          onMinutes={value => change(() => setMinutes(value))} />}
+        <span className={styles.muted}>{text.start.activeHelp}</span>
+        {!activeValid && <p role="alert">{text.start.activeInvalid}</p>}
+      </fieldset>
+      {needsConfirm && activeValid && <Notice tone="attention" data-testid="unit-options-confirm"><p><strong>{text.start.confirm}</strong></p>
+        <OptionList options={draft} />
         <div className={styles.actions}>
-          <Button variant="primary" onClick={() => { setSetClock(true); setConfirmClock(false); }}>{text.start.confirmAction}</Button>
-          <Button onClick={() => setConfirmClock(false)}>{text.start.cancel}</Button>
+          <Button variant="primary" onClick={() => setConfirmed(draft)}>{text.start.confirmAction}</Button>
+          <Button onClick={() => { setSetClock(false); setAir(""); setActiveOn(false); setConfirmed(undefined); }}>{text.start.cancel}</Button>
         </div></Notice>}
+      {confirmed && writes && <Notice tone="info" data-testid="unit-options-chosen"><p>{text.start.chosen}</p><OptionList options={confirmed} /></Notice>}
       {skewSeconds !== undefined && Math.abs(skewSeconds) > SKEW_WARNING_S
         ? <Notice tone="attention" data-testid="unit-clock-skew">{text.start.clockSkew(skewSeconds)}</Notice>
         : <p className={styles.muted}>{text.start.clockSource}</p>}
     </Section>
     <Section id="enheter-serie" title={stations.connect} help={text.connectHelp}>
       {!transport ? <>
-        <Button variant="primary" disabled={station.connecting || confirmClock} onClick={() => void station.connect()}>
+        <Button variant="primary" disabled={station.connecting || needsConfirm || !activeValid} onClick={() => void station.connect()}>
           {station.connecting ? stations.connecting : stations.connect}</Button>
         {station.problem && <Notice tone="error" role="alert">{station.problem === "serial" ? text.noSerial : stations.problems.open}</Notice>}
       </> : <>
@@ -163,4 +194,14 @@ function Signal({ item }: { item: Extract<BatchItem, { kind: "unit" }> }) {
     {item.saved === true && <p>{text.saved}</p>}
     {item.saved === false && <p><strong>{text.notSaved}</strong></p>}
   </Notice>;
+}
+
+/** Det som skrivs till varje enhet i serien. */
+function OptionList({ options }: { options: BatchOptions }) {
+  const text = useTexts(clubUnitsSv, clubUnitsEn);
+  return <ul>
+    {options.setClock && <li>{text.start.confirmClock}</li>}
+    {options.airPlus !== undefined && <li>{text.start.confirmAirPlus(options.airPlus)}</li>}
+    {options.activeMinutes !== undefined && <li>{text.start.confirmActive(formatActive(options.activeMinutes))}</li>}
+  </ul>;
 }

@@ -1,81 +1,33 @@
 import { describe, expect, it } from "vitest";
 import type { ByteTransport } from "@o-tid/device-transport";
-import { Command, encodeStationClock, encodeStationFrame, FrameDecoder, MASTER_DIRECT, StationMode } from "@o-tid/sportident";
+import { FakeSiUnitStation, StationMode, type FakeUnit } from "@o-tid/sportident";
 import type { TrafficEntry } from "./station-read-runner";
 import { batchCount, batchList, batchReducer, checkUnit, configureUnit, emptyBatch, itemAttention, type BatchState } from "./unit-batch";
 
 /**
- * Ägaren 2026-12-05: Kontrollera enheter i serie. `FakeSiStation` är avläsningens station (brickor) och svarar inte som en
- * kontrollenhet i fjärrläge, så här ligger en falsk huvudstation med utbytbara enheter bakom en `ByteTransport`: systemdata,
- * klockan, backupminnet, SET_TIME och SET_SYSTEM_VALUE. Serien prövas med flera enheter, samma enhet två gånger, klockan som
- * ställs och läses tillbaka, kod/läge med återläsning, en enhet som inte tar emot ändringen och en som inte svarar.
+ * Ägaren 2026-12-05: Kontrollera enheter i serie. Den falska huvudstationen med en utbytbar enhet (`FakeSiUnitStation` i
+ * `@o-tid/sportident`) ligger bakom en `ByteTransport` och svarar i bitar. Serien prövas med flera enheter, samma enhet två gånger,
+ * klockan, AIR+ och aktiv tid som skrivs och läses tillbaka, kod/läge, en enhet som inte tar emot ändringen och en som inte svarar.
  */
-interface Unit { serial: number; code: number; mode: number; batteryYear: number; clockSeconds: number; cards: number; ignoreWrites?: boolean; silent?: boolean }
+type Unit = FakeUnit;
 
 function station(clockNow: () => Date) {
-  let unit: Unit | undefined;
+  const fake = new FakeSiUnitStation({ now: clockNow });
   let push: ((chunk: Uint8Array) => void) | undefined;
-  const decoder = new FrameDecoder({ stationFrames: false });
-  const written: number[] = [];
-  const system = (u: Unit) => {
-    const v = new Array<number>(0x80).fill(0);
-    [v[0x00], v[0x01], v[0x02], v[0x03]] = [(u.serial >>> 24) & 0xff, (u.serial >> 16) & 0xff, (u.serial >> 8) & 0xff, u.serial & 0xff];
-    [v[0x05], v[0x06], v[0x07]] = [0x36, 0x35, 0x36];
-    [v[0x0b], v[0x0c]] = [0x81, 0x98];
-    v[0x0d] = 128;
-    [v[0x15], v[0x16], v[0x17]] = [u.batteryYear - 2000, 3, 1];
-    [v[0x19], v[0x1a]] = [0x00, 0x47];
-    const pointer = 0x100 + u.cards * 8;
-    [v[0x21], v[0x22]] = [(pointer >> 8) & 0xff, pointer & 0xff];
-    v[0x71] = u.mode; v[0x72] = u.code & 0xff; v[0x73] = ((u.code >> 8) & 0x03) << 6; v[0x74] = 0x01;
-    return v;
-  };
-  const clock = (u: Unit) => {
-    const now = clockNow();
-    const seconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + u.clockSeconds;
-    return encodeStationClock({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate(), secondsOfDay: seconds, milliseconds: 0 }, now.getDay());
-  };
-  const reply = (bytes: Uint8Array): Uint8Array[] => {
-    const out: Uint8Array[] = [];
-    for (const event of decoder.push(bytes)) {
-      if (event.kind !== "frame") continue;
-      const { command, data } = event.frame;
-      // Huvudstationen själv svarar alltid på lägesbytet; resten är enheten mot den.
-      if (command === Command.SET_MASTER_SLAVE) { out.push(encodeStationFrame(command, 1, [data[0] ?? MASTER_DIRECT])); continue; }
-      const u = unit;
-      if (!u || u.silent) continue;
-      if (command === Command.GET_SYSTEM_VALUE) out.push(encodeStationFrame(command, u.code, [0x00, ...system(u)]));
-      else if (command === Command.GET_TIME) out.push(encodeStationFrame(command, u.code, clock(u)));
-      else if (command === Command.GET_BACKUP) {
-        const length = data[3]!;
-        const records = Array.from({ length }, (_, index) => index % 8 === 2 ? 0x10 + (index >> 3) : 0);
-        out.push(encodeStationFrame(command, u.code, [data[0]!, data[1]!, data[2]!, ...records]));
-      } else if (command === Command.SET_TIME) {
-        written.push(command);
-        if (!u.ignoreWrites) u.clockSeconds = 0;
-        out.push(encodeStationFrame(command, u.code, [...data]));
-      } else if (command === Command.SET_SYSTEM_VALUE) {
-        written.push(command);
-        if (!u.ignoreWrites) { u.mode = data[1]!; u.code = data[2]! | ((data[3]! >> 6) & 0x03) << 8; }
-        out.push(encodeStationFrame(command, u.code, [data[0]!]));
-      }
-    }
-    return out;
-  };
   const transport: ByteTransport = {
     kind: "simulated",
     open: () => Promise.resolve(), close: () => Promise.resolve(),
-    write: bytes => { const out = reply(bytes); setTimeout(() => out.forEach(chunk => { push?.(chunk.subarray(0, 3)); push?.(chunk.subarray(3)); }), 1);
+    write: bytes => { const out = fake.receive(bytes); setTimeout(() => out.forEach(chunk => { push?.(chunk.subarray(0, 3)); push?.(chunk.subarray(3)); }), 1);
       return Promise.resolve(); },
     onBytes: handler => { push = handler; return () => { push = undefined; }; },
     onState: () => () => undefined
   };
-  return { transport, written, lay: (next: Unit | undefined) => { unit = next; } };
+  return { transport, get written() { return fake.writes.map(write => write.command); }, lay: (next: Unit | undefined) => fake.lay(next) };
 }
 
 const NOW = new Date(2026, 11, 5, 18, 30, 0);
-const unit = (serial: number, code: number, extra: Partial<Unit> = {}): Unit =>
-  ({ serial, code, mode: StationMode.CONTROL, batteryYear: 2024, clockSeconds: 0, cards: 3, ...extra });
+const unit = (serialNumber: number, code: number, extra: Partial<Unit> & { batteryYear?: number } = {}): Unit =>
+  ({ serialNumber, code, mode: StationMode.CONTROL, battery: [extra.batteryYear ?? 2024, 3, 1], clockSeconds: 0, punches: 3, activeMinutes: 240, ...extra });
 
 describe("Kontrollera enheter i serie", () => {
   it("flera enheter, samma enhet två gånger, klockan ställd, kod och läge med återläsning, och en enhet som inte svarar", async () => {
@@ -116,7 +68,7 @@ describe("Kontrollera enheter i serie", () => {
     expect(state.items.find(item => item.kind === "unit" && item.serial === 200514)).toMatchObject({ times: 2 });
 
     // Kod och läge på enhet 1, bekräftat: skrivs, läses tillbaka och redovisas.
-    const write = await configureUnit(fake.transport, 200514, { code: 31, mode: StationMode.CONTROL }, { code: 300, mode: StationMode.START }, options);
+    const write = await configureUnit(fake.transport, 200514, { code: 31, mode: StationMode.CONTROL, activeMinutes: 240 }, { code: 300, mode: StationMode.START }, options);
     expect(write).toMatchObject({ ok: true, before: { code: 31, mode: StationMode.CONTROL }, after: { code: 300, mode: StationMode.START } });
     state = batchReducer(state, { type: "configured", serial: 200514, write });
     const configured = state.items.find(item => item.kind === "unit" && item.serial === 200514);
@@ -135,7 +87,7 @@ describe("Kontrollera enheter i serie", () => {
     fake.lay(unit(300001, 40, { clockSeconds: 75, ignoreWrites: true }));
     const check = await checkUnit(fake.transport, { ...options, setClock: true });
     expect(check.clockWrite).toMatchObject({ ok: false, afterSeconds: 75 });
-    const write = await configureUnit(fake.transport, 300001, { code: 40, mode: StationMode.CONTROL }, { code: 41 }, options);
+    const write = await configureUnit(fake.transport, 300001, { code: 40, mode: StationMode.CONTROL, activeMinutes: 240 }, { code: 41 }, options);
     expect(write).toMatchObject({ ok: false, after: { code: 40 } });
     let state = batchReducer(emptyBatch, { type: "checked", check });
     state = batchReducer(state, { type: "configured", serial: 300001, write });
@@ -147,9 +99,37 @@ describe("Kontrollera enheter i serie", () => {
     const fake = station(() => NOW);
     const options = { traffic: [] as TrafficEntry[], timeoutMs: 40 };
     fake.lay(unit(400002, 50));
-    const write = await configureUnit(fake.transport, 400001, { code: 49, mode: StationMode.CONTROL }, { code: 60 }, options);
+    const write = await configureUnit(fake.transport, 400001, { code: 49, mode: StationMode.CONTROL, activeMinutes: 240 }, { code: 60 }, options);
     expect(write).toMatchObject({ ok: false, problem: "wrong-unit" });
     expect(fake.written).toEqual([]);
+  });
+
+  it("valen före start: AIR+ på och aktiv tid i samma skrivning; en nollställningsenhet hoppas över för AIR+ och markeras", async () => {
+    const fake = station(() => NOW);
+    const options = { traffic: [] as TrafficEntry[], timeoutMs: 40, now: () => NOW.getTime() };
+    const control = unit(500001, 70);
+    fake.lay(control);
+    const check = await checkUnit(fake.transport, { ...options, setClock: false, airPlus: true, activeMinutes: 720 });
+    expect(check.settings).toMatchObject({ ok: true, before: { mode: StationMode.CONTROL, activeMinutes: 240 }, after: { mode: 0x12, activeMinutes: 720 } });
+    expect(check.system).toMatchObject({ mode: 0x12, activeMinutes: 720, modeName: "BEACON_CONTROL" });
+    expect(check.clockWrite).toBeUndefined();
+    // Redan som valt: ingen skrivning alls.
+    const writes = fake.written.length;
+    await checkUnit(fake.transport, { ...options, setClock: false, airPlus: true, activeMinutes: 720 });
+    expect(fake.written).toHaveLength(writes);
+    // AIR+ av igen.
+    const off = await checkUnit(fake.transport, { ...options, setClock: false, airPlus: false });
+    expect(off.settings).toMatchObject({ ok: true, after: { mode: StationMode.CONTROL, activeMinutes: 720 } });
+
+    fake.lay(unit(500002, 71, { mode: StationMode.CLEAR }));
+    const clear = await checkUnit(fake.transport, { ...options, setClock: false, airPlus: true });
+    expect(clear.settings).toBeUndefined();
+    expect(itemAttention({ kind: "unit", serial: 500002, check: clear, times: 1, at: 1 })).toEqual(["air-plus-skipped"]);
+
+    fake.lay(unit(500003, 72, { ignoreWrites: true }));
+    const ignored = await checkUnit(fake.transport, { ...options, setClock: true, activeMinutes: 600 });
+    expect(ignored.settings).toMatchObject({ ok: false, after: { activeMinutes: 240 } });
+    expect(itemAttention({ kind: "unit", serial: 500003, check: ignored, times: 1, at: 1 })).toEqual(["settings-failed"]);
   });
 
   it("ett läsfel som lyckas vid nästa försök försvinner ur listan", () => {

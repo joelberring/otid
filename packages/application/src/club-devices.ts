@@ -23,7 +23,8 @@ async function viewOf(tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
   return rows.map(row => ({ serialNumber: row.serialNumber, model: row.model, firmware: row.firmware, code: row.code, mode: row.mode,
     batteryDate: row.batteryDate, batteryCapacityRaw: row.batteryCapacityRaw, memoryKb: row.memoryKb, backupCount: row.backupCount,
     clockOffsetMs: row.clockOffsetMs, note: row.note, firstSeenAt: row.firstSeenAt.toISOString(), lastReadAt: row.lastReadAt.toISOString(),
-    lastReadBy: row.lastReadBy ? names.get(row.lastReadBy) ?? null : null, status: statusOf(row.status) }));
+    lastReadBy: row.lastReadBy ? names.get(row.lastReadBy) ?? null : null, status: statusOf(row.status),
+    activeMinutes: row.activeMinutes }));
 }
 
 export async function listClubDevices(db: Database, input: ClubProof & { clubId: string }, now = new Date())
@@ -46,8 +47,8 @@ export async function recordClubDevice(db: Database, input: ClubProof & { clubId
     const access = await requireClubRole(tx, input, "LEADER", now, true);
     if (access.status !== "ok") return access;
     if (!parsed.success) return { status: "invalid-request" } as const;
-    const { serialNumber, model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs } = parsed.data;
-    const values = { model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs };
+    const { serialNumber, model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs, activeMinutes } = parsed.data;
+    const values = { model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs, activeMinutes: activeMinutes ?? null };
     const [existing] = await tx.select({ serial: devices.serialNumber }).from(devices).where(and(eq(devices.clubId, access.clubId), eq(devices.serialNumber, serialNumber)));
     if (!existing && (await tx.select({ serial: devices.serialNumber }).from(devices).where(eq(devices.clubId, access.clubId)).limit(MAX_DEVICES)).length >= MAX_DEVICES) {
       return { status: "too-many" } as const;

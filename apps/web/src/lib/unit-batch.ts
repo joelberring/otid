@@ -1,14 +1,14 @@
 import type { ByteTransport } from "@o-tid/device-transport";
-import type { StationReport, StationSystemData, StationWritePlan } from "@o-tid/sportident";
+import { withAirPlus, type StationReport, type StationSystemData, type StationWritePlan } from "@o-tid/sportident";
 import { CLOCK_ATTENTION_MS, deviceAttention, type DeviceAttention } from "./club-device-check";
 import { readStation, StationReadError, writeStation, type StationReadProblem, type TrafficEntry } from "./station-read-runner";
 import { clockFromComputer, clockOffset } from "./station-unit";
 
 /**
  * Ägaren 2026-12-05: Kontrollera enheter i serie (klubbens sida). En enhet i taget läses i fjärrläge när operatören trycker
- * «Läs nästa enhet» (sessionen är kommando–svar; ingen avfrågning som kan störa enheterna). Valet «Ställ klockan efter datorn»
- * skriver klockan till varje enhet som läses; «Ändra kod/läge» skrivs bara efter en bekräftelse för den enheten. Varje skrivning
- * kräver samma serienummer som utläsningen, läses tillbaka och redovisas med före och efter.
+ * «Läs nästa enhet» (sessionen är kommando–svar; ingen avfrågning som kan störa enheterna). Valen före start («Ställ klockan efter
+ * datorn», AIR+ på eller av, aktiv tid) skrivs till varje enhet som läses, i en skrivning; «Ändra inställningar» skrivs bara efter en
+ * bekräftelse för den enheten. Varje skrivning kräver samma serienummer som utläsningen, läses tillbaka och redovisas med före och efter.
  */
 export interface ClockWrite {
   readonly ok: boolean;
@@ -18,24 +18,40 @@ export interface ClockWrite {
   readonly problem?: StationReadProblem | undefined;
 }
 
+/** Inställningarna som kan skrivas: kod, läge (också AIR+ på och av) och aktiv tid i minuter. */
+export interface UnitSettings { readonly code: number; readonly mode: number; readonly activeMinutes: number }
+export type SettingsPlan = { readonly code?: number | undefined; readonly mode?: StationWritePlan["mode"]; readonly activeMinutes?: number | undefined };
+
 export interface ConfigWrite {
   readonly ok: boolean;
-  readonly before: { readonly code: number; readonly mode: number };
-  readonly after?: { readonly code: number; readonly mode: number } | undefined;
-  readonly planned: { readonly code?: number | undefined; readonly mode?: number | undefined };
+  readonly before: UnitSettings;
+  readonly after?: UnitSettings | undefined;
+  readonly planned: SettingsPlan;
   readonly problem?: StationReadProblem | undefined;
   /** Systemdata efter skrivningen (sparas i registret). */
   readonly system?: StationSystemData | undefined;
 }
 
+/** Valen före start i serien; allt av som förval. */
+export interface BatchOptions {
+  readonly setClock: boolean;
+  /** AIR+ på (true) eller av (false) för kontroll, start och mål; undefined = ändra inte. */
+  readonly airPlus?: boolean | undefined;
+  readonly activeMinutes?: number | undefined;
+}
+
 export interface UnitCheck {
   readonly report: StationReport;
-  /** Systemdata som sparas: efter klockan om den ställdes, annars utläsningen. */
+  /** Systemdata som sparas: efter skrivningen om något skrevs, annars utläsningen. */
   readonly system: StationSystemData;
   readonly readAt: number;
   /** Klockans fel nu (efter ställningen om den gjordes), sekunder, eller null. */
   readonly clockSeconds: number | null;
   readonly clockWrite?: ClockWrite | undefined;
+  /** AIR+ och aktiv tid ur valen före start. */
+  readonly settings?: ConfigWrite | undefined;
+  /** Valet AIR+ gällde inte enheten (t.ex. nollställning eller check). */
+  readonly airPlusSkipped?: boolean | undefined;
 }
 
 interface RunOptions { readonly traffic: TrafficEntry[]; readonly timeoutMs?: number | undefined; readonly now?: (() => number) | undefined }
@@ -43,39 +59,55 @@ interface RunOptions { readonly traffic: TrafficEntry[]; readonly timeoutMs?: nu
 const runOptions = (options: RunOptions) => ({ remote: true, traffic: options.traffic,
   ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}) });
 const problemOf = (error: unknown): StationReadProblem => error instanceof StationReadError ? error.problem : "transport";
+const settingsOf = (system: StationSystemData): UnitSettings => ({ code: system.code, mode: system.mode, activeMinutes: system.activeMinutes });
 
-/** Läser enheten mot huvudstationen och ställer (valt) klockan. Kastar `StationReadError` när utläsningen inte gick. */
-export async function checkUnit(transport: ByteTransport, options: RunOptions & { setClock: boolean }): Promise<UnitCheck> {
+/** Planen för valen före start för en enhet (bara det som ändras). */
+export function batchPlan(system: StationSystemData, options: BatchOptions): { plan: SettingsPlan; airPlusSkipped: boolean } {
+  const mode = options.airPlus === undefined ? undefined : withAirPlus(system.mode, options.airPlus);
+  return { plan: { ...(mode !== undefined && mode !== system.mode ? { mode } : {}),
+    ...(options.activeMinutes !== undefined && options.activeMinutes !== system.activeMinutes ? { activeMinutes: options.activeMinutes } : {}) },
+  airPlusSkipped: options.airPlus !== undefined && mode === undefined };
+}
+
+/** Läser enheten mot huvudstationen och skriver valen före start. Kastar `StationReadError` när utläsningen inte gick. */
+export async function checkUnit(transport: ByteTransport, options: RunOptions & BatchOptions): Promise<UnitCheck> {
   const now = options.now ?? Date.now;
   const { report } = await readStation(transport, runOptions(options));
   const readAt = now();
   const before = report.clock ? clockOffset(report.clock, readAt) : null;
-  if (!options.setClock) return { report, system: report.system, readAt, clockSeconds: before };
+  const { plan, airPlusSkipped } = batchPlan(report.system, options);
+  const settingsPlanned = plan.mode !== undefined || plan.activeMinutes !== undefined;
+  const base = { report, readAt, ...(airPlusSkipped ? { airPlusSkipped } : {}) };
+  if (!options.setClock && !settingsPlanned) return { ...base, system: report.system, clockSeconds: before };
   try {
-    const written = await writeStation(transport, { time: clockFromComputer(new Date(now())), expectSerial: report.system.serialNumber },
-      runOptions(options));
+    const written = await writeStation(transport, { ...plan, ...(options.setClock ? { time: clockFromComputer(new Date(now())) } : {}),
+      expectSerial: report.system.serialNumber }, runOptions(options));
     const after = written.clockAfter ? clockOffset(written.clockAfter, now()) : null;
-    const ok = after !== null && Math.abs(after) * 1000 <= CLOCK_ATTENTION_MS;
-    return { report, system: written.after, readAt, clockSeconds: after, clockWrite: { ok, beforeSeconds: before, afterSeconds: after } };
+    return { ...base, system: written.after, clockSeconds: options.setClock ? after : after ?? before,
+      ...(options.setClock ? { clockWrite: { ok: after !== null && Math.abs(after) * 1000 <= CLOCK_ATTENTION_MS, beforeSeconds: before, afterSeconds: after } } : {}),
+      ...(settingsPlanned ? { settings: { ok: written.modeOk && written.activeOk, before: settingsOf(written.before), after: settingsOf(written.after),
+        planned: plan, system: written.after } } : {}) };
   } catch (error) {
-    return { report, system: report.system, readAt, clockSeconds: before,
-      clockWrite: { ok: false, beforeSeconds: before, afterSeconds: null, problem: problemOf(error) } };
+    const problem = problemOf(error);
+    return { ...base, system: report.system, clockSeconds: before,
+      ...(options.setClock ? { clockWrite: { ok: false, beforeSeconds: before, afterSeconds: null, problem } } : {}),
+      ...(settingsPlanned ? { settings: { ok: false, before: settingsOf(report.system), planned: plan, problem } } : {}) };
   }
 }
 
-/** Skriver kod och/eller läge till enheten med serienumret; läser tillbaka. Ger aldrig ett tyst misslyckande. */
-export async function configureUnit(transport: ByteTransport, serial: number, current: { code: number; mode: number },
-  planned: { code?: number | undefined; mode?: StationWritePlan["mode"] }, options: RunOptions): Promise<ConfigWrite> {
+/** Skriver kod, läge (AIR+) och/eller aktiv tid till enheten med serienumret; läser tillbaka. Ger aldrig ett tyst misslyckande. */
+export async function configureUnit(transport: ByteTransport, serial: number, current: UnitSettings, planned: SettingsPlan,
+  options: RunOptions): Promise<ConfigWrite> {
   try {
     const report = await writeStation(transport, { ...planned, expectSerial: serial }, runOptions(options));
-    return { ok: report.codeOk && report.modeOk, before: { code: report.before.code, mode: report.before.mode },
-      after: { code: report.after.code, mode: report.after.mode }, planned, system: report.after };
+    return { ok: report.codeOk && report.modeOk && report.activeOk, before: settingsOf(report.before), after: settingsOf(report.after), planned,
+      system: report.after };
   } catch (error) {
     return { ok: false, before: current, planned, problem: problemOf(error) };
   }
 }
 
-export type BatchAttention = DeviceAttention | "clock-not-set" | "config-failed" | "not-saved" | "read-error";
+export type BatchAttention = DeviceAttention | "clock-not-set" | "settings-failed" | "air-plus-skipped" | "config-failed" | "not-saved" | "read-error";
 
 export type BatchItem =
   | { readonly kind: "unit"; readonly serial: number; readonly check: UnitCheck; readonly times: number; readonly config?: ConfigWrite | undefined;
@@ -137,6 +169,8 @@ export function itemAttention(item: BatchItem): BatchAttention[] {
   return [
     ...deviceAttention({ batteryDate: check.system.batteryDate, clockOffsetMs: check.clockSeconds === null ? null : check.clockSeconds * 1000 }, check.readAt),
     ...(check.clockWrite && !check.clockWrite.ok ? ["clock-not-set" as const] : []),
+    ...(check.settings && !check.settings.ok ? ["settings-failed" as const] : []),
+    ...(check.airPlusSkipped ? ["air-plus-skipped" as const] : []),
     ...(item.config && !item.config.ok ? ["config-failed" as const] : []),
     ...(item.saved === false ? ["not-saved" as const] : [])
   ];

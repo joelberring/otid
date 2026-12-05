@@ -1,5 +1,5 @@
 import type { ClubDeviceRecord } from "@o-tid/contracts";
-import { StationMode, type StationClock, type StationSystemData, type StationWritePlan } from "@o-tid/sportident";
+import { stationModeName, type StationClock, type StationSystemData, type StationWritePlan } from "@o-tid/sportident";
 import type { TrafficEntry } from "./station-read-runner";
 
 /**
@@ -15,8 +15,7 @@ export function clockOffset(clock: StationClock, at: number): number {
 }
 
 /** Lägets nyckel i texterna (`modes`), eller undefined för ett okänt läge. */
-export const modeName = (mode: number): string | undefined => ({ [StationMode.CONTROL]: "CONTROL", [StationMode.START]: "START",
-  [StationMode.FINISH]: "FINISH", [StationMode.CLEAR]: "CLEAR", [StationMode.CHECK]: "CHECK", [StationMode.READOUT]: "READOUT" } as Record<number, string>)[mode];
+export const modeName = (mode: number): string | undefined => stationModeName(mode) ?? undefined;
 
 /** Klockan att ställa: datorns lokala tid nu (den tid det blir när kommandot når enheten). */
 export function clockFromComputer(now: Date): NonNullable<StationWritePlan["time"]> {
@@ -30,7 +29,8 @@ export function deviceRecord(system: StationSystemData, extra: { backupCount: nu
   return { formatVersion: 1, serialNumber: system.serialNumber, model: system.model,
     firmware: system.firmware.slice(0, 20), code: system.code, mode: system.mode, batteryDate: system.batteryDate,
     batteryCapacityRaw: system.batteryCapacityRaw, memoryKb: system.memoryKb, backupCount: extra.backupCount,
-    clockOffsetMs: extra.clockOffsetMs === null ? null : Math.max(-2e9, Math.min(2e9, Math.round(extra.clockOffsetMs))) };
+    clockOffsetMs: extra.clockOffsetMs === null ? null : Math.max(-2e9, Math.min(2e9, Math.round(extra.clockOffsetMs))),
+    activeMinutes: system.activeMinutes };
 }
 
 /** Råloggen som JSON (tid, riktning, hex; inga namn). */

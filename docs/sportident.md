@@ -102,20 +102,44 @@ Ledare och administratörer sparar och skriver anteckningar, administratörer ta
 Klubbytan → fliken Enheter → «Kontrollera enheter (experimentell)» (`/organizer/clubs/<klubb>/enheter`): samma huvudstation,
 `StationReadSession` och `StationWriteSession` som Läs ut enheter (`use-master-station.ts`, `lib/station-read-runner.ts`,
 `lib/station-unit.ts`), utan tävling. Ledare och administratörer läser och ställer in; medlemmar ser bara registret (servern:
-`requireClubRole`). Sidan säger överst att den är experimentell och inte provad med riktiga enheter.
+`requireClubRole`). Sidan säger överst att den är experimentell och inte provad med riktiga enheter, och att klocka, kod, läge, AIR+
+och aktiv tid skrivs till enheten.
 
 - **Serieläget** (`lib/unit-batch.ts`): huvudstationen ansluts en gång. Sessionen är kommando–svar i fjärrläge och kan inte
   upptäcka en ny enhet utan att fråga, så operatören trycker «Läs nästa enhet» (eller mellanslag/Enter); ingen avfrågning. Varje
   enhet läses (systemdata, klocka, backupminnet), sparas i registret och sidan säger «Klar – lägg nästa enhet» med ljud
   (`readout/sound.ts`). Samma enhet två gånger uppdaterar sin rad; ett läsfel ger «Försök igen» eller «Hoppa över».
 - **Skrivningar:** «Ställ klockan efter datorn» väljs före start med en bekräftelse och skriver `SET_TIME` till varje enhet som
-  läses; «Ändra kod/läge» skrivs per enhet efter en bekräftelse med före → efter. Båda skickar `expectSerial`: är det en annan
+  läses; «Ändra kod, läge, AIR+ eller aktiv tid» skrivs per enhet efter en bekräftelse med före → efter. Båda skickar `expectSerial`: är det en annan
   enhet än den som lästes skrivs ingenting (`wrong-unit`). Efteråt läses systemdata och klockan; klocka över 2 s fel eller kod/läge
   som inte blev som valt visas som ett stort fel. Backupminnet rörs aldrig. Klockan ställs efter datorns klocka; sidan varnar
   när den skiljer mer än 30 s från serverns.
 - **Registret** (migration 0157): status I bruk/Reserv/Trasig eller ska bytas, «Inte kontrollerade sedan», «Bara de som behöver
   åtgärd» (batteri äldre än 5 år, klocka mer än 2 s fel, trasig), märket «I dag» och «Ladda ner CSV».
 - Web Serial finns bara i Chrome och Edge på dator och Chrome på Android; i andra webbläsare visas registret och ett besked.
+- **AIR+ och aktiv tid** (ägaren 2026-12-05: «stänga på och av air och ställa in hur länge pinnen ska vara på»): valen före
+  start «AIR+ … på kontroll, start och mål» (Ändra inte / Slå på / Stäng av) och «Sätt aktiv tid», och per enhet i «Ändra kod,
+  läge, AIR+ eller aktiv tid». AIR+ byter bara läget (0x71) mellan kontroll/start/mål (0x02–0x04) och beacon-lägena (0x12–0x14);
+  enheter i andra lägen hoppas över och markeras. Aktiv tid skrivs som de två byten 0x7E–0x7F (minuter, högsta byten först, 2
+  min–95 h) i ett eget `SET_SYSTEM_VALUE`; inget annat. Båda läses tillbaka (`modeOk`, `activeOk`). Registret sparar aktiv tid
+  (migration 0157, `active_minutes`); AIR+ syns i läget. `FakeSiUnitStation` (`unit-simulator.ts`) är en falsk huvudstation med en
+  enhet för testerna; `FakeSiStation` (avläsningen) är orörd.
+- **SIAC-specialläget** (0x01) visas som «SIAC-special (ON, OFF, test, batteritest eller radioavläsning)»: vilken av funktionerna
+  enheten står i finns inte i någon öppen beskrivning vi hittat, så den visas inte och skrivs aldrig. Även utskrift (0x0B), start
+  och mål med extern utlösning (0x0C, 0x0D) och beacon-avläsning (0x15) visas med namn men skrivs inte.
+- **«Pinnen»:** hur länge en SIAC är påslagen (cirka 20 timmar, varje stämpling börjar om) är brickans egen tid enligt SPORTident;
+  någon inställning på stationen för den har vi inte hittat i öppna källor, så den är inte byggd.
+
+### Källor för AIR+ och aktiv tid (2026-12-05)
+
+Bara fakta, ingen kod kopierad. SPORTidents *PC Programmer's Guide* lämnas bara ut på begäran och är inte läst.
+
+| Uppgift | Källa |
+|---|---|
+| Lägena 0x01 (SIAC-special), 0x0B, 0x0C, 0x0D, 0x12–0x15 (beacon/AIR+) på 0x71 | sireader2.py i per-magnusson/sportident-python (GPL-3, läst för fakta); 0x12–0x14 fanns redan i `station-read.ts`. Lägenas namn (BCN, BST, BFN, AC ON/OFF/BT/RDO) i SPORTidents *LCD display information* och *Contactless punching system AIR+* (docs.sportident.com) |
+| Aktiv tid på 0x7E–0x7F, minuter | sportident.js 2.0.3 (MIT), `BaseSiStation.ts`: `workingMinutes` på 0x7E–0x7F med 0x7F som lägsta byte; sireader2.py: «active time» på 0x7E, två byte, minuter, högst 5759 |
+| 2 minuter till 95 timmar, förval 4 h (AIR+ 12 h; beacon under huvudstation i utökat läge minst 12 h) | SPORTident *Config+* (docs.sportident.com/user-guide/en/config.html) och *Contactless punching system AIR+* |
+| SIAC på i cirka 20 timmar, varje stämpling börjar om | SPORTident *Contactless punching system AIR+* |
 
 ## Avläsning i webbläsaren
 
@@ -245,6 +269,7 @@ på tävling/träning).
 | Utläsning av kontroll, start eller mål (fjärr via BSM) | untested |
 | Inställning av klocka, kod och läge (fjärr via BSM) | untested |
 | Kontrollera enheter i serie i klubbytan (fjärr via BSM, klocka/kod/läge) | untested |
+| AIR+ av och på (läget 0x02–0x04 ↔ 0x12–0x14) och aktiv tid (0x7E–0x7F) | untested |
 
 ¹ 2026-10-19, ägarens pilot: två SI9-brickor lästa med en BSM-station på macOS i Chrome. Bricknummer, antal stämplingar
 och stämplingarnas tider avkodades rätt (jämfört med brickorna). Stationens modell och firmware är inte noterade.

@@ -556,7 +556,9 @@ export const stationsEn: Texts<typeof stationsSv> = {
     memoryValue: (kb, count, overflow) => `${kb} kB, ${plural(count, "punch", "punches")}${overflow ? " (the memory has wrapped around)" : ""}`
   },
   modes: { CONTROL: "Control", START: "Start", FINISH: "Finish", READOUT: "Readout", CLEAR: "Clear", CHECK: "Check",
-    BEACON_CONTROL: "Control (Air+)", BEACON_START: "Start (Air+)", BEACON_FINISH: "Finish (Air+)" },
+    BEACON_CONTROL: "Control (Air+)", BEACON_START: "Start (Air+)", BEACON_FINISH: "Finish (Air+)", BEACON_READOUT: "Readout (Air+)",
+    SIAC_SPECIAL: "SIAC special (ON, OFF, test, battery test or radio readout)", PRINTOUT: "Printout", START_TRIGGER: "Start (external trigger)",
+    FINISH_TRIGGER: "Finish (external trigger)" },
   punches: "Punches in the backup memory", truncated: "Only the latest 4,000 punches are shown.", none: "No punches.",
   card: "Card", time: "Time (12 h)", runner: "Runner", unknownCard: "Not in the event",
   controlInRace: (code, used) => used ? `Code ${code} is on the event's courses.` : `Code ${code} is not on the event's courses.`,

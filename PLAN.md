@@ -1146,7 +1146,7 @@ ADR-0221 (ägaren 2026-11-09). Migration 0109.
 - [x] Planens karta står först under "Välj karta från klubbarkivet" i banläggningen för träningen som skapades ur planen.
 - [x] "Skriv ut terminen": bara planen, utan knappar och formulär.
 - [ ] Kvar för ägaren: prova en riktig termin.
-- [x] Klubbytan → Enheter → «Kontrollera enheter (experimentell)» (ägaren 2026-12-05, migration 0157): enheterna i serie, klocka/kod/läge, status, filter och CSV; kvar för ägaren: prova med riktiga enheter mot Config+.
+- [x] Klubbytan → Enheter → «Kontrollera enheter (experimentell)» (ägaren 2026-12-05, migration 0157): enheterna i serie, klocka/kod/läge/AIR+/aktiv tid, status, filter och CSV; kvar för ägaren: prova med riktiga enheter mot Config+.
 
 ## [x] Steg 64 – Banpåtryck och utskriftslayout
 

@@ -73,13 +73,13 @@ export const clubHelpArticlesEn: readonly HelpArticle[] = [
     body: [
       "Leaders and administrators reach the page from the tab ”Units” → ”Check units (experimental)”, without going through an event. It needs Chrome or Edge on a computer, or Chrome on Android, and a master station with USB.",
       [
-        "First choose whether ”Set the clock from the computer” applies. It is off to begin with and writes the clock to every unit read.",
+        "First choose ”Set the clock from the computer”, AIR+ and ”Set active time”. All are off at first and are written to every unit after a confirmation.",
         "Connect the master station. Place a unit against it and press ”Read next unit”, space or Enter.",
         "The page shows code, mode, battery, clock error and backup memory, saves the unit in the register and says ”Done – place the next unit” with a sound.",
         "If the reading fails: ”Try again” or ”Skip”. The same unit twice updates its row.",
-        "”Change code/mode” writes to the unit only after a confirmation, and the unit is read again so that you see whether the change went through."
+        "”Change code, mode, AIR+ or active time” writes only after a confirmation, and the unit is read again so that you see whether the change went through."
       ],
-      "The feature is experimental and not tried with real units. Reading changes nothing, but clock, code and mode are written to the unit, so check one unit against SPORTident Config+ first. The backup memory is never erased, and if something looks wrong you send the file from ”Download raw log”.",
+      "The feature is experimental and not tried with real units. Reading changes nothing, but clock, code, mode, AIR+ and active time are written to the unit, so check one unit against SPORTident Config+ first. The backup memory is never erased, and if something looks wrong you send the file from ”Download raw log”.",
       "In the register the leader sets a status (”In use”, ”Spare” or ”Broken or to be replaced”), filters on ”Not checked since” and downloads the list with ”Download CSV”, and the badge ”Today” shows which were checked today."
     ]
   },

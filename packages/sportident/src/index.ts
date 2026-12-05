@@ -34,11 +34,13 @@ export {
   type SessionOutput, type StationInfo
 } from "./readout-session";
 export { encodeCardImage, FakeSiStation, type FakeStationOptions, type SimulatedCard, type SimulatedTime, type SingleBlockFault } from "./simulator";
+export { FakeSiUnitStation, type FakeUnit } from "./unit-simulator";
 export { cardTypeForNumber, readSimulatedCard, simulatedRun, stationClock, type SimulatedRunOptions } from "./simulated-run";
 export {
-  BACKUP_START, backupRanges, MAX_BACKUP_RECORDS, parseBackupRecords, parseStationSystem, STATION_MODELS, StationReadSession,
+  ACTIVE_TIME_OFFSET, airPlusOf, BACKUP_START, backupRanges, MAX_BACKUP_RECORDS, parseBackupRecords, parseStationSystem, STATION_MODELS, stationModeName, StationReadSession,
   type BackupPunch, type StationReadEvent, type StationReport, type StationSystemData
 } from "./station-read";
 export {
-  MAX_STATION_CODE, StationWriteSession, validWritePlan, WRITABLE_MODES, type StationWriteEvent, type StationWritePlan, type StationWriteReport
+  BEACON_MODES, MAX_ACTIVE_MINUTES, MAX_STATION_CODE, MIN_ACTIVE_MINUTES, StationWriteSession, validWritePlan, withAirPlus, WRITABLE_MODES,
+  type StationWriteEvent, type StationWritePlan, type StationWriteReport, type WritableMode
 } from "./station-write";

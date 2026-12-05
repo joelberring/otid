@@ -168,8 +168,8 @@ function LatestReadouts({ ws }: { ws: Workspace }) {
       const day = recentDay(row.registeredAt, language, latestReadouts.timeZone, now);
       return <tr key={`${row.slot}-${row.selectedRevision}`}>
         <td className={styles.latestTime}><time dateTime={row.registeredAt}>
-          {day.kind !== "today" && <span className={styles.latestDay} data-testid="latest-day">
-            {day.kind === "yesterday" ? text.controlLatestYesterday : day.text}</span>}
+          {day.kind === "yesterday" && <span className={styles.latestDay} data-testid="latest-day">{text.controlLatestYesterday}</span>}
+          {day.kind === "date" && <span className={styles.latestDay} data-testid="latest-day">{day.text}</span>}
           {formatClockTime(row.registeredAt, latestReadouts.timeZone).slice(0, 5).replace(":", ".")}</time></td>
         <th scope="row">{row.givenName} {row.familyName}</th>
         <td className={styles.latestClass}>{row.className}</td>

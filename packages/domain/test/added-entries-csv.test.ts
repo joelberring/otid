@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addedEntriesCsv, CSV_BOM, formatZonedDateTime, type AddedEntryCsvRow } from "../src";
+import { addedEntriesCsv, CSV_BOM, formatZonedDateTime, lateWithdrawalsCsv, type AddedEntryCsvRow } from "../src";
 
 const row = (change: Partial<AddedEntryCsvRow> = {}): AddedEntryCsvRow => ({ givenName: "Anna", familyName: "Ek",
   organisationName: "OK Ek", className: "H21", cardNumber: "7201", addedAt: "2026-12-09T17:05:00.000Z", source: "LATE_ENTRY",
@@ -32,5 +32,19 @@ describe("Tillagda i O-Tid som CSV (ADR-0170 tillägg 2026-12-01)", () => {
 
   it("datum och tid i tidszonen", () => {
     expect(formatZonedDateTime("2026-06-30T22:30:00.000Z", "Europe/Stockholm")).toBe("2026-07-01 00:30");
+  });
+});
+
+describe("lateWithdrawalsCsv (ADR-0170 tillägg 2026-12-05)", () => {
+  it("ger återbuden med tid i tävlingens tidszon, källa och betald på plats", () => {
+    const csv = lateWithdrawalsCsv([{ givenName: "Eva", familyName: "Ström", organisationName: "OK Skogsfalken", className: "D21",
+      cardNumber: "2101005", seenAt: "2026-12-04T17:30:00.000Z", source: "EVENTOR", paidOnSite: null },
+    { givenName: "=Bo", familyName: "Ek", organisationName: null, className: "H21", cardNumber: null, seenAt: "2026-12-05T09:00:00.000Z",
+      source: "MANUAL", paidOnSite: { at: "2026-12-09T17:00:00.000Z", byName: "Kassan" } }], "Europe/Stockholm");
+    const lines = csv.replace(/^﻿/, "").split("\r\n");
+    expect(lines[0]).toBe("Förnamn;Efternamn;Klubb;Klass;Bricka;Avanmäld (sedd i O-Tid);Källa;Betald på plats;Betald av");
+    expect(lines[1]).toBe("Eva;Ström;OK Skogsfalken;D21;2101005;2026-12-04 18:30;Eventor-uppdateringen;;");
+    expect(lines[2]).toContain("Ek;;H21;;2026-12-05 10:00;Ej start för hand;2026-12-09 18:00;Kassan");
+    expect(lines[2]!.startsWith("=")).toBe(false);
   });
 });

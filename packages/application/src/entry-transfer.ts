@@ -36,11 +36,12 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
       raceDate: schema.races.raceDate, raceType: schema.races.raceType, timeZone: schema.events.timeZone,
       shortCode: schema.races.shortCode, publishedAt: schema.races.publishedAt, hiddenBySuperadmin: schema.races.hiddenBySuperadmin,
       publicStartListCardNumbers: schema.races.publicStartListCardNumbers, info: schema.races.info, firstStartTime: schema.races.firstStartTime,
-      startListLive: schema.races.startListLive, selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite })
+      startListLive: schema.races.startListLive, selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite,
+      entryDeadline: schema.races.entryDeadline })
       .from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
       .where(eq(schema.races.id, input.raceId));
     if (!metadata) throw new Error("Loppets metadata saknas");
-    const { shortCode, publishedAt, hiddenBySuperadmin, ...raceFacts } = metadata;
+    const { shortCode, publishedAt, hiddenBySuperadmin, entryDeadline, ...raceFacts } = metadata;
     const classRows = await tx.select({ id: schema.classes.id, name: schema.classes.name,
       courseVersionId: schema.classes.courseVersionId, startRule: schema.classes.startRule, courseRaceId: schema.courses.raceId,
       courseName: schema.courses.name, courseVersion: schema.courseVersions.version,
@@ -140,7 +141,7 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
     const decisionReviews = await loadDecisionReviews(tx, input.raceId, rows.map(row => row.id));
     return { status: "ok" as const, response: entryTransferCandidatesSchema.parse({
       formatVersion: 2, raceId: input.raceId, snapshotVersion: race.snapshotVersion,
-      generatedAt: now.toISOString(), ...raceFacts,
+      generatedAt: now.toISOString(), ...raceFacts, entryDeadline: entryDeadline?.toISOString() ?? null,
       publication: { shortCode, publishedAt: publishedAt?.toISOString() ?? null, hiddenBySuperadmin },
       courseSecrecy: courseSecrecyState(await loadCourseSecrecy(tx, input.raceId)),
       classes: classRows.map(row => ({ id: row.id, name: row.name, courseVersionId: row.courseVersionId,

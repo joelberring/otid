@@ -136,6 +136,8 @@ export const races = pgTable("race", {
   selfRegistration: boolean("self_registration").notNull().default(false),
   /** ADR-0170 tillägg 2026-12-01 (migration 0156): "Betalning på plats" – kryssrutan "Betald på plats" i deltagarkortet. Av som standard. */
   paidOnSite: boolean("paid_on_site").notNull().default(false),
+  /** ADR-0170 tillägg 2026-12-05 (migration 0158): "Ordinarie anmälningsstopp". NULL = en vecka före tävlingsdagen kl 23.59. */
+  entryDeadline: timestamp("entry_deadline", { withTimezone: true }),
   /** Steg 52 (migration 0026): "Visa banorna publikt nu". NULL = banorna hemliga publikt tills alla är i mål (ADR-0176). */
   coursesPublicAt: timestamp("courses_public_at", { withTimezone: true }),
   /** Steg 52: kartans skala ur banfilen (IOF Map/Scale, t.ex. 10000) för kontrollernas kartlägen. NULL = okänd. */
@@ -320,6 +322,15 @@ export const entries = pgTable("entry", {
    */
   paidOnSiteAt: timestamp("paid_on_site_at", { withTimezone: true }),
   paidOnSiteByAccountId: uuid("paid_on_site_by_account_id"),
+  /**
+   * ADR-0170 tillägg 2026-12-05 (migration 0158): avanmäld. `withdrawalKind` STRUCK = avanmäld före anmälningsstoppet, LATE =
+   * återbud (efter stoppet, ska betala); båda med `struckAt` och dolda som en struken. `withdrawalSeenAt` = när O-Tid såg
+   * avanmälan, `withdrawalSource` = Eventor eller ej start för hand. `dnsKeptAt` = "Låt stå som ej start" i panelen.
+   */
+  withdrawalKind: text("withdrawal_kind", { enum: ["STRUCK", "LATE"] }),
+  withdrawalSeenAt: timestamp("withdrawal_seen_at", { withTimezone: true }),
+  withdrawalSource: text("withdrawal_source", { enum: ["EVENTOR", "MANUAL"] }),
+  dnsKeptAt: timestamp("dns_kept_at", { withTimezone: true }),
   version: integer("version").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 }, (table) => [

@@ -131,6 +131,10 @@ describe("steg 28: PostgreSQL utan PostGIS", () => {
     // …och betald på plats (migration 0156 lägger till kolumnerna om de saknas, ADR-0170 tillägg 2026-12-01).
     await pool.query("ALTER TABLE race ADD COLUMN paid_on_site boolean NOT NULL DEFAULT false");
     await pool.query("ALTER TABLE entry ADD COLUMN paid_on_site_at timestamptz, ADD COLUMN paid_on_site_by_account_id uuid");
+    // …och avanmälda och återbud (migration 0158 lägger till kolumnerna om de saknas, ADR-0170 tillägg 2026-12-05).
+    await pool.query("ALTER TABLE race ADD COLUMN entry_deadline timestamptz");
+    await pool.query(`ALTER TABLE entry ADD COLUMN withdrawal_kind text, ADD COLUMN withdrawal_seen_at timestamptz,
+      ADD COLUMN withdrawal_source text, ADD COLUMN dns_kept_at timestamptz`);
     const { ids, cards } = await seedRace(db, pool);
     await ingest(db, ids.race, [run(cards.ada, "10:02:00", 30), run(cards.bo, "10:05:00", 41)]);
     await pool.query("DROP TABLE race_station_correction");

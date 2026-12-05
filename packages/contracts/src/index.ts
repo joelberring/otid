@@ -4,6 +4,7 @@ export * from "./manual-class";
 export * from "./course-edit";
 export * from "./course-forking";
 export * from "./source-sync";
+export * from "./withdrawn-entries";
 export * from "./course-variant-assignment";
 export * from "./class-edit";
 export * from "./unknown-readout-resolution";

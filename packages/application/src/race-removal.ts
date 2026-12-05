@@ -90,6 +90,22 @@ async function purgeOrBlock(tx: Tx, root: "entry" | "class" | "course", id: stri
   catch (error) { if (error instanceof PurgeProtectedError) throw onProtected(); throw error; }
 }
 
+/**
+ * Stryk: dold i alla listor, brickan släpps så att den kan kopplas till någon annan och den lottade tiden blir vakant (listorna
+ * och efteranmälan räknar bara ostrukna). Revisionerna står kvar. Samma väg för "Stryk" i arbetsytan, Eventor-uppdateringen
+ * och panelen Avanmälda före tävlingen (ADR-0170 tillägg 2026-12-05), där `withdrawal` märker en avanmäld (struken före
+ * anmälningsstoppet eller återbud). Anroparen har låst deltagaren, kontrollerat att den inte är struken och höjer
+ * avläsningspaketets version.
+ */
+export async function strikeEntryRow(tx: DbExecutor, entryId: string, now: Date,
+  withdrawal?: { kind: "STRUCK" | "LATE"; seenAt: Date; source: "EVENTOR" | "MANUAL" }): Promise<void> {
+  await tx.update(schema.entries).set({ struckAt: now, version: sql`${schema.entries.version} + 1`,
+    ...(withdrawal ? { withdrawalKind: withdrawal.kind, withdrawalSeenAt: withdrawal.seenAt, withdrawalSource: withdrawal.source } : {}) })
+    .where(eq(schema.entries.id, entryId));
+  await tx.update(schema.cardAssignments).set({ active: false })
+    .where(and(eq(schema.cardAssignments.entryId, entryId), eq(schema.cardAssignments.active, true)));
+}
+
 export async function removeEntryAsAdmin(db: Database, input: Input, now = new Date()): Promise<Removed<EntryRemovalResponse>> {
   const result = await removal(db, input, "entry-removal", value => {
     const parsed = entryRemovalRequestSchema.safeParse(value); return parsed.success ? parsed.data : undefined;
@@ -111,11 +127,7 @@ export async function removeEntryAsAdmin(db: Database, input: Input, now = new D
     // ADR-0189: journalposten har inga namn (de finns i deltagarens egna journaler så länge deltagaren finns).
     const before = { classId: entry.classId, version: entry.version };
     if (request.mode === "STRIKE") {
-      // Stryk: dold i alla listor, brickan släpps så att den kan kopplas till någon annan. Revisionerna står kvar.
-      await tx.update(schema.entries).set({ struckAt: now, version: entry.version + 1 })
-        .where(eq(schema.entries.id, entry.id));
-      await tx.update(schema.cardAssignments).set({ active: false })
-        .where(and(eq(schema.cardAssignments.entryId, entry.id), eq(schema.cardAssignments.active, true)));
+      await strikeEntryRow(tx, entry.id, now);
       return { action: "ENTRY_STRUCK_BY_ADMIN", outcome: { outcome: "STRUCK" }, before };
     }
     if (await hasResult(tx, principal.raceId, entry.id)) throw blocked("HAS_RESULT");

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { raceDefaultStartRule } from "./race-start-rule";
-import { and, count, eq, inArray, max, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { syncConsequenceSchema, type SyncConsequence } from "@o-tid/contracts";
 import { schema, type Database } from "@o-tid/database";
 import {
@@ -10,6 +10,7 @@ import {
 import { storeControlMapPositions, storeControlPositions, storeCourseEnds } from "./course-positions";
 import { insertCourseVersionControls, leastUsedVariantForClass, variantAfterClassChange } from "./course-variants";
 import { applyEntryDecision } from "./entry-status";
+import { strikeEntryRow } from "./race-removal";
 import { courseFileVariantChanges, reassignVanishedVariants, renameTransferredVariants, type CourseFileVariantChange } from "./course-file-variant-changes";
 import { importLegCourses, importPersonCourseAssignments, importTeamCourseAssignments } from "./import-iof";
 import { loadRelayClassConfigs } from "./relay-model";
@@ -138,22 +139,85 @@ async function activateCard(tx: Transaction, raceId: string, entryId: string, ca
   else await tx.insert(schema.cardAssignments).values({ raceId, entryId, cardNumber });
 }
 
-async function withdraw(tx: Transaction, raceId: string, entryIds: readonly string[], actorAccountId: string, snapshotVersion: number, now: Date) {
+/** Senaste revisionen (null = ingen). Ett borttaget ej start (återställd efter en avanmälan) räknas inte som resultat. */
+async function resultHead(tx: Transaction, entryId: string): Promise<{ revision: number; status: string; cause: string } | null> {
+  const [head] = await tx.select({ revision: schema.resultRevisions.revision, status: schema.resultRevisions.status,
+    cause: schema.resultRevisions.cause }).from(schema.resultRevisions).where(eq(schema.resultRevisions.entryId, entryId))
+    .orderBy(desc(schema.resultRevisions.revision), desc(schema.resultRevisions.id)).limit(1);
+  return head ?? null;
+}
+const withoutResult = (head: { cause: string } | null) => head === null || head.cause === "MANUAL_DID_NOT_START_WITHDRAWAL";
+
+/**
+ * Avanmäld i Eventor. Tävlingsdagen och efter: ej start. Före (ADR-0170 tillägg 2026-12-05): stryks (STRIKE) eller återbud
+ * (LATE) med samma strykning som "Stryk" i arbetsytan och en auditpost per löpare som anger uppdateringen som orsak.
+ */
+async function withdraw(tx: Transaction, input: ApplyInput, entryIds: readonly string[], outcome: "DNS" | "STRIKE" | "LATE") {
+  const { raceId, now } = input;
   for (const entryId of entryIds) {
-    const [entry] = await tx.select({ id: schema.entries.id, classId: schema.entries.classId, version: schema.entries.version,
-      courseVersionId: schema.classes.courseVersionId }).from(schema.entries)
-      .innerJoin(schema.classes, eq(schema.classes.id, schema.entries.classId)).where(eq(schema.entries.id, entryId));
-    const [revision] = await tx.select({ value: count() }).from(schema.resultRevisions).where(eq(schema.resultRevisions.entryId, entryId));
-    if (!entry || (revision?.value ?? 0) > 0) throw new SourceSyncConflictError("withdraw");
-    const applied = await applyEntryDecision(tx, { raceId, entryId, decision: { kind: "DID_NOT_START" }, expectedRevision: 0,
-      requestId: randomUUID(), actorAccountId: null, decidedAt: now, snapshotVersion });
-    if (!applied?.ok) throw new SourceSyncConflictError("withdraw");
+    const [entry] = await tx.select({ id: schema.entries.id, version: schema.entries.version, struckAt: schema.entries.struckAt,
+      teamId: schema.entries.teamId }).from(schema.entries)
+      .where(and(eq(schema.entries.id, entryId), eq(schema.entries.raceId, raceId))).for("update");
+    const head = await resultHead(tx, entryId);
+    if (!entry || entry.struckAt !== null || !withoutResult(head)) throw new SourceSyncConflictError("withdraw");
+    if (outcome === "DNS") {
+      const applied = await applyEntryDecision(tx, { raceId, entryId, decision: { kind: "DID_NOT_START" }, expectedRevision: head?.revision ?? 0,
+        requestId: randomUUID(), actorAccountId: null, decidedAt: now, snapshotVersion: input.snapshotVersionAfter });
+      if (!applied?.ok) throw new SourceSyncConflictError("withdraw");
+      continue;
+    }
+    if (entry.teamId !== null) throw new SourceSyncConflictError("withdraw");
+    await strikeEntryRow(tx, entryId, now, { kind: outcome === "STRIKE" ? "STRUCK" : "LATE", seenAt: input.seenAt ?? now, source: "EVENTOR" });
+    await tx.insert(schema.auditEvents).values({ raceId, entityType: "entry", entityId: entryId,
+      action: outcome === "STRIKE" ? "ENTRY_STRUCK_BY_EVENTOR_SYNC" : "ENTRY_LATE_WITHDRAWAL_BY_EVENTOR_SYNC",
+      actorKind: "USER_ACCOUNT", actorId: input.actorAccountId, before: { version: entry.version },
+      after: { outcome: outcome === "STRIKE" ? "STRUCK" : "LATE", seenAt: (input.seenAt ?? now).toISOString() }, createdAt: now });
   }
+}
+
+/**
+ * Anmäld igen i Eventor (ADR-0170 tillägg 2026-12-05): strykningen tas bort, brickan kopplas igen om ingen annan har den,
+ * varianten behålls om klassens bana har den (annars den minst använda, som en efteranmäld), en lottad klass ger tid som en
+ * efteranmäld, och ej start tas bort med samma beslut som "Ta bort ej start" i deltagarkortet (en ny revision).
+ */
+async function restore(tx: Transaction, input: ApplyInput, action: Extract<EventorAction, { type: "RESTORE_ENTRY" }>) {
+  const { raceId, now } = input;
+  const [entry] = await tx.select({ id: schema.entries.id, version: schema.entries.version, struckAt: schema.entries.struckAt,
+    classId: schema.entries.classId, code: schema.entries.courseVariantCode }).from(schema.entries)
+    .where(and(eq(schema.entries.id, action.entryId), eq(schema.entries.raceId, raceId))).for("update");
+  if (!entry) throw new SourceSyncConflictError("restore");
+  let card: string | null = null;
+  if (entry.struckAt !== null) {
+    const courseVariantCode = await variantAfterClassChange(tx, raceId, entry.id, entry.classId, entry.code);
+    const start = await assignLateStartTime(tx, raceId, entry.classId, now);
+    await tx.update(schema.entries).set({ struckAt: null, withdrawalKind: null, withdrawalSeenAt: null, withdrawalSource: null,
+      courseVariantCode, ...(start ? { fixedStartTime: start } : {}), version: sql`${schema.entries.version} + 1` })
+      .where(eq(schema.entries.id, entry.id));
+    if (action.cardNumber) {
+      const [owner] = await tx.select({ id: schema.cardAssignments.id }).from(schema.cardAssignments).innerJoin(schema.entries,
+        eq(schema.entries.id, schema.cardAssignments.entryId)).where(and(eq(schema.cardAssignments.raceId, raceId),
+        eq(schema.cardAssignments.cardNumber, action.cardNumber), eq(schema.cardAssignments.active, true))).limit(1);
+      if (!owner) { await activateCard(tx, raceId, entry.id, action.cardNumber); card = action.cardNumber; }
+    }
+  }
+  if (action.clearDidNotStart) {
+    const head = await resultHead(tx, entry.id);
+    if (head?.status === "DNS" && !withoutResult(head)) {
+      const applied = await applyEntryDecision(tx, { raceId, entryId: entry.id, decision: { kind: "WITHDRAW" }, expectedRevision: head.revision,
+        requestId: randomUUID(), actorAccountId: input.actorAccountId, decidedAt: now, snapshotVersion: input.snapshotVersionAfter });
+      if (!applied?.ok) throw new SourceSyncConflictError("restore");
+    }
+  }
+  await tx.insert(schema.auditEvents).values({ raceId, entityType: "entry", entityId: entry.id, action: "ENTRY_RESTORED_BY_EVENTOR_SYNC",
+    actorKind: "USER_ACCOUNT", actorId: input.actorAccountId, before: { version: entry.version, struck: entry.struckAt !== null },
+    after: { cardNumber: card, clearedDidNotStart: action.clearDidNotStart }, createdAt: now });
 }
 
 export interface ApplyInput {
   readonly raceId: string; readonly actorAccountId: string; readonly snapshotVersionAfter: number; readonly now: Date;
   readonly state: CurrentState;
+  /** När källan lästes (ögonblicksbildens tid): när O-Tid såg en avanmälan. Saknas = `now`. */
+  readonly seenAt?: Date;
 }
 
 /** Sparar de godkända raderna från Eventor och räknar om berörda resultat. Ger antal omräknade. */
@@ -231,7 +295,8 @@ export async function applyEventor(tx: Transaction, input: ApplyInput, projectio
       if (action.cardNumber) await activateCard(tx, raceId, local.id, action.cardNumber);
       if (local.teamId) relayTeams.add(local.teamId);
     }
-    if (action.type === "WITHDRAW") await withdraw(tx, raceId, action.entryIds, input.actorAccountId, input.snapshotVersionAfter, now);
+    if (action.type === "WITHDRAW") await withdraw(tx, input, action.entryIds, action.outcome ?? "DNS");
+    if (action.type === "RESTORE_ENTRY") await restore(tx, input, action);
     if (action.type === "UPDATE_TEAM") {
       await tx.update(schema.teams).set({ ...(action.name ? { name: action.name } : {}),
         ...(action.club !== undefined ? { organisationName: action.club } : {}) }).where(eq(schema.teams.id, action.teamId));

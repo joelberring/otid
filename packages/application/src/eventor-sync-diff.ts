@@ -1,4 +1,5 @@
 import type { SyncRow } from "@o-tid/contracts";
+import { effectiveEntryDeadline, withdrawalOutcome } from "@o-tid/domain";
 import {
   fullName, normalized, row, type ClassRef, type CurrentClass, type CurrentEntry, type CurrentState, type EventorAction,
   type EventorProjection, type PlannedRow, type SourceDiff
@@ -13,8 +14,11 @@ import {
  * - Anmälningar som försvunnit ur Eventor blir strukna (ej start) – utom när löparen redan har
  *   resultat: då visas en konflikt i stället för att något görs tyst.
  * - Ny bricka till en löpare som läst ut ändrar inte resultatet (löparen sprang med den avlästa brickan).
+ * - ADR-0170 tillägg 2026-12-05: en avanmälan som O-Tid ser (`seenAt`, ögonblicksbildens tid) före tävlingsdagen stryks
+ *   (före anmälningsstoppet) eller blir återbud (efter); administratören kan välja per rad. Utan `seenAt` blir det ej start.
+ *   En struken löpare får ingen ny rad när den saknas i Eventor; finns den i Eventor igen syns en rad (återställ eller besked).
  */
-export function diffEventor(projection: EventorProjection, state: CurrentState): SourceDiff<EventorAction> {
+export function diffEventor(projection: EventorProjection, state: CurrentState, seenAt?: Date): SourceDiff<EventorAction> {
   const rows: PlannedRow<EventorAction>[] = [];
   const links: { id: string; externalId: string }[] = [];
   let unchanged = 0;
@@ -101,6 +105,11 @@ export function diffEventor(projection: EventorProjection, state: CurrentState):
       if (candidates.length === 1) { local = candidates[0]!; matchedByName = true; }
     }
     if (local) usedEntries.add(local.id);
+    if (local?.struck) {
+      rows.push(reentered(local, source.cardNumber, context, state, cardFree));
+      continue;
+    }
+    if (local?.didNotStartFromSync && !local.readOut) rows.push(reentered(local, source.cardNumber, context, state, cardFree));
     const relayTarget = classTarget.legCount > 0;
     if (!local) {
       const cardOk = source.cardNumber === null || cardFree(source.cardNumber, source.id, null);
@@ -163,15 +172,19 @@ export function diffEventor(projection: EventorProjection, state: CurrentState):
     if (teamUnchanged) unchanged += 1;
   }
 
-  // Strukna i Eventor.
+  // Strukna i Eventor. Före tävlingsdagen stryks eller blir återbud (ADR-0170 tillägg 2026-12-05).
+  const deadline = state.entryDeadline !== undefined ? state.entryDeadline
+    : effectiveEntryDeadline({ raceDate: state.raceDate, timeZone: state.timeZone });
+  const outcome = seenAt ? withdrawalOutcome({ seenAt, raceDate: state.raceDate, timeZone: state.timeZone, deadline: deadline?.at ?? null })
+    : "DNS" as const;
   for (const entry of state.entries) {
-    if (entry.externalSource !== "eventor" || entry.teamId !== null || seen.has(entry.externalId!) || entry.didNotStart) continue;
+    if (entry.externalSource !== "eventor" || entry.teamId !== null || seen.has(entry.externalId!) || entry.didNotStart || entry.struck) continue;
     rows.push(withdrawal(`entry-withdrawn:${entry.id}`, "ENTRY", fullName(entry.givenName, entry.familyName),
-      [entry.organisationName, classById.get(entry.classId)?.name].filter(Boolean).join(" · "), [entry]));
+      [entry.organisationName, classById.get(entry.classId)?.name].filter(Boolean).join(" · "), [entry], outcome));
   }
   for (const team of state.teams) {
     if (team.externalSource !== "eventor" || seenTeams.has(team.externalId!)) continue;
-    const legs = state.entries.filter(entry => entry.teamId === team.id);
+    const legs = state.entries.filter(entry => entry.teamId === team.id && !entry.struck);
     if (legs.length > 0 && legs.every(entry => entry.didNotStart)) continue;
     rows.push(withdrawal(`team-withdrawn:${team.id}`, "TEAM", team.name,
       [team.organisationName, classById.get(team.classId)?.name].filter(Boolean).join(" · "), legs.filter(entry => !entry.didNotStart)));
@@ -179,11 +192,47 @@ export function diffEventor(projection: EventorProjection, state: CurrentState):
   return { rows, links, unchanged };
 }
 
-function withdrawal(key: string, subject: "ENTRY" | "TEAM", label: string, context: string, entries: readonly CurrentEntry[]): PlannedRow<EventorAction> {
+/** Lag (stafett) blir alltid ej start: en sträcklöpare kan inte strykas (`removeEntryAsAdmin` RELAY_RUNNER). */
+function withdrawal(key: string, subject: "ENTRY" | "TEAM", label: string, context: string, entries: readonly CurrentEntry[],
+  outcome: "DNS" | "STRIKE" | "LATE" = "DNS"): PlannedRow<EventorAction> {
   const readOut = entries.some(entry => entry.readOut);
   const note = readOut ? "WITHDRAWN_READ_OUT" as const : entries.some(entry => entry.hasResult) ? "WITHDRAWN_HAS_RESULT" as const : null;
-  return { row: row({ key, kind: note ? "CONFLICT" : "WITHDRAWN", subject, label, context: context || null, readOut, optional: !note, note }),
-    action: note ? { type: "NONE" } : { type: "WITHDRAW", entryIds: entries.map(entry => entry.id) } };
+  const choice = subject === "ENTRY" && outcome !== "DNS" && !note ? outcome : undefined;
+  return { row: row({ key, kind: note ? "CONFLICT" : "WITHDRAWN", subject, label, context: context || null, readOut, optional: !note, note,
+    ...(choice ? { withdrawal: { suggested: choice } } : {}) }),
+  action: note ? { type: "NONE" } : { type: "WITHDRAW", entryIds: entries.map(entry => entry.id), ...(choice ? { outcome: choice } : {}) } };
+}
+
+/**
+ * ADR-0170 tillägg 2026-12-05: löparen finns i Eventor igen. Struken eller återbud efter en avanmälan i Eventor, eller ej start
+ * från uppdateringen: «Återställ» (förbockad, som andra rader). Struken för hand (eller efter ej start för hand): bara besked,
+ * så att en strykning som arrangören gjort med flit inte tas bort av nästa uppdatering.
+ */
+function reentered(local: CurrentEntry, sourceCard: string | null, context: string, state: CurrentState,
+  cardFree: (card: string, key: string, own: string | null) => boolean): PlannedRow<EventorAction> {
+  const label = fullName(local.givenName, local.familyName);
+  const key = `entry-reentered:${local.id}`;
+  if (local.struck && (local.withdrawalKind == null || local.withdrawalSource !== "EVENTOR")) {
+    return { row: row({ key, kind: "CONFLICT", subject: "ENTRY", label, context, optional: false, note: "STRUCK_IN_OTID" }),
+      action: { type: "NONE" } };
+  }
+  const note = !local.struck ? "REENTERED_DID_NOT_START" as const : local.withdrawalKind === "LATE" ? "REENTERED_LATE" as const
+    : "REENTERED_STRUCK" as const;
+  let card: "REACTIVATED" | "TAKEN" | "NONE" = "NONE";
+  let cardNumber: string | null = null;
+  if (local.struck) {
+    const wanted = sourceCard ?? local.lastCardNumber ?? null;
+    if (wanted !== null) {
+      if (cardFree(wanted, `entry:${local.id}`, local.id)) { card = "REACTIVATED"; cardNumber = wanted; } else card = "TAKEN";
+    }
+  }
+  const raceClass = state.classes.find(row => row.id === local.classId);
+  const codes = state.courses.find(course => course.id === raceClass?.courseId)?.variants.map(variant => variant.code) ?? [];
+  const variant = !local.struck || codes.length === 0 ? "NONE" as const
+    : local.courseVariantCode && codes.includes(local.courseVariantCode) ? "KEPT" as const : "NEW" as const;
+  return { row: row({ key, kind: "CHANGED", subject: "ENTRY", label, context, note,
+    restore: { card, variant, clearsDidNotStart: local.didNotStart } }),
+  action: { type: "RESTORE_ENTRY", entryId: local.id, cardNumber, clearDidNotStart: local.didNotStart } };
 }
 
 type Incoming = { eventorId: string | null; givenName: string; familyName: string; club: string | null; cardNumber: string | null;

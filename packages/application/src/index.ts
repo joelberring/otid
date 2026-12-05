@@ -185,6 +185,7 @@ export * from "./party";
 export { readSelfRegistrationInfo, selfRegisterCard, type SelfRegistrationResult } from "./self-registration";
 export { previewSelfRegistrationCleanupAsAdmin, strikeSelfRegisteredAsAdmin } from "./self-registration-cleanup";
 export { listAddedEntriesAsAdmin, readEntryPaidOnSiteAsAdmin, setEntryPaidOnSiteAsAdmin } from "./added-entries";
+export { decideWithdrawnBeforeRaceAsAdmin, listLateWithdrawalsAsAdmin, listWithdrawnBeforeRaceAsAdmin } from "./withdrawn-entries";
 export * from "./readout-placement";
 export * from "./training-group-access";
 export * from "./training-groups";

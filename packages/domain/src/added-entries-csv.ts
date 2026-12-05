@@ -47,3 +47,26 @@ export function addedEntriesCsv(rows: readonly AddedEntryCsvRow[], timeZone: str
     row.struck ? "ja" : "", row.didNotStart ? "ja" : "",
     row.paidOnSite ? formatZonedDateTime(row.paidOnSite.at, timeZone) : "", row.paidOnSite?.byName ?? ""]));
 }
+
+/** ADR-0170 tillägg 2026-12-05: "Återbud (ska betala)" – avanmälda efter anmälningsstoppet, för faktureringen i Eventor. */
+export interface LateWithdrawalCsvRow {
+  readonly givenName: string;
+  readonly familyName: string;
+  readonly organisationName: string | null;
+  readonly className: string;
+  readonly cardNumber: string | null;
+  readonly seenAt: string;
+  readonly source: "EVENTOR" | "MANUAL";
+  readonly paidOnSite: { readonly at: string; readonly byName: string | null } | null;
+}
+
+export const LATE_WITHDRAWAL_SOURCE_LABELS: Readonly<Record<LateWithdrawalCsvRow["source"], string>> = {
+  EVENTOR: "Eventor-uppdateringen", MANUAL: "Ej start för hand"
+};
+
+export function lateWithdrawalsCsv(rows: readonly LateWithdrawalCsvRow[], timeZone: string): string {
+  return toCsv(["Förnamn", "Efternamn", "Klubb", "Klass", "Bricka", "Avanmäld (sedd i O-Tid)", "Källa", "Betald på plats", "Betald av"],
+    rows.map(row => [row.givenName, row.familyName, row.organisationName ?? "", row.className, row.cardNumber ?? "",
+      formatZonedDateTime(row.seenAt, timeZone), LATE_WITHDRAWAL_SOURCE_LABELS[row.source],
+      row.paidOnSite ? formatZonedDateTime(row.paidOnSite.at, timeZone) : "", row.paidOnSite?.byName ?? ""]));
+}

@@ -68,6 +68,18 @@ export interface CurrentEntry {
   readonly hasResult: boolean;
   /** Senaste resultatet är "ej start" (redan struken). */
   readonly didNotStart: boolean;
+  /**
+   * ADR-0170 tillägg 2026-12-05: ej start som Eventor-uppdateringen satte (avanmäld, inget konto på revisionen). Saknas =
+   * falskt (äldre tester).
+   */
+  readonly didNotStartFromSync?: boolean;
+  /** Struken (`struck_at`), med avanmälans sort och källa om det var en avanmälan (migration 0158). Saknas = inte struken. */
+  readonly struck?: boolean;
+  readonly withdrawalKind?: "STRUCK" | "LATE" | null;
+  readonly withdrawalSource?: "EVENTOR" | "MANUAL" | null;
+  /** Den senast kopplade brickan (också en släppt koppling för en struken) och den tilldelade varianten. */
+  readonly lastCardNumber?: string | null;
+  readonly courseVariantCode?: string | null;
 }
 export interface CurrentTeam {
   readonly id: string; readonly classId: string; readonly name: string; readonly organisationName: string | null;
@@ -88,6 +100,8 @@ export interface CurrentState {
   readonly controlPoints?: ReadonlyMap<number, number> | undefined;
   readonly timeZone: string;
   readonly raceDate: string;
+  /** ADR-0170 tillägg 2026-12-05: det ordinarie anmälningsstoppet som gäller (ifyllt eller förvalet). Saknas = förvalet räknas. */
+  readonly entryDeadline?: { readonly at: string; readonly source: "SETTING" | "DEFAULT" } | null;
   readonly classes: readonly CurrentClass[];
   readonly entries: readonly CurrentEntry[];
   readonly teams: readonly CurrentTeam[];
@@ -108,7 +122,10 @@ export type EventorAction =
   | { readonly type: "UPDATE_ENTRY"; readonly entryId: string; readonly eventorId: string | null;
       readonly name?: { readonly givenName: string; readonly familyName: string }; readonly club?: string | null;
       readonly classRef?: ClassRef; readonly cardNumber?: string }
-  | { readonly type: "WITHDRAW"; readonly entryIds: readonly string[] }
+  /** ADR-0170 tillägg 2026-12-05: DNS = ej start (tävlingsdagen), STRIKE = stryks, LATE = återbud. Saknas = DNS. */
+  | { readonly type: "WITHDRAW"; readonly entryIds: readonly string[]; readonly outcome?: "DNS" | "STRIKE" | "LATE" }
+  /** Anmäld igen i Eventor: ta bort strykningen och/eller ej start från avanmälan. */
+  | { readonly type: "RESTORE_ENTRY"; readonly entryId: string; readonly cardNumber: string | null; readonly clearDidNotStart: boolean }
   | { readonly type: "CREATE_TEAM"; readonly eventorId: string; readonly classRef: ClassRef; readonly name: string;
       readonly club: string | null; readonly runners: EventorProjection["teams"][number]["runners"] }
   | { readonly type: "UPDATE_TEAM"; readonly teamId: string; readonly name?: string; readonly club?: string | null }

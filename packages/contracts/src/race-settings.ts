@@ -58,6 +58,11 @@ export const raceSettingsRequestSchema = z.object({
   /** ADR-0170 tillägg 2026-12-01: "Betalning på plats" (kryssrutan "Betald på plats" i deltagarkortet). Saknas = oförändrad. */
   paidOnSite: z.boolean().optional(),
   /**
+   * ADR-0170 tillägg 2026-12-05: "Ordinarie anmälningsstopp" som ögonblick. null = förvalet (en vecka före tävlingsdagen kl 23.59);
+   * saknas = oförändrat.
+   */
+  entryDeadline: z.iso.datetime({ offset: true }).nullable().optional(),
+  /**
    * ADR-0188 beslut 3: nytt datum när det finns starttider. Sant = arrangören har sett förhandsvisningen och starttiderna
    * flyttas till det nya datumet med samma klockslag. Utan det avvisas ett nytt datum när det finns starttider.
    */

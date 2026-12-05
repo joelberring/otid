@@ -133,6 +133,7 @@
     { "idx": 128, "version": "7", "when": 1810656000000, "tag": "0154_tryckarens_andringar", "breakpoints": true },
     { "idx": 129, "version": "7", "when": 1810742400000, "tag": "0155_lopardatabasens_jobb", "breakpoints": true },
     { "idx": 130, "version": "7", "when": 1810828800000, "tag": "0156_betald_pa_plats", "breakpoints": true },
-    { "idx": 131, "version": "7", "when": 1810915200000, "tag": "0157_enheternas_status", "breakpoints": true }
+    { "idx": 131, "version": "7", "when": 1810915200000, "tag": "0157_enheternas_status", "breakpoints": true },
+    { "idx": 132, "version": "7", "when": 1811001600000, "tag": "0158_avanmalda_och_aterbud", "breakpoints": true }
   ]
 }

@@ -1,13 +1,15 @@
 import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { schema, type Database } from "@o-tid/database";
 import { loadCourseVersionVariants } from "./course-variants";
+import { effectiveEntryDeadline } from "@o-tid/domain";
 import type { CurrentState } from "./source-sync-model";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /** Tävlingens nuvarande klasser, deltagare, lag och banor (gällande versioner) för skillnaderna. */
 export async function loadCurrentState(tx: Transaction, raceId: string): Promise<CurrentState> {
-  const [race] = await tx.select({ raceDate: schema.races.raceDate, timeZone: schema.events.timeZone }).from(schema.races)
+  const [race] = await tx.select({ raceDate: schema.races.raceDate, timeZone: schema.events.timeZone,
+    entryDeadline: schema.races.entryDeadline }).from(schema.races)
     .innerJoin(schema.events, eq(schema.events.id, schema.races.eventId)).where(eq(schema.races.id, raceId));
   if (!race) throw new Error("Loppet saknas");
   const courseRows = await tx.select({ id: schema.courses.id, name: schema.courses.name, externalSource: schema.courses.externalSource,
@@ -44,21 +46,34 @@ export async function loadCurrentState(tx: Transaction, raceId: string): Promise
 
   const entryRows = await tx.select({ id: schema.entries.id, classId: schema.entries.classId, givenName: schema.entries.givenName,
     familyName: schema.entries.familyName, organisationName: schema.entries.organisationName, externalSource: schema.entries.externalSource,
-    externalId: schema.entries.externalId, teamId: schema.entries.teamId, relayLeg: schema.entries.relayLeg, version: schema.entries.version })
+    externalId: schema.entries.externalId, teamId: schema.entries.teamId, relayLeg: schema.entries.relayLeg, version: schema.entries.version,
+    struckAt: schema.entries.struckAt, withdrawalKind: schema.entries.withdrawalKind, withdrawalSource: schema.entries.withdrawalSource,
+    courseVariantCode: schema.entries.courseVariantCode })
     .from(schema.entries).where(eq(schema.entries.raceId, raceId)).orderBy(asc(schema.entries.familyName), asc(schema.entries.givenName));
-  const cards = await tx.select({ entryId: schema.cardAssignments.entryId, cardNumber: schema.cardAssignments.cardNumber })
-    .from(schema.cardAssignments).where(and(eq(schema.cardAssignments.raceId, raceId), eq(schema.cardAssignments.active, true)));
+  const allCards = await tx.select({ entryId: schema.cardAssignments.entryId, cardNumber: schema.cardAssignments.cardNumber,
+    active: schema.cardAssignments.active }).from(schema.cardAssignments).where(eq(schema.cardAssignments.raceId, raceId))
+    .orderBy(asc(schema.cardAssignments.createdAt), asc(schema.cardAssignments.id));
+  const cards = allCards.filter(row => row.active);
+  // Den senaste kopplingen per deltagare (för en struken den släppta brickan), för återställning.
+  const lastCard = new Map(allCards.map(row => [row.entryId, row.cardNumber]));
   const readCards = new Set((await tx.selectDistinct({ cardNumber: schema.cardReadouts.cardNumber }).from(schema.cardReadouts)
     .where(eq(schema.cardReadouts.raceId, raceId))).map(row => row.cardNumber));
   const heads = await tx.selectDistinctOn([schema.resultRevisions.entryId], { entryId: schema.resultRevisions.entryId,
-    status: schema.resultRevisions.status }).from(schema.resultRevisions).where(eq(schema.resultRevisions.raceId, raceId))
+    status: schema.resultRevisions.status, cause: schema.resultRevisions.cause, actorAccountId: schema.resultRevisions.actorAccountId }).from(schema.resultRevisions).where(eq(schema.resultRevisions.raceId, raceId))
     .orderBy(asc(schema.resultRevisions.entryId), desc(schema.resultRevisions.revision), desc(schema.resultRevisions.id));
-  const headByEntry = new Map(heads.map(row => [row.entryId, row.status]));
-  const entries = entryRows.map(entry => {
+  const headByEntry = new Map(heads.map(row => [row.entryId, row]));
+  const entries = entryRows.map(({ struckAt, ...entry }) => {
     const active = cards.filter(row => row.entryId === entry.id);
     const cardNumber = active.length === 1 ? active[0]!.cardNumber : null;
-    return { ...entry, cardNumber, readOut: cardNumber !== null && readCards.has(cardNumber), hasResult: headByEntry.has(entry.id),
-      didNotStart: headByEntry.get(entry.id) === "DNS" };
+    const head = headByEntry.get(entry.id);
+    // Ett borttaget ej start (återställd efter en avanmälan) räknas inte som resultat; revisionen bär ej start-statusen
+    // men lämnar löparen utan gällande resultat.
+    const removedDns = head?.cause === "MANUAL_DID_NOT_START_WITHDRAWAL";
+    return { ...entry, cardNumber, readOut: cardNumber !== null && readCards.has(cardNumber),
+      hasResult: head !== undefined && !removedDns, didNotStart: head?.status === "DNS" && !removedDns,
+      // ADR-0170 tillägg 2026-12-05: Eventor-uppdateringen sätter ej start utan konto.
+      didNotStartFromSync: head?.status === "DNS" && head.cause === "MANUAL_DID_NOT_START" && head.actorAccountId === null,
+      struck: struckAt !== null, lastCardNumber: lastCard.get(entry.id) ?? null };
   });
   const teams = await tx.select({ id: schema.teams.id, classId: schema.teams.classId, name: schema.teams.name,
     organisationName: schema.teams.organisationName, externalSource: schema.teams.externalSource, externalId: schema.teams.externalId })
@@ -66,7 +81,8 @@ export async function loadCurrentState(tx: Transaction, raceId: string): Promise
   const pointRows = await tx.select({ code: schema.controls.code, points: schema.controls.points }).from(schema.controls)
     .where(and(eq(schema.controls.raceId, raceId), isNotNull(schema.controls.points)));
   const controlPoints = new Map(pointRows.map(row => [row.code, row.points!]));
-  return { timeZone: race.timeZone, raceDate: race.raceDate, classes, entries, teams, courses, controlPoints };
+  const entryDeadline = effectiveEntryDeadline({ raceDate: race.raceDate, timeZone: race.timeZone, explicit: race.entryDeadline });
+  return { timeZone: race.timeZone, raceDate: race.raceDate, entryDeadline, classes, entries, teams, courses, controlPoints };
 }
 
 /** Avlästa löpare per klass (för om en ändring av klassens bana påverkar resultat). */

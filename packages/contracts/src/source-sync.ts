@@ -57,8 +57,20 @@ export const syncFieldSchema = z.enum(["NAME", "CLUB", "CLASS", "CARD", "COURSE"
 /** Varför en rad inte kan godkännas här, eller vad den innebär. Texterna finns i i18n. */
 export const syncNoteSchema = z.enum([
   "WITHDRAWN_READ_OUT", "WITHDRAWN_HAS_RESULT", "CARD_IN_USE", "CARD_AFTER_READOUT", "TEAM_CLASS_CHANGED", "RELAY_CLASS_MISMATCH",
-  "CLASS_CANCELLED", "NOT_IN_FILE", "COURSE_IN_USE"
+  "CLASS_CANCELLED", "NOT_IN_FILE", "COURSE_IN_USE",
+  /**
+   * ADR-0170 tillägg 2026-12-05: löparen finns i Eventors lista igen men är struken (REENTERED_STRUCK), återbud
+   * (REENTERED_LATE) eller ej start efter en avanmälan (REENTERED_DID_NOT_START) i O-Tid. STRUCK_IN_OTID: struken för hand i
+   * O-Tid men anmäld i Eventor (bara besked; ta bort anmälan i Eventor eller lägg till löparen igen).
+   */
+  "REENTERED_STRUCK", "REENTERED_LATE", "REENTERED_DID_NOT_START", "STRUCK_IN_OTID"
 ]);
+
+/** ADR-0170 tillägg 2026-12-05: vad en avanmälan blir före tävlingsdagen. STRIKE = stryks, LATE = återbud (ska betala). */
+export const withdrawalChoiceSchema = z.enum(["STRIKE", "LATE"]);
+/** Värdena i `entry.withdrawal_kind` och `entry.withdrawal_source` (migration 0158; databasen kräver bara formen). */
+export const ENTRY_WITHDRAWAL_KINDS = ["STRUCK", "LATE"] as const;
+export const ENTRY_WITHDRAWAL_SOURCES = ["EVENTOR", "MANUAL"] as const;
 
 export const syncRowSchema = z.object({
   /** Kort, stabilt id för raden (samma källa och samma läge ger samma id). */
@@ -74,7 +86,15 @@ export const syncRowSchema = z.object({
   readOut: z.boolean(),
   /** Kan bockas ur. Nya klasser och banor skapas alltid när något som behöver dem godkänns. */
   optional: z.boolean(),
-  note: syncNoteSchema.nullable()
+  note: syncNoteSchema.nullable(),
+  /**
+   * ADR-0170 tillägg 2026-12-05: en avanmäld löpare före tävlingsdagen. `suggested` är förvalet efter anmälningsstoppet;
+   * administratören kan välja det andra per rad (`withdrawalChoices`).
+   */
+  withdrawal: z.object({ suggested: withdrawalChoiceSchema }).strict().optional(),
+  /** Återställning av en löpare som anmält sig igen: brickan, varianten och om ej start tas bort. */
+  restore: z.object({ card: z.enum(["REACTIVATED", "TAKEN", "NONE"]), variant: z.enum(["KEPT", "NEW", "NONE"]),
+    clearsDidNotStart: z.boolean() }).strict().optional()
 }).strict();
 
 export const syncConsequenceSchema = z.object({
@@ -101,7 +121,9 @@ export const syncPreviewResponseSchema = z.object({
   formatVersion: z.literal(1), raceId: uuid, source: sourceKindSchema, snapshotId: uuid, snapshotVersion: version,
   fetchedAt: instant, sourceName: text, rows: z.array(syncRowSchema).max(20_000),
   summary: z.object({ new: count, changed: count, withdrawn: count, conflicts: count, unchanged: count }).strict(),
-  consequence: syncConsequenceSchema
+  consequence: syncConsequenceSchema,
+  /** ADR-0170 tillägg 2026-12-05: anmälningsstoppet som avgjorde avanmälningarnas förval (Eventor; saknas för banfiler). */
+  entryDeadline: z.object({ at: instant, source: z.enum(["SETTING", "DEFAULT"]) }).strict().nullable().optional()
 }).strict();
 
 /** Eventor kunde inte läsas: läget i stället för skillnader. */
@@ -121,7 +143,10 @@ export const syncConsequenceResponseSchema = z.object({
 
 export const syncApplyRequestSchema = z.object({
   formatVersion: z.literal(1), requestId: uuid, snapshotId: uuid, excludedRowIds: excluded,
-  confirmResultChanges: z.boolean()
+  confirmResultChanges: z.boolean(),
+  /** ADR-0170 tillägg 2026-12-05: avanmälda rader där administratören valt annat än förvalet. Saknas = förvalen. */
+  withdrawalChoices: z.array(z.object({ rowId: z.string().regex(/^r[a-f0-9]{12}$/), choice: withdrawalChoiceSchema }).strict())
+    .max(2_000).optional()
 }).strict();
 export const syncApplyIdempotencyKeySchema = z.string().regex(/^source-sync:[0-9a-f-]{36}$/);
 export const syncApplyResponseSchema = z.object({
@@ -148,6 +173,7 @@ export type SyncNote = z.infer<typeof syncNoteSchema>;
 export type SyncConsequence = z.infer<typeof syncConsequenceSchema>;
 export type SyncPreviewResponse = z.infer<typeof syncPreviewResponseSchema>;
 export type SyncConsequenceResponse = z.infer<typeof syncConsequenceResponseSchema>;
+export type WithdrawalChoice = z.infer<typeof withdrawalChoiceSchema>;
 export type SyncApplyRequest = z.infer<typeof syncApplyRequestSchema>;
 export type SyncApplyResponse = z.infer<typeof syncApplyResponseSchema>;
 export type SourceSyncStatus = z.infer<typeof sourceSyncStatusSchema>;

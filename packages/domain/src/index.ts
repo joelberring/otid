@@ -36,6 +36,7 @@ export * from "./team-sprint";
 export * from "./split-table";
 export * from "./source-sync";
 export * from "./race-clock";
+export * from "./entry-withdrawal";
 export * from "./geo-race-block";
 export * from "./rogaining";
 export * from "./route-legs";

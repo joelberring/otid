@@ -34,8 +34,25 @@ export type EventorSyncPreviewResult = Failure
 type Snapshot = typeof schema.sourceSnapshots.$inferSelect;
 type AnyDiff = SourceDiff<EventorAction> | SourceDiff<CourseFileAction>;
 
-function diffFor(projection: SourceProjection, state: CurrentState): AnyDiff {
-  return projection.kind === "EVENTOR" ? diffEventor(projection, state) : diffCourseFile(projection, state, readOutByClass(state));
+/** `seenAt` = när källan lästes (ögonblicksbildens tid): avgör avanmälningarnas förval (ADR-0170 tillägg 2026-12-05). */
+function diffFor(projection: SourceProjection, state: CurrentState, seenAt: Date): AnyDiff {
+  return projection.kind === "EVENTOR" ? diffEventor(projection, state, seenAt) : diffCourseFile(projection, state, readOutByClass(state));
+}
+
+/**
+ * ADR-0170 tillägg 2026-12-05: administratörens val per avanmäld rad (stryk eller återbud) i stället för förvalet. Ett val för
+ * en rad som inte har valet är en ogiltig begäran.
+ */
+function withChoices(rows: PlannedRow<EventorAction>[], diff: SourceDiff<EventorAction>,
+  choices: readonly { rowId: string; choice: "STRIKE" | "LATE" }[]): PlannedRow<EventorAction>[] | undefined {
+  if (choices.length === 0) return rows;
+  const choosable = new Set(diff.rows.filter(planned => planned.row.withdrawal).map(planned => planned.row.id));
+  if (choices.some(choice => !choosable.has(choice.rowId))) return undefined;
+  const byRow = new Map(choices.map(choice => [choice.rowId, choice.choice]));
+  return rows.map(planned => {
+    const choice = byRow.get(planned.row.id);
+    return choice && planned.action.type === "WITHDRAW" ? { ...planned, action: { ...planned.action, outcome: choice } } : planned;
+  });
 }
 
 /** De rader som ska göras: allt som går att göra utom de som bockats ur. Obligatoriska rader kan inte bockas ur. */
@@ -73,11 +90,12 @@ async function preview(db: Database, input: Authentication, source: SourceKind, 
         projection: projection as unknown as Record<string, unknown>, originalXml: extra.originalXml, fileName: extra.fileName, fetchedAt: now })
         .returning({ id: schema.sourceSnapshots.id });
       const state = await loadCurrentState(tx, input.raceId);
-      const diff = diffFor(projection, state);
+      const diff = diffFor(projection, state, now);
       const assessment = await assess(tx, input.raceId, projection, state, selection(diff as SourceDiff<EventorAction>, [])!);
       return { status: "ok" as const, response: syncPreviewResponseSchema.parse({ formatVersion: 1, raceId: input.raceId, source,
         snapshotId: saved!.id, snapshotVersion: race.snapshotVersion, fetchedAt: now.toISOString(), sourceName: extra.sourceName,
-        rows: diff.rows.map(planned => planned.row), summary: summary(diff), consequence: assessment.consequence }) };
+        rows: diff.rows.map(planned => planned.row), summary: summary(diff), consequence: assessment.consequence,
+        ...(source === "EVENTOR" ? { entryDeadline: state.entryDeadline ?? null } : {}) }) };
     });
   } catch (error) {
     if (error instanceof SourceSyncConflictError) return { status: error.message === "too-large" ? "too-large" : "conflict" };
@@ -159,7 +177,7 @@ export async function syncConsequenceAsAdmin(db: Database, input: Authentication
       if (snapshot.appliedAt) return { status: "conflict" as const };
       const projection = snapshot.projection as unknown as SourceProjection;
       const state = await loadCurrentState(tx, input.raceId);
-      const rows = selection(diffFor(projection, state) as SourceDiff<EventorAction>, parsed.data.excludedRowIds);
+      const rows = selection(diffFor(projection, state, snapshot.fetchedAt) as SourceDiff<EventorAction>, parsed.data.excludedRowIds);
       if (!rows) return { status: "invalid-request" as const };
       const assessment = await assess(tx, input.raceId, projection, state, rows);
       return { status: "ok" as const, response: syncConsequenceResponseSchema.parse({ formatVersion: 1, raceId: input.raceId,
@@ -205,14 +223,15 @@ export async function applySyncAsAdmin(db: Database, input: Authentication & { i
       }
       const projection = snapshot.projection as unknown as SourceProjection;
       const state = await loadCurrentState(tx, input.raceId);
-      const diff = diffFor(projection, state);
-      const rows = selection(diff as SourceDiff<EventorAction>, intent.excludedRowIds);
+      const diff = diffFor(projection, state, snapshot.fetchedAt);
+      const selected = selection(diff as SourceDiff<EventorAction>, intent.excludedRowIds);
+      const rows = selected && withChoices(selected, diff as SourceDiff<EventorAction>, intent.withdrawalChoices ?? []);
       if (!rows) return { status: "invalid-request" };
       const assessment = await assess(tx, input.raceId, projection, state, rows);
       if (assessment.consequence.requiresConfirmation && !intent.confirmResultChanges) {
         return { status: "confirmation-required", consequence: assessment.consequence };
       }
-      const applyInput = { raceId: input.raceId, actorAccountId: auth.principal.accountId,
+      const applyInput = { raceId: input.raceId, actorAccountId: auth.principal.accountId, seenAt: snapshot.fetchedAt,
         snapshotVersionAfter: race.snapshotVersion + 1, now, state };
       const recalculatedCount = projection.kind === "EVENTOR"
         ? await applyEventor(tx, applyInput, projection, rows, diff.links, assessment)

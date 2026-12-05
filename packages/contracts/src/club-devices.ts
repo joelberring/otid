@@ -24,7 +24,16 @@ export const clubDeviceRecordSchema = z.object({
 }).strict();
 export type ClubDeviceRecord = z.infer<typeof clubDeviceRecordSchema>;
 
-export const clubDeviceNoteSchema = z.object({ formatVersion: z.literal(1), serialNumber: serial, note: z.string().trim().max(500) }).strict();
+/**
+ * Ägaren 2026-12-05 (migration 0157): enhetens status, satt av en ledare. I bruk är förval; Trasig eller ska bytas räknas som
+ * «behöver åtgärd» i listan.
+ */
+export const CLUB_DEVICE_STATUSES = ["IN_USE", "SPARE", "BROKEN"] as const;
+export type ClubDeviceStatus = (typeof CLUB_DEVICE_STATUSES)[number];
+
+/** PUT: anteckningen, statusen eller båda (minst en). */
+export const clubDeviceNoteSchema = z.object({ formatVersion: z.literal(1), serialNumber: serial, note: z.string().trim().max(500).optional(),
+  status: z.enum(CLUB_DEVICE_STATUSES).optional() }).strict().refine(value => value.note !== undefined || value.status !== undefined);
 export const clubDeviceDeleteSchema = z.object({ formatVersion: z.literal(1), serialNumber: serial }).strict();
 
 export interface ClubDeviceView {
@@ -32,5 +41,11 @@ export interface ClubDeviceView {
   readonly batteryDate: string | null; readonly batteryCapacityRaw: number | null; readonly memoryKb: number | null; readonly backupCount: number | null;
   readonly clockOffsetMs: number | null; readonly note: string; readonly firstSeenAt: string; readonly lastReadAt: string;
   readonly lastReadBy: string | null;
+  /** Migration 0157; `lastReadAt`/`lastReadBy` är senast kontrollerad (utläst eller inställd). */
+  readonly status: ClubDeviceStatus;
 }
-export interface ClubDeviceList { readonly formatVersion: 1; readonly devices: readonly ClubDeviceView[]; readonly canRecord: boolean; readonly canDelete: boolean }
+export interface ClubDeviceList {
+  readonly formatVersion: 1; readonly devices: readonly ClubDeviceView[]; readonly canRecord: boolean; readonly canDelete: boolean;
+  /** Ägaren 2026-12-05: klubbens namn (sidan Kontrollera enheter) och serverns klocka när listan lästes (varning om datorns klocka går fel). */
+  readonly clubName: string; readonly serverTime: string;
+}

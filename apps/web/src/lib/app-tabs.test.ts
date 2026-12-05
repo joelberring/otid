@@ -27,6 +27,7 @@ describe("flikraden (förslag B)", () => {
   it("visas inte i helskärmslägen och kioskvyer", () => {
     expect(appTabsHidden("/organizer/map-projects/abc/map")).toBe(true);
     expect(appTabsHidden("/organizer/clubs/abc/planering/utskrift")).toBe(true);
+    expect(appTabsHidden("/organizer/clubs/abc/enheter")).toBe(true);
     for (const page of ["course-setting", "course-setting/layout", "course-setting/print", "course-setting/descriptions",
       "course-setting/map-errors", "speaker", "stations", "readout"]) expect(appTabsHidden(`${RACE}/${page}`), page).toBe(true);
     for (const path of ["/organizer", "/organizer/map-projects", "/organizer/map-projects/abc", "/organizer/clubs/abc", "/konto",

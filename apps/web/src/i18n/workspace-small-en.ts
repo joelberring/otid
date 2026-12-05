@@ -546,7 +546,8 @@ export const stationsEn: Texts<typeof stationsSv> = {
     "no-station": "No unit answered. Place the unit against the master station (or wake it with a card) and try again.",
     timeout: "The unit stopped answering. Try again.", nak: "The unit refused the reading.",
     unexpected: "The unit answered unexpectedly. Download the raw log.", transport: "The contact with the master station was lost.",
-    open: "The port could not be opened. Close other tabs using the station.", "invalid-plan": "Choose what to set (the code 1–511)."
+    open: "The port could not be opened. Close other tabs using the station.", "invalid-plan": "Choose what to set (the code 1–511).",
+    "wrong-unit": "Another unit is lying against the master station. Nothing was written. Put back the right unit and try again."
   },
   facts: {
     serial: "Serial number", model: "Model", firmware: "Firmware", code: "Code", mode: "Mode", battery: "Battery changed",

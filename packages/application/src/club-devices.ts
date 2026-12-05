@@ -1,14 +1,20 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { clubDeviceDeleteSchema, clubDeviceNoteSchema, clubDeviceRecordSchema, type ClubDeviceList, type ClubDeviceView } from "@o-tid/contracts";
+import {
+  CLUB_DEVICE_STATUSES, clubDeviceDeleteSchema, clubDeviceNoteSchema, clubDeviceRecordSchema, type ClubDeviceList, type ClubDeviceStatus, type ClubDeviceView
+} from "@o-tid/contracts";
 import { schema, type Database } from "@o-tid/database";
 import { clubRoleAtLeast, requireClubRole, type ClubFailure, type ClubProof } from "./club-access";
 
 /**
  * Ägaren 2026-11-08: klubbens enhetsregister (migration 0102). Sidan Läs ut enheter sparar enheten efter en utläsning eller
  * inställning (Ledare eller mer); anteckningen skrivs av Ledare eller mer; Administratör tar bort; alla medlemmar ser listan.
+ * Ägaren 2026-12-05 (migration 0157): statusen (I bruk, Reserv, Trasig eller ska bytas) sätts av Ledare eller mer, som anteckningen;
+ * sidan Kontrollera enheter i klubbytan sparar enheterna på samma sätt som Läs ut enheter.
  */
 const devices = schema.clubDevices;
 const MAX_DEVICES = 2000;
+/** Ett okänt värde (från en senare kodversion) visas som I bruk. */
+const statusOf = (value: string): ClubDeviceStatus => (CLUB_DEVICE_STATUSES as readonly string[]).includes(value) ? value as ClubDeviceStatus : "IN_USE";
 
 async function viewOf(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], rows: (typeof devices.$inferSelect)[]): Promise<ClubDeviceView[]> {
   const ids = [...new Set(rows.flatMap(row => row.lastReadBy ? [row.lastReadBy] : []))];
@@ -17,7 +23,7 @@ async function viewOf(tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
   return rows.map(row => ({ serialNumber: row.serialNumber, model: row.model, firmware: row.firmware, code: row.code, mode: row.mode,
     batteryDate: row.batteryDate, batteryCapacityRaw: row.batteryCapacityRaw, memoryKb: row.memoryKb, backupCount: row.backupCount,
     clockOffsetMs: row.clockOffsetMs, note: row.note, firstSeenAt: row.firstSeenAt.toISOString(), lastReadAt: row.lastReadAt.toISOString(),
-    lastReadBy: row.lastReadBy ? names.get(row.lastReadBy) ?? null : null }));
+    lastReadBy: row.lastReadBy ? names.get(row.lastReadBy) ?? null : null, status: statusOf(row.status) }));
 }
 
 export async function listClubDevices(db: Database, input: ClubProof & { clubId: string }, now = new Date())
@@ -26,8 +32,9 @@ export async function listClubDevices(db: Database, input: ClubProof & { clubId:
     const access = await requireClubRole(tx, input, "READER", now, false);
     if (access.status !== "ok") return access;
     const rows = await tx.select().from(devices).where(eq(devices.clubId, access.clubId)).orderBy(asc(devices.code), asc(devices.serialNumber)).limit(MAX_DEVICES);
+    const [club] = await tx.select({ name: schema.clubs.name }).from(schema.clubs).where(eq(schema.clubs.id, access.clubId));
     return { status: "ok", list: { formatVersion: 1, devices: await viewOf(tx, rows), canRecord: clubRoleAtLeast(access.role, "LEADER"),
-      canDelete: clubRoleAtLeast(access.role, "ADMIN") } } as const;
+      canDelete: clubRoleAtLeast(access.role, "ADMIN"), clubName: club?.name ?? "", serverTime: now.toISOString() } } as const;
   });
 }
 
@@ -51,7 +58,7 @@ export async function recordClubDevice(db: Database, input: ClubProof & { clubId
   });
 }
 
-/** Anteckningen (t.ex. "batteriet bytt hos SPORTident") eller borttagning. */
+/** Anteckningen (t.ex. "batteriet bytt hos SPORTident"), statusen eller borttagning. */
 export async function changeClubDevice(db: Database, input: ClubProof & { clubId: string; request: unknown; remove: boolean }, now = new Date())
   : Promise<ClubFailure | { status: "ok" }> {
   const parsed = input.remove ? clubDeviceDeleteSchema.safeParse(input.request) : undefined;
@@ -62,7 +69,9 @@ export async function changeClubDevice(db: Database, input: ClubProof & { clubId
     const serialNumber = parsed?.success ? parsed.data.serialNumber : note?.success ? note.data.serialNumber : undefined;
     if (serialNumber === undefined) return { status: "invalid-request" } as const;
     const where = and(eq(devices.clubId, access.clubId), eq(devices.serialNumber, serialNumber));
-    const changed = note?.success ? await tx.update(devices).set({ note: note.data.note }).where(where).returning({ serial: devices.serialNumber })
+    const changes = note?.success ? { ...(note.data.note !== undefined ? { note: note.data.note } : {}),
+      ...(note.data.status !== undefined ? { status: note.data.status } : {}) } : undefined;
+    const changed = changes ? await tx.update(devices).set(changes).where(where).returning({ serial: devices.serialNumber })
       : await tx.delete(devices).where(where).returning({ serial: devices.serialNumber });
     return changed.length > 0 ? { status: "ok" } as const : { status: "not-found" } as const;
   });

@@ -24,7 +24,8 @@ export const stationsSv = {
     unexpected: "Enheten svarade oväntat. Ladda ner råloggen.",
     transport: "Kontakten med huvudstationen bröts.",
     open: "Porten kunde inte öppnas. Stäng andra flikar som använder stationen.",
-    "invalid-plan": "Välj vad som ska ställas in (koden 1–511)."
+    "invalid-plan": "Välj vad som ska ställas in (koden 1–511).",
+    "wrong-unit": "En annan enhet ligger mot huvudstationen. Ingenting skrevs. Lägg tillbaka rätt enhet och försök igen."
   },
   facts: {
     serial: "Serienummer", model: "Modell", firmware: "Programversion", code: "Kod", mode: "Läge", battery: "Batteri bytt",

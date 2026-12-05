@@ -92,6 +92,7 @@ const RAW_META: readonly (readonly [id: string, sv: string, en: string, views: r
   ["klubben-i-eventor", "Koppla klubbytan till Eventor", "Link the club space to Eventor", ["ARCHIVE_CLUB"]],
   ["klubbytan-kom-igang", "Kom igång med klubbytan", "Get started with the club space", ["ARCHIVE_TRAININGS", "ARCHIVE_CLUB"]],
   ["klubbens-enheter", "Läsa ut och ställa in enheter, och klubbens enhetsregister", "Reading out and setting up units, and the club's unit register", ["ARCHIVE_DEVICES", "READOUT_PAGE"]],
+  ["kontrollera-enheter", "Kontrollera klubbens enheter före en tävling (experimentell)", "Check the club's units before an event (experimental)", ["ARCHIVE_DEVICES"]],
   ["bekrafta-medlemmar", "Bekräfta medlemmar och Vem ser vad", "Confirm members and Who sees what", ["ARCHIVE_CLUB", "ARCHIVE_MEMBERS"]],
   ["bjud-in-fran-klubben", "Bjuda in från klubben", "Invite from the club", ["SETTINGS", "ARCHIVE_MEMBERS"]],
   ["tavling-i-klubbarkivet", "Lägga en tävling i klubbarkivet", "Put an event in the club archive", ["SETTINGS", "RESULTS", "ARCHIVE_TRAININGS"]],

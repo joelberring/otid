@@ -7,7 +7,7 @@ import {
  * Ägaren 2026-11-08: kör `StationReadSession` (utläsning) eller `StationWriteSession` (inställning) mot en ansluten
  * huvudstation (Web Serial). Tidsgräns per svar; all trafik sparas för råloggen. Ger rapporten, eller ett fel som kan visas.
  */
-export type StationReadProblem = "no-station" | "timeout" | "nak" | "unexpected" | "transport" | "invalid-plan";
+export type StationReadProblem = "no-station" | "timeout" | "nak" | "unexpected" | "transport" | "invalid-plan" | "wrong-unit";
 export class StationReadError extends Error {
   constructor(readonly problem: StationReadProblem) { super(problem); }
 }

@@ -20,6 +20,11 @@ export interface StationWritePlan {
   readonly time?: { readonly clock: StationClock; readonly dayOfWeek: number } | undefined;
   readonly code?: number | undefined;
   readonly mode?: (typeof WRITABLE_MODES)[number] | undefined;
+  /**
+   * Ägaren 2026-12-05 (Kontrollera enheter i serie): skriv bara om enheten mot huvudstationen har det här serienumret. Är det en
+   * annan enhet skrivs ingenting och sessionen ger `wrong-unit`.
+   */
+  readonly expectSerial?: number | undefined;
 }
 
 export interface StationWriteReport {
@@ -34,7 +39,7 @@ export interface StationWriteReport {
 export type StationWriteEvent =
   | { readonly type: "no-station" }
   | { readonly type: "station-written"; readonly report: StationWriteReport }
-  | { readonly type: "write-failed"; readonly reason: "timeout" | "nak" | "unexpected" | "invalid-plan"; readonly before?: StationSystemData | undefined };
+  | { readonly type: "write-failed"; readonly reason: "timeout" | "nak" | "unexpected" | "invalid-plan" | "wrong-unit"; readonly before?: StationSystemData | undefined };
 
 export interface StationWriteOutput { readonly send: readonly Uint8Array[]; readonly events: readonly StationWriteEvent[] }
 
@@ -118,6 +123,10 @@ export class StationWriteSession {
         if (command !== Command.GET_SYSTEM_VALUE) return;
         const before = parseStationSystem(data);
         if (!before) { this.#restore({ type: "write-failed", reason: "unexpected" }, send, events); return; }
+        if (this.#plan.expectSerial !== undefined && before.serialNumber !== this.#plan.expectSerial) {
+          this.#restore({ type: "write-failed", reason: "wrong-unit", before }, send, events);
+          return;
+        }
         const steps: Step[] = [...(this.#plan.time ? ["set-time" as const] : []),
           ...(this.#plan.code !== undefined || this.#plan.mode !== undefined ? ["set-config" as const] : []), "read-after", "read-clock"];
         this.#next({ name: "writing", step: steps[0]!, before, steps }, send);

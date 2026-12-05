@@ -19,7 +19,7 @@ import { ClubSide } from "./club-side";
 import { ArchiveList } from "./archive-list";
 import { ClubImportPanel } from "./club-import-panel";
 import { ClubMapsPanel } from "./club-maps-panel";
-import { ClubDevicesPanel } from "./club-devices-panel";
+import { ClubDevicesTab } from "./club-devices-panel";
 import { PlanningPanel } from "../club-planning/planning-panel";
 import { ClubMembersPanel } from "./club-members-panel";
 import { useArchiveChecks } from "./use-archive-checks";
@@ -35,7 +35,7 @@ type Tab = "trainings" | "news" | "planning" | "maps" | "members" | "devices" | 
 const TABS: readonly Tab[] = ["trainings", "news", "planning", "maps", "members", "devices", "club", "import"];
 /** Steg F4 (skisserna B09, B10): Enheter, Klubben och Import ligger under «Mer». */
 const MORE: readonly Tab[] = ["devices", "club", "import"];
-const TAB_HELP: Record<Tab, HelpView> = { trainings: "ARCHIVE_TRAININGS", news: "ARCHIVE_NEWS", planning: "ARCHIVE_PLANNING", maps: "ARCHIVE_MAPS", members: "ARCHIVE_MEMBERS", devices: "ARCHIVE_MEMBERS", club: "ARCHIVE_CLUB",
+const TAB_HELP: Record<Tab, HelpView> = { trainings: "ARCHIVE_TRAININGS", news: "ARCHIVE_NEWS", planning: "ARCHIVE_PLANNING", maps: "ARCHIVE_MAPS", members: "ARCHIVE_MEMBERS", devices: "ARCHIVE_DEVICES", club: "ARCHIVE_CLUB",
   import: "ARCHIVE_IMPORT" };
 
 function initialTab(): Tab {
@@ -141,7 +141,7 @@ export function ClubArchivePage({ clubId }: { clubId: string }) {
       {tab === "maps" && (list.viewer.access.archive ? <ClubMapsPanel clubId={clubId} maps={list.maps} admin={admin} mapBank={list.viewer.access.mapBank}
         onChanged={load} checks={checks} /> : <Notice role="status">{clubAffiliationText.space.archiveClosed}</Notice>)}
       {tab === "members" && <ClubMembersPanel club={club} onChanged={load} />}
-      {tab === "devices" && <ClubDevicesPanel clubId={clubId} />}
+      {tab === "devices" && <ClubDevicesTab clubId={clubId} />}
       {tab === "club" && admin && <Section id="klubbens-bild" title={pictureText.title.club} help={pictureText.help.club}>
         <PictureEditor kind="club" endpoint={`${clubBase(clubId)}/picture`} name={list.clubName} onChanged={() => void load()} /></Section>}
       {tab === "club" && admin && club.storage && <ClubStorageSection storage={club.storage} />}

@@ -285,5 +285,7 @@ export const clubDevices = pgTable("club_device", {
   note: text("note").notNull().default(""),
   firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull(),
   lastReadAt: timestamp("last_read_at", { withTimezone: true }).notNull(),
-  lastReadBy: uuid("last_read_by")
+  lastReadBy: uuid("last_read_by"),
+  /** Migration 0157: I bruk, Reserv eller Trasig eller ska bytas (`CLUB_DEVICE_STATUSES`). */
+  status: text("status").notNull().default("IN_USE")
 }, table => [primaryKey({ columns: [table.clubId, table.serialNumber] })]);

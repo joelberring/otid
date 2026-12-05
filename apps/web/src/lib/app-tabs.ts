@@ -24,12 +24,14 @@ const ADMIN = /^\/admin\/[^/]+(\/.*)?$/;
 /**
  * Sidor i de inloggade delarna där raden inte visas: helskärmslägen och kioskvyer. Kartredigeraren, banläggningen med sina
  * undersidor (rityta, layout, utskrift, kontrollbeskrivningar, kartfel), speakern, stationerna, avläsningen och klubbens
- * utskrift av terminsplaneringen.
+ * utskrift av terminsplaneringen och klubbens Kontrollera enheter.
  */
 export function appTabsHidden(pathname: string): boolean {
   const path = trim(pathname);
   if (/^\/organizer\/map-projects\/[^/]+\/map$/.test(path)) return true;
   if (/^\/organizer\/clubs\/[^/]+\/planering\/utskrift$/.test(path)) return true;
+  // Ägaren 2026-12-05: klubbens Kontrollera enheter är ett arbetsläge som Läs ut enheter.
+  if (/^\/organizer\/clubs\/[^/]+\/enheter$/.test(path)) return true;
   const admin = ADMIN.exec(path);
   if (admin) {
     const rest = admin[1] ?? "";

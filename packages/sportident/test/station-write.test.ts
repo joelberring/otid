@@ -111,7 +111,18 @@ describe("ställa in en enhet", () => {
     }
   });
 
-  it("planen prövas först", () => {
+  it("med väntat serienummer: en annan enhet får ingenting skrivet (ägaren 2026-12-05)", () => {
+    const other = fakeUnit();
+    const events = run(new StationWriteSession({ time: TIME, code: 45, expectSerial: 123 }), other);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: "write-failed", reason: "wrong-unit", before: { serialNumber: 200514 } });
+    expect(other.seen).toEqual([Command.SET_MASTER_SLAVE, Command.GET_SYSTEM_VALUE, Command.SET_MASTER_SLAVE]);
+    expect(other.system[0x72]).toBe(31);
+    const same = run(new StationWriteSession({ code: 45, expectSerial: 200514 }), fakeUnit());
+    expect(same.at(-1)).toMatchObject({ type: "station-written", report: { codeOk: true, after: { code: 45 } } });
+  });
+
+    it("planen prövas först", () => {
     const plans: StationWritePlan[] = [{}, { code: 0 }, { code: 512 }, { code: 3.5 }, { mode: StationMode.READOUT as never }];
     for (const plan of plans) expect(validWritePlan(plan)).toBe(false);
     expect(run(new StationWriteSession({ code: 0 }), fakeUnit())).toEqual([{ type: "write-failed", reason: "invalid-plan" }]);

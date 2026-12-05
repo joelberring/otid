@@ -1,0 +1,17 @@
+/* Ägaren 2026-12-05: Kontrollera enheter (klubben). Samma byggdelar som Läs ut enheter; beskeden större, som i avläsningen. */
+.page { display: grid; gap: 16px; width: min(100%, 1120px); margin-inline: auto; padding: 16px 16px 48px; }
+.muted { margin: .25rem 0; color: var(--muted); font-size: var(--text-sm); }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.form { display: grid; gap: .5rem; max-width: 28rem; }
+.form label { display: grid; gap: 2px; }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .5rem 0; }
+.nextButton { min-height: 56px; padding-inline: 28px; font-size: var(--text-section); }
+.tally { margin: .25rem 0; font-family: var(--font-dense); font-size: var(--text-section); font-weight: 700; font-variant-numeric: tabular-nums; }
+.big { font-size: var(--text-row); }
+.big strong { font-size: var(--text-section); }
+.card { display: grid; gap: .5rem; margin-top: .75rem; }
+.cardHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin: 0; font-family: var(--font-dense); font-size: var(--text-section); }
+.cardHead strong { font-size: calc(var(--text-section) * 1.6); font-variant-numeric: tabular-nums; }
+.session { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.session li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.experimental ul { margin: .25rem 0 0; padding-left: 1.2rem; }

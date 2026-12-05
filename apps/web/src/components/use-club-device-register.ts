@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ClubDeviceRecord, ClubSummary } from "@o-tid/contracts";
+import type { ClubSummary } from "@o-tid/contracts";
 import type { StationSystemData } from "@o-tid/sportident";
 import { clubRequest } from "../lib/club-request";
+import { deviceRecord } from "../lib/station-unit";
 
 const KEY = "otid.stations.club.v1";
 
@@ -30,10 +31,7 @@ export function useClubDeviceRegister() {
   /** Sparar enheten; ger klubbens namn eller undefined (inget valt) eller false (gick inte). */
   async function record(system: StationSystemData, extra: { backupCount: number | null; clockOffsetMs: number | null }): Promise<string | false | undefined> {
     if (!club) return undefined;
-    const body: ClubDeviceRecord & { formatVersion: 1 } = { formatVersion: 1, serialNumber: system.serialNumber, model: system.model,
-      firmware: system.firmware.slice(0, 20), code: system.code, mode: system.mode, batteryDate: system.batteryDate,
-      batteryCapacityRaw: system.batteryCapacityRaw, memoryKb: system.memoryKb, backupCount: extra.backupCount,
-      clockOffsetMs: extra.clockOffsetMs === null ? null : Math.max(-2e9, Math.min(2e9, Math.round(extra.clockOffsetMs))) };
+    const body = deviceRecord(system, extra);
     const result = await clubRequest(`/api/organizer/clubs/${encodeURIComponent(club.clubId)}/devices`, "POST", body).catch(() => ({ status: 0 }));
     return result.status === 200 ? club.name : false;
   }

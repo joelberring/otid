@@ -97,6 +97,26 @@ Klubbens enhetsregister (migration 0102, fliken Enheter i klubbarkivet): välj k
 läses ut eller ställs in (serienummer, modell, programversion, kod, läge, batteribyte, backupminnets antal, klockans fel).
 Ledare och administratörer sparar och skriver anteckningar, administratörer tar bort, alla medlemmar ser listan.
 
+## Kontrollera enheter i klubbytan (ägaren 2026-12-05, experimentell, untested)
+
+Klubbytan → fliken Enheter → «Kontrollera enheter (experimentell)» (`/organizer/clubs/<klubb>/enheter`): samma huvudstation,
+`StationReadSession` och `StationWriteSession` som Läs ut enheter (`use-master-station.ts`, `lib/station-read-runner.ts`,
+`lib/station-unit.ts`), utan tävling. Ledare och administratörer läser och ställer in; medlemmar ser bara registret (servern:
+`requireClubRole`). Sidan säger överst att den är experimentell och inte provad med riktiga enheter.
+
+- **Serieläget** (`lib/unit-batch.ts`): huvudstationen ansluts en gång. Sessionen är kommando–svar i fjärrläge och kan inte
+  upptäcka en ny enhet utan att fråga, så operatören trycker «Läs nästa enhet» (eller mellanslag/Enter); ingen avfrågning. Varje
+  enhet läses (systemdata, klocka, backupminnet), sparas i registret och sidan säger «Klar – lägg nästa enhet» med ljud
+  (`readout/sound.ts`). Samma enhet två gånger uppdaterar sin rad; ett läsfel ger «Försök igen» eller «Hoppa över».
+- **Skrivningar:** «Ställ klockan efter datorn» väljs före start med en bekräftelse och skriver `SET_TIME` till varje enhet som
+  läses; «Ändra kod/läge» skrivs per enhet efter en bekräftelse med före → efter. Båda skickar `expectSerial`: är det en annan
+  enhet än den som lästes skrivs ingenting (`wrong-unit`). Efteråt läses systemdata och klockan; klocka över 2 s fel eller kod/läge
+  som inte blev som valt visas som ett stort fel. Backupminnet rörs aldrig. Klockan ställs efter datorns klocka; sidan varnar
+  när den skiljer mer än 30 s från serverns.
+- **Registret** (migration 0157): status I bruk/Reserv/Trasig eller ska bytas, «Inte kontrollerade sedan», «Bara de som behöver
+  åtgärd» (batteri äldre än 5 år, klocka mer än 2 s fel, trasig), märket «I dag» och «Ladda ner CSV».
+- Web Serial finns bara i Chrome och Edge på dator och Chrome på Android; i andra webbläsare visas registret och ett besked.
+
 ## Avläsning i webbläsaren
 
 Admin öppnar `/admin/<lopp>/readout` (länk "Öppna avläsning" i arbetsytan).
@@ -224,6 +244,7 @@ på tävling/träning).
 | Kvittoskrivare SI Printer 2 (Bluetooth, ESC/POS) | provutskrift³ |
 | Utläsning av kontroll, start eller mål (fjärr via BSM) | untested |
 | Inställning av klocka, kod och läge (fjärr via BSM) | untested |
+| Kontrollera enheter i serie i klubbytan (fjärr via BSM, klocka/kod/läge) | untested |
 
 ¹ 2026-10-19, ägarens pilot: två SI9-brickor lästa med en BSM-station på macOS i Chrome. Bricknummer, antal stämplingar
 och stämplingarnas tider avkodades rätt (jämfört med brickorna). Stationens modell och firmware är inte noterade.

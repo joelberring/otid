@@ -57,13 +57,13 @@ export const clubArchiveChecksEn: Texts<typeof clubArchiveChecksSv> = {
 };
 
 export const clubDevicesEn: Texts<typeof clubDevicesSv> = {
-  help: "The club's SPORTident units. A unit is saved here when it is read out or set up during an event (Readout → Read out units) with the club chosen. "
+  help: "The club's SPORTident units. A unit is saved here when it is checked in the club (Check units) or read out during an event (Readout → Read out units) with the club chosen. "
     + "The battery's age is counted from the change date the unit gives; SPORTident expects 3–5 years for BSF8 and 4–7 years for BSF7.",
   none: "No units yet. Read out a unit during an event and choose the club to save it here.",
   count: (n: number) => count(n, "unit", "units"),
-  columns: { code: "Code", serial: "Serial number", model: "Model", mode: "Mode", battery: "Battery changed", clock: "Clock", read: "Last read", note: "Note" },
+  columns: { code: "Code", serial: "Serial number", model: "Model", mode: "Mode", status: "Status", battery: "Battery changed", capacity: "Capacity (raw value)",
+    clock: "Clock", backup: "Backup", read: "Last checked", note: "Note" },
   batteryAge: (years: number) => years < 1 ? "under a year" : `${years.toLocaleString("en-GB", { maximumFractionDigits: 1 })} years`,
-  batteryOld: "check",
   clock: (ms: number | null) => ms === null ? "–" : Math.abs(ms) < 2000 ? "was right" : `${ms > 0 ? "+" : "−"}${Math.round(Math.abs(ms) / 1000)} s`,
   read: (date: string, by: string | null) => `${date}${by ? `, ${by}` : ""}`,
   noteLabel: (serial: number) => `Note for ${serial}`,
@@ -72,6 +72,22 @@ export const clubDevicesEn: Texts<typeof clubDevicesSv> = {
   removeConfirm: (serial: number) => `Remove the unit ${serial} from the register?`,
   failed: "That did not work. Try again.",
   loading: "Fetching the units …",
+  check: "Check units (experimental)",
+  checkHelp: "Read the club's units one at a time with a master station: battery, clock, code and mode, and set the clock.",
+  statuses: { IN_USE: "In use", SPARE: "Spare", BROKEN: "Broken or to be replaced" },
+  statusLabel: (serial: number) => `Status for ${serial}`,
+  attention: { battery: "Old battery", clock: "Clock is off", broken: "Broken or to be replaced" },
+  needsAction: "Needs action",
+  search: "Search code or serial number",
+  notCheckedSince: "Not checked since",
+  onlyNeedsAction: "Only those needing action",
+  shown: (shown: number, total: number) => `Showing ${shown} of ${count(total, "unit", "units")}`,
+  today: "Today",
+  todayCount: (n: number) => `${count(n, "unit", "units")} checked today`,
+  csv: "Download CSV",
+  csvFile: "units",
+  csvHeader: ["Code", "Serial number", "Model", "Firmware", "Mode", "Status", "Battery changed", "Battery age (years)", "Battery capacity (raw value)",
+    "Clock error (s)", "Backup memory (punches)", "Last checked", "By", "Needs action", "Note"],
   modes: { 2: "Control", 3: "Start", 4: "Finish", 5: "Readout", 7: "Clear", 10: "Check" }
 };
 

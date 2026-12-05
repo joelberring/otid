@@ -1,64 +1,92 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { CLUB_DEVICE_STATUSES, type ClubDeviceStatus } from "@o-tid/contracts";
 import { clubDevicesEn } from "../../i18n/club-archive-more-en";
 import { useTexts, useLocale } from "../language-provider";
-import type { ClubDeviceList } from "@o-tid/contracts";
 import { clubDevicesSv } from "../../i18n/club-devices-sv";
-import { clubRequest } from "../../lib/club-request";
-import { Button, Notice } from "../ui";
+import { batteryYears, checkedToday, clubDevicesCsv, defaultSince, deviceAttention, filterDevices } from "../../lib/club-device-check";
+import { download } from "../../lib/station-unit";
+import { Button, DateInput, LinkButton, Notice, NowBadge, SearchField, Status, type StatusTone } from "../ui";
+import { useClubDevices, type ClubDevicesRegister } from "./use-club-devices";
 import styles from "./club-archive.module.css";
 
-const YEAR_MS = 365.25 * 24 * 3600 * 1000;
-/** Äldre batteri än så här markeras (BSF8 3–5 år). */
-const OLD_BATTERY_YEARS = 5;
+const STATUS_TONE: Record<ClubDeviceStatus, StatusTone> = { IN_USE: "ok", SPARE: "neutral", BROKEN: "attention" };
 
-/** Ägaren 2026-11-08: klubbens enhetsregister (fliken Enheter): batteriets ålder, klockan, senaste läsningen och anteckningen. */
-export function ClubDevicesPanel({ clubId }: { clubId: string }) {
+/** Fliken Enheter i klubbarkivet: registret och, för ledare och uppåt, vägen till Kontrollera enheter (ägaren 2026-12-05). */
+export function ClubDevicesTab({ clubId }: { clubId: string }) {
+  const text = useTexts(clubDevicesSv, clubDevicesEn);
+  const register = useClubDevices(clubId);
+  return <>
+    {register.list?.canRecord && <p className={styles.inline}>
+      <LinkButton variant="primary" href={`/organizer/clubs/${encodeURIComponent(clubId)}/enheter`} data-testid="club-devices-check">{text.check}</LinkButton>
+      <span className={styles.small}>{text.checkHelp}</span></p>}
+    <ClubDevicesPanel register={register} />
+  </>;
+}
+
+/**
+ * Ägaren 2026-11-08: klubbens enhetsregister: batteriets ålder, klockan, senaste kontrollen och anteckningen. Ägaren 2026-12-05:
+ * statusen (I bruk, Reserv, Trasig eller ska bytas), sök på kod, «Inte kontrollerade sedan», «Behöver åtgärd», «I dag» och CSV.
+ */
+export function ClubDevicesPanel({ register }: { register: ClubDevicesRegister }) {
   const locale = useLocale();
   const text = useTexts(clubDevicesSv, clubDevicesEn);
-  const [list, setList] = useState<ClubDeviceList>();
+  const { list, failed, change } = register;
   const [notes, setNotes] = useState<Record<number, string>>({});
-  const [failed, setFailed] = useState(false);
-  const base = `/api/organizer/clubs/${encodeURIComponent(clubId)}/devices`;
-  const load = useCallback(async () => {
-    const result = await clubRequest(base).catch(() => ({ status: 0, json: undefined }));
-    if (result.status === 200) { setList(result.json as ClubDeviceList); setFailed(false); } else setFailed(true);
-  }, [base]);
-  useEffect(() => { void load(); }, [load]);
-
-  async function change(method: "PUT" | "DELETE", body: object) {
-    const result = await clubRequest(base, method, { formatVersion: 1, ...body }).catch(() => ({ status: 0 }));
-    if (result.status !== 200) setFailed(true);
-    await load();
-  }
+  const [query, setQuery] = useState("");
+  const [sinceOn, setSinceOn] = useState(false);
+  const [since, setSince] = useState(() => defaultSince(Date.now()));
+  const [needsAction, setNeedsAction] = useState(false);
 
   if (!list) return failed ? <Notice tone="error" role="alert">{text.failed}</Notice> : <p role="status">{text.loading}</p>;
   const now = Date.now();
+  const words = query.trim();
+  const shown = filterDevices(list.devices, { notCheckedSince: sinceOn ? since : undefined, needsAction }, now)
+    .filter(device => !words || String(device.code ?? "").startsWith(words) || String(device.serialNumber).includes(words));
+  const today = list.devices.filter(device => checkedToday(device.lastReadAt, now)).length;
+  const csv = () => download(`${text.csvFile}-${list.clubName.replace(/[^\p{L}\p{N}]+/gu, "-")}-${new Date(now).toISOString().slice(0, 10)}.csv`,
+    "text/csv;charset=utf-8", clubDevicesCsv(shown, { header: text.csvHeader, modes: text.modes, statuses: text.statuses, attention: text.attention }, now));
   return <section data-testid="club-devices">
     <p className={styles.muted}>{text.help}</p>
     {failed && <Notice tone="error" role="alert">{text.failed}</Notice>}
     {list.devices.length === 0 ? <p>{text.none}</p> : <>
-      <p>{text.count(list.devices.length)}</p>
+      <p>{text.count(list.devices.length)}{today > 0 && <> · <span data-testid="club-devices-today">{text.todayCount(today)}</span></>}</p>
+      <div className={styles.inline} data-testid="club-devices-filters">
+        <SearchField label={text.search} placeholder={text.search} value={query} onChange={event => setQuery(event.target.value)} />
+        <label><input type="checkbox" checked={sinceOn} onChange={event => setSinceOn(event.target.checked)} /> {text.notCheckedSince}
+          {" "}<DateInput aria-label={text.notCheckedSince} value={since} onChange={event => { setSince(event.target.value); setSinceOn(true); }} /></label>
+        <label><input type="checkbox" checked={needsAction} onChange={event => setNeedsAction(event.target.checked)} /> {text.onlyNeedsAction}</label>
+        <Button onClick={csv} data-testid="club-devices-csv">{text.csv}</Button>
+      </div>
+      {shown.length !== list.devices.length && <p className={styles.small} role="status">{text.shown(shown.length, list.devices.length)}</p>}
       <div className={styles.deviceWrap}><table className={styles.deviceTable}>
-        <thead><tr>{Object.values(text.columns).map(name => <th key={name}>{name}</th>)}{list.canDelete && <th />}</tr></thead>
-        <tbody>{list.devices.map(device => {
-          const years = device.batteryDate ? (now - Date.parse(`${device.batteryDate}T00:00:00Z`)) / YEAR_MS : undefined;
-          return <tr key={device.serialNumber} data-testid="club-device">
+        <thead><tr>{Object.values(text.columns).map(name => <th key={name}>{name}</th>)}<th>{text.needsAction}</th>{list.canDelete && <th />}</tr></thead>
+        <tbody>{shown.map(device => {
+          const years = batteryYears(device.batteryDate, now);
+          const attention = deviceAttention(device, now);
+          return <tr key={device.serialNumber} data-testid="club-device" data-attention={attention.length > 0 ? "" : undefined}>
             <td>{device.code ?? "–"}</td>
             <td>{device.serialNumber}</td>
             <td>{[device.model, device.firmware].filter(Boolean).join(" ")}</td>
             <td>{device.mode !== null ? text.modes[device.mode] ?? device.mode : "–"}</td>
-            <td>{device.batteryDate ? <>{device.batteryDate} ({years !== undefined ? text.batteryAge(years) : ""}){years !== undefined && years > OLD_BATTERY_YEARS
-              && <strong> · {text.batteryOld}</strong>}</> : "–"}</td>
+            <td>{list.canRecord ? <select aria-label={text.statusLabel(device.serialNumber)} value={device.status}
+              onChange={event => void change("PUT", { serialNumber: device.serialNumber, status: event.target.value })}>
+              {CLUB_DEVICE_STATUSES.map(status => <option key={status} value={status}>{text.statuses[status]}</option>)}
+            </select> : <Status tone={STATUS_TONE[device.status]}>{text.statuses[device.status]}</Status>}</td>
+            <td>{device.batteryDate ? <>{device.batteryDate} ({years !== undefined ? text.batteryAge(years) : ""})</> : "–"}</td>
+            <td>{device.batteryCapacityRaw ?? "–"}</td>
             <td>{text.clock(device.clockOffsetMs)}</td>
-            <td>{text.read(new Date(device.lastReadAt).toLocaleDateString(locale), device.lastReadBy)}</td>
+            <td>{device.backupCount ?? "–"}</td>
+            <td>{text.read(new Date(device.lastReadAt).toLocaleDateString(locale), device.lastReadBy)}
+              {checkedToday(device.lastReadAt, now) && <> <NowBadge>{text.today}</NowBadge></>}</td>
             <td>{list.canRecord ? <form className={styles.inline} onSubmit={event => { event.preventDefault(); void change("PUT", { serialNumber: device.serialNumber,
               note: notes[device.serialNumber] ?? device.note }); }}>
               <input aria-label={text.noteLabel(device.serialNumber)} maxLength={500} value={notes[device.serialNumber] ?? device.note}
                 onChange={event => setNotes(current => ({ ...current, [device.serialNumber]: event.target.value }))} />
               <Button type="submit" variant="quiet">{text.save}</Button>
             </form> : device.note}</td>
+            <td>{attention.length > 0 && <Status tone="attention">{attention.map(reason => text.attention[reason]).join(", ")}</Status>}</td>
             {list.canDelete && <td><Button variant="quiet" onClick={() => {
               if (window.confirm(text.removeConfirm(device.serialNumber))) void change("DELETE", { serialNumber: device.serialNumber });
             }}>{text.remove}</Button></td>}

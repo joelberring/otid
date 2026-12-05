@@ -3,36 +3,21 @@
 import { workspacePath } from "../lib/race-sections";
 import { stationsEn } from "../i18n/workspace-small-en";
 import { useTexts } from "./language-provider";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReadoutPackage } from "@o-tid/contracts";
-import { WebSerialTransport, type WebSerialPortLike } from "@o-tid/device-transport";
-import { StationMode, WRITABLE_MODES, type StationClock, type StationReport, type StationWriteReport } from "@o-tid/sportident";
+import { WRITABLE_MODES, type StationReport, type StationWriteReport } from "@o-tid/sportident";
 import { stationsSv } from "../i18n/stations-sv";
 import { fetchReadoutPackage } from "../readout/api";
-import { readStation, StationReadError, writeStation, type StationReadProblem, type TrafficEntry } from "../lib/station-read-runner";
+import { readStation, StationReadError, writeStation, type StationReadProblem } from "../lib/station-read-runner";
+import { clockFromComputer, clockOffset, download, modeName, rawLogJson } from "../lib/station-unit";
 import { useClubDeviceRegister } from "./use-club-device-register";
+import { useMasterStation } from "./use-master-station";
 import { Button, Facts, Notice, Section, WorkHead } from "./ui";
 import { useRaceNav } from "./app-tabs/race-nav";
 import styles from "./account-pages.module.css";
 
-type SerialNavigator = Navigator & { serial?: { requestPort(): Promise<WebSerialPortLike> } };
 const clock12 = (seconds: number | null) => seconds === null ? "–"
   : [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, "0")).join(":");
-
-/** Enhetens klocka minus datorns, sekunder (samma dygn). */
-function clockOffset(clock: StationClock, at: number): number {
-  const now = new Date(at);
-  return clock.secondsOfDay + clock.milliseconds / 1000 - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000);
-}
-const modeName = (mode: number) => ({ [StationMode.CONTROL]: "CONTROL", [StationMode.START]: "START", [StationMode.FINISH]: "FINISH",
-  [StationMode.CLEAR]: "CLEAR", [StationMode.CHECK]: "CHECK", [StationMode.READOUT]: "READOUT" } as Record<number, string>)[mode];
-
-function download(name: string, type: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement("a");
-  link.href = url; link.download = name; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * Ägaren 2026-11-08: läsa ut en enhet utan Config+ (bara läsning, provas). Huvudstationen ansluts med Web Serial; enheten som
@@ -41,14 +26,15 @@ function download(name: string, type: string, content: string) {
 export function StationsPage({ raceId }: { raceId: string }) {
   const text = useTexts(stationsSv, stationsEn);
   const nav = useRaceNav();
-  const [transport, setTransport] = useState<WebSerialTransport>();
-  const [connecting, setConnecting] = useState(false);
+  // Huvudstationen (Web Serial) delas med klubbens Kontrollera enheter (ägaren 2026-12-05).
+  const station = useMasterStation();
+  const { transport, connecting, traffic } = station;
   const [remote, setRemote] = useState(true);
   const [busy, setBusy] = useState<{ done: number; total: number }>();
-  const [problem, setProblem] = useState<StationReadProblem | "open" | "serial">();
+  const [readProblem, setProblem] = useState<StationReadProblem>();
+  const problem = station.problem ?? readProblem;
   const [result, setResult] = useState<{ report: StationReport; readAt: number }>();
   const [pkg, setPkg] = useState<ReadoutPackage | null>();
-  const traffic = useRef<TrafficEntry[]>([]);
   const register = useClubDeviceRegister();
   const [registered, setRegistered] = useState<string | false>();
   const [setTime, setSetTime] = useState(true);
@@ -60,7 +46,6 @@ export function StationsPage({ raceId }: { raceId: string }) {
   useEffect(() => {
     void fetchReadoutPackage(raceId).then(outcome => setPkg(outcome.kind === "ok" ? outcome.value : null), () => setPkg(null));
   }, [raceId]);
-  useEffect(() => () => { void transport?.close(); }, [transport]);
 
   const names = new Map<number, string>();
   if (pkg) {
@@ -75,21 +60,13 @@ export function StationsPage({ raceId }: { raceId: string }) {
     version.controls.map(control => control.controlCode))) ?? []);
 
   async function connect() {
-    const serial = (navigator as SerialNavigator).serial;
-    if (!serial) { setProblem("serial"); return; }
-    let port: WebSerialPortLike;
-    try { port = await serial.requestPort(); } catch { return; }
-    setConnecting(true); setProblem(undefined);
-    const next = new WebSerialTransport(port, { baudRate: 38_400 });
-    try { await next.open(); setTransport(next); setProblem(undefined); }
-    catch { setProblem("open"); }
-    finally { setConnecting(false); }
+    if (await station.connect()) setProblem(undefined);
   }
 
   async function read() {
     if (!transport) return;
     setConfirmWrite(false);
-    setProblem(undefined); setResult(undefined); setWritten(undefined); setRegistered(undefined); setBusy({ done: 0, total: 0 });
+    setProblem(undefined); station.clearProblem(); setResult(undefined); setWritten(undefined); setRegistered(undefined); setBusy({ done: 0, total: 0 });
     try {
       const { report } = await readStation(transport, { remote, traffic: traffic.current, onProgress: (done, total) => setBusy({ done, total }) });
       const readAt = Date.now();
@@ -106,12 +83,10 @@ export function StationsPage({ raceId }: { raceId: string }) {
     const codeValue = code.trim() === "" ? undefined : Number(code);
     const modeValue = mode === "" ? undefined : Number(mode) as (typeof WRITABLE_MODES)[number];
     setConfirmWrite(false);
-    setProblem(undefined); setWritten(undefined); setRegistered(undefined); setBusy({ done: 0, total: 0 });
+    setProblem(undefined); station.clearProblem(); setWritten(undefined); setRegistered(undefined); setBusy({ done: 0, total: 0 });
     try {
       // Klockan skickas så nära sekundskiftet som går: den tid det blir när kommandot når enheten.
-      const now = new Date();
-      const plan = { ...(setTime ? { time: { clock: { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate(),
-        secondsOfDay: now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds(), milliseconds: now.getMilliseconds() }, dayOfWeek: now.getDay() } } : {}),
+      const plan = { ...(setTime ? { time: clockFromComputer(new Date()) } : {}),
         ...(codeValue !== undefined ? { code: codeValue } : {}), ...(modeValue !== undefined ? { mode: modeValue } : {}) };
       const report = await writeStation(transport, plan, { remote, traffic: traffic.current });
       const at = Date.now();
@@ -144,7 +119,7 @@ export function StationsPage({ raceId }: { raceId: string }) {
         <Button variant="primary" disabled={connecting} onClick={() => void connect()}>{connecting ? text.connecting : text.connect}</Button>
         {connecting && <p role="status" data-testid="station-connecting">{text.connecting}</p>}
       </> : <>
-        <p role="status">{text.connected} <Button variant="quiet" onClick={() => { setConfirmWrite(false); void transport.close(); setTransport(undefined); }}>{text.disconnect}</Button></p>
+        <p role="status">{text.connected} <Button variant="quiet" onClick={() => { setConfirmWrite(false); station.disconnect(); }}>{text.disconnect}</Button></p>
         <fieldset className={styles.form}>
           <label><input type="radio" checked={remote} onChange={() => setRemote(true)} /> {text.remote}</label>
           <label><input type="radio" checked={!remote} onChange={() => setRemote(false)} /> {text.direct}</label>
@@ -162,7 +137,7 @@ export function StationsPage({ raceId }: { raceId: string }) {
       {registered === false && <Notice tone="error" role="alert">{text.register.failed}</Notice>}
       {problem && <Notice tone="error" role="alert">{problem === "serial" ? text.serialUnsupported : text.problems[problem]}</Notice>}
       {traffic.current.length > 0 && !busy && <p><Button variant="quiet" onClick={() => download(`ra-logg-enheter-${Date.now()}.json`, "application/json",
-        JSON.stringify({ formatVersion: 1, kind: "o-tid-station-read", traffic: traffic.current }, null, 1))}>{text.rawLog}</Button></p>}
+        rawLogJson(traffic.current))}>{text.rawLog}</Button></p>}
     </Section>
     {transport && <Section id="enheter-installning" title={text.write.title} help={text.write.help}>
       {!report && <Notice tone="info" data-testid="station-read-first">{text.write.readFirst}</Notice>}

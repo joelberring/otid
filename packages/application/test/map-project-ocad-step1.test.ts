@@ -59,6 +59,8 @@ function projectRow(format: "OMAP" | "OCD", status: "OPEN" | "CLOSED" = "OPEN") 
     closedAt: null,
     closedBy: null,
     lastOpenedAt: NOW,
+    lastUsedAt: NOW,
+    archivedAt: null, archiveSha256: null, archiveBytes: null, archiveObjects: null, archiveChanges: null,
     requestId: "33333333-3333-4333-8333-333333333333"
   };
 }

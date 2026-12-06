@@ -701,7 +701,8 @@ export function MapProjectEditor({ view, offlineSince }: { view: MapProjectView;
             { id: "textTool", label: keysText.commands.text, key: keyOf("text"), onPick: () => railPick("text") }]} />}
         {floatingRow && <MapProjectContextBar label={quick.actions} actions={contextList} rowRef={contextRow} onAction={doAction} spaceLabel={keysText.space} hidden={!!wheel} />}
         <MapProjectTextLayer ui={textUi} fieldRef={textField} catalog={catalog} symbols={symbols} colors={editor.symbolColors.colors} fileIds={editor.symbolIds} chooseSymbol={chooseSymbol} />
-        {editor.mapStatus === "loading" && <p className={styles.loading}>{text.loading}</p>}
+        {editor.waking ? <p className={styles.loading} role="status">{text.waking}</p>
+          : editor.mapStatus === "loading" && <p className={styles.loading}>{text.loading}</p>}
         {editor.mapStatus === "failed" && <Notice tone="error" role="alert">{text.failed}</Notice>}
         {/* Kartvyn visas när kartan är läst: då har rutan sin storlek och hela kartan passas in. */}
         {editor.bounds && <div className={styles.frame} data-has-field={editor.mapStatus === "ready" && georeference ? "true" : undefined}><CourseSettingMap session={session} mapBounds={editor.bounds} primitives={NO_PRIMITIVES} faded={NO_PRIMITIVES} marks={NO_MARKS} analysis={undefined}

@@ -14,6 +14,7 @@ import {
 import { type ClubFailure, type ClubProof } from "./club-access";
 import { mapStorageQuota, readMapContent, storeMapContent } from "./map-content";
 import { mapProjectBaseFileName, mapProjectCanArchive, mapProjectCanDownloadSource, mapProjectJournal, requireMapProject, type MapProjectRow } from "./map-project-access";
+import { ensureMapProjectAwake } from "./map-project-sleep";
 import { loadProjectMap, type StoredObjectRow } from "./map-project-job-run";
 import { mapFileFormatOf } from "./race-map-source";
 import type { DbExecutor } from "./snapshot";
@@ -79,6 +80,8 @@ export function applyProjectColors(bytes: Uint8Array, project: Pick<MapProjectRo
 
 /** Projektets ändringar ur databasen, i nyckelordning (samma lägen ger alltid samma lista). */
 export async function savedChanges(tx: DbExecutor, project: MapProjectRow): Promise<{ changes: ObjectChange[]; authors: string[] }> {
+  // ADR-0233: ett sovande projekt väcks (banläggningens ögonblicksbild, ny kartversion, export).
+  await ensureMapProjectAwake(tx, project.id);
   const rows = await tx.select().from(schema.mapProjectObjects).where(eq(schema.mapProjectObjects.projectId, project.id));
   const states: [ObjectKey, KeyedState][] = rows.flatMap(row => {
     const ref = row.ref === null ? null : parseObjectRef(row.ref);
@@ -282,6 +285,7 @@ export async function exportMapProjectChanges<F extends MapProjectExportFormat>(
     }
     const file = await baseFile(tx, access.project);
     if (!file) return { status: "not-found" } as const;
+    if (isFullConvert) await ensureMapProjectAwake(tx, access.project.id, now);
     const objectRows: StoredObjectRow[] = isFullConvert
       ? await tx.select({
           objectKey: schema.mapProjectObjects.objectKey,

@@ -141,6 +141,8 @@ export function useMapProjectEditor(view: MapProjectView, onSynced?: (proposed: 
   const historyRef = useRef(history);
   const [renderKey, setRenderKey] = useState(0);
   const [sync, setSync] = useState<SyncState>({ kind: "idle" });
+  /** ADR-0233: ett sovande projekt väcks av första synken; så länge visas «Kartan hämtas ur arkivet …». */
+  const [waking, setWaking] = useState(view.asleep === true);
   const [notice, setNotice] = useState<string>();
   const [preview, setPreview] = useState<ReadonlySet<ObjectKey>>(new Set());
   // Föreslå (och Ändra där ändringen blir ett förslag) ritar också; servern avgör vad som blir förslag.
@@ -224,6 +226,7 @@ export function useMapProjectEditor(view: MapProjectView, onSynced?: (proposed: 
       });
     } finally {
       syncing.current = false;
+      setWaking(false);
       if (again.current) { again.current = false; void syncNow(); }
     }
   }, [base, canEdit, store]);
@@ -380,7 +383,7 @@ export function useMapProjectEditor(view: MapProjectView, onSynced?: (proposed: 
   return {
     normSymbols, saveNormSymbols,
     colorChanges, showColors, saveColors, symbolColors, showCandidates, showTextSymbols, symbolIds,
-    session, bounds, colors, georeference, northLines, scale, mapStatus, catalog, renderKey, sync, notice, setNotice,
+    session, bounds, colors, georeference, northLines, scale, mapStatus, waking, catalog, renderKey, sync, notice, setNotice,
     state: client?.state, history, commit, commitMany, undo: () => step("undo"), redo: () => step("redo"), resolve, syncNow,
     /** Objekten som dras (ritas inte av Workern medan förhandsvisningen syns ovanpå). */
     setPreview

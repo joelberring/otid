@@ -112,6 +112,8 @@ function mockExportDb(options: {
     closedAt: null,
     closedBy: null,
     lastOpenedAt: NOW,
+    lastUsedAt: NOW,
+    archivedAt: null, archiveSha256: null, archiveBytes: null, archiveObjects: null, archiveChanges: null,
     requestId: REQUEST_ID
   };
   const db = {

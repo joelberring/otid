@@ -1167,6 +1167,38 @@ Borttagna delar frigör inte disken: PostgreSQL återanvänder utrymmet men läm
 3. Kör frågan i steg 1 och `df -h /` igen: tabellen ska vara nära 0 och databasen och disken några GB mindre. Med databasroller
    (`OTID_DB_*`) körs kommandona som `otid` (ägaren) som ovan.
 
+### Kartprojektens historik och vilande projekt (ADR-0233)
+
+Ändringsloggen och förslagen i kartprojekten (`map_project_edit`, `map_project_proposal_edit`) och projektens objekt
+(`map_project_object`) var de största tabellerna i databasen. Med förrådet i bruk flyttar förrådets löpare (tävlingsinstansen) en
+gång i timmen, aldrig på tävlingsdygnet och i små omgångar (högst 50 000 rader historik och fem projekt per varv):
+
+- **Historiken:** `state` i ändringsloggen för rader äldre än `OTID_MAP_PROJECT_HISTORY_HOURS` (förval 1) och i förslagens ändringar
+  när förslaget är avgjort (godkänt, avvisat, återkallat) packas per projekt i komprimerade bitar i förrådet. Den smala raden står
+  kvar (vem, när, vad, seq), så synken, statistiken och topplistan fungerar som förut; ett avgjort förslags ändringar hämtas ur
+  förrådet när förslagslistan visas. Öppna förslag rörs inte.
+- **Vilande projekt:** ett projekt som ingen använt på `OTID_MAP_PROJECT_SLEEP_DAYS` (förval 14) dygn, utan pågående laserkörning,
+  kartjobb eller synk, söver: alla objekt packas i en fil i förrådet och raderna tas bort. När någon öppnar kartan (synken, export,
+  banläggningens ögonblicksbild, AI-kopplingen) läggs raderna tillbaka exakt, med samma seq; arbetsytan visar «Kartan hämtas ur
+  arkivet …» så länge. Listorna och den automatiska bilden väcker inte sovande projekt.
+- **Säkerheten:** varje bit och fil laddas upp, läses tillbaka och jämförs (längd och sha256) innan något nollas eller tas bort i
+  databasen. Svarar inte förrådet ändras ingenting och varvet prövas nästa timme; loggen säger antal och MB, aldrig namn.
+  Bitarna är kartinnehåll i förrådet (`map_content`, `stored_in = 'STORE'`, utan konto) och tas bort `OTID_ARCHIVE_ORPHAN_DAYS`
+  efter att projektet raderats eller väckts.
+- **Förutsätter skyddet av förrådet:** säkerhetskopian (`deploy/backup.sh`) tar inte med förrådet, så efter flytten finns historiken
+  och vilande projekts kartor bara i objektlagringen. Slå på arkivet först när förrådet har versioner och en kopia utanför servern
+  (ADR-0229 tillägg om förrådets skydd); annars `OTID_MAP_PROJECT_ARCHIVE=off` (eller `log`, som bara skriver vad som skulle ha
+  flyttats).
+- **Läget:** `node superadmin.mjs map-store status` visar historiken i förrådet, rader med `state` kvar, sovande projekt och senaste
+  varvet; `node superadmin.mjs map-store archive-now` kör ett varv direkt (inte på tävlingsdygnet), t.ex. för den första stora flytten.
+
+**Efter den första stora flytten** (när `map-store status` säger få rader med `state` kvar): en dag utan tävling lämnar
+engångskommandot tillbaka utrymmet (tabellerna låses medan det pågår, några minuter):
+
+```bash
+docker compose -f docker-compose.prod.yml exec postgres psql -U otid -d otid -c "VACUUM FULL map_project_edit; VACUUM FULL map_project_object; VACUUM FULL map_project_proposal_edit;"
+```
+
 ## Gallring
 
 ADR-0189 beslut 6: av som förval. Sätt i `.env` och kör `docker compose -f docker-compose.prod.yml up -d`:
@@ -1229,6 +1261,8 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_MAP_QUOTA_ACCOUNT_MB`, `OTID_MAP_QUOTA_TOTAL_MB` | 5120, 20480 (med förrådet 1 048 576) | Kartornas kvot per konto (kartfiler och, sedan ADR-0232, kartprojektens ritade objekt) och för installationen; 0 = ingen gräns. Enskilda konton och totalgränsen ändras på superadminsidan under "Lagring och laserrutor" ([Kartornas lagring](#kartornas-lagring)). |
 | `OTID_STORE_MODE` | off | `on` = nytt kartinnehåll sparas i förrådet (objektlagringen, `OTID_ARCHIVE_*`) i stället för i databasen ([Förrådet](#förrådet-och-mellanlagret-adr-0229)). |
 | `OTID_STORE_MIGRATE`, `_HOURS`, `_RUN_MB`, `_GRACE_HOURS` | on, 1-6, 2048, 24 | Flytten av befintligt kartinnehåll till förrådet ([Flytten](#flytten-till-förrådet-plan-md-steg-m3)). |
+| `OTID_MAP_PROJECT_ARCHIVE` | on med förrådet (`OTID_STORE_MODE=on`), annars off | Kartprojektens historik och vilande projekt till förrådet varje timme: `on`, `log` (skriver bara vad som skulle ha flyttats) eller `off` ([Kartprojektens historik](#kartprojektens-historik-och-vilande-projekt-adr-0233)). |
+| `OTID_MAP_PROJECT_HISTORY_HOURS`, `OTID_MAP_PROJECT_SLEEP_DAYS` | 1, 14 | Historik äldre än så många timmar flyttas; projekt orörda så många dygn söver. |
 | `OTID_CACHE_DIR` | `/cache` i compose (annars en katalog under tmp) | Mellanlagret för innehåll i förrådet; volymen `./map-cache` i web, web-public, web-public2 och print-worker. |
 | `OTID_CACHE_MAX_MB` | 10240 | Förvalet för mellanlagrets tak; superadminsidans inställning går före. |
 | `OTID_RETENTION`, `OTID_RETENTION_MONTHS` | av, 24 | Gallring av gamla tävlingar (`anonymize` eller `delete`) ([Gallring](#gallring)). |

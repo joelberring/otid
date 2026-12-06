@@ -70,7 +70,18 @@ export const mapProjects = pgTable("map_project", {
   /** När projektet senast användes av någon med behörighet (0119, högst en skrivning i timmen); null = inte sedan kolumnen kom till. */
   lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
   /** Etapp 2 (migration 0147): nedladdningsspärr för kartprojektets råa källfil och genererade fullkartor. */
-  sourceDownloadPolicy: text("source_download_policy").$type<SourceDownloadPolicy>().notNull().default("ALLOWED")
+  sourceDownloadPolicy: text("source_download_policy").$type<SourceDownloadPolicy>().notNull().default("ALLOWED"),
+  /** ADR-0233 (0163): när projektet senast användes (högst var 10:e minut); null = inte sedan kolumnen kom till. */
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  /**
+   * ADR-0233 (0163): ett vilande projekt. Objekten ligger komprimerade i förrådet (`archiveSha256`, `archiveBytes` bytes där) och
+   * inte i `map_project_object`; `archiveObjects` rader och `archiveChanges` ändrade objekt (listan). Null = vaket.
+   */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  archiveSha256: text("archive_sha256").references(() => mapContents.sha256),
+  archiveBytes: bigint("archive_bytes", { mode: "number" }),
+  archiveObjects: integer("archive_objects"),
+  archiveChanges: integer("archive_changes")
 }, (table) => [
   check("map_project_source_download_policy_check", sql`${table.sourceDownloadPolicy} IN ('ALLOWED', 'CUSTODIANS_ONLY')`)
 ]);
@@ -137,7 +148,9 @@ export const mapProjectEdits = pgTable("map_project_edit", {
   baseEditId: uuid("base_edit_id"),
   kind: text("kind").notNull(),
   status: text("status").$type<MapProjectEditStatus>().notNull(),
-  state: jsonb("state").$type<unknown>().notNull(),
+  /** ADR-0233 (0163): null när `state` flyttats till förrådet (`stateChunkId`). */
+  state: jsonb("state").$type<unknown>(),
+  stateChunkId: uuid("state_chunk_id").references(() => mapProjectHistoryChunks.id),
   seq: bigint("seq", { mode: "number" }),
   authorAccountId: uuid("author_account_id").notNull(),
   clientId: text("client_id").notNull(),
@@ -147,6 +160,26 @@ export const mapProjectEdits = pgTable("map_project_edit", {
   proposalId: uuid("proposal_id").references(() => mapProjectProposals.id),
   acceptedBy: uuid("accepted_by")
 });
+
+/**
+ * ADR-0233 (0163): en komprimerad bit i förrådet med `state` för en omgång rader ur ändringsloggen (EDIT) eller förslagens
+ * ändringar (PROPOSAL_EDIT). Innehållet är kartinnehåll (`map_content`, i förrådet); raderna pekar hit med `state_chunk_id`.
+ */
+export const mapProjectHistoryChunks = pgTable("map_project_history_chunk", {
+  id: uuid("id").primaryKey(),
+  projectId: uuid("project_id").notNull().references(() => mapProjects.id),
+  kind: text("kind").$type<"EDIT" | "PROPOSAL_EDIT">().notNull(),
+  contentSha256: text("content_sha256").notNull().references(() => mapContents.sha256),
+  rowCount: integer("row_count").notNull(),
+  byteLength: bigint("byte_length", { mode: "number" }).notNull(),
+  stateBytes: bigint("state_bytes", { mode: "number" }).notNull(),
+  seqFrom: bigint("seq_from", { mode: "number" }),
+  seqTo: bigint("seq_to", { mode: "number" }),
+  fromAt: timestamp("from_at", { withTimezone: true }).notNull(),
+  toAt: timestamp("to_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull()
+}, table => [index("map_project_history_chunk_project_idx").on(table.projectId, table.createdAt),
+  index("map_project_history_chunk_content_idx").on(table.contentSha256)]);
 
 /**
  * Delområden (0091): polygon i kartans mm med y uppåt. Den som fått området har ingen främmande nyckel; den nollställs i koden när
@@ -191,7 +224,9 @@ export const mapProjectProposalEdits = pgTable("map_project_proposal_edit", {
   ref: jsonb("ref").$type<unknown>(),
   baseEditId: uuid("base_edit_id"),
   kind: text("kind").notNull(),
-  state: jsonb("state").$type<unknown>().notNull(),
+  /** ADR-0233 (0163): null när förslaget är avgjort och `state` flyttats till förrådet (`stateChunkId`). */
+  state: jsonb("state").$type<unknown>(),
+  stateChunkId: uuid("state_chunk_id").references(() => mapProjectHistoryChunks.id),
   point: jsonb("point").$type<{ x: number; y: number }>(),
   editedAt: timestamp("edited_at", { withTimezone: true }).notNull(),
   outcome: text("outcome").$type<"APPLIED" | "CONFLICT">()

@@ -290,6 +290,7 @@ export const mapProjectEditorEn: Texts<typeof mapProjectEditorSv> = {
   openMap: "Open the map",
   back: "To the map project",
   loading: "Fetching the map …",
+  waking: "The map is being fetched from the archive …",
   failed: "The map could not be read.",
   mapLabel: "The map project's map",
   readOnly: "You can see the map but not change it.",

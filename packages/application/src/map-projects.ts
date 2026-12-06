@@ -81,7 +81,9 @@ async function summaries(tx: DbExecutor, rows: readonly MapProjectRow[], roles: 
     return [{ projectId: row.id, name: row.name, status: row.status, role,
       club: row.clubId ? { clubId: row.clubId, name: clubs.get(row.clubId) ?? "" } : null, base,
       createdAt: row.createdAt.toISOString(), closedAt: row.closedAt?.toISOString() ?? null,
-      lastActiveAt: new Date(Math.max(row.createdAt.getTime(), row.closedAt?.getTime() ?? 0, row.lastOpenedAt?.getTime() ?? 0)).toISOString(), changedObjects: changed.get(row.id) ?? 0,
+      lastActiveAt: new Date(Math.max(row.createdAt.getTime(), row.closedAt?.getTime() ?? 0, row.lastOpenedAt?.getTime() ?? 0)).toISOString(),
+      // ADR-0233: ett sovande projekts objekt ligger i förrådet; antalet sparades när det söv.
+      changedObjects: row.archivedAt ? row.archiveChanges ?? 0 : changed.get(row.id) ?? 0, ...(row.archivedAt ? { asleep: true } : {}),
       outputs: (outputsByProject.get(row.id) ?? []).map(output => ({ outputId: output.id, versionId: output.versionId,
         fileName: output.fileName ?? output.versionFileName ?? "", changes: output.changes, createdAt: output.createdAt.toISOString() })),
       sourceDownloadPolicy: row.sourceDownloadPolicy, sourceDownloadLockedByArchive, effectiveSourceDownloadPolicy,
@@ -283,6 +285,8 @@ async function mapProjectStorage(tx: DbExecutor, projectId: string): Promise<{ m
     select (select byte_length from map_content where sha256 = (select base_sha256 from project))::bigint as map_file,
       (select coalesce(sum(byte_length), 0) from map_content where sha256 in (select sha from shas))::bigint as files,
       ((select coalesce(sum(pg_column_size(state)), 0) from map_project_edit where project_id = ${projectId})
+        + (select coalesce(sum(byte_length), 0) from map_project_history_chunk where project_id = ${projectId})
+        + (select coalesce(archive_bytes, 0) from map_project where id = ${projectId})
         + (select coalesce(sum(pg_column_size(photo)), 0) from map_project_note where project_id = ${projectId}))::bigint as rows`)).rows;
   return { mapFileBytes: Number(row?.map_file ?? 0), totalBytes: Number(row?.files ?? 0) + Number(row?.rows ?? 0) };
 }

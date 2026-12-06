@@ -314,6 +314,8 @@ export interface MapProjectSummary {
   pictureUrl?: string | null;
   /** ADR-0230 tillägg 2026-11-30: `pictureUrl` är den automatiska bilden, ritad ur kartan. */
   pictureAutomatic?: boolean;
+  /** ADR-0233: projektet sover (objekten ligger i förrådet och läggs tillbaka när kartan öppnas). */
+  asleep?: boolean;
 }
 
 export interface MapProjectMemberView { accountId: string; name: string; role: MapProjectRole; lastSeenAt: string | null; edits: number }

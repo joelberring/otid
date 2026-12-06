@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import {
   CARD_CHANGE_WISH_CLUB_MAX, CARD_CHANGE_WISH_MESSAGE_MAX, CARD_CHANGE_WISH_NAME_MAX, SELF_REGISTRATION_CARD_MAX,
   cardChangeWishErrorResponseSchema, cardChangeWishResponseSchema, type CardChangeWishField, type CardChangeWishInfo
@@ -41,6 +41,8 @@ export function CardChangeWishForm({ raceId, info }: { raceId: string; info: Car
   const [message, setMessage] = useState<string>();
   const [receipt, setReceipt] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   if (!info.open) return null;
   const change = (field: keyof Form) => (event: { target: { value: string } }) => {
@@ -79,8 +81,11 @@ export function CardChangeWishForm({ raceId, info }: { raceId: string; info: Car
     finally { setSaving(false); }
   }
 
-  return <details className={styles.box} data-testid="card-change-wish">
-    <summary><strong>{text.open}</strong></summary>
+  // Ägaren 2026-12-06: en knapp bredvid direktanmälan på tävlingssidan; formuläret fälls ut under.
+  return <div className={styles.dropdown}>
+    <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={panelId}
+      onClick={() => setExpanded(value => !value)}>{text.title}<span aria-hidden="true" className={styles.chevron}>▾</span></button>
+    <div id={panelId} className={styles.panel} hidden={!expanded}><section className={styles.box} aria-label={text.title} data-testid="card-change-wish">
     {receipt ? <div className={styles.receipt}>
       <Notice tone="ok" role="status"><strong>{text.receipt}</strong> {text.receiptCard(receipt)}</Notice>
       <Button variant="secondary" onClick={() => setReceipt(undefined)}>{text.again}</Button>
@@ -119,5 +124,6 @@ export function CardChangeWishForm({ raceId, info }: { raceId: string; info: Car
       {message ? <Notice tone="error" role="alert">{message}</Notice> : null}
       <div><Button variant="primary" type="submit" disabled={saving}>{saving ? text.saving : text.submit}</Button></div>
     </form>}
-  </details>;
+    </section></div>
+  </div>;
 }

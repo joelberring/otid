@@ -46,7 +46,7 @@ export const publicRaceSv = {
     perLeg: "Per sträcka",
     startListLater: "Inte publicerad ännu",
     /** Översynen 2026-11-29 (C, docs/form.md «Rutnätet på tävlingssidan»): Anmäl dig som en av vägarna när registreringen är öppen. */
-    signUp: "Anmäl dig", signUpHelp: "Registrera din bricka",
+    directEntry: "Direktanmälan",
     liveBefore: "På tävlingsdagen",
     liveNow: "Pågår",
     liveAfter: "Avslutad",

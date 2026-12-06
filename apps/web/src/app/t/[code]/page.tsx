@@ -92,13 +92,12 @@ export default async function RaceHubPage({ params }: Params) {
     { key: "start", label: page.firstStart, value: hub.firstStartTime ? clockText(hub.firstStartTime, language) : null },
     { key: "type", label: page.type, value: raceName ? `${typeName} · ${raceName}` : typeName },
     { key: "organiser", label: page.organiser, value: hub.organiserName }];
-  const signUpOpen = registration?.open === true;
-  const now = (id: "starts" | "live" | "results") => !signUpOpen && ((when === "BEFORE" && id === "starts") || (when === "TODAY" && id === "live")
-    || (when === "AFTER" && id === "results"));
+  // Ägaren 2026-12-06: de flesta letar resultat – direktanmälan och brickbyte är två små knappar under vägarna, inte en egen väg.
+  const now = (id: "starts" | "live" | "results") => (when === "BEFORE" && id === "starts") || (when === "TODAY" && id === "live")
+    || (when === "AFTER" && id === "results");
   const way = (id: string, href: string, title: string, help: string, current = false) => <li key={id}>
     <Link className={styles.way} href={href} data-current={current || undefined}><strong>{title}</strong><span>{help}</span></Link></li>;
   const ways = [
-    signUpOpen && way("signup", "#anmal", page.signUp, page.signUpHelp, true),
     way("results", `/results/${hub.raceId}`, text.results, hub.hasResults ? (when === "TODAY" ? page.resultsNow : page.perClass) : page.resultsBefore,
       now("results")),
     hub.hasResults && hasSplitAnalysis(hub.raceType) && way("splits", `/results/${hub.raceId}/splits`, links.splits, page.perLeg),
@@ -133,8 +132,10 @@ export default async function RaceHubPage({ params }: Params) {
         </section>}
         <ul className={styles.ways} aria-label={text.navigation}>{ways}</ul>
         {/* En bingoträning har sin egen anmälan på löparsidan; den vanliga anmälan här skulle bara förvirra. */}
-        {!hub.bingo && <div id="anmal" className={styles.signUp}><SelfRegistrationForm raceId={hub.raceId} startList={hub.startListPublished} names={names} /></div>}
-        {cardChangeWish?.open && <CardChangeWishForm raceId={hub.raceId} info={cardChangeWish} />}
+        {((!hub.bingo && registration?.open) || cardChangeWish?.open) && <div id="anmal" className={styles.quickActions} data-testid="hub-quick-actions">
+          {!hub.bingo && <SelfRegistrationForm raceId={hub.raceId} startList={hub.startListPublished} names={names} collapsible openOnHash="anmal" toggleLabel={page.directEntry} />}
+          {cardChangeWish?.open && <CardChangeWishForm raceId={hub.raceId} info={cardChangeWish} />}
+        </div>}
         {bingoBoard && <LiveBingoBoard raceId={hub.raceId} initial={bingoBoard} />}
         {mastermindBoard && <LiveMastermindBoard raceId={hub.raceId} initial={mastermindBoard} />}
         <div className={styles.hubFoot}>

@@ -171,7 +171,7 @@ export const racePageEn: Texts<typeof publicRaceSv.page> = {
   perClass: "By class",
   perLeg: "By leg",
   startListLater: "Not published yet",
-  signUp: "Sign up", signUpHelp: "Register your card",
+  directEntry: "Enter on the day",
   liveBefore: "On the day",
   liveNow: "Ongoing",
   liveAfter: "Finished",

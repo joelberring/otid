@@ -62,7 +62,11 @@ export function validateSelfRegistration(form: Form, needsClass: boolean, text: 
  * `collapsible` (steg 42, fest-sidan): en knapp "Registrera din pinne" med aria-expanded, stängd från början, som fäller
  * ut formuläret. Knappen och formuläret är egna rader i förälderns flexrad (`display: contents`).
  */
-export function SelfRegistrationForm({ raceId, collapsible = false, publicNames = false, rememberKey, startList, names = "FULL" }: { raceId: string; collapsible?: boolean;
+export function SelfRegistrationForm({ raceId, collapsible = false, openOnHash, toggleLabel, publicNames = false, rememberKey, startList, names = "FULL" }: { raceId: string; collapsible?: boolean;
+  /** Fäll ut direkt när sidan öppnas med denna #-ankare (t.ex. en QR-kod till «…#anmal»). */
+  openOnHash?: string;
+  /** Knappens text i fällbart läge (tävlingssidan: «Direktanmälan»); annars formulärets rubrik. */
+  toggleLabel?: string;
   /** Fest: festen visar visningsnamn publikt (steg 46), så formuläret säger det. */
   publicNames?: boolean;
   /**
@@ -77,6 +81,7 @@ export function SelfRegistrationForm({ raceId, collapsible = false, publicNames 
   const en = useLanguage() === "en";
   const text = en ? selfRegistrationEn : selfRegistrationSv;
   const [expanded, setExpanded] = useState(false);
+  useEffect(() => { if (openOnHash && window.location.hash === `#${openOnHash}`) setExpanded(true); }, [openOnHash]);
   const panelId = useId();
   const [info, setInfo] = useState<SelfRegistrationInfoResponse>();
   const [form, setForm] = useState<Form>(empty);
@@ -157,7 +162,7 @@ export function SelfRegistrationForm({ raceId, collapsible = false, publicNames 
 
   if (collapsible) return <div className={styles.dropdown}>
     <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={panelId}
-      onClick={() => setExpanded(value => !value)}>{text.title}<span aria-hidden="true" className={styles.chevron}>▾</span></button>
+      onClick={() => setExpanded(value => !value)}>{toggleLabel ?? text.title}<span aria-hidden="true" className={styles.chevron}>▾</span></button>
     <div id={panelId} className={styles.panel} hidden={!expanded}>{renderBox(false)}</div>
   </div>;
   return renderBox(true);

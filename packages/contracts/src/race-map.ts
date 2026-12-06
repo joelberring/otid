@@ -36,7 +36,7 @@ export const adminRaceMapStateSchema = z.object({
   raceId: uuid,
   map: z.object({
     fileName: name, mediaType: z.enum(RACE_MAP_MEDIA_TYPES), width: z.number().int().positive(), height: z.number().int().positive(),
-    byteLength: count.max(RACE_MAP_MAX_BYTES), uploadedAt: instant,
+    byteLength: z.number().int().nonnegative().max(RACE_MAP_MAX_BYTES), uploadedAt: instant,
     tiePoints: z.array(raceMapTiePointSchema).length(3).nullable(), georeferencedAt: instant.nullable()
   }).strict().nullable(),
   /** Steg 59: kartfilen som bilden är ritad ur (OCAD eller Mapper), utan originalet. */

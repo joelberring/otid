@@ -13,6 +13,7 @@ Riktiga tjänster: Eventor (klubbens nyckel, tävlingslistan, klubben och klubbe
 
 ## Logg
 
+- 2026-12-06: Rättning: «Karta och vägval» i arbetsytan gav «Karta och rutter kunde inte hämtas» (serverfel, ZodError too_big) för varje kartbild över 1 MB. Kartbildens storlek i `adminRaceMapStateSchema` begränsades av antalsgränsen (1 000 000) i stället för 30 MB. Verifierat: nytt test `contracts/test/race-map-state.test.ts`, ägarens serverlogg.
 - 2026-12-06: «Visa karta och banor publikt från» (ägaren: «en inställning så att karta och banor publicera en vissa dag och tid»; ADR-0176 tillägg, ingen migration). Publicera → Banorna publikt: datum och klockslag, «Spara tiden», «Ta bort tiden». Tiden sparas i `race.courses_public_at` (samma kolumn som «Visa banorna publikt nu»); banorna är publika när tiden har passerat, och kartan följer med (kartan visas när banorna är publika). Före tiden gäller reglerna som förut. «Visa nu» ersätter en tid; en passerad tid räknas som nu; högst 400 dagar fram. Den publika versionsnyckeln tar med om tiden har passerat, så listorna räknas om. PUT `…/course-secrecy` med `{ formatVersion: 1, at }`, auditposten `COURSES_REVEAL_SCHEDULED_BY_ADMIN`.
   Verifierat: integration steg-52 (nytt fall), adr-0186-sakerhet, steg-51, steg-68; typecheck, lint. Inte provat: webbläsare.
 - 2026-12-06: Kontrollera enheter efter första provet med en riktig enhet (BSF9 577769, programversion 656, fyra råloggar, Config+).

@@ -685,7 +685,8 @@ veckan), och den skickas inte två gånger efter en omstart (tiden sparas i data
   många veckor det är kvar till full disk med den takten, med ett råd om större disk behövs,
 - kartornas kvot (`OTID_MAP_QUOTA_TOTAL_MB`) och om den ryms på disken (varje GB kartor tar ungefär 2 GB: databasen och
   säkerhetskopiornas kartinnehåll),
-- databasens storlek uppdelad: kartfiler och kartbilder, bilder och miniatyrer, utskrifter och resten,
+- nödbromsens läge och gränser (ADR-0232),
+- databasens storlek uppdelad: kartfiler och kartbilder, kartprojekt, bilder och miniatyrer, utskrifter och resten,
 - säkerhetskopiornas totala storlek (dumpar och kartinnehåll) och senaste dump,
 - antal konton (nya senaste veckan), klubbar och tävlingar, och tävlingarna de kommande 14 dagarna (antal, publicerade,
   anmälda; inga namn),
@@ -725,6 +726,7 @@ efter att problemet uppstått (bevakningens varv).
 | Hälsokontrollen | `monitor` har misslyckats tre gånger i rad (webben, databasen, publiken, utskriftskön) eller inte rapporterat på en timme | – |
 | Minnet | mindre ledigt minne (MemAvailable, hela servern) än gränsen | `OTID_MEMORY_ALERT_PERCENT` (10) |
 | Förrådet | objektlagringen svarar inte på ett prov (HEAD av ett objekt som inte finns; "saknas" är friskt, nätfel, 403, 5xx och tidsgräns är fel), uppgifterna `OTID_ARCHIVE_*` är ofullständiga eller mellanlagret går inte att skriva i; bara med `OTID_STORE_MODE=on` | – |
+| Nödbromsen på disken | disken har nått bromsens gräns och tunga tillägg nekas ([Nödbromsen](#nödbromsen-på-disken)) | `OTID_DISK_BRAKE_PERCENT` (85) |
 | Geo-servern | geo-servern kan inte startas: ingen typ går att skapa, Hetzner avvisar nyckeln eller gränsen, budgeten är slut, ingen typ är stor nog för ett jobb i kön, eller servrar som inte startade den senaste timmen; bara med `OTID_HETZNER_TOKEN` | `OTID_GEO_*` |
 
 Disken och säkerhetskopian larmar bara här, inte också som "hälsokontrollen". Geo-serverns tidigare egna mejl (ingen typ går att
@@ -741,6 +743,32 @@ säkerhetskopiorna det som växte snabbast (varje dump hade alla kartor); nu tar
 antalet dumpar plus kartorna en gång. Behövs mer plats: ta bort gamla dumpar från före steg 45 direkt i `./backups/`, kör
 `sh deploy/update.sh prune` (gamla avbildningar och byggcache) eller köp en Hetzner Volume eller större server. Kvoten för kartor (förval 20 GB)
 ryms inte på CX23:s disk om klubbarna fyller den; rapporten säger vilken kvot som ryms.
+
+## Nödbromsen på disken
+
+ADR-0232: när serverns disk är fylld till `OTID_DISK_BRAKE_PERCENT` (förval 85) nekas allt tungt som skriver mycket – nya
+kartprojekt, laserkörningar och grundkartan (webben och AI-kopplingen), import till kartprojekt, kartuppladdningar (tävlingskarta,
+klubbarkivet, gruppens bibliotek, kartbanken), förslag med fler än 100 ändringar och PDF:en ur kartläget. Användaren får
+«Servern är nästan full just nu, så nya kartor och stora importer är pausade. Det du redan har fungerar som vanligt.» Synken
+(handritat), allt som rör tävlingar (anmälan, avläsning, resultat, live, utskrift) och inloggning fungerar alltid. Bromsen
+släpper när disken är 2 procentenheter under gränsen. `0` eller `off` stänger av den. Disken mäts som bevakningen (samma
+procent som `df`) högst en gång i minuten per instans: `/backups` i `web`, `/cache` i publikens instanser.
+
+När bromsen slår till: larmet «nödbromsen på disken» mejlas till superadmin (inom 15 minuter), raden står i `logs web`
+(`Nödbromsen på disken slog till`), och superadminsidan (Gränser → Installationen) och veckorapporten visar läget. Frigör plats:
+
+```bash
+sh deploy/update.sh prune                       # gamla avbildningar och byggcache
+df -h / && du -sh backups/* | sort -h | tail    # vad som tar plats
+```
+
+Ta bort gamla dumpar i `./backups/` som inte behövs, eller köp en Hetzner Volume eller större disk. Bromsen släpper av sig själv
+inom en minut efter att disken är under släppgränsen; ändrad gräns i `.env` gäller efter `up -d`.
+
+**Kartprojekten i kontots kvot.** Kartprojektens ritade objekt (`map_project_object`) räknas mot projektets ägarkonto (kontot
+som skapade det) i samma kvot som kartfilerna (`OTID_MAP_QUOTA_ACCOUNT_MB` eller superadmins gräns för kontot). Är kontot vid
+gränsen nekas tunga tillägg med ett besked om använt och tak; handritat fungerar. Mitt konto och superadmins lista visar
+kartprojektens del. Databasens fördelning i veckorapporten har en egen rad för kartprojekten (`map_project*`).
 
 ## Belastningstest
 
@@ -1189,6 +1217,7 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `BACKUP_INTERVAL_MINUTES`, `BACKUP_KEEP_HOURLY`, `BACKUP_KEEP_DAYS` | 60, 12, 14 | Dumpens intervall och hur många tim- och dagsdumpar som sparas ([Backup](#backup)). |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | tomma | restic-kopian till S3 ([Kopia utanför servern](#kopia-utanför-servern-valfri-krypterad)). |
 | `OTID_HEALTH_INTERVAL_MINUTES`, `OTID_DISK_ALERT_PERCENT` | 15, 80 | Serverns bevakning i `web` (mätningen) och diskens larmgräns i procent ([Bevakning](#bevakning-valfri)). |
+| `OTID_DISK_BRAKE_PERCENT` | 85 | Nödbromsen: från den fyllnadsgraden nekas tunga tillägg (nya kartor, grundkarta, import, kartuppladdningar, stora förslag); släpper 2 procentenheter under; `0` eller `off` = av ([Nödbromsen](#nödbromsen-på-disken)). |
 | `OTID_MONITOR_INTERVAL_MINUTES` | 1 | Hälsokontrollens (`monitor`) intervall i minuter ([Tävlingskväll](#tävlingskväll)). |
 | `OTID_DB_CONNECTION_TIMEOUT_MS` | 5000 | Hur länge tävlingens pool i `web` väntar på en ledig databasanslutning innan anropet ger fel (avläsningen svarar då 503 och skickar om). Ej i compose. |
 | `OTID_PUBLIC_MEM_LIMIT`, `OTID_PUBLIC_NODE_HEAP_MB`, `OTID_PRINT_WORKER_MEM_LIMIT` | 384m, 256, 640m | Minnestaken för publikens instanser och utskriftsarbetaren ([Tävlingen först](#tävlingen-först), Minne). |
@@ -1197,7 +1226,7 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_RADIO_POLLER` | på (`off` i publikens instanser) | `off` = instansen hämtar inga radiostämplingar. |
 | `OTID_GEO_SPLIT_KM2` | 16 | Största yta (km²) för en laserkörning; ett större område delas i etapper som körs efter varandra. 0 = dela aldrig. |
 | `OTID_GEO_OTIDGEO` | `on` i `docker-compose.prod.yml` (öppen utan värde) | `off` spärrar O-Tids egen lasermotor (otidgeo): alla nya laserkörningar går med Karttapullautin och valet döljs i panelen och guiden. Öppen igen sedan 2026-12-01 som «experimentell» med Karttapullautin som förval; sätt `off` i `.env` och starta om web för att spärra den. |
-| `OTID_MAP_QUOTA_ACCOUNT_MB`, `OTID_MAP_QUOTA_TOTAL_MB` | 5120, 20480 (med förrådet 1 048 576) | Kartornas kvot per konto och för installationen; 0 = ingen gräns. Enskilda konton och totalgränsen ändras på superadminsidan under "Lagring och laserrutor" ([Kartornas lagring](#kartornas-lagring)). |
+| `OTID_MAP_QUOTA_ACCOUNT_MB`, `OTID_MAP_QUOTA_TOTAL_MB` | 5120, 20480 (med förrådet 1 048 576) | Kartornas kvot per konto (kartfiler och, sedan ADR-0232, kartprojektens ritade objekt) och för installationen; 0 = ingen gräns. Enskilda konton och totalgränsen ändras på superadminsidan under "Lagring och laserrutor" ([Kartornas lagring](#kartornas-lagring)). |
 | `OTID_STORE_MODE` | off | `on` = nytt kartinnehåll sparas i förrådet (objektlagringen, `OTID_ARCHIVE_*`) i stället för i databasen ([Förrådet](#förrådet-och-mellanlagret-adr-0229)). |
 | `OTID_STORE_MIGRATE`, `_HOURS`, `_RUN_MB`, `_GRACE_HOURS` | on, 1-6, 2048, 24 | Flytten av befintligt kartinnehåll till förrådet ([Flytten](#flytten-till-förrådet-plan-md-steg-m3)). |
 | `OTID_CACHE_DIR` | `/cache` i compose (annars en katalog under tmp) | Mellanlagret för innehåll i förrådet; volymen `./map-cache` i web, web-public, web-public2 och print-worker. |

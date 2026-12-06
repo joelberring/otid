@@ -60,6 +60,8 @@ export const superadminAccountUsageSchema = z.object({
   email: storedAccountEmailSchema,
   displayName: z.string().trim().min(1).max(120),
   mapUsedBytes: z.number().int().min(0),
+  /** ADR-0232: kartprojektens del av `mapUsedBytes` (de ritade objekten); saknas i äldre svar. */
+  mapProjectBytes: z.number().int().min(0).optional(),
   /** Gällande gräns i byte (den egna eller förvalet); null = ingen gräns. */
   mapLimitBytes: z.number().int().min(0).nullable(),
   mapQuotaMb: accountMapQuotaMbSchema,
@@ -101,6 +103,14 @@ export const superadminInstallationSchema = z.object({
   pinMaxMbDefault: z.number().int().min(1),
   /** PLAN.md steg M4: dagar orört innan återskapbart tas bort ur förrådet (null = förvalet, 0 = av); saknas i äldre svar. */
   regenerableIdleDays: z.number().int().min(0).nullable().optional(),
+  /**
+   * ADR-0232: nödbromsen på disken – på eller av, diskens fyllnadsgrad vid senaste mätningen, gränsen och släppgränsen (null =
+   * avstängd) och sedan när den är på. Saknas i äldre svar.
+   */
+  diskBrake: z.object({
+    engaged: z.boolean(), usedPercent: z.number().min(0).max(100).nullable(), limitPercent: z.number().int().min(1).max(100).nullable(),
+    releasePercent: z.number().int().min(0).max(100).nullable(), since: instant.nullable()
+  }).strict().optional(),
   regenerableIdleDaysDefault: z.number().int().min(1).optional(),
   /**
    * Tävlingars och träningars kartor som är fastspikade från dagen före till dagen efter, och det av dem som saknas i

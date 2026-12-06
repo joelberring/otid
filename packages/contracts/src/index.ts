@@ -24,6 +24,7 @@ export * from "./account";
 export * from "./organizer-account";
 export * from "./superadmin";
 export * from "./account-storage";
+export * from "./storage-pause";
 export * from "./superadmin-geo-jobs";
 export * from "./race-people";
 export * from "./invitations";

@@ -18,6 +18,7 @@ import { loadProjectMap, type StoredObjectRow } from "./map-project-job-run";
 import { mapFileFormatOf } from "./race-map-source";
 import type { DbExecutor } from "./snapshot";
 import { swedishToday } from "@o-tid/domain";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * ADR-0219 beslut 5–6: "Skapa ny kartversion" och "Exportera ändringarna". Servern bygger ändringarna ur det som är sparat
@@ -222,6 +223,7 @@ export async function writeMapProjectVersion(db: Database, input: ClubProof & { 
     if (access.project.seq !== project.seq) return { status: "conflict" };
     // PLAN.md steg M7: en ny version i klubbarkivet räknas mot klubbens gräns; en egen version mot kontots.
     const clubId = archive && project.clubId && base.mapId ? project.clubId : undefined;
+    await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
     const stored = await storeMapContent(tx, outputBytes, access.accountId, now, mapStorageQuota(), { clubId });
     if (stored.status === "quota") {
       return stored.quota.scope === "CLUB"

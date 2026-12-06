@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { lstat, readdir, readFile, stat, statfs } from "node:fs/promises";
+import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { cpus, freemem, loadavg, totalmem } from "node:os";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
@@ -7,6 +7,7 @@ import { schema, type Database } from "@o-tid/database";
 import { localRaceDate } from "@o-tid/domain";
 import type { DbExecutor } from "./snapshot";
 import { mapStorageQuota, mapStorageUsage } from "./map-content";
+import { diskBrakeState, readDisk } from "./disk-brake";
 import { mapArchiveStore } from "./map-archive-store";
 import { storeMode } from "./map-store";
 import { usableMapCacheDir } from "./map-cache";
@@ -27,7 +28,10 @@ import {
 const DAY = 24 * 60 * 60_000;
 const KEEP_DAYS = 180;
 
-/** Tabellerna per grupp i rapporten (resten är tävlingarnas, kontonas och klubbarnas data). */
+/**
+ * Tabellerna per grupp i rapporten (resten är tävlingarnas, kontonas och klubbarnas data). ADR-0232: kartprojekten
+ * (`map_project` och alla `map_project_*`) är en egen grupp, räknad med namnet.
+ */
 const MAP_TABLES = ["map_content", "map_content_part", "race_map", "race_map_source", "training_group_map", "training_group_map_source",
   "club_archive_course_file", "participant_route"];
 const IMAGE_TABLES = ["club_map_version_check", "club_archive_entry_thumbnail", "course_setting_paper_image", "party_logo", "course_setting_note"];
@@ -36,14 +40,15 @@ const PRINT_TABLES = ["course_setting_print_job", "course_setting_print_link"];
 const names = (tables: readonly string[]) => sql.join(tables.map(table => sql`${table}`), sql`, `);
 
 export async function readDatabaseSizes(db: DbExecutor): Promise<DatabaseSizes> {
-  const [row] = (await db.execute<{ total: string; maps: string; images: string; prints: string }>(sql`select
+  const [row] = (await db.execute<{ total: string; maps: string; images: string; prints: string; projects: string }>(sql`select
       pg_database_size(current_database())::text as total,
       coalesce(sum(pg_total_relation_size(c.oid)) filter (where c.relname in (${names(MAP_TABLES)})), 0)::text as maps,
       coalesce(sum(pg_total_relation_size(c.oid)) filter (where c.relname in (${names(IMAGE_TABLES)})), 0)::text as images,
-      coalesce(sum(pg_total_relation_size(c.oid)) filter (where c.relname in (${names(PRINT_TABLES)})), 0)::text as prints
+      coalesce(sum(pg_total_relation_size(c.oid)) filter (where c.relname in (${names(PRINT_TABLES)})), 0)::text as prints,
+      coalesce(sum(pg_total_relation_size(c.oid)) filter (where left(c.relname, 11) = 'map_project'), 0)::text as projects
     from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p')`)).rows;
   return { totalBytes: Number(row?.total ?? 0), mapBytes: Number(row?.maps ?? 0), imageBytes: Number(row?.images ?? 0),
-    printBytes: Number(row?.prints ?? 0) };
+    printBytes: Number(row?.prints ?? 0), mapProjectBytes: Number(row?.projects ?? 0) };
 }
 
 /** Antal konton, klubbar och tävlingar, och tävlingarna de kommande 14 dagarna (bara antal). */
@@ -76,19 +81,6 @@ export function hostPaths(env: Partial<Record<string, string | undefined>> = pro
 }
 
 const exists = async (path: string) => stat(path).then(() => true, () => false);
-
-/**
- * Disken som df räknar: storleken är använt + tillgängligt (utan filsystemets reserv för root), så att procenten blir samma som
- * hälsokontrollens `df` (OTID_DISK_ALERT_PERCENT).
- */
-export async function readDisk(path: string): Promise<{ totalBytes: number; freeBytes: number } | null> {
-  try {
-    const info = await statfs(path);
-    const used = (info.blocks - info.bfree) * info.bsize;
-    const free = info.bavail * info.bsize;
-    return { totalBytes: used + free, freeBytes: free };
-  } catch { return null; }
-}
 
 /** Hela serverns minne (MemAvailable), som `free` visar det; containern ser värdens /proc/meminfo. */
 export async function readMemory(): Promise<{ totalBytes: number; availableBytes: number }> {
@@ -219,7 +211,8 @@ export async function collectServerSnapshot(db: Database, host: HostReadings, no
   const counts = await readServerCounts(db, now);
   const store = await readStoreHealth(env);
   const geo = await geoServerProblem(db, now, env);
-  return { at: now, ...host, database, maps: { storedBytes: usage.totalBytes, quotaBytes: mapStorageQuota(env).totalBytes }, counts, store, geo };
+  const brake = await diskBrakeState({ env, now });
+  return { at: now, ...host, database, maps: { storedBytes: usage.totalBytes, quotaBytes: mapStorageQuota(env).totalBytes }, counts, store, geo, brake };
 }
 
 // ---- Varvet

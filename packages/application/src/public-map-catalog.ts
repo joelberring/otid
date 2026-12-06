@@ -17,6 +17,7 @@ import { insertEventWithRace } from "./organizer-events";
 import { UUID_PATTERN } from "./serialization";
 import type { DbExecutor } from "./snapshot";
 import { authenticateUserAccountSessionForMutation } from "./user-account";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * Etapp 3.2: Publik sökbar kartbank (`/kartbank`).
@@ -370,6 +371,7 @@ export async function upsertClubMapCatalogListing(
 
   return db.transaction(async tx => {
     if (previewPng) {
+      await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
       const stored = await storeMapContent(tx, previewPng, member.accountId, now, mapStorageQuota(), { clubId: input.clubId });
       if (stored.status === "quota") return { status: "quota", quota: stored.quota } as const;
       previewSha256 = stored.sha256;
@@ -556,6 +558,7 @@ export async function upsertMapProjectCatalogListing(
 
   return db.transaction(async tx => {
     if (previewPng) {
+      await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
       const stored = await storeMapContent(tx, previewPng, accountId, now, mapStorageQuota(),
         project.clubId ? { clubId: project.clubId } : undefined);
       if (stored.status === "quota") return { status: "quota", quota: stored.quota } as const;
@@ -692,6 +695,7 @@ export async function createRaceFromPublicMapListing(
   const sourceDownloadLocked = listing.accessMode === "USE_IN_OTID_LOCKED";
 
   return db.transaction(async tx => {
+    await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
     const storedImage = await storeMapContent(tx, rendered.rendered.png, accountId, now, mapStorageQuota());
     if (storedImage.status === "quota") {
       return { status: "problem", problem: "STORAGE_QUOTA_EXCEEDED" as const, quota: storedImage.quota } as const;

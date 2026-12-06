@@ -14,6 +14,7 @@ import { clubArchiveQuotaProblem, discardStagedMapContent, lockClubQuota, mapSto
 import { mapFileFormatOf } from "./race-map-source";
 import { UUID_PATTERN, sha256Hex } from "./serialization";
 import type { DbExecutor } from "./snapshot";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * ADR-0194 beslut 6–7: importens anrop från ägarens dator. Nyckeln (inte en inloggning) i `Authorization: Bearer`; kontot som
@@ -152,6 +153,7 @@ export async function importMapContent(db: Database, input: ImportCaller & { clu
         }
       }
       // PLAN.md steg M7: det som importeras till klubbarkivet räknas mot klubbens gräns.
+      await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
       const stored = await storeMapContent(tx, staged, importer.accountId, now, input.quota ?? mapStorageQuota(), { clubId: importer.clubId });
       if (stored.status === "quota") return { status: "quota", quota: stored.quota } as const;
       if (existed) {

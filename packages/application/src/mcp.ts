@@ -20,6 +20,7 @@ import { callMcpCourseTool, MCP_COURSE_TOOL_NAMES, MCP_COURSE_TOOLS } from "./mc
 import { callMcpLaserTool, MCP_LASER_TOOL_NAMES, MCP_LASER_TOOLS, type McpLaserOptions } from "./mcp-laser";
 import type { OauthScope } from "./oauth";
 import { mcpText } from "./mcp-text";
+import { HeavyWriteRefused, heavyWriteText } from "./heavy-writes";
 
 /**
  * ADR-0219 (K2): MCP-servern (Streamable HTTP utan sessioner; svaren är JSON). Verktygen ser och läser kartprojekten som
@@ -130,9 +131,17 @@ export interface JobWait { timeoutMs?: number; pollMs?: number }
 /** Det testerna byter ut: Lantmäteriet (laserverktygen), OpenStreetMap och hyggena (apply_base_map), klockan och tiden för inläggningen. */
 export type McpToolOptions = Pick<McpLaserOptions, "runtime" | "now"> & Pick<McpBaseMapOptions, "sources" | "budgetMs">;
 
-/** Ett verktygsanrop för kontot. */
+/** Ett verktygsanrop för kontot. ADR-0232: ett tungt anrop som nekas (nödbromsen, full kvot) blir ett verktygsfel med beskedet. */
 export async function callMcpTool(db: Database, accountId: string, name: string, args: unknown, wait: JobWait = {},
   laser: McpToolOptions = {}): Promise<ToolResult> {
+  try { return await callTool(db, accountId, name, args, wait, laser); }
+  catch (error) {
+    if (error instanceof HeavyWriteRefused) return toolError(heavyWriteText(error.refusal, "sv"));
+    throw error;
+  }
+}
+
+async function callTool(db: Database, accountId: string, name: string, args: unknown, wait: JobWait, laser: McpToolOptions): Promise<ToolResult> {
   if (name === "list_map_projects") {
     const list = await db.transaction(tx => listMapProjectsForAccount(tx, accountId));
     return { content: [text({ projects: list.projects.map(project => ({ projectId: project.projectId, name: project.name, role: project.role,

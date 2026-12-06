@@ -10,6 +10,7 @@ import type { ClubFailure, ClubProof } from "./club-access";
 import { addMapProjectMember } from "./map-project-access";
 import { storeMapContent, mapStorageQuota } from "./map-content";
 import { authenticateUserAccountSessionForMutation } from "./user-account";
+import { assertHeavyWrite } from "./heavy-writes";
 
 const SWEREF99TM = { kind: "EPSG", code: 3006 } as const;
 
@@ -48,6 +49,8 @@ async function newProject(tx: Parameters<Parameters<Database["transaction"]>[0]>
       return prior.createdBy === accountId && prior.baseSource === "NEW" ? { status: "created", replayed: true, projectId: prior.id } as const
         : { status: "conflict" } as const;
     }
+    // ADR-0232: en ny karta är tung (grundkartan läggs in efteråt); nödbromsen och kontots kvot prövas.
+    await assertHeavyWrite(tx, { accountId, now });
     const projected = request.area.rings.map(ring => ring.map(([x, y]): ProjectedPoint => request.area.crs === "WGS84"
       ? wgs84ToProjected(SWEREF99TM, y, x) : { easting: x, northing: y }));
     const all = projected.flat();

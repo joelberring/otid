@@ -11,6 +11,7 @@ import { mapProjectAllows, mapProjectJournal, requireMapProject, requireMapProje
 import { applyMapProjectEdits, validateEdits } from "./map-project-apply";
 import { UUID_PATTERN } from "./serialization";
 import type { DbExecutor } from "./snapshot";
+import { assertHeavyWrite, HEAVY_PROPOSAL_EDITS } from "./heavy-writes";
 
 /**
  * ADR-0219 tillägget om arbetssätt (K1): förslag. Ett förslag är en grupp ändringar med en kort anteckning. Det skapas av synken
@@ -161,6 +162,8 @@ async function createProposal(tx: DbExecutor, access: Awaited<ReturnType<typeof 
   const logged = await tx.select({ id: schema.mapProjectEdits.editId }).from(schema.mapProjectEdits)
     .where(and(eq(schema.mapProjectEdits.projectId, project.id), inArray(schema.mapProjectEdits.editId, ids))).limit(1);
   if (logged.length > 0 || (await proposedEditIds(tx, project.id, ids)).size > 0) return { status: "invalid-request" } as const;
+  // ADR-0232: ett stort förslag (en import, en grundkarta, ett stort AI-förslag) är tungt; nödbromsen och ägarkontots kvot prövas.
+  if (valid.length > HEAVY_PROPOSAL_EDITS) await assertHeavyWrite(tx, { accountId: access.accountId, projectId: project.id, now });
   const proposalId = await insertProposal(tx, { projectId: project.id, authorId: access.accountId, source, note: note || null, edits: valid, now,
     requestId });
   const [row] = await tx.select().from(proposals).where(eq(proposals.id, proposalId));

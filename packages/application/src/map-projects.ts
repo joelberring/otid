@@ -23,6 +23,7 @@ import { contentHead, contentLength, discardStagedMapContent, mapStorageQuota, s
 import { mapFileFormatOf } from "./race-map-source";
 import { authenticateUserAccountSessionForMutation, authenticateUserAccountSessionForProtectedRead } from "./user-account";
 import type { DbExecutor } from "./snapshot";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * ADR-0219: kartprojekten – lista, starta, läsa, byta namn, avsluta, arbetssättet och medlemmarna. Synken finns i
@@ -169,6 +170,7 @@ export async function createMapProject(db: Database, input: ClubProof & { reques
       if (prior.clubId !== clubId || prior.baseVersionId !== baseVersionId) return { status: "conflict" } as const;
       return { status: "created", replayed: true, projectId: prior.id } as const;
     }
+    await assertHeavyWrite(tx, { accountId: member.accountId, now });
     const [versionRow] = await tx.select({ version: schema.clubMapVersions, sourceDownloadPolicy: schema.clubMaps.sourceDownloadPolicy })
       .from(schema.clubMapVersions)
       .innerJoin(schema.clubMaps, eq(schema.clubMaps.id, schema.clubMapVersions.mapId))
@@ -208,6 +210,7 @@ export async function createMapProjectFromUpload(db: Database, input: ClubProof 
       return prior.createdBy === accountId && prior.clubId === null ? { status: "created", replayed: true, projectId: prior.id } : { status: "conflict" };
     }
     if (contentLength(input.file) > CLUB_ARCHIVE_MAP_MAX_BYTES) return { status: "too-large" };
+    await assertHeavyWrite(tx, { accountId, now });
     const format = mapFileFormatOf(contentHead(input.file));
     if (format !== "OCD" && format !== "OMAP") return { status: "unsupported-file" };
     const stored = await storeMapContent(tx, input.file, accountId, now, mapStorageQuota());

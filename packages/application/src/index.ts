@@ -314,3 +314,10 @@ export {
   readPublicMapListing, readPublicMapPreview, removeClubMapCatalogListing, removeMapProjectCatalogListing,
   upsertClubMapCatalogListing, upsertMapProjectCatalogListing
 } from "./public-map-catalog";
+export {
+  DEFAULT_DISK_BRAKE_PERCENT, DISK_BRAKE_HYSTERESIS, diskBrakeSettings, diskBrakeSettingsProblems, diskBrakeState, nextDiskBrake, resetDiskBrake
+} from "./disk-brake";
+export type { DiskBrakeSettings, DiskBrakeState } from "./disk-brake";
+export { assertHeavyWrite, checkMapProjectHeavyWrite, HEAVY_PROPOSAL_EDITS, heavyWriteProblem, heavyWriteText, HeavyWriteRefused } from "./heavy-writes";
+export type { HeavyWriteInput, HeavyWriteRefusal } from "./heavy-writes";
+export { mapProjectBytes, mapProjectBytesByAccount } from "./map-project-bytes";

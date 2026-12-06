@@ -271,6 +271,8 @@ services:
       OTID_SERVER_ALERTS: ${OTID_SERVER_ALERTS:-}
       OTID_HEALTH_INTERVAL_MINUTES: ${OTID_HEALTH_INTERVAL_MINUTES:-15}
       OTID_DISK_ALERT_PERCENT: ${OTID_DISK_ALERT_PERCENT:-80}
+      # ADR-0232: nödbromsen på disken (tunga tillägg nekas från gränsen, släpper 2 procentenheter under; 0 eller off = av).
+      OTID_DISK_BRAKE_PERCENT: ${OTID_DISK_BRAKE_PERCENT:-}
       OTID_BACKUP_ALERT_HOURS: ${OTID_BACKUP_ALERT_HOURS:-}
       OTID_MEMORY_ALERT_PERCENT: ${OTID_MEMORY_ALERT_PERCENT:-}
       OTID_MAP_QUOTA_ALERT_PERCENT: ${OTID_MAP_QUOTA_ALERT_PERCENT:-}
@@ -368,6 +370,8 @@ services:
       OTID_ARCHIVE_REGION: ${OTID_ARCHIVE_REGION:-}
       OTID_MAP_QUOTA_ACCOUNT_MB: ${OTID_MAP_QUOTA_ACCOUNT_MB:-}
       OTID_MAP_QUOTA_TOTAL_MB: ${OTID_MAP_QUOTA_TOTAL_MB:-}
+      # ADR-0232: nödbromsen (disken mäts i mellanlagret /cache, samma disk som web:s ./backups).
+      OTID_DISK_BRAKE_PERCENT: ${OTID_DISK_BRAKE_PERCENT:-}
       NODE_OPTIONS: --max-old-space-size=${OTID_PUBLIC_NODE_HEAP_MB:-256}
     command: ["node", "apps/web/server.js"]
     volumes:

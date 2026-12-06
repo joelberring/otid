@@ -15,6 +15,7 @@ import {
   type MapStorageQuota
 } from "./map-content";
 import { pinRaceContentNow } from "./map-pin";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * Steg 59 (ADR-0179 beslut 1–3): banläggarens kartfil. Webbläsaren läser filen, ritar bilden och räknar tre punkter ur
@@ -115,6 +116,7 @@ export async function saveRaceMapSourceAsAdmin(db: Database, input: RaceSessionP
     // PLAN.md steg M2: i fönstret kring tävlingsdagen spikas filen och bilden fast innan de läggs i mellanlagret.
     await pinRaceContentNow(tx, raceId, now, [contentSha256(input.file), contentSha256(input.image)]);
     // ADR-0189: innehållet lagras en gång; tävlingen pekar på det. Kvoten gäller bara nytt innehåll.
+    await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
     const storedFile = await storeMapContent(tx, input.file, actorId, now, quota);
     if (storedFile.status === "quota") return { status: "problem" as const, problem: "STORAGE_QUOTA_EXCEEDED" as const, quota: storedFile.quota };
     const storedImage = await storeMapContent(tx, input.image, actorId, now, quota);

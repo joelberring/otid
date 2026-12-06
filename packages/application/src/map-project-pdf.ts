@@ -5,6 +5,7 @@ import type { ClubFailure, ClubProof } from "./club-access";
 import { requireMapProject } from "./map-project-access";
 import { queueMapJob } from "./map-project-jobs";
 import type { MapPdfResult } from "./map-project-job-pdf";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * Ägaren 2026-11-15: «Skriv ut PDF» i kartläget. Webben lägger ett jobb (MAP_PDF) i kartjobbskön och frågar sedan efter det;
@@ -15,7 +16,12 @@ export async function startMapProjectPdf(
   input: ClubProof & { projectId: string; mode?: "OFFICE" | "PRESS" | undefined; lightenForOffice?: boolean | undefined },
   now = new Date()
 ): Promise<ClubFailure | { status: "throttled" } | { status: "ok"; jobId: string }> {
-  const access = await db.transaction(tx => requireMapProject(tx, input, now, "view", true));
+  const access = await db.transaction(async tx => {
+    const found = await requireMapProject(tx, input, now, "view", true);
+    // ADR-0232: en sparad PDF är tung (den ligger i kartjobbets resultat); nekas när nödbromsen är på.
+    if (found.status === "ok") await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
+    return found;
+  });
   if (access.status !== "ok") return access;
   const request: Record<string, unknown> = {
     title: access.project.name,

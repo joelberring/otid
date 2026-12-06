@@ -21,6 +21,7 @@ import { mapFileFormatOf, saveRaceMapSourceAsAdmin } from "./race-map-source";
 import { UUID_PATTERN } from "./serialization";
 import type { DbExecutor } from "./snapshot";
 import { leaderMembership } from "./training-group-access";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * ADR-0194 beslut 2, 4, 5 och 8: klubbens kartor. Rättigheterna hör till den logiska kartan; versionerna är filer i
@@ -162,6 +163,7 @@ export async function uploadClubMapVersion(db: Database, input: ClubProof & { cl
           feePerPrint: false, noPublicDisplay: false, createdAt: now, createdBy: member.accountId, updatedAt: now });
       }
       // PLAN.md steg M7: klubbarkivet räknas mot klubbens gräns, inte mot den som laddar upp.
+      await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
       const stored = await storeMapContent(tx, staged, member.accountId, now, mapStorageQuota(), { clubId: input.clubId });
       if (stored.status === "quota") throw new QuotaRollback(stored.quota);
       const versionId = randomUUID();
@@ -413,6 +415,7 @@ export async function saveClubMapToGroupLibrary(db: Database, input: ClubProof &
       if (!group || group.clubId !== input.clubId) return { status: "forbidden" } as const;
     }
     if (row.version.format !== metadata.data.format) return { status: "invalid-request" } as const;
+    await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
     const stored = await storeMapContent(tx, input.image, member.accountId, now, mapStorageQuota());
     if (stored.status === "quota") return { status: "quota", quota: stored.quota } as const;
     const agreement = agreementOf(row.map);

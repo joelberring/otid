@@ -39,6 +39,9 @@ vi.mock("../src/map-content", async (importOriginal) => {
   };
 });
 
+// ADR-0232: nödbromsen och kvoten prövas i integrationstestet; här gäller formatet.
+vi.mock("../src/heavy-writes", () => ({ assertHeavyWrite: vi.fn(async () => undefined) }));
+
 import { createMapProjectNew } from "../src/map-project-new";
 import { exportMapProjectChanges } from "../src/map-project-output";
 

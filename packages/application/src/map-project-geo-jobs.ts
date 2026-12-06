@@ -22,6 +22,7 @@ import { rawLaserViews } from "./map-project-raw-laser";
 import { rawLaserAvailable } from "./raw-laser-store";
 import { UUID_PATTERN } from "./serialization";
 import type { DbExecutor } from "./snapshot";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * ADR-0219 K5 (ägaren 2026-11-08): geo-arbetarens jobbkö. Webben lägger jobbet (Karttapullautin på laserrutor) och visar
@@ -270,6 +271,8 @@ export async function createJob(db: Database, gate: MapProjectGate, body: unknow
     const [credential] = await tx.select({ accountId: schema.mapSourceCredentials.accountId }).from(schema.mapSourceCredentials)
       .where(and(eq(schema.mapSourceCredentials.accountId, access.accountId), eq(schema.mapSourceCredentials.provider, "LANTMATERIET")));
     if (!credential) return { status: "no-credential" } as const;
+    // ADR-0232: en ny laserkörning är tung (den blir grundkarta); «Återskapa» ersätter bara det som fanns och prövas inte.
+    if (!regenerates) await assertHeavyWrite(tx, { accountId: access.accountId, projectId: access.project.id, now });
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"geo-job:" + access.accountId}, 0))`);
     // En delad körning (etapperna nedan) räknas som en.
     const [{ active } = { active: 0 }] = await tx.select({ active: sql<number>`count(distinct coalesce(${jobs.request}->'split'->>'group', ${jobs.id}::text))::int` }).from(jobs)

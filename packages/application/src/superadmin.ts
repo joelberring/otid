@@ -32,6 +32,8 @@ import {
   type UserAccountAuthenticationResult,
   type UserAccountSessionProof
 } from "./user-account";
+import { mapProjectBytesQuery } from "./map-project-bytes";
+import { diskBrakeState } from "./disk-brake";
 
 /**
  * Superadmin (ADR-0172 beslut 2): en systemroll som bara sätts med kommando på servern
@@ -99,10 +101,10 @@ export async function readSuperadminOverview(
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const MB = 1024 * 1024;
     const usage = (await tx.execute<{ id: string; email: string; display_name: string; map_quota_mb: number | null;
-      geo_tiles_per_month: number | null; regenerable_quota_mb: number | null; bytes: string; tiles: number }>(sql`
+      geo_tiles_per_month: number | null; regenerable_quota_mb: number | null; bytes: string; project_bytes: string; tiles: number }>(sql`
       with u as (
         select a.id, a.email, a.display_name, a.map_quota_mb, a.geo_tiles_per_month, a.regenerable_quota_mb,
-          coalesce(m.bytes, 0) as bytes, coalesce(g.tiles, 0)::int as tiles,
+          coalesce(m.bytes, 0) + coalesce(p.bytes, 0) as bytes, coalesce(p.bytes, 0) as project_bytes, coalesce(g.tiles, 0)::int as tiles,
           coalesce(a.map_quota_mb::numeric * ${MB}, ${quota.accountBytes}::numeric) as map_limit,
           coalesce(a.geo_tiles_per_month, ${defaultTiles}::int) as tile_limit
         from user_account a
@@ -110,6 +112,7 @@ export async function readSuperadminOverview(
           and stored_in <> 'GONE'
           and not exists (select 1 from club_map_version v where v.content_sha256 = map_content.sha256) group by uploaded_by) m
           on m.uploaded_by = a.id
+        left join (${mapProjectBytesQuery()}) p on p.account_id = a.id
         left join (select account_id, sum(jsonb_array_length(request->'tiles')) as tiles from map_project_geo_job
           where created_at >= ${month.toISOString()}::timestamptz and (status = 'QUEUED' or started_at is not null) and ${GEO_JOB_COUNTS}
           group by account_id) g
@@ -118,7 +121,8 @@ export async function readSuperadminOverview(
         select u.*, greatest(case when map_limit > 0 then bytes / map_limit else 0 end,
           case when tile_limit > 0 then tiles::numeric / tile_limit when tiles > 0 then 1 else 0 end) as share from u
       )
-      select id, email, display_name, map_quota_mb, geo_tiles_per_month, regenerable_quota_mb, bytes::text as bytes, tiles from s
+      select id, email, display_name, map_quota_mb, geo_tiles_per_month, regenerable_quota_mb, bytes::text as bytes,
+        project_bytes::text as project_bytes, tiles from s
       where share >= ${SUPERADMIN_NEAR_LIMIT_SHARE} or map_quota_mb is not null or geo_tiles_per_month is not null
         or regenerable_quota_mb is not null
       order by share desc, email limit ${SUPERADMIN_LIST_LIMIT}`)).rows;
@@ -140,6 +144,8 @@ export async function readSuperadminOverview(
     const totalLimit = await effectiveTotalQuotaBytes(tx, quota);
     const settings = await readInstallationSettings(tx);
     const cache = await mapCacheUsage(now);
+    // ADR-0232: nödbromsens läge (samma mätning som de tunga anropen, högst en gång i minuten).
+    const brake = await diskBrakeState({ env: environment, now });
     const fetches = await storeFetches(tx, now);
     const mode = storeMode(environment) === "off" ? "off" : activeMapStore(environment) ? "on" : "incomplete";
     const pinned = mode === "off" ? null : await pinStatus(tx, mapCacheDir(environment), now);
@@ -182,6 +188,8 @@ export async function readSuperadminOverview(
           mapQuotaTotalDefaultMb: quota.totalBytes === null ? null : Math.round(quota.totalBytes / MB),
           pinMaxMb: settings.pinMaxMb ?? null, pinMaxMbDefault: DEFAULT_PIN_MAX_MB,
           regenerableIdleDays: settings.regenerableIdleDays ?? null, regenerableIdleDaysDefault: DEFAULT_REGENERABLE_IDLE_DAYS,
+          diskBrake: { engaged: brake.engaged, usedPercent: brake.usedPercent === null ? null : Math.round(brake.usedPercent * 10) / 10,
+            limitPercent: brake.limitPercent, releasePercent: brake.releasePercent, since: brake.since?.toISOString() ?? null },
           pinned: pinned && { count: pinned.count, bytes: pinned.bytes, missing: pinned.missing, missingBytes: pinned.missingBytes,
             missingRaceDay: pinned.missingRaceDay, overLimit: pinned.overLimit },
           migration
@@ -189,6 +197,7 @@ export async function readSuperadminOverview(
         totalUsedBytes: total.totalBytes, totalLimitBytes: totalLimit,
         accounts: usage.map(row => ({
           accountId: row.id, email: row.email, displayName: row.display_name, mapUsedBytes: Number(row.bytes),
+          mapProjectBytes: Number(row.project_bytes),
           mapLimitBytes: row.map_quota_mb != null ? row.map_quota_mb * MB : quota.accountBytes, mapQuotaMb: row.map_quota_mb,
           geoTilesUsed: row.tiles, geoTilesLimit: row.geo_tiles_per_month ?? defaultTiles, geoTilesPerMonth: row.geo_tiles_per_month,
           regenerableQuotaMb: row.regenerable_quota_mb

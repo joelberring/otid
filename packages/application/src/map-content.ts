@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { OutsideTransactionWork, type Database } from "@o-tid/database";
 import type { DbExecutor } from "./snapshot";
 import { sha256Hex } from "./serialization";
+import { mapProjectBytes } from "./map-project-bytes";
 import { restoreMapContent } from "./map-archive";
 import { placeInCache, readStoredMapContent } from "./map-cache";
 import { activeMapStore, discardStagedFile, registerStoredMapContent, reserveStoreUpload, stageMapContentToFile, storeReservationHolds,
@@ -173,8 +174,10 @@ const NOT_IN_CLUB_ARCHIVE = sql`not exists (select 1 from club_map_version v whe
  * Hur mycket kartinnehåll kontot har laddat upp och hur mycket som lagras på installationen (konton och klubbar tillsammans,
  * också gamla rader). PLAN.md steg M4: kontots återskapbara innehåll räknas mot sin egen gräns (`map-regenerable.ts`), och det
  * som tagits bort ur förrådet ('GONE') räknas inte alls. PLAN.md steg M7: det som ligger i ett klubbarkiv räknas mot klubben.
+ * ADR-0232: `accountBytes` är kartfilerna (`accountFileBytes`) och kontots kartprojekt (`mapProjectBytes`) tillsammans.
  */
-export async function mapStorageUsage(tx: DbExecutor, accountId: string | null): Promise<{ accountBytes: number; totalBytes: number }> {
+export async function mapStorageUsage(tx: DbExecutor, accountId: string | null)
+  : Promise<{ accountBytes: number; accountFileBytes: number; mapProjectBytes: number; totalBytes: number }> {
   const [row] = (await tx.execute<{ account: string; total: string }>(sql`select
       coalesce((select sum(byte_length) from map_content where ${accountId}::uuid is not null and uploaded_by = ${accountId}::uuid
         and not regenerable and stored_in <> 'GONE' and ${NOT_IN_CLUB_ARCHIVE}), 0)::text as account,
@@ -183,7 +186,10 @@ export async function mapStorageUsage(tx: DbExecutor, accountId: string | null):
         + (select coalesce(sum(octet_length(file)), 0) from race_map_source where file is not null)
         + (select coalesce(sum(octet_length(image)), 0) from training_group_map where image is not null)
         + (select coalesce(sum(octet_length(file)), 0) from training_group_map_source where file is not null))::text as total`)).rows;
-  return { accountBytes: Number(row?.account ?? 0), totalBytes: Number(row?.total ?? 0) };
+  // ADR-0232 beslut 2: kontots kartprojekt räknas mot samma gräns som kartfilerna (inte mot installationens, som gäller förrådet).
+  const accountFileBytes = Number(row?.account ?? 0);
+  const projectBytes = accountId ? await mapProjectBytes(tx, accountId) : 0;
+  return { accountBytes: accountFileBytes + projectBytes, accountFileBytes, mapProjectBytes: projectBytes, totalBytes: Number(row?.total ?? 0) };
 }
 
 /**

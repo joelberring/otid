@@ -6,6 +6,7 @@ import type { ClubFailure, ClubProof } from "./club-access";
 import { contentHead, contentLength, mapStorageQuota, readMapContent, storeMapContent, type MapContentInput } from "./map-content";
 import { requireMapProject } from "./map-project-access";
 import { UUID_PATTERN } from "./serialization";
+import { assertHeavyWrite } from "./heavy-writes";
 
 /**
  * ADR-0219 K6b (ägaren 2026-11-09): en DWG-ritning (t.ex. en baskarta från kommunen) görs om till DXF av geo-arbetaren med
@@ -38,6 +39,8 @@ export async function createDwgJob(db: Database, input: ClubProof & { projectId:
     const [{ active } = { active: 0 }] = await tx.select({ active: sql<number>`count(*)::int` }).from(jobs)
       .where(and(eq(jobs.accountId, access.accountId), inArray(jobs.status, ["QUEUED", "RUNNING"])));
     if (active >= ACTIVE_PER_ACCOUNT) return { status: "busy" } as const;
+    // ADR-0232: en DWG-import är tung (nödbromsen och projektets ägarkontos kvot).
+    await assertHeavyWrite(tx, { accountId: access.accountId, projectId: access.project.id, now });
     const stored = await storeMapContent(tx, input.file, access.accountId, now, mapStorageQuota());
     if (stored.status === "quota") return { status: "quota" } as const;
     const id = randomUUID();

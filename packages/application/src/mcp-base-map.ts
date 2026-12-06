@@ -15,6 +15,7 @@ import { mapJobResultHead, mapJobResultPart, queueMapJob, reusableProjectJob, wa
 import { createMapProjectProposalAsAi } from "./map-project-proposals";
 import { fetchMapProjectOsmAsAi, mapSourceRuntimeFromEnvironment, type MapSourceRuntime } from "./map-project-sources";
 import { mcpText } from "./mcp-text";
+import { heavyWriteProblem, heavyWriteText } from "./heavy-writes";
 
 /**
  * Ägaren 2026-11-13 (etapp 2 av «AI:n tar fram ett kartblad själv»): AI-kopplingens verktyg apply_base_map lägger in
@@ -72,6 +73,9 @@ export async function callMcpBaseMapTool(db: Database, accountId: string, input:
       : "Projektet finns inte eller kontot är inte medlem.");
   }
   const direct = allowed.project.aiMode === "AUTONOMOUS" && mapProjectAllows(allowed.role, allowed.project, "edit");
+  // ADR-0232: grundkartan är tung; nödbromsen och projektets ägarkontos kvot prövas vid varje anrop (också när inläggningen fortsätter).
+  const refusal = await db.transaction(tx => heavyWriteProblem(tx, { accountId, projectId, now }));
+  if (refusal) return toolError(`Grundkartan lades inte in. ${heavyWriteText(refusal, "sv")}`);
 
   // Laserjobbet: det utpekade, annars det senaste klara som har en grundkarta.
   const listed = await listGeoJobsForAccount(db, { accountId, projectId }, process.env, now);

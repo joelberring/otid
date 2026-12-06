@@ -7,6 +7,7 @@ import { UUID_PATTERN } from "./serialization";
 import type { DbExecutor } from "./snapshot";
 import { requireSuperadmin } from "./superadmin";
 import { authenticateUserAccountSessionForProtectedRead, type UserAccountSessionProof } from "./user-account";
+import { mapProjectBytesPerProject } from "./map-project-bytes";
 
 /**
  * PLAN.md steg L2 (ägaren 2026-11-13): vad kontots kartlagring består av. Kvoten räknar innehåll efter den som laddade upp det
@@ -38,18 +39,23 @@ export async function accountStorage(tx: DbExecutor, accountId: string): Promise
       coalesce(max(r.runs), 0)::int as prunable, coalesce(sum(k.byte_length) filter (where not k.regenerable), 0)::text as own
     from map_project p left join pick k on k.pid = p.id left join prunable r on r.project_id = p.id
     where k.sha is not null or r.runs is not null
+      or (p.created_by = ${accountId}::uuid and exists (select 1 from map_project_object o where o.project_id = p.id))
     group by p.id, p.name, p.last_opened_at order by coalesce(sum(k.byte_length), 0) desc, p.name limit 100`)).rows;
   // PLAN.md steg M4: tabellen visar allt som lagras; gränsen räknar bara det egna (återskapbart har sin egen gräns nedan).
-  const used = (await mapStorageUsage(tx, accountId)).accountBytes;
+  // ADR-0232: kartprojektens ritade objekt räknas in i det använda och visas per projekt (`drawnBytes`).
+  const usage = await mapStorageUsage(tx, accountId);
+  const drawn = await mapProjectBytesPerProject(tx, accountId);
   const ownInProjects = rows.reduce((sum, row) => sum + Number(row.own), 0);
   const projects = rows.map(row => {
     const [geoBytes, layerBytes, outputBytes, baseBytes] = [Number(row.geo), Number(row.layer), Number(row.output), Number(row.base)];
-    return { projectId: row.project_id, name: row.name.slice(0, 200), geoBytes, layerBytes, outputBytes, baseBytes,
-      totalBytes: geoBytes + layerBytes + outputBytes + baseBytes, prunableRuns: row.prunable,
+    const drawnBytes = drawn.get(row.project_id) ?? 0;
+    return { projectId: row.project_id, name: row.name.slice(0, 200), geoBytes, layerBytes, outputBytes, baseBytes, drawnBytes,
+      totalBytes: geoBytes + layerBytes + outputBytes + baseBytes + drawnBytes, prunableRuns: row.prunable,
       lastOpenedAt: row.last_opened_at === null ? null : new Date(row.last_opened_at).toISOString() };
-  });
-  return accountStorageSchema.parse({ formatVersion: 1, usedBytes: used, limitBytes: await accountMapQuotaBytes(tx, accountId), projects,
-    otherBytes: Math.max(0, used - ownInProjects), regenerable: await accountRegenerable(tx, accountId) });
+  }).sort((a, b) => b.totalBytes - a.totalBytes || a.name.localeCompare(b.name, "sv"));
+  return accountStorageSchema.parse({ formatVersion: 1, usedBytes: usage.accountBytes, mapProjectBytes: usage.mapProjectBytes,
+    limitBytes: await accountMapQuotaBytes(tx, accountId), projects, otherBytes: Math.max(0, usage.accountFileBytes - ownInProjects),
+    regenerable: await accountRegenerable(tx, accountId) });
 }
 
 type StorageResult = { status: "unauthorized" | "forbidden" | "not-found" } | { status: "ok"; response: AccountStorage };

@@ -14,6 +14,8 @@ export const accountStorageProjectSchema = z.object({
   layerBytes: bytes,
   outputBytes: bytes,
   baseBytes: bytes,
+  /** ADR-0232: kartans ritade objekt (räknas mot projektets ägarkonto); saknas i äldre svar. */
+  drawnBytes: bytes.optional(),
   totalBytes: bytes,
   /** Kontots avslutade körningar i projektet utom projektets senaste klara – det "Ta bort äldre körningar" tar. */
   prunableRuns: z.number().int().min(0),
@@ -24,6 +26,8 @@ export const accountStorageProjectSchema = z.object({
 export const accountStorageSchema = z.object({
   formatVersion: z.literal(1),
   usedBytes: bytes,
+  /** ADR-0232: kontots kartprojekt (de ritade objekten), som räknas in i `usedBytes`; saknas i äldre svar. */
+  mapProjectBytes: bytes.optional(),
   /** Kontots gällande gräns (den egna eller förvalet); null = ingen gräns. */
   limitBytes: bytes.nullable(),
   /** Störst först, högst 100. */

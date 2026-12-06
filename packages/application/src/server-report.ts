@@ -1,3 +1,4 @@
+import type { DiskBrakeState } from "./disk-brake";
 import { localRaceDate, parseRaceClock } from "@o-tid/domain";
 import { visitorLines, type VisitorDay } from "./visitor-report";
 
@@ -7,7 +8,7 @@ import { visitorLines, type VisitorDay } from "./visitor-report";
  * `server-status.ts` och skickas av webbens bevakning (`apps/web/src/lib/server-watch-runner.ts`). Inga personuppgifter: bara
  * storlekar, antal och tider.
  */
-export const ALERT_KINDS = ["DISK", "MAP_QUOTA", "BACKUP", "HEALTH", "MEMORY", "STORE", "GEO"] as const;
+export const ALERT_KINDS = ["DISK", "MAP_QUOTA", "BACKUP", "HEALTH", "MEMORY", "STORE", "GEO", "DISK_BRAKE"] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 export const TIME_ZONE = "Europe/Stockholm";
 const HOUR = 60 * 60_000;
@@ -98,6 +99,8 @@ export interface DatabaseSizes {
   readonly imageBytes: number;
   /** Utskriftskön (PDF:erna). */
   readonly printBytes: number;
+  /** ADR-0232: kartprojekten (tabellerna map_project*: objekten, historiken, förslagen m.m.); saknas i äldre mätningar. */
+  readonly mapProjectBytes?: number;
 }
 
 export interface ServerCounts {
@@ -134,6 +137,8 @@ export interface ServerSnapshot {
   readonly store?: { readonly error: string | null } | null;
   /** Geo-servern (ADR-0219 K5b): null eller utelämnat när den inte används. `problem` = null när allt fungerar. */
   readonly geo?: { readonly problem: string | null } | null;
+  /** ADR-0232: nödbromsen på disken (null eller utelämnat = inte mätt). */
+  readonly brake?: DiskBrakeState | null;
 }
 
 /** Hälsokontrollens koder som har egna larm (disken och backupen) räknas inte som "hälsokontroll misslyckad". */
@@ -171,6 +176,11 @@ export function serverProblems(snapshot: ServerSnapshot, settings: ServerWatchSe
       problems.set("DISK", `Disken är ${percent(used)} full (gräns ${settings.diskAlertPercent} %): ${bytes(snapshot.disk.freeBytes)} ledigt av ` +
         `${bytes(snapshot.disk.totalBytes)}.`);
     }
+  }
+  if (snapshot.brake?.engaged) {
+    problems.set("DISK_BRAKE", `Nödbromsen är på: disken är ${percent(snapshot.brake.usedPercent ?? 0)} full (gräns ${snapshot.brake.limitPercent} %, ` +
+      `släpper under ${snapshot.brake.releasePercent} %). Nya kartprojekt, grundkartor, importer, kartuppladdningar och stora förslag nekas; ` +
+      "tävlingar, synk och inloggning fungerar.");
   }
   const { storedBytes, quotaBytes } = snapshot.maps;
   if (quotaBytes !== null && quotaBytes > 0 && storedBytes / quotaBytes * 100 >= settings.mapQuotaAlertPercent) {
@@ -267,7 +277,7 @@ export function evaluateAlerts(states: ReadonlyMap<AlertKind, NoticeState>, prob
 
 const KIND_NAMES: Record<AlertKind, string> = {
   DISK: "disken", MAP_QUOTA: "kartornas kvot", BACKUP: "säkerhetskopian", HEALTH: "hälsokontrollen", MEMORY: "minnet",
-  STORE: "förrådet", GEO: "geo-servern"
+  STORE: "förrådet", GEO: "geo-servern", DISK_BRAKE: "nödbromsen på disken"
 };
 const KIND_HELP: Record<AlertKind, string> = {
   DISK: "Se docs/drift.md, Serverrapport och larm (Disken): `sh deploy/update.sh prune` tar bort gamla docker-avbildningar; gamla dumpar och loggar kan tas bort, eller köp större disk.",
@@ -276,6 +286,7 @@ const KIND_HELP: Record<AlertKind, string> = {
   HEALTH: "Se `docker compose -f docker-compose.prod.yml logs monitor` och `ps`; starta om en tjänst med `restart <tjänst>`.",
   STORE: "Kontrollera objektlagringens uppgifter (OTID_ARCHIVE_*), att den nås och att nyckeln gäller (docs/drift.md, Förrådet och mellanlagret). Nytt kartinnehåll sparas i databasen så länge.",
   GEO: "Se `docker compose -f docker-compose.prod.yml logs web | grep Geo-servern` och OTID_HETZNER_TOKEN, OTID_GEO_SERVER_TYPES och OTID_GEO_BUDGET_EUR_PER_MONTH i .env (docs/drift.md).",
+  DISK_BRAKE: "Frigör disk (docs/drift.md, Nödbromsen på disken): `sh deploy/update.sh prune`, gamla dumpar och loggar, eller större disk. Bromsen släpper av sig själv; gränsen är OTID_DISK_BRAKE_PERCENT.",
   MEMORY: "Se `docker stats --no-stream`; en tjänst som växer kan startas om med `docker compose -f docker-compose.prod.yml restart <tjänst>`."
 };
 
@@ -397,6 +408,7 @@ export function weeklyReport(snapshot: ServerSnapshot, history: WeeklyHistory, s
         `med den takten är disken full om ungefär ${weeks >= 104 ? "två år eller mer" : `${Math.round(weeks)} veckor`}.${advice}`);
     }
   } else lines.push("- Diskens storlek kunde inte läsas.");
+  lines.push(brakeLine(snapshot.brake));
   const { storedBytes, quotaBytes } = snapshot.maps;
   if (snapshot.store) lines.push(snapshot.store.error ? `- Förrådet (objektlagringen): FEL, ${snapshot.store.error}` : "- Förrådet (objektlagringen): svarar.");
   lines.push(`- Kartorna tar ${bytes(storedBytes)}${quotaBytes === null ? " (ingen kvot)" : ` av kvoten ${bytes(quotaBytes)}`}. ` +
@@ -410,8 +422,10 @@ export function weeklyReport(snapshot: ServerSnapshot, history: WeeklyHistory, s
   lines.push("");
 
   lines.push(`DATABASEN: ${bytes(snapshot.database.totalBytes)}`);
-  const rest = Math.max(0, snapshot.database.totalBytes - snapshot.database.mapBytes - snapshot.database.imageBytes - snapshot.database.printBytes);
+  const projects = snapshot.database.mapProjectBytes ?? 0;
+  const rest = Math.max(0, snapshot.database.totalBytes - snapshot.database.mapBytes - snapshot.database.imageBytes - snapshot.database.printBytes - projects);
   lines.push(`- kartfiler, kartbilder, banfiler och GPS-rutter: ${bytes(snapshot.database.mapBytes)}`,
+    ...(snapshot.database.mapProjectBytes === undefined ? [] : [`- kartprojekt (ritade objekt, historik och förslag): ${bytes(projects)}`]),
     `- bilder och miniatyrer: ${bytes(snapshot.database.imageBytes)}`,
     `- utskrifter (PDF): ${bytes(snapshot.database.printBytes)}`,
     `- resten (tävlingar, anmälda, avläsningar, resultat, konton): ${bytes(rest)}`, "");
@@ -475,6 +489,16 @@ export function weeklyReport(snapshot: ServerSnapshot, history: WeeklyHistory, s
 
   const headline = problems.size > 0 ? `${problems.size} problem` : snapshot.disk ? `disken ${percent(usedPercent(snapshot.disk))}` : "allt ok";
   return { subject: `O-Tid ${serverName}: veckorapport vecka ${week} (${headline})`, text: lines.join("\n") };
+}
+
+/** ADR-0232: nödbromsens läge och gräns i rapporten. */
+export function brakeLine(brake: DiskBrakeState | null | undefined): string {
+  if (!brake || brake.limitPercent === null) return "- Nödbromsen: avstängd (OTID_DISK_BRAKE_PERCENT=off).";
+  if (brake.engaged) {
+    return `- Nödbromsen: PÅ sedan ${brake.since ? dateTime(brake.since) : "okänt"} (gräns ${brake.limitPercent} %, släpper under ${brake.releasePercent} %). ` +
+      "Tunga tillägg nekas.";
+  }
+  return `- Nödbromsen: av (slår till vid ${brake.limitPercent} %, släpper under ${brake.releasePercent} %).`;
 }
 
 // ---- Format

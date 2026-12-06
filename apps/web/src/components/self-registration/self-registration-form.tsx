@@ -149,6 +149,7 @@ export function SelfRegistrationForm({ raceId, collapsible = false, publicNames 
         return;
       }
       setMessage(code === "CARD_TAKEN" ? text.errors.taken : code === "CARD_HAS_PURCHASES" ? text.errors.hasPurchases : code === "CLASS_FULL" ? text.errors.full
+        : code === "NO_MAPS_LEFT" ? text.errors.noMaps
         : code === "CLOSED" || code === "NOT_FOUND" ? text.errors.closed : code === "RATE_LIMITED" ? text.errors.rateLimited : text.errors.failed);
     } catch { setMessage(text.errors.failed); }
     finally { setSaving(false); }
@@ -206,7 +207,8 @@ export function SelfRegistrationForm({ raceId, collapsible = false, publicNames 
         {needsClass ? <Field label={text.className} error={errors.classId}>
           <select name="classId" value={form.classId} onChange={change("classId")}>
             <option value="">{text.chooseClass}</option>
-            {info.classes.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+            {info.classes.map(row => <option key={row.id} value={row.id} disabled={row.mapsLeft === 0}>
+              {row.mapsLeft === undefined ? row.name : `${row.name} (${text.mapsLeft(row.mapsLeft)})`}</option>)}
           </select>
         </Field> : null}
         {/* Fälla för robotar: dold för människor och skärmläsare. */}

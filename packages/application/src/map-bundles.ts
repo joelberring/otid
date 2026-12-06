@@ -5,8 +5,8 @@ import {
 } from "@o-tid/contracts";
 import { schema, type Database } from "@o-tid/database";
 import {
-  DEFAULT_MAP_RESERVE, mapPrintChanges, planMapBundles, printedMapState, type MapBundleClassInput, type MapBundleEntryInput, type MapBundlePlan,
-  type MapReserve
+  DEFAULT_MAP_RESERVE, mapPrintChanges, mapStock, planMapBundles, printedMapState, type MapBundleClassInput, type MapBundleEntryInput,
+  type MapBundlePlan, type MapReserve, type MapStockRow, type MapStockSource
 } from "@o-tid/domain";
 import { classLayoutMap, runnerLayoutMap } from "@o-tid/course-setting";
 import { requireRaceRole, type RaceSessionProof } from "./race-session";
@@ -168,6 +168,51 @@ async function loadRelayBasis(tx: DbExecutor, raceId: string, layoutOf: (name: s
   return { classes, entries };
 }
 
+/**
+ * Direktanmälan bara så länge det finns kartor kvar (ägaren 2026-12-06): tryckta kartor ur den senaste registrerade
+ * utskriften, i första hand baksidorna (en sida per tryckt karta), annars kartbuntslistan, annars nuvarande plan. Planen
+ * räknar med de lediga tiderna och reserverna som de är nu, så räkningen går ned på riktigt först när en utskrift är
+ * registrerad. Domänens `mapStock` räknar kvar per bana och variant.
+ */
+async function stockOf(tx: DbExecutor, raceId: string, plan: MapBundlePlan): Promise<{ source: MapStockSource; rows: MapStockRow[] }> {
+  const prints = new Map((await tx.select({ list: schema.mapPrints.list, state: schema.mapPrints.state }).from(schema.mapPrints)
+    .where(eq(schema.mapPrints.raceId, raceId))).map(row => [row.list, row.state]));
+  for (const list of ["BACKS", "BUNDLE"] as const) {
+    const printed = printedMapStateSchema.safeParse(prints.get(list));
+    if (printed.success) return { source: list, rows: mapStock(printed.data.counts, plan.groups) };
+  }
+  return { source: "PLAN", rows: mapStock(printedMapState(plan).counts, plan.groups) };
+}
+
+/** Kartor kvar och klassernas banor (individuella klasser), för direktanmälan med kartor kvar. Anroparen håller skrivlåset. */
+export async function loadMapStock(tx: DbExecutor, raceId: string):
+  Promise<{ source: MapStockSource; rows: MapStockRow[]; classes: ReadonlyMap<string, MapBundleClassInput> } | undefined> {
+  const basis = await loadBasis(tx, raceId);
+  if (!basis) return undefined;
+  return { ...await stockOf(tx, raceId, basis.plan),
+    classes: new Map(basis.classes.filter(row => row.leg === undefined).map(row => [row.id, row])) };
+}
+
+/**
+ * "Direktanmälda" för sekretariatet: de självregistrerade (ej strukna) med kartan de har i planen (bana, variant och
+ * startnummer), så att namnet kan skrivas på rätt karta. Sorteras i sidan.
+ */
+async function selfRegisteredMaps(tx: DbExecutor, raceId: string, plan: MapBundlePlan) {
+  const rows = await tx.select({ id: schema.entries.id, registeredAt: schema.entries.selfRegisteredAt }).from(schema.entries)
+    .where(and(eq(schema.entries.raceId, raceId), isNotNull(schema.entries.selfRegisteredAt), isNull(schema.entries.struckAt),
+      isNull(schema.entries.teamId))).limit(10_001);
+  if (rows.length > 10_000) throw new Error("För många direktanmälda");
+  if (rows.length === 0) return [];
+  const planned = new Map(plan.rows.flatMap(row => row.entryId ? [[row.entryId, row] as const] : []));
+  const cards = await loadOwnCards(tx, raceId);
+  return rows.flatMap(row => {
+    const map = planned.get(row.id);
+    if (!map || !row.registeredAt || map.name === null) return [];
+    return [{ entryId: row.id, number: map.number, name: map.name, club: map.club, className: map.className, courseName: map.courseName,
+      variantCode: map.variantCode, startTime: map.startTime, card: cards.get(row.id) ?? null, registeredAt: row.registeredAt.toISOString() }];
+  });
+}
+
 const stateHash = (basis: MapBundleBasis) => canonicalHash({ reserve: basis.reserve, groups: basis.plan.groups, rows: basis.plan.rows,
   classReserves: basis.plan.classReserves });
 
@@ -192,6 +237,7 @@ export async function readMapBundlesAsAdmin(db: Database, input: Authentication,
       prints[row.list] = { printedAt: row.printedAt.toISOString(), changes: mapPrintChanges(printed.data, current, { counts: row.list === "BACKS" }) };
     }
     const { race, reserve, classes, plan } = basis;
+    const [settings] = await tx.select({ mapsOnly: schema.races.selfRegistrationMapsOnly }).from(schema.races).where(eq(schema.races.id, raceId));
     const reserveVariants = new Map(plan.classReserves.map(row => [row.classId, row.variantCodes]));
     return { status: "ok", response: mapBundleResponseSchema.parse({ formatVersion: 1, raceId, snapshotVersion: race.snapshotVersion,
       eventName: race.eventName, raceName: race.raceName, raceDate: race.raceDate, timeZone: race.timeZone, reserve, stateHash: stateHash(basis),
@@ -201,7 +247,9 @@ export async function readMapBundlesAsAdmin(db: Database, input: Authentication,
       groups: plan.groups.map(group => ({ courseName: group.courseName, variantCode: group.variantCode, items: group.items,
         runnerCount: group.runnerCount, vacancyCount: group.vacancyCount, reserveCount: group.reserveCount, printCount: group.printCount,
         ...(group.layout ? { layout: group.layout } : {}) })), rows: plan.rows, missingVariant: plan.missingVariant, prints,
-      ...(basis.runnerBack ? { runnerBack: basis.runnerBack } : {}), courseControls: await loadRaceCourseControls(tx, raceId) }) };
+      ...(basis.runnerBack ? { runnerBack: basis.runnerBack } : {}), courseControls: await loadRaceCourseControls(tx, raceId),
+      directEntries: { enabled: settings?.mapsOnly === true, stock: await stockOf(tx, raceId, plan),
+        entries: await selfRegisteredMaps(tx, raceId, plan) } }) };
   }, { isolationLevel: "repeatable read" });
 }
 

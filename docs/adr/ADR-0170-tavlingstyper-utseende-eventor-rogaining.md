@@ -151,6 +151,26 @@ anmälningsstopp är en vecka innan om inte man fyller i något annat»).
   ej start sattes) och «Låt stå som ej start» (`entry.dns_kept_at`, visas inte igen), en löpare i taget med tvåstegsknapp. Ej
   start-revisionen står kvar. Bara administratören. Översiktens status visar inte panelen.
 
+#### Tillägg 2026-12-06: direktanmälan bara så länge det finns kartor kvar (migration 0161)
+Ägaren: «en inställning där så att man räknar ner till antalet kartor per bana … om vi skriver ut 16 extra av bana A som används
+i två klasser så kan det max vara 16 direktanmälningar» och «de får en specifik karta och … en lista med vilka som är
+direktanmälda så att sekretariatet kan skriva in namn på rätt karta i sista stund».
+- Inställningar → Självregistrering: «Direktanmälan bara så länge det finns kartor kvar» (`race.self_registration_maps_only`, av
+  som förval; inte för fest). Av = allt som förut.
+- På: en självregistrering godtas bara när klassens bana har en karta kvar. Kvar per bana och variant = tryckta − löpare (ej
+  strukna) med banan och varianten, oavsett klass och layout (domänens `mapStock`); två klasser på samma bana delar. Tryckta =
+  tryckantalet i den senaste sparade utskriften i Kartor till starten, i första hand baksidorna (en sida per tryckt karta), annars
+  kartbuntslistan, annars nuvarande plan. Med planen går räkningen inte ned förrän en utskrift är sparad (planens reserver följer
+  anmälningarna); det står i listan. Skrivs en lista ut igen räknas dess nya tryckantal.
+- Gafflad klass: den nya löparen får den första variant i efteranmälans ordning (`nextCourseVariants`, samma ordning som
+  reserverna trycks i) som har en karta kvar, annars någon av banans varianter med en kvar. Räkningen görs under tävlingens
+  skrivlås.
+- Slut: `NO_MAPS_LEFT` (409), publikt «Inga kartor kvar till klassens bana – anmäl dig i sekretariatet»; klasslistan visar
+  «N kartor kvar» och klasser utan kartor går inte att välja. Banans namn visas inte publikt (banorna kan vara hemliga).
+- Efteranmälan i arbetsytan och direktanmälan vid avläsningen räknas men stoppas inte (sekretariatet ser kartorna kvar).
+- Kartor till starten → «Direktanmälda»: de självregistrerade (ej strukna) per bana och variant med karta («A · AC»), startnummer,
+  namn, klubb, klass, bricka, start och tid för anmälan, utskrivbar på A4, och kartor kvar per bana och variant.
+
 ### 5. Rogaining
 Ny klasstyp med tidsgräns och poäng per kontroll. Löparen stämplar valfria
 kontroller; resultat = summan av unika kontrollers poäng minus straffpoäng per

@@ -134,6 +134,11 @@ export const races = pgTable("race", {
   startListLive: boolean("start_list_live").notNull().default(false),
   /** Steg 41 (migration 0018): "Tillåt självregistrering på tävlingsdagen". Av som standard. */
   selfRegistration: boolean("self_registration").notNull().default(false),
+  /**
+   * Ägaren 2026-12-06 (migration 0161): "Direktanmälan bara så länge det finns kartor kvar". På = självregistreringen godtas bara
+   * när klassens bana har en tryckt karta kvar (räknat per bana och variant). Av som standard.
+   */
+  selfRegistrationMapsOnly: boolean("self_registration_maps_only").notNull().default(false),
   /** ADR-0170 tillägg 2026-12-01 (migration 0156): "Betalning på plats" – kryssrutan "Betald på plats" i deltagarkortet. Av som standard. */
   paidOnSite: boolean("paid_on_site").notNull().default(false),
   /** Ägaren 2026-12-06 (migration 0160): "Löpare kan anmäla brickbyte på tävlingssidan" (önskade brickbyten). Av som standard. */

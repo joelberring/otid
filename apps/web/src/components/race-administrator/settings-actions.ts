@@ -147,10 +147,10 @@ export function createSettingsActions(ws: Base & RaceDataActions) {
    * Steg 41: "Tillåt självregistrering på tävlingsdagen" (fest-arbetsytan och Inställningar). Sparas direkt med tävlingens
    * sparade inställningar och auditpost, som "Uppdatera startlistan löpande".
    */
-  async function saveSelfRegistration(enabled: boolean) {
+  async function saveSelfRegistration(enabled: boolean, field: "selfRegistration" | "selfRegistrationMapsOnly" = "selfRegistration") {
     if (writingRef.current || pending.current || !requireSession() || !data) return;
     const attempt: RaceSettingsRequest = { formatVersion: 1, requestId: crypto.randomUUID(), eventName: data.eventName, raceName: data.raceName,
-      raceDate: data.raceDate, raceType: data.raceType, selfRegistration: enabled };
+      raceDate: data.raceDate, raceType: data.raceType, [field]: enabled };
     setSelfRegistrationMessage(undefined);
     const op = begin(true);
     try {
@@ -159,7 +159,10 @@ export function createSettingsActions(ws: Base & RaceDataActions) {
       if (!response.ok) throw new Error("Self registration not saved");
       const receipt = raceSettingsResponseSchema.parse(await json(response, op));
       if (receipt.raceId !== raceId || receipt.requestId !== attempt.requestId) throw new Error("Settings receipt mismatch");
-      setSelfRegistrationMessage({ tone: "ok", text: enabled ? ws.selfRegistrationText.setting.on : ws.selfRegistrationText.setting.off });
+      const setting = ws.selfRegistrationText.setting;
+      // Ägaren 2026-12-06: "Direktanmälan bara så länge det finns kartor kvar" sparas på samma sätt.
+      setSelfRegistrationMessage({ tone: "ok", text: field === "selfRegistrationMapsOnly" ? enabled ? setting.mapsOn : setting.mapsOff
+        : enabled ? setting.on : setting.off });
       await load(op);
     } catch { if (current(op)) setSelfRegistrationMessage({ tone: "error", text: ws.selfRegistrationText.setting.failed }); }
     finally { finish(op); }

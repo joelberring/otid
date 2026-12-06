@@ -53,6 +53,7 @@ export * from "./self-registration";
 export * from "./course-secrecy";
 export * from "./control-map";
 export * from "./map-bundles";
+export * from "./map-stock";
 export * from "./map-duplicates";
 export * from "./map-version-year";
 export * from "./year-folder";

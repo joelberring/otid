@@ -15,6 +15,8 @@ export const selfRegistrationSv = {
   receiptDisplayName: (name: string) => `Du visas som ${name}.`,
   className: "Klass",
   chooseClass: "Välj klass",
+  /** Ägaren 2026-12-06: kartor kvar till klassens bana när arrangören räknar kartorna. */
+  mapsLeft: (count: number) => count === 0 ? "inga kartor kvar" : count === 1 ? "1 karta kvar" : `${count} kartor kvar`,
   submit: "Registrera",
   saving: "Registrerar …",
   /** Steg 46: vad som visas publikt, per slag. */
@@ -48,6 +50,7 @@ export const selfRegistrationSv = {
     // Steg 44: en festpinne med köp men utan namn namnges i bardisken.
     hasPurchases: "Brickan har redan köp i kväll – gå till bardisken så hjälper personalen dig.",
     full: "Klassen är full. Välj en annan klass eller kontakta arrangören.",
+    noMaps: "Inga kartor kvar till klassens bana – anmäl dig i sekretariatet.",
     closed: "Självregistreringen är stängd just nu.",
     rateLimited: "För många registreringar på kort tid. Vänta några minuter och försök igen.",
     failed: "Registreringen kunde inte sparas. Försök igen."
@@ -58,7 +61,12 @@ export const selfRegistrationSv = {
     helpParty: "Gästerna kan koppla sitt namn till sin bricka på fest-sidan utan att logga in, på festens dag och natten efter till kl 06, när festen är publicerad.",
     on: "Självregistreringen är på.",
     off: "Självregistreringen är av.",
-    failed: "Inställningen kunde inte sparas."
+    failed: "Inställningen kunde inte sparas.",
+    /** Ägaren 2026-12-06. */
+    mapsLabel: "Direktanmälan bara så länge det finns kartor kvar",
+    mapsHelp: "Räknar per bana och variant: tryckta kartor (ur utskriften i Kartor till starten) minus anmälda. Den direktanmälda får en variant som har en karta kvar. När kartorna är slut hänvisas till sekretariatet.",
+    mapsOn: "Direktanmälan räknar nu kartorna.",
+    mapsOff: "Direktanmälan räknar inte kartorna."
   },
   settingTitle: "Självregistrering",
   selfRegistered: "Självregistrerad",

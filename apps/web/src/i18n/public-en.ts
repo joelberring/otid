@@ -316,6 +316,7 @@ export const selfRegistrationEn: Texts<SelfRegistrationForm> = {
   receiptDisplayName: name => `You are shown as ${name}.`,
   className: "Class",
   chooseClass: "Choose class",
+  mapsLeft: count => count === 0 ? "no maps left" : count === 1 ? "1 map left" : `${count} maps left`,
   submit: "Register",
   saving: "Registering …",
   privacy: {
@@ -342,6 +343,7 @@ export const selfRegistrationEn: Texts<SelfRegistrationForm> = {
     taken: "The card is already registered. Contact the organiser.",
     hasPurchases: "The card already has purchases tonight – go to the bar and the staff will help you.",
     full: "The class is full. Choose another class or contact the organiser.",
+    noMaps: "No maps left for the class's course – enter at the secretariat.",
     closed: "Self-registration is closed right now.",
     rateLimited: "Too many registrations in a short time. Wait a few minutes and try again.",
     failed: "The registration could not be saved. Try again."

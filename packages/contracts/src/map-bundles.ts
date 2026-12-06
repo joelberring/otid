@@ -85,7 +85,19 @@ export const mapBundleResponseSchema = z.object({
    * banläggningens variant med den som avläsningen bedömer mot. Saknas = okänt (äldre server).
    */
   courseControls: z.array(z.object({ courseName: name, variantCode: variant,
-    controlCodes: z.array(z.number().int().min(0).max(1_000_000)).max(1000) }).strict()).max(20_000).optional()
+    controlCodes: z.array(z.number().int().min(0).max(1_000_000)).max(1000) }).strict()).max(20_000).optional(),
+  /**
+   * Ägaren 2026-12-06: direktanmälan med kartor kvar. `enabled` = "Direktanmälan bara så länge det finns kartor kvar";
+   * `stock` = kartor kvar per bana och variant (tryckta ur baksidornas eller kartbuntslistans utskrift, annars planen);
+   * `entries` = de direktanmälda (självregistrerade, ej strukna) med kartan de har. Saknas = äldre server.
+   */
+  directEntries: z.object({
+    enabled: z.boolean(),
+    stock: z.object({ source: z.enum(["BACKS", "BUNDLE", "PLAN"]),
+      rows: z.array(z.object({ courseName: name, variantCode: variant, printed: count, runners: count, left: count }).strict()).max(20_000) }).strict(),
+    entries: z.array(z.object({ entryId: uuid, number, name, club: name.nullable(), className: name, courseName: name, variantCode: variant,
+      startTime: instant.nullable(), card: z.string().min(1).max(20).nullable(), registeredAt: instant }).strict()).max(10_000)
+  }).strict().optional()
 }).strict();
 
 export const mapPrintRequestSchema = z.object({ formatVersion: z.literal(1), list: mapPrintListSchema,

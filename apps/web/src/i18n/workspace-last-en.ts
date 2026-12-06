@@ -72,7 +72,11 @@ export const selfRegistrationSettingEn: Texts<SelfRegistrationSetting> = {
     helpParty: "Guests can link their name to their card on the party page without signing in, on the day of the party and the night after until 06:00, when the party is published.",
     on: "Self-registration is on.",
     off: "Self-registration is off.",
-    failed: "The setting could not be saved."
+    failed: "The setting could not be saved.",
+    mapsLabel: "Allow direct entries only while there are maps left",
+    mapsHelp: "Counts per course and variant: printed maps (from the print in Maps for the start) minus entries. The new entry gets a variant that has a map left. When the maps run out, people are referred to the secretariat.",
+    mapsOn: "Direct entries now count the maps.",
+    mapsOff: "Direct entries do not count the maps."
   },
   settingTitle: "Self-registration",
   selfRegistered: "Self-registered"

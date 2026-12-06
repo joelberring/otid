@@ -20,6 +20,7 @@ import { readMapProjectEditStates } from "../../src/map-project-history-archive"
 import { ensureMapProjectAwake } from "../../src/map-project-sleep";
 import { mapProjectArchiveStatus, type MapProjectArchiveSettings } from "../../src/map-project-archive-settings";
 import { registerTestAccount } from "./accounts";
+import { mapProjectBytes } from "../../src/map-project-bytes";
 
 /**
  * ADR-0233: kartprojektens historik och vilande projekt i förrådet, mot PostgreSQL med ett förråd i minnet. Historiken
@@ -188,6 +189,8 @@ describe("ADR-0233: vilande projekt", () => {
     expect(asleep.archived_at).not.toBeNull();
     expect(store.objects.get(asleep.archive_sha256!)?.byteLength).toBe(Number(asleep.archive_bytes));
     expect(await objectsText(projectId)).toEqual([]);
+    // ADR-0232: det sovande projektet räknas i kontots kvot med sin packade storlek.
+    expect(await mapProjectBytes(db, owner.accountId)).toBe(Number(asleep.archive_bytes));
 
     // Två samtidiga synkar: båda svarar, projektet väcks en gång.
     const [a, b] = await Promise.all([sync(owner, projectId, [], 0, NOW), sync(owner, projectId, [], pulled.seq, NOW)]);

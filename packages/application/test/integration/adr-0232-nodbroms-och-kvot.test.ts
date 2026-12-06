@@ -12,6 +12,7 @@ import { createMapProjectNew } from "../../src/map-project-new";
 import { createMapProjectProposal } from "../../src/map-project-proposals";
 import { syncMapProject } from "../../src/map-project-sync";
 import { callMcpTool } from "../../src/mcp";
+import { createOrganizerEvent } from "../../src/organizer-events";
 import { registerTestAccount } from "./accounts";
 
 /**
@@ -139,6 +140,20 @@ describe("ADR-0232: nödbromsen på disken", () => {
       edits: Array.from({ length: 101 }, (_, index) => stone(index)) } }, NOW)).rejects.toBeInstanceOf(HeavyWriteRefused);
     const synced = await syncMapProject(db, { ...owner.proof, projectId, request: { formatVersion: 1, clientId: "telefon", since: 0, edits: [stone(1)] } }, NOW);
     expect(synced.status === "ok" && synced.response.results.map(row => (row as { status: string }).status)).toEqual(["APPLIED"]);
+
+    // Ägaren 2026-12-06: en tävling inom 14 dygn (eller i går) får alltid ladda upp sin karta; en senare gör det inte.
+    const race = async (raceDate: string) => {
+      const created = await createOrganizerEvent(db, { ...owner.proof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
+        readBody: async () => ({ formatVersion: 1, eventName: `Broms ${raceDate}`, raceName: "Natt", raceDate, timeZone: "Europe/Stockholm" }) });
+      if (created.status !== "created") throw new Error(`Tävlingen kunde inte skapas: ${created.status}`);
+      return created.response.raceId;
+    };
+    for (const date of ["2026-12-05", "2026-12-06", "2026-12-20"]) {
+      expect(await heavyWriteProblem(db, { accountId: null, diskOnly: true, raceId: await race(date), now: NOW })).toBeNull();
+    }
+    for (const date of ["2026-12-04", "2026-12-21"]) {
+      expect(await heavyWriteProblem(db, { accountId: null, diskOnly: true, raceId: await race(date), now: NOW })).toMatchObject({ reason: "DISK" });
+    }
 
     process.env.OTID_DISK_BRAKE_PERCENT = "0";
     resetDiskBrake();

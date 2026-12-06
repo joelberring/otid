@@ -6,6 +6,7 @@ import type { DbExecutor } from "./snapshot";
 import type { Database } from "@o-tid/database";
 import type { ClubFailure, ClubProof } from "./club-access";
 import { requireMapProject } from "./map-project-access";
+import { sql } from "drizzle-orm";
 
 /**
  * ADR-0232: det TUNGA som skriver mycket – nya kartprojekt, grundkarta och laserkörningar, import till kartprojekt,
@@ -44,6 +45,11 @@ export interface HeavyWriteInput {
   readonly projectId?: string | undefined;
   /** Bara bromsen (t.ex. när innehållet räknas mot en klubbs gräns i stället för kontots). */
   readonly diskOnly?: boolean;
+  /**
+   * Tävlingens karta (ägaren 2026-12-06): en tävling som går inom `RACE_MAP_GRACE_DAYS` dygn (eller gick i går) får alltid ladda
+   * upp sin karta, så att ingen arrangör står utan karta inför tävlingen. Då prövas varken bromsen eller kvoten här.
+   */
+  readonly raceId?: string | undefined;
   readonly env?: Env;
   readonly now?: Date;
 }
@@ -51,6 +57,7 @@ export interface HeavyWriteInput {
 /** Vad som stoppar ett tungt tillägg just nu, eller null. */
 export async function heavyWriteProblem(tx: DbExecutor, input: HeavyWriteInput): Promise<HeavyWriteRefusal | null> {
   const env = input.env ?? process.env;
+  if (input.raceId && await raceIsSoon(tx, input.raceId, input.now ?? new Date())) return null;
   const brake = await diskBrakeState({ env, now: input.now });
   if (brake.engaged && brake.limitPercent !== null) return { reason: "DISK", usedPercent: brake.usedPercent, limitPercent: brake.limitPercent };
   if (input.diskOnly) return null;
@@ -60,6 +67,17 @@ export async function heavyWriteProblem(tx: DbExecutor, input: HeavyWriteInput):
   if (limit === null) return null;
   const usage = await mapStorageUsage(tx, account);
   return usage.accountBytes >= limit ? { reason: "QUOTA", usedBytes: usage.accountBytes, limitBytes: limit, mapProjectBytes: usage.mapProjectBytes } : null;
+}
+
+/** Dygn framåt då en tävlings karta alltid får laddas upp. */
+export const RACE_MAP_GRACE_DAYS = 14;
+
+/** Går tävlingen från i går till och med `RACE_MAP_GRACE_DAYS` dygn framåt? */
+async function raceIsSoon(tx: DbExecutor, raceId: string, now: Date): Promise<boolean> {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  const [row] = (await tx.execute<{ soon: boolean }>(sql`select exists (select 1 from race where id = ${raceId}::uuid
+    and race_date between ${day(-1)}::date and ${day(RACE_MAP_GRACE_DAYS)}::date) as soon`)).rows;
+  return row?.soon === true;
 }
 
 /** Kastar `HeavyWriteRefused` när det tunga inte får göras. */

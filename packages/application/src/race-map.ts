@@ -166,7 +166,7 @@ export async function saveRaceMapAsAdmin(db: Database,
     // PLAN.md steg M2: i fönstret kring tävlingsdagen spikas bilden fast innan den läggs i mellanlagret.
     await pinRaceContentNow(tx, input.raceId, now, [contentSha256(input.bytes)]);
     // ADR-0189: bilden lagras en gång; tävlingen pekar på den.
-    await assertHeavyWrite(tx, { accountId: null, diskOnly: true, now });
+    await assertHeavyWrite(tx, { accountId: null, diskOnly: true, raceId: input.raceId, now });
     const stored = await storeMapContent(tx, input.bytes, actorId, now, quota);
     if (stored.status === "quota") return { status: "problem" as const, problem: "STORAGE_QUOTA_EXCEEDED" as const, quota: stored.quota };
     const values = { fileName: fileName(input.fileName, "karta"), mediaType: image.mediaType, image: null, contentSha256: stored.sha256,

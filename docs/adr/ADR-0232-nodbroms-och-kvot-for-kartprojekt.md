@@ -37,13 +37,18 @@ flyttas till förrådet i ett eget arbete (grenen kartarkiv, `map_project.archiv
    det. Storleken läggs till kartfilerna i `mapStorageUsage` (`accountBytes` = `accountFileBytes` + `mapProjectBytes`) och räknas
    mot `OTID_MAP_QUOTA_ACCOUNT_MB` eller superadmins gräns för kontot, också när en kartfil laddas upp. Installationens
    totalgräns gäller förrådet och påverkas inte. Är kontot vid eller över gränsen nekas tunga tillägg; handritat går ändå.
-   Allt räknas i `map-project-bytes.ts` (`mapProjectBytesQuery`); kartarkivets packade storlek (`archive_bytes`) läggs till där.
+   Allt räknas i `map-project-bytes.ts` (`PROJECT_BYTES`): objekten i databasen plus, för ett sovande projekt, dess packade fil i
+   förrådet (`map_project.archive_bytes`, ADR-0233).
 5. **Beskedet.** Webben svarar 507 med `STORAGE_PAUSED` (bromsen: «Servern är nästan full just nu, så nya kartor och stora
    importer är pausade. Det du redan har fungerar som vanligt.») eller `ACCOUNT_STORAGE_FULL` (använt, tak och kartprojektens del i
    MB), med texten på besökarens språk. MCP ger ett verktygsfel med samma besked.
 6. **Superadmin.** Larmet «nödbromsen på disken» (`DISK_BRAKE`, egen sort i serverbevakningen) går när bromsen är på; superadmins
    sida (Gränser → Installationen) och veckorapporten visar läget och gränserna. Databasens storlek i rapporten har en egen
    grupp för kartprojekten (`map_project*`). Lagringsvyerna (Mitt konto och superadmins lista per konto) visar kartprojektens del.
+
+7. **Tävlingens karta** (ägaren 2026-12-06, vid ihopslagningen): tävlingskartan och kartfilen till en tävling som går från i går
+   till och med 14 dygn framåt (`RACE_MAP_GRACE_DAYS`) prövas inte mot bromsen, så att ingen arrangör står utan karta inför en
+   tävling. Senare tävlingar bromsas som annat.
 
 **Följder.** Bromsen skyddar disken men frigör inget: superadmin frigör plats (docs/drift.md, Nödbromsen på disken). En
 klient som går förbi frågan i kartläget kan fortfarande skicka en stor inläggning med synken; det är godtaget (synken kräver

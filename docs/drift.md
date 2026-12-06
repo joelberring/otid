@@ -747,8 +747,8 @@ ryms inte på CX23:s disk om klubbarna fyller den; rapporten säger vilken kvot 
 ## Nödbromsen på disken
 
 ADR-0232: när serverns disk är fylld till `OTID_DISK_BRAKE_PERCENT` (förval 85) nekas allt tungt som skriver mycket – nya
-kartprojekt, laserkörningar och grundkartan (webben och AI-kopplingen), import till kartprojekt, kartuppladdningar (tävlingskarta,
-klubbarkivet, gruppens bibliotek, kartbanken), förslag med fler än 100 ändringar och PDF:en ur kartläget. Användaren får
+kartprojekt, laserkörningar och grundkartan (webben och AI-kopplingen), import till kartprojekt, kartuppladdningar (tävlingskarta
+utom till en tävling inom 14 dygn, klubbarkivet, gruppens bibliotek, kartbanken), förslag med fler än 100 ändringar och PDF:en ur kartläget. Användaren får
 «Servern är nästan full just nu, så nya kartor och stora importer är pausade. Det du redan har fungerar som vanligt.» Synken
 (handritat), allt som rör tävlingar (anmälan, avläsning, resultat, live, utskrift) och inloggning fungerar alltid. Bromsen
 släpper när disken är 2 procentenheter under gränsen. `0` eller `off` stänger av den. Disken mäts som bevakningen (samma

@@ -30,6 +30,9 @@
 # ADR-0229 (PLAN.md steg M3): innehåll som flyttats till förrådet tas bort ur map-content/ även om äldre dumpar pekar på det; det
 # ligger i objektlagringen. Dess id skrivs i map-content/.store-ids, så att restore-map-content vet att det inte saknas.
 # Efter varje körning skrivs `<epok>\t<ok|fail>\t<text>\t<misslyckade i rad>` i $BACKUP_DIR/.backup-status (webbens serverbevakning läser den).
+# ADR-0229 tillägg 2026-12-06: förrådets kopia utanför servern (deploy/store-copy.sh, /store-copy.sh i tjänsten) startas av tjänsten
+# en gång per natt kl. 01–06 med OTID_STORE_COPY=on, i bakgrunden så att timdumparna fortsätter. Den och kopian av dumparna kör
+# restic ett i taget (låset .restic.lock), så att backuptjänstens minne räcker.
 set -u
 dir="${BACKUP_DIR:-/backups}"
 keep_hourly="${BACKUP_KEEP_HOURLY:-12}"
@@ -200,6 +203,11 @@ heartbeat() {
   fi
 }
 
+# restic ett i taget i tjänsten (förrådets kopia tar samma lås per objekt).
+rlock() {
+  if command -v flock >/dev/null 2>&1; then flock "$dir/.restic.lock" restic "$@"; else restic "$@"; fi
+}
+
 # Krypterad kopia utanför servern med restic. Skapar förrådet första gången och gallrar en gång per dygn.
 offsite() {
   [ -n "${RESTIC_REPOSITORY:-}" ] || return 0
@@ -208,18 +216,19 @@ offsite() {
     return 1
   fi
   command -v restic >/dev/null 2>&1 || { echo "KOPIA MISSLYCKADES: restic saknas i avbildningen." >&2; return 1; }
-  if ! restic cat config >/dev/null 2>&1; then
-    restic init >/dev/null || { echo "KOPIA MISSLYCKADES: förrådet kunde inte skapas eller nås." >&2; return 1; }
+  if ! rlock cat config >/dev/null 2>&1; then
+    rlock init >/dev/null || { echo "KOPIA MISSLYCKADES: förrådet kunde inte skapas eller nås." >&2; return 1; }
     echo "Förrådet för kopian skapat."
   fi
-  if ! restic backup --quiet --host otid --tag otid --exclude '.*.partial' --exclude '.*.tmp' "$dir"; then
+  if ! rlock backup --quiet --host otid --tag otid --exclude '.*.partial' --exclude '.*.tmp' --exclude '.store-restore' "$dir"; then
     echo "KOPIA MISSLYCKADES $(date +%FT%T%z)" >&2
     return 1
   fi
   echo "Kopia klar (restic)."
   today=$(date +%Y-%m-%d)
   if [ "$(cat "$dir/.restic-gallrad" 2>/dev/null)" != "$today" ]; then
-    if restic forget --quiet --host otid --tag otid --keep-hourly 48 --keep-daily 30 --keep-monthly 12 --prune; then
+    # --host otid: förrådets kopia (värden otid-forrad) gallras inte här, men datan som den glömt frigörs av --prune.
+    if rlock forget --quiet --host otid --tag otid --keep-hourly 48 --keep-daily 30 --keep-monthly 12 --prune; then
       echo "$today" > "$dir/.restic-gallrad"
     else
       echo "Gallringen av kopian misslyckades; försöker igen nästa gång." >&2
@@ -337,11 +346,24 @@ if [ "${1:-}" = "restore-map-content" ]; then
   exit $?
 fi
 
+# ADR-0229 tillägg 2026-12-06: nattens kopia av förrådet. Utan inställningen skriver skriptet bara "off" i sin status.
+store_copy_tick() {
+  script="${STORE_COPY_SCRIPT:-/store-copy.sh}"
+  [ -f "$script" ] || return 0
+  if [ "${OTID_STORE_COPY:-off}" != "on" ]; then sh "$script" run; return 0; fi
+  hour=$(date +%H)
+  case "$hour" in 01|02|03|04|05|06) ;; *) return 0 ;; esac
+  [ "$(cat "$dir/.store-copy/day" 2>/dev/null)" = "$(date +%Y-%m-%d)" ] && return 0
+  sh "$script" run &
+}
+
 dump || true
+store_copy_tick
 while true; do
   now=$(date +%s)
   step=$((interval * 60))
   # Nästa jämna intervall (60 = varje hel timme; svensk tid har hela timmars skillnad mot UTC).
   sleep $(( (now / step + 1) * step - now ))
   dump || true
+  store_copy_tick
 done

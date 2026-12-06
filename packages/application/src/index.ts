@@ -105,6 +105,7 @@ export type { ArchiveConnection, ArchiveMode, ArchiveStore } from "./map-archive
 export { archiveNumberProblems, archiveSettings, planMapArchive, removeArchiveOrphans, restoreMapContent, runMapArchive } from "./map-archive";
 export { activeMapStore, setMapStoreMode, storeMode, storeModeProblems } from "./map-store";
 export type { StoreMode } from "./map-store";
+export { storeProtectionSettingsProblems } from "./map-store-protection";
 export { mapCacheCapBytes, mapCacheDir, setMapCacheDir, startMapCacheSweep, sweepMapCache, usableMapCacheDir } from "./map-cache";
 export { pinStatus, pinWindowDays, runPinRound } from "./map-pin";
 export { enforceRegenerableQuota, markLaserOutputsRegenerable, runRegenerableRound } from "./map-regenerable";

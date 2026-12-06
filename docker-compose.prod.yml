@@ -26,7 +26,7 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
-# Backupens avbildning: postgres med restic och curl (deploy/backup.Dockerfile). Samma inställningar för dumpen före
+# Backupens avbildning: postgres med restic, curl och jq (deploy/backup.Dockerfile). Samma inställningar för dumpen före
 # migreringen, backuptjänsten och hälsokontrollen.
 x-backup-environment: &backup-environment
   PGHOST: postgres
@@ -256,6 +256,8 @@ services:
       OTID_STORE_MIGRATE_HOURS: ${OTID_STORE_MIGRATE_HOURS:-}
       OTID_STORE_MIGRATE_RUN_MB: ${OTID_STORE_MIGRATE_RUN_MB:-}
       OTID_STORE_MIGRATE_GRACE_HOURS: ${OTID_STORE_MIGRATE_GRACE_HOURS:-}
+      # ADR-0229 tillägg 2026-12-06: dygn som borttagna och överskrivna versioner sparas i bucketen (`map-store protect`, tom = 30).
+      OTID_STORE_KEEP_DELETED_DAYS: ${OTID_STORE_KEEP_DELETED_DAYS:-}
       # ADR-0189: valfri gallring (tom/off = av, anonymize eller delete) av tävlingar äldre än OTID_RETENTION_MONTHS (tom = 24).
       # Körs av underhållet i web. Integritetssidan (/integritet) säger vad som gäller, så sätt samma värden i web-public.
       OTID_RETENTION: ${OTID_RETENTION:-}
@@ -460,10 +462,21 @@ services:
     depends_on:
       backup-before-migrate:
         condition: service_completed_successfully
-    environment: *backup-environment
+    environment:
+      <<: *backup-environment
+      # ADR-0229 tillägg 2026-12-06: förrådets kopia utanför servern (deploy/store-copy.sh) till RESTIC_REPOSITORY, en gång per natt.
+      # off (förval) = ingen kopia; on kräver också RESTIC_* och OTID_ARCHIVE_*. Bara i tjänsten backup.
+      OTID_STORE_COPY: ${OTID_STORE_COPY:-off}
+      OTID_STORE_KEEP_DELETED_DAYS: ${OTID_STORE_KEEP_DELETED_DAYS:-}
+      OTID_ARCHIVE_ENDPOINT: ${OTID_ARCHIVE_ENDPOINT:-}
+      OTID_ARCHIVE_BUCKET: ${OTID_ARCHIVE_BUCKET:-}
+      OTID_ARCHIVE_ACCESS_KEY: ${OTID_ARCHIVE_ACCESS_KEY:-}
+      OTID_ARCHIVE_SECRET_KEY: ${OTID_ARCHIVE_SECRET_KEY:-}
+      OTID_ARCHIVE_REGION: ${OTID_ARCHIVE_REGION:-}
     volumes:
       - ./backups:/backups
       - ./deploy/backup.sh:/backup.sh:ro
+      - ./deploy/store-copy.sh:/store-copy.sh:ro
       # Valfritt: SSH-nyckeln för en Hetzner Storage Box (sftp:) som restic-mål. Tom katalog = ingen nyckel.
       - ./deploy/backup-ssh:/root/.ssh:ro
     entrypoint: ["/bin/sh", "/backup.sh"]

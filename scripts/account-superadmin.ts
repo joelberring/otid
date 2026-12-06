@@ -10,6 +10,9 @@
  *   senaste varvet, `map_content_part`-tabellens storlek och om VACUUM FULL rekommenderas, och de största tabellerna.
  * `pnpm account:superadmin map-store migrate-now [--mb N]` – ett varv av flytten nu (inte på tävlingsdygnet, men utan att vänta på
  *   nattfönstret), högst N MB uppladdat (förval OTID_STORE_MIGRATE_RUN_MB, 2048). Skriver förloppet. Kräver OTID_STORE_MODE=on.
+ * `pnpm account:superadmin map-store protect` – förrådets skydd (ADR-0229 tillägg 2026-12-06): slår på bucketens versioner och
+ *   livscykelregler som tar bort borttagna och överskrivna versioner efter OTID_STORE_KEEP_DELETED_DAYS dygn (förval 30); andra
+ *   regler i bucketen behålls. Kräver OTID_ARCHIVE_*. `map-store status` visar läget och kopian utanför servern.
  * `pnpm account:superadmin clubs refresh [--force]` – klubblistan från Eventor (ADR-0209) med `OTID_EVENTOR_API_KEY` (eller en
  *   klubbnyckel som ett klubbarkiv har sparat), högst en gång per dygn (Eventors villkor; `--force` bara vid behov).
  *   `OTID_EVENTOR_BASE_URL` pekar på en annan Eventor (test). Nyckeln skrivs aldrig ut.
@@ -41,12 +44,16 @@ import { collectServerSnapshot, hostPaths, readHistory, readHost } from "../pack
 import {
   inlineMapContentRows, mapStorageQuota, mapStorageUsage, moveInlineMapContent, sweepMapContent
 } from "../packages/application/src/map-content.ts";
-import { activeMapStore } from "../packages/application/src/map-store.ts";
+import { activeMapStore, storeMode } from "../packages/application/src/map-store.ts";
+import { archiveConnection } from "../packages/application/src/map-archive-store.ts";
+import {
+  protectStore, readStoreCopyStatus, readStoreProtection, storeKeepDeletedDays, storeProtectionLines, type StoreProtection
+} from "../packages/application/src/map-store-protection.ts";
 import { runMapMigration } from "../packages/application/src/map-store-migrate.ts";
 import { largestTables, mapMigrationStatus, migrateSettings, partTableSize } from "../packages/application/src/map-store-migrate-settings.ts";
 
 const USAGE = "Användning: account:superadmin grant|revoke <e-postadress> [skäl] | list | verify <e-postadress> | map-content status|move" +
-  " | map-store status | map-store migrate-now [--mb N]" +
+  " | map-store status | map-store migrate-now [--mb N] | map-store protect" +
   " | clubs refresh [--force] | clubs import <fil.xml|-> | clubs unlink <eventor-id> | clubs sync" +
   " | google move <googles-eller-källkontots-adress> <målkontots-adress> [--delete-source-if-empty] | server-report";
 
@@ -129,7 +136,39 @@ export function parseMigrateNowArguments(args: readonly string[]): { megabytes: 
   throw new Error(USAGE);
 }
 
+/** `map-store status` och `protect`: versionerna, livscykeln och kopian utanför servern. */
+async function printStoreProtection(protect: boolean): Promise<void> {
+  const connection = archiveConnection();
+  const copy = await readStoreCopyStatus(hostPaths().backupDir);
+  if (!connection) {
+    if (protect) throw new Error("OTID_ARCHIVE_ENDPOINT, _BUCKET, _ACCESS_KEY och _SECRET_KEY krävs (docs/drift.md, Arkivet).");
+    process.stdout.write("Förrådets skydd: OTID_ARCHIVE_* saknas, inget att visa.\n");
+    return;
+  }
+  let protection: StoreProtection | null = null;
+  let error: string | null = null;
+  try {
+    if (protect) {
+      const days = storeKeepDeletedDays();
+      process.stdout.write(`Slår på versionerna och livscykeln (borttaget och överskrivet sparas ${days} dygn) …\n`);
+      protection = await protectStore(connection, days);
+      process.stdout.write("Klart. Hetzner: en ändring av bucketens inställningar kan gälla ojämnt i upp till 15 minuter.\n");
+    } else protection = await readStoreProtection(connection);
+  } catch (caught) {
+    if (protect) throw caught;
+    error = caught instanceof Error ? caught.message : String(caught);
+  }
+  process.stdout.write(`Förrådets skydd (förrådet ${storeMode() === "on" ? "på" : "av"}):\n`);
+  for (const line of storeProtectionLines({ versioning: protection?.versioning ?? null, keepDeletedDays: protection?.keepDeletedDays ?? null,
+    error, copy })) process.stdout.write(`${line}\n`);
+  if (protection && protection.riskyRules.length > 0) {
+    process.stdout.write(`  VARNING: livscykelregler som tar bort aktuella objekt utanför raw-laser/: ${protection.riskyRules.join(", ")}. ` +
+      "Kartinnehållet ska inte ha någon sådan regel (docs/drift.md, Skydd för förrådet).\n");
+  }
+}
+
 async function mapStoreCommand(url: string, args: readonly string[]): Promise<void> {
+  if (args[0] === "protect" && args.length === 1) { await printStoreProtection(true); return; }
   if (args[0] !== "status" && args[0] !== "migrate-now") throw new Error(USAGE);
   const options = args[0] === "migrate-now" ? parseMigrateNowArguments(args.slice(1)) : null;
   const { db, pool } = createDatabase(url);
@@ -159,6 +198,7 @@ async function mapStoreCommand(url: string, args: readonly string[]): Promise<vo
         : status.dbCount > 0 || status.pendingCount > 0 ? "VACUUM FULL först när inget är kvar och fristen gått ut.\n" : "Ingen VACUUM FULL behövs.\n"));
     process.stdout.write("Största tabellerna:\n");
     for (const row of await largestTables(db)) process.stdout.write(`  ${row.table.padEnd(36)} ${mb(row.totalBytes).padStart(9)}  ~${row.rows} rader\n`);
+    await printStoreProtection(false);
   } finally { await pool.end(); }
 }
 

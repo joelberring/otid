@@ -1,5 +1,6 @@
 import { localRaceDate, parseRaceClock } from "@o-tid/domain";
 import { visitorLines, type VisitorDay } from "./visitor-report";
+import { storeProtectionLines, storeProtectionProblem, type StoreProtectionReading } from "./map-store-protection";
 
 /**
  * ADR-0216: serverns veckorapport och larm till superadmin. Den här filen är ren (ingen I/O): inställningarna, vilka problem en
@@ -7,7 +8,7 @@ import { visitorLines, type VisitorDay } from "./visitor-report";
  * `server-status.ts` och skickas av webbens bevakning (`apps/web/src/lib/server-watch-runner.ts`). Inga personuppgifter: bara
  * storlekar, antal och tider.
  */
-export const ALERT_KINDS = ["DISK", "MAP_QUOTA", "BACKUP", "HEALTH", "MEMORY", "STORE", "GEO"] as const;
+export const ALERT_KINDS = ["DISK", "MAP_QUOTA", "BACKUP", "HEALTH", "MEMORY", "STORE", "STORE_PROTECTION", "GEO"] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 export const TIME_ZONE = "Europe/Stockholm";
 const HOUR = 60 * 60_000;
@@ -132,6 +133,11 @@ export interface ServerSnapshot {
   readonly counts: ServerCounts;
   /** Förrådet (objektlagringen, ADR-0229): null eller utelämnat när förrådet är av. `error` = null när provet lyckades. */
   readonly store?: { readonly error: string | null } | null;
+  /**
+   * Förrådets skydd (ADR-0229 tillägg 2026-12-06): versionerna i bucketen och kopian utanför servern. Null eller utelämnat när
+   * förrådet är av.
+   */
+  readonly storeProtection?: StoreProtectionReading | null;
   /** Geo-servern (ADR-0219 K5b): null eller utelämnat när den inte används. `problem` = null när allt fungerar. */
   readonly geo?: { readonly problem: string | null } | null;
 }
@@ -202,6 +208,10 @@ export function serverProblems(snapshot: ServerSnapshot, settings: ServerWatchSe
     }
   }
   if (snapshot.store?.error) problems.set("STORE", `Förrådet (objektlagringen) svarar inte som det ska: ${snapshot.store.error}`.slice(0, 400));
+  if (snapshot.store && !snapshot.store.error && snapshot.storeProtection) {
+    const problem = storeProtectionProblem(snapshot.storeProtection, snapshot.at);
+    if (problem) problems.set("STORE_PROTECTION", problem);
+  }
   if (snapshot.geo?.problem) problems.set("GEO", snapshot.geo.problem.slice(0, 400));
   if (snapshot.memory && snapshot.memory.totalBytes > 0) {
     const free = snapshot.memory.availableBytes / snapshot.memory.totalBytes * 100;
@@ -267,7 +277,7 @@ export function evaluateAlerts(states: ReadonlyMap<AlertKind, NoticeState>, prob
 
 const KIND_NAMES: Record<AlertKind, string> = {
   DISK: "disken", MAP_QUOTA: "kartornas kvot", BACKUP: "säkerhetskopian", HEALTH: "hälsokontrollen", MEMORY: "minnet",
-  STORE: "förrådet", GEO: "geo-servern"
+  STORE: "förrådet", STORE_PROTECTION: "förrådets skydd", GEO: "geo-servern"
 };
 const KIND_HELP: Record<AlertKind, string> = {
   DISK: "Se docs/drift.md, Serverrapport och larm (Disken): `sh deploy/update.sh prune` tar bort gamla docker-avbildningar; gamla dumpar och loggar kan tas bort, eller köp större disk.",
@@ -275,6 +285,7 @@ const KIND_HELP: Record<AlertKind, string> = {
   BACKUP: "Se `docker compose -f docker-compose.prod.yml logs backup` (BACKUP MISSLYCKADES) och docs/drift.md, Backup.",
   HEALTH: "Se `docker compose -f docker-compose.prod.yml logs monitor` och `ps`; starta om en tjänst med `restart <tjänst>`.",
   STORE: "Kontrollera objektlagringens uppgifter (OTID_ARCHIVE_*), att den nås och att nyckeln gäller (docs/drift.md, Förrådet och mellanlagret). Nytt kartinnehåll sparas i databasen så länge.",
+  STORE_PROTECTION: "Versionerna slås på med `docker compose -f docker-compose.prod.yml exec web node superadmin.mjs map-store protect`; kopian utanför servern: `logs backup | grep Förrådskopian` (docs/drift.md, Skydd för förrådet).",
   GEO: "Se `docker compose -f docker-compose.prod.yml logs web | grep Geo-servern` och OTID_HETZNER_TOKEN, OTID_GEO_SERVER_TYPES och OTID_GEO_BUDGET_EUR_PER_MONTH i .env (docs/drift.md).",
   MEMORY: "Se `docker stats --no-stream`; en tjänst som växer kan startas om med `docker compose -f docker-compose.prod.yml restart <tjänst>`."
 };
@@ -399,6 +410,7 @@ export function weeklyReport(snapshot: ServerSnapshot, history: WeeklyHistory, s
   } else lines.push("- Diskens storlek kunde inte läsas.");
   const { storedBytes, quotaBytes } = snapshot.maps;
   if (snapshot.store) lines.push(snapshot.store.error ? `- Förrådet (objektlagringen): FEL, ${snapshot.store.error}` : "- Förrådet (objektlagringen): svarar.");
+  if (snapshot.store && snapshot.storeProtection) lines.push(...storeProtectionLines(snapshot.storeProtection).map(line => `  ${line}`));
   lines.push(`- Kartorna tar ${bytes(storedBytes)}${quotaBytes === null ? " (ingen kvot)" : ` av kvoten ${bytes(quotaBytes)}`}. ` +
     "Varje GB kartor tar ungefär 2 GB disk (databasen och säkerhetskopiornas kartinnehåll).");
   if (quotaBytes !== null && snapshot.disk && 2 * (quotaBytes - storedBytes) > snapshot.disk.freeBytes) {

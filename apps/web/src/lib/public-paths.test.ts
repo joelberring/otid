@@ -52,7 +52,7 @@ function appRoutes(dir = appDir): { url: string; source: string }[] {
 const NOT_PUBLIC_SECTIONS = ["admin", "organizer", "superadmin", "konto", "inbjudan", "kartlank", "tryck", "recover", "verify", "oauth", "mastermind", "magnetprov"];
 /** API:er som aldrig är publika; `/api/public/…` och startlistan är det. */
 /** Demoläget del 2: "Prova arbetsytan" skapar ett konto och loggar in, så det går till `web` (som inloggningen). */
-const NOT_PUBLIC_API = ["account", "admin", "club-import", "demo", "geo-worker", "health", "invitation", "map-link", "map-project-link", "oauth", "organizer", "print-link", "superadmin"];
+const NOT_PUBLIC_API = ["account", "admin", "club-import", "demo", "geo-worker", "health", "invitation", "map-link", "map-project-link", "oauth", "organizer", "print-link", "superadmin", "time"];
 /** ADR-0219 (K2): MCP med åtkomstnyckel och utan kakor går till de publika instanserna (AI tar aldrig tävlingens instans). */
 const PUBLIC_API = ["public", "mcp"];
 

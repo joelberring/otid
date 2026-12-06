@@ -231,3 +231,30 @@ export const manualClassCreateRequests = pgTable("manual_class_create_request", 
   check("manual_class_create_request_json_check", sql`jsonb_typeof(${table.request}) = 'object' AND jsonb_typeof(${table.response}) = 'object'`)
 ]);
 
+
+/**
+ * Ägaren 2026-12-06 (migration 0160): önskade brickbyten från den publika tävlingssidan. Sekretariatet går igenom listan och
+ * bockar av («Klar»); inget ändras automatiskt på löparen. Ingen IP-adress sparas. Kontot i `doneByAccountId` har ingen
+ * främmande nyckel (ett borttaget konto lämnar bara id:t).
+ */
+export const cardChangeWishes = pgTable("card_change_wish", {
+  id: uuid("id").primaryKey(),
+  raceId: uuid("race_id").notNull().references(() => races.id),
+  name: text("name").notNull(),
+  club: text("club"),
+  classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }),
+  currentCardNumber: text("current_card_number"),
+  newCardNumber: text("new_card_number").notNull(),
+  message: text("message"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  doneByAccountId: uuid("done_by_account_id")
+}, (table) => [
+  index("card_change_wish_race_idx").on(table.raceId, table.createdAt),
+  check("card_change_wish_name_check", sql`char_length(${table.name}) BETWEEN 1 AND 120`),
+  check("card_change_wish_club_check", sql`${table.club} IS NULL OR char_length(${table.club}) BETWEEN 1 AND 80`),
+  check("card_change_wish_current_card_check", sql`${table.currentCardNumber} IS NULL OR ${table.currentCardNumber} ~ '^[1-9][0-9]{0,6}$'`),
+  check("card_change_wish_new_card_check", sql`${table.newCardNumber} ~ '^[1-9][0-9]{0,6}$'`),
+  check("card_change_wish_message_check", sql`${table.message} IS NULL OR char_length(${table.message}) BETWEEN 1 AND 300`),
+  check("card_change_wish_done_check", sql`(${table.doneAt} IS NULL) = (${table.doneByAccountId} IS NULL)`)
+]);

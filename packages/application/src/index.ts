@@ -183,6 +183,8 @@ export * from "./readout-reread";
 export * from "./uninterpreted-readout";
 export * from "./party";
 export { readSelfRegistrationInfo, selfRegisterCard, type SelfRegistrationResult } from "./self-registration";
+export { listCardChangeWishesAsAdmin, readCardChangeWishInfo, setCardChangeWishDoneAsAdmin, submitCardChangeWish,
+  type CardChangeWishResult } from "./card-change-wishes";
 export { previewSelfRegistrationCleanupAsAdmin, strikeSelfRegisteredAsAdmin } from "./self-registration-cleanup";
 export { listAddedEntriesAsAdmin, readEntryPaidOnSiteAsAdmin, setEntryPaidOnSiteAsAdmin } from "./added-entries";
 export { decideWithdrawnBeforeRaceAsAdmin, listLateWithdrawalsAsAdmin, listWithdrawnBeforeRaceAsAdmin } from "./withdrawn-entries";

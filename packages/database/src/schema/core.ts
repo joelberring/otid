@@ -136,6 +136,8 @@ export const races = pgTable("race", {
   selfRegistration: boolean("self_registration").notNull().default(false),
   /** ADR-0170 tillägg 2026-12-01 (migration 0156): "Betalning på plats" – kryssrutan "Betald på plats" i deltagarkortet. Av som standard. */
   paidOnSite: boolean("paid_on_site").notNull().default(false),
+  /** Ägaren 2026-12-06 (migration 0160): "Löpare kan anmäla brickbyte på tävlingssidan" (önskade brickbyten). Av som standard. */
+  cardChangeWishes: boolean("card_change_wishes").notNull().default(false),
   /** ADR-0170 tillägg 2026-12-05 (migration 0158): "Ordinarie anmälningsstopp". NULL = en vecka före tävlingsdagen kl 23.59. */
   entryDeadline: timestamp("entry_deadline", { withTimezone: true }),
   /** Steg 52 (migration 0026): "Visa banorna publikt nu". NULL = banorna hemliga publikt tills alla är i mål (ADR-0176). */

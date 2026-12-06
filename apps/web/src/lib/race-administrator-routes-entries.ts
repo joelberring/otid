@@ -11,7 +11,8 @@ import { entryClassAdminListResponseSchema, entryClassChangeIdempotencyKeySchema
   entryRegistrationIdempotencyKeySchema, entryRegistrationRequestSchema, entryRegistrationCandidatesRequestSchema,
   entryRegistrationCandidatesResponseSchema, addedEntriesResponseSchema, entryPaidOnSiteRequestSchema,
   entryPaidOnSiteResponseSchema, withdrawnBeforeRaceResponseSchema, withdrawnBeforeRaceDecisionRequestSchema,
-  withdrawnBeforeRaceDecisionResponseSchema, lateWithdrawalsResponseSchema } from "@o-tid/contracts";
+  withdrawnBeforeRaceDecisionResponseSchema, lateWithdrawalsResponseSchema, cardChangeWishesResponseSchema,
+  cardChangeWishDoneRequestSchema, cardChangeWishDoneResponseSchema } from "@o-tid/contracts";
 import {
   adminFailure as failure,
   hasNoRequestBody,
@@ -78,6 +79,24 @@ export async function handleEntryRoute(context: RaceAdministratorRouteContext): 
     if (decided.status !== "saved") return resultFailure(decided.status);
     const response = withdrawnBeforeRaceDecisionResponseSchema.parse(decided.response);
     return response.raceId === raceId && response.requestId === parsed.data.requestId ? json(response) : failure(500, "INTERNAL_ERROR");
+  }
+  // Ägaren 2026-12-06: "Önskade brickbyten" (bara administratören, i tjänsterna).
+  if (action.kind === "card-change-wishes") {
+    if (request.method === "GET") {
+      if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
+      const result = await dependencies.cardChangeWishes(db, { ...proof, raceId });
+      if (result.status !== "ok") return resultFailure(result.status);
+      const response = cardChangeWishesResponseSchema.parse(result.response);
+      return response.raceId === raceId ? json(response) : failure(500, "INTERNAL_ERROR");
+    }
+    let body: unknown;
+    try { body = await readJsonBody(request); } catch { return failure(400, "INVALID_REQUEST"); }
+    const parsed = cardChangeWishDoneRequestSchema.safeParse(body);
+    if (!parsed.success) return failure(400, "INVALID_REQUEST");
+    const saved = await dependencies.setCardChangeWishDone(db, { ...proof, raceId, request: parsed.data });
+    if (saved.status !== "saved") return resultFailure(saved.status);
+    const response = cardChangeWishDoneResponseSchema.parse(saved.response);
+    return response.raceId === raceId && response.wishId === parsed.data.wishId ? json(response) : failure(500, "INTERNAL_ERROR");
   }
   if (action.kind === "late-withdrawals") {
     if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");

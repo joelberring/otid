@@ -21,6 +21,9 @@ import { ClubArchiveSection } from "./club-archive-section";
 import { RadioSection } from "./radio-section";
 import { SelfRegistrationSetting } from "./self-registration-setting";
 import { PaidOnSiteSetting } from "./paid-on-site";
+import { CardChangeWishSetting } from "./card-change-wishes";
+import { cardChangeWishesSv } from "../../i18n/card-change-wishes-sv";
+import { cardChangeWishesEn } from "../../i18n/card-change-wishes-en";
 import { EntryDeadlineSetting } from "./withdrawn-entries";
 import { withdrawnEntriesSv } from "../../i18n/withdrawn-entries-sv";
 import { withdrawnEntriesEn } from "../../i18n/withdrawn-entries-en";
@@ -70,6 +73,7 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
   const raceTypeText = useTexts(raceTypeSv, raceTypeEn);
   const text = useTexts(raceTypeSv.settings, raceTypeEn.settings);
   const paidText = useTexts(paidOnSiteSv, paidOnSiteEn);
+  const wishText = useTexts(cardChangeWishesSv.setting, cardChangeWishesEn.setting);
   const deadlineText = useTexts(withdrawnEntriesSv, withdrawnEntriesEn).deadline;
   const { changeSettings, data, navigateStep, profile, raceId, saveSettings, saving, settingsAttempt, settingsErrors, settingsForm,
     settingsMessage, shows, workflowLocked } = ws;
@@ -161,6 +165,10 @@ export function SettingsPanel({ ws }: { ws: Workspace }) {
         </Section>}
         {active === "betalning" && <Section id={`${id}-paid-on-site`} title={paidText.settingTitle}>
           <PaidOnSiteSetting ws={ws} />
+        </Section>}
+        {/* Ägaren 2026-12-06: «Anmäl brickbyte» på tävlingssidan och listan Önskade brickbyten under Anmälda. */}
+        {active === "betalning" && data.raceType !== "PARTY" && <Section id={`${id}-card-change-wishes`} title={wishText.title}>
+          <CardChangeWishSetting ws={ws} />
         </Section>}
         {active === "klubb" && <ClubArchiveSection raceId={raceId} disabled={locked} />}
         {active === "eventor" && <EventorSection ws={ws} runnersOnly={!profile.features.eventor} />}

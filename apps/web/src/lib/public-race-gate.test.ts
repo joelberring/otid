@@ -44,7 +44,11 @@ const raceId = "10000000-0000-4000-8000-000000000001";
 async function call(route: { file: string; path: string }) {
   const handlers = await import(route.file) as Record<string, (request: Request, context: unknown) => Promise<Response>>;
   const params = Promise.resolve({ raceId, publicResultId: raceId, finalizationId: raceId });
-  return handlers.GET!(new Request(`http://127.0.0.1:3100/api/${route.path.replaceAll(/\[[a-zA-Z]+\]/g, raceId)}`), { params });
+  const href = `http://127.0.0.1:3100/api/${route.path.replaceAll(/\[[a-zA-Z]+\]/g, raceId)}`;
+  // En route med bara POST (Anmäl brickbyte, ägaren 2026-12-06) prövas med en skrivning.
+  if (!handlers.GET) return handlers.POST!(new Request(href, { method: "POST", headers: { "content-type": "application/json",
+    origin: "http://127.0.0.1:3100" }, body: JSON.stringify({ formatVersion: 1 }) }), { params });
+  return handlers.GET(new Request(href), { params });
 }
 
 describe("publika routes bakom grinden (ADR-0172 beslut 4)", () => {

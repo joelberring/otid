@@ -145,6 +145,8 @@ export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
  * - `mastermind_race` och `mastermind_game` (ADR-0228): spelen och lagens namn hör till träningsdagen och följer inte med.
  * - `account_race_visit` (migration 0149): kontots egen markering «senast öppnad» för Fortsätt där du var; den hör till kontot
  *   (nyckeln till loppet tar bort den med loppet, migration 0151) och den återställda tävlingen får en ny när den öppnas.
+ * - `card_change_wish` (migration 0160): önskade brickbyten från tävlingssidan gäller tävlingsdagen; namnen hör inte till någon
+ *   deltagare och följer inte med.
  * Konton, lösenord, sessioner, behörigheternas journal och träningsgrupper har ingen `race_id` och följer inte heller med;
  * behörigheterna följer med som e-postadresser (`personer.json`).
  */
@@ -152,7 +154,7 @@ export const RACE_BACKUP_EXCLUDED_TABLES: readonly string[] = [
   "race_copy_request", "public_result_update_event", "course_setting_print_job", "user_account_event_creation_request",
   "race_restore_request", "race_person_invitation", "race_organiser", "race_club_archive", "race_club_archive_auto", "course_setting_map_link",
   "course_setting_print_link", "map_project_job", "club_plan_session", "race_map_project_link", "bingo_race", "bingo_runner",
-  "mastermind_race", "mastermind_game", "account_race_visit"
+  "mastermind_race", "mastermind_game", "account_race_visit", "card_change_wish"
 ];
 
 /** Kolumner som töms vid återställningen: de pekar på sådant som inte följer med (träningsgruppen och dess kartor). */

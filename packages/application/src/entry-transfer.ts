@@ -37,6 +37,7 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
       shortCode: schema.races.shortCode, publishedAt: schema.races.publishedAt, hiddenBySuperadmin: schema.races.hiddenBySuperadmin,
       publicStartListCardNumbers: schema.races.publicStartListCardNumbers, info: schema.races.info, firstStartTime: schema.races.firstStartTime,
       startListLive: schema.races.startListLive, selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite,
+      cardChangeWishes: schema.races.cardChangeWishes,
       entryDeadline: schema.races.entryDeadline })
       .from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
       .where(eq(schema.races.id, input.raceId));

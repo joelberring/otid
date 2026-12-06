@@ -50,7 +50,8 @@ export async function saveRaceSettingsAsAdmin(db: Database, input: Authenticatio
     const [race] = await tx.select({ eventId: schema.races.eventId, name: schema.races.name, raceDate: schema.races.raceDate,
       raceType: schema.races.raceType, eventName: schema.events.name, publicStartListCardNumbers: schema.races.publicStartListCardNumbers,
       info: schema.races.info, firstStartTime: schema.races.firstStartTime, startListLive: schema.races.startListLive,
-      selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite, timeZone: schema.events.timeZone,
+      selfRegistration: schema.races.selfRegistration, paidOnSite: schema.races.paidOnSite, cardChangeWishes: schema.races.cardChangeWishes,
+      timeZone: schema.events.timeZone,
       entryDeadline: schema.races.entryDeadline })
       .from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
       .where(eq(schema.races.id, raceId));
@@ -71,7 +72,9 @@ export async function saveRaceSettingsAsAdmin(db: Database, input: Authenticatio
       // Steg 41: självregistrering finns inte för stafett (en deltagare per lag och sträcka).
       selfRegistration: intent.raceType === "RELAY" ? false : intent.selfRegistration ?? race.selfRegistration,
       // ADR-0170 tillägg 2026-12-01: "Betalning på plats". Av döljer bara rutan; redan ikryssade står kvar i listan.
-      paidOnSite: intent.paidOnSite ?? race.paidOnSite };
+      paidOnSite: intent.paidOnSite ?? race.paidOnSite,
+      // Ägaren 2026-12-06: "Löpare kan anmäla brickbyte på tävlingssidan". Av stänger formuläret; önskningarna står kvar.
+      cardChangeWishes: intent.cardChangeWishes ?? race.cardChangeWishes };
     // ADR-0170 tillägg 2026-12-05: "Ordinarie anmälningsstopp" (null = förvalet en vecka före).
     const entryDeadline = intent.entryDeadline === undefined ? race.entryDeadline : intent.entryDeadline === null ? null : new Date(intent.entryDeadline);
     const nextRaceType = normalizeRaceType(intent.raceType);
@@ -98,6 +101,7 @@ export async function saveRaceSettingsAsAdmin(db: Database, input: Authenticatio
       before: { eventName: race.eventName, raceName: race.name, raceDate: race.raceDate, raceType: race.raceType,
         publicStartListCardNumbers: race.publicStartListCardNumbers, info: race.info, firstStartTime: race.firstStartTime,
         startListLive: race.startListLive, selfRegistration: race.selfRegistration, paidOnSite: race.paidOnSite,
+        cardChangeWishes: race.cardChangeWishes,
         entryDeadline: race.entryDeadline?.toISOString() ?? null, snapshotVersion: locked.snapshotVersion },
       after: { eventName: intent.eventName, raceName: intent.raceName, raceDate: intent.raceDate, raceType: intent.raceType,
         ...info, entryDeadline: entryDeadline?.toISOString() ?? null, snapshotVersion: snapshotVersionAfter }, createdAt: now });

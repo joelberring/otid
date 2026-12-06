@@ -21,3 +21,4 @@
 .toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
 .chevron { display: inline-block; font-size: .9em; }
 .panel { order: 10; flex: 1 0 100%; min-width: 0; }
+.box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

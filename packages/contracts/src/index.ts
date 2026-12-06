@@ -78,6 +78,7 @@ export * from "./race-removal";
 export * from "./results-official";
 export * from "./party";
 export * from "./self-registration";
+export * from "./card-change-wishes";
 export * from "./bingo";
 export * from "./mastermind";
 export * from "./self-registration-cleanup";

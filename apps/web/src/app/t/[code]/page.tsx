@@ -17,11 +17,13 @@ import { PublicLinkShare } from "../../../components/public-link-share";
 import { Facts } from "../../../components/ui";
 import { raceInfoSv } from "../../../i18n/race-info-sv";
 import { SelfRegistrationForm } from "../../../components/self-registration/self-registration-form";
+import { CardChangeWishForm } from "../../../components/self-registration/card-change-wish-form";
 import styles from "../../../components/public-race/public-race.module.css";
 import { raceDetails, shownRaceName } from "@o-tid/domain";
 import { hubEn, hubMoreEn, publicLinksEn, raceInfoViewEn, racePageEn, raceTypeNamesEn } from "../../../i18n/public-en";
 import { currentLanguage } from "../../../lib/language-server";
-import { raceGroupNameDisplay, readBingoLeaderboard, readMastermindStandings, readSelfRegistrationInfo, visiblePictureUrl } from "@o-tid/application";
+import { raceGroupNameDisplay, readBingoLeaderboard, readMastermindStandings, readSelfRegistrationInfo, visiblePictureUrl,
+  readCardChangeWishInfo } from "@o-tid/application";
 import { LiveBingoBoard } from "../../../components/bingo/bingo-board";
 import { LiveMastermindBoard } from "../../../components/mastermind/mastermind-board";
 import { db } from "../../../lib/db";
@@ -60,7 +62,7 @@ export default async function RaceHubPage({ params }: Params) {
   if (hub.raceType === "PARTY") redirect(`/fest/${hub.shortCode}`);
   const path = raceHubPath(hub.shortCode);
   const token = await accountSessionToken();
-  const [language, origin, names, bingoBoard, mastermindBoard, eventPicture, clubPicture, registration] = await Promise.all([
+  const [language, origin, names, bingoBoard, mastermindBoard, eventPicture, clubPicture, registration, cardChangeWish] = await Promise.all([
     currentLanguage(),
     publicOrigin(),
     raceGroupNameDisplay(db, hub.raceId),
@@ -71,7 +73,9 @@ export default async function RaceHubPage({ params }: Params) {
     visiblePictureUrl(db, "event", hub.eventId, token),
     hub.organiserClubId ? visiblePictureUrl(db, "club", hub.organiserClubId, token) : null,
     // Översynen 2026-11-29 (C): öppen registrering är en av rutnätets vägar (och den som gäller nu).
-    hub.bingo ? undefined : readSelfRegistrationInfo(db, hub.raceId).catch(() => undefined)
+    hub.bingo ? undefined : readSelfRegistrationInfo(db, hub.raceId).catch(() => undefined),
+    // Ägaren 2026-12-06: «Anmäl brickbyte» (bara när arrangören slagit på det, till och med tävlingsdagen).
+    readCardChangeWishInfo(db, hub.raceId).catch(() => undefined)
   ]);
   const en = language === "en";
   const text = en ? hubEn : publicRaceSv.hub, page = en ? racePageEn : publicRaceSv.page, links = en ? publicLinksEn : publicRaceSv.links;
@@ -130,6 +134,7 @@ export default async function RaceHubPage({ params }: Params) {
         <ul className={styles.ways} aria-label={text.navigation}>{ways}</ul>
         {/* En bingoträning har sin egen anmälan på löparsidan; den vanliga anmälan här skulle bara förvirra. */}
         {!hub.bingo && <div id="anmal" className={styles.signUp}><SelfRegistrationForm raceId={hub.raceId} startList={hub.startListPublished} names={names} /></div>}
+        {cardChangeWish?.open && <CardChangeWishForm raceId={hub.raceId} info={cardChangeWish} />}
         {bingoBoard && <LiveBingoBoard raceId={hub.raceId} initial={bingoBoard} />}
         {mastermindBoard && <LiveMastermindBoard raceId={hub.raceId} initial={mastermindBoard} />}
         <div className={styles.hubFoot}>

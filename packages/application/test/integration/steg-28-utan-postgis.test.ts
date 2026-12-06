@@ -135,6 +135,8 @@ describe("steg 28: PostgreSQL utan PostGIS", () => {
     await pool.query("ALTER TABLE race ADD COLUMN entry_deadline timestamptz");
     await pool.query(`ALTER TABLE entry ADD COLUMN withdrawal_kind text, ADD COLUMN withdrawal_seen_at timestamptz,
       ADD COLUMN withdrawal_source text, ADD COLUMN dns_kept_at timestamptz`);
+    // …och önskade brickbyten (migration 0160 lägger till kolumnen om den saknas).
+    await pool.query("ALTER TABLE race ADD COLUMN card_change_wishes boolean NOT NULL DEFAULT false");
     const { ids, cards } = await seedRace(db, pool);
     await ingest(db, ids.race, [run(cards.ada, "10:02:00", 30), run(cards.bo, "10:05:00", 41)]);
     await pool.query("DROP TABLE race_station_correction");

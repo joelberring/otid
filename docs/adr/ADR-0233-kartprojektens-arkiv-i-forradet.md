@@ -1,6 +1,6 @@
 # ADR-0233: Kartprojektens historik och vilande projekt i förrådet
 
-Status: beslutad av ägaren 2026-12-06 (punkt 3 och 4 om serverns disk), byggd (migration 0162). Bygger på ADR-0219
+Status: beslutad av ägaren 2026-12-06 (punkt 3 och 4 om serverns disk), byggd (migration 0163). Bygger på ADR-0219
 (kartprojekten) och ADR-0229 (förrådet).
 
 ## Bakgrund

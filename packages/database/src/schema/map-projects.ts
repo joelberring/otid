@@ -71,10 +71,10 @@ export const mapProjects = pgTable("map_project", {
   lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
   /** Etapp 2 (migration 0147): nedladdningsspärr för kartprojektets råa källfil och genererade fullkartor. */
   sourceDownloadPolicy: text("source_download_policy").$type<SourceDownloadPolicy>().notNull().default("ALLOWED"),
-  /** ADR-0233 (0162): när projektet senast användes (högst var 10:e minut); null = inte sedan kolumnen kom till. */
+  /** ADR-0233 (0163): när projektet senast användes (högst var 10:e minut); null = inte sedan kolumnen kom till. */
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   /**
-   * ADR-0233 (0162): ett vilande projekt. Objekten ligger komprimerade i förrådet (`archiveSha256`, `archiveBytes` bytes där) och
+   * ADR-0233 (0163): ett vilande projekt. Objekten ligger komprimerade i förrådet (`archiveSha256`, `archiveBytes` bytes där) och
    * inte i `map_project_object`; `archiveObjects` rader och `archiveChanges` ändrade objekt (listan). Null = vaket.
    */
   archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -148,7 +148,7 @@ export const mapProjectEdits = pgTable("map_project_edit", {
   baseEditId: uuid("base_edit_id"),
   kind: text("kind").notNull(),
   status: text("status").$type<MapProjectEditStatus>().notNull(),
-  /** ADR-0233 (0162): null när `state` flyttats till förrådet (`stateChunkId`). */
+  /** ADR-0233 (0163): null när `state` flyttats till förrådet (`stateChunkId`). */
   state: jsonb("state").$type<unknown>(),
   stateChunkId: uuid("state_chunk_id").references(() => mapProjectHistoryChunks.id),
   seq: bigint("seq", { mode: "number" }),
@@ -162,7 +162,7 @@ export const mapProjectEdits = pgTable("map_project_edit", {
 });
 
 /**
- * ADR-0233 (0162): en komprimerad bit i förrådet med `state` för en omgång rader ur ändringsloggen (EDIT) eller förslagens
+ * ADR-0233 (0163): en komprimerad bit i förrådet med `state` för en omgång rader ur ändringsloggen (EDIT) eller förslagens
  * ändringar (PROPOSAL_EDIT). Innehållet är kartinnehåll (`map_content`, i förrådet); raderna pekar hit med `state_chunk_id`.
  */
 export const mapProjectHistoryChunks = pgTable("map_project_history_chunk", {
@@ -224,7 +224,7 @@ export const mapProjectProposalEdits = pgTable("map_project_proposal_edit", {
   ref: jsonb("ref").$type<unknown>(),
   baseEditId: uuid("base_edit_id"),
   kind: text("kind").notNull(),
-  /** ADR-0233 (0162): null när förslaget är avgjort och `state` flyttats till förrådet (`stateChunkId`). */
+  /** ADR-0233 (0163): null när förslaget är avgjort och `state` flyttats till förrådet (`stateChunkId`). */
   state: jsonb("state").$type<unknown>(),
   stateChunkId: uuid("state_chunk_id").references(() => mapProjectHistoryChunks.id),
   point: jsonb("point").$type<{ x: number; y: number }>(),

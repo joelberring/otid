@@ -12,6 +12,8 @@ export interface IofStartListPersonStart {
   readonly organisationEventorId?: string;
   /** Gafflad klass: löparens variant som bana ("Lång-AC"). */
   readonly courseName?: string;
+  /** Löparens SI-bricka (ControlCard), t.ex. i filen till MeOS. */
+  readonly cardNumber?: string;
 }
 
 /** Klassens bana (PLAN.md steg 25): namn, längd och stigning i meter. */
@@ -163,6 +165,7 @@ interface ValidatedStart {
   readonly personEventorId?: string;
   readonly organisationEventorId?: string;
   readonly courseName?: string;
+  readonly cardNumber?: string;
 }
 
 const EVENTOR_ID = /^[0-9A-Za-z_-]{1,64}$/;
@@ -173,7 +176,10 @@ function validateStart(value: unknown, path: string, issues: string[]): Validate
     return { givenName: "", familyName: "" };
   }
   rejectUnknownKeys(value, ["givenName", "familyName", "organisationName", "startTime", "personEventorId", "organisationEventorId",
-    "courseName"], path, issues);
+    "courseName", "cardNumber"], path, issues);
+  if (value.cardNumber !== undefined && (typeof value.cardNumber !== "string" || !/^\d{1,10}$/.test(value.cardNumber))) {
+    issues.push(`${path}.cardNumber är ogiltigt`);
+  }
   validateText(value.givenName, `${path}.givenName`, 160, issues);
   validateText(value.familyName, `${path}.familyName`, 160, issues);
   if (value.organisationName !== undefined) validateText(value.organisationName, `${path}.organisationName`, 240, issues);
@@ -196,7 +202,8 @@ function validateStart(value: unknown, path: string, issues: string[]): Validate
     ...(startTime ? { startTime } : {}),
     ...(typeof value.personEventorId === "string" ? { personEventorId: value.personEventorId } : {}),
     ...(typeof value.organisationEventorId === "string" ? { organisationEventorId: value.organisationEventorId } : {}),
-    ...(typeof value.courseName === "string" ? { courseName: value.courseName } : {})
+    ...(typeof value.courseName === "string" ? { courseName: value.courseName } : {}),
+    ...(typeof value.cardNumber === "string" ? { cardNumber: value.cardNumber } : {})
   };
 }
 
@@ -345,7 +352,7 @@ export function serializeIofStartList(projection: IofStartListProjection): Uint8
     for (const start of raceClass.starts) {
       line(lines, 2, "<PersonStart>");
       serializePerson(lines, 3, start);
-      if (start.startTime || start.courseName) {
+      if (start.startTime || start.courseName || start.cardNumber) {
         line(lines, 3, "<Start>");
         if (start.startTime) line(lines, 4, `<StartTime>${start.startTime}</StartTime>`);
         // IOF 3.0 PersonRaceStart: Course efter StartTime; i en gafflad klass löparens variant.
@@ -354,6 +361,8 @@ export function serializeIofStartList(projection: IofStartListProjection): Uint8
           line(lines, 5, `<Name>${escapeXml(start.courseName)}</Name>`);
           line(lines, 4, "</Course>");
         }
+        // IOF 3.0 PersonRaceStart: ControlCard efter Course.
+        if (start.cardNumber) line(lines, 4, `<ControlCard punchingSystem="SI">${start.cardNumber}</ControlCard>`);
         line(lines, 3, "</Start>");
       } else {
         line(lines, 3, "<Start/>");

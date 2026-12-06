@@ -146,6 +146,11 @@ describe("steg 61: gafflingar till start och karta", () => {
     const startList = await exportCurrentStartListXmlAsAdmin(db, proof);
     if (startList.status !== "exported") throw new Error(`Startlistan exporterades inte: ${startList.status}`);
     expect(startList.xml).toMatch(/<Given>Cia<\/Given>[\s\S]*?<Course>\s*<Name>Lång-AD<\/Name>\s*<\/Course>/);
+    expect(startList.xml).not.toContain("ControlCard");
+    // Filen till MeOS (reserv inför SBN): varianten som i banfilen ("Lång AD") och brickan.
+    const meos = await exportCurrentStartListXmlAsAdmin(db, { ...proof, meos: true });
+    if (meos.status !== "exported") throw new Error(`MeOS-filen exporterades inte: ${meos.status}`);
+    expect(meos.xml).toMatch(/<Given>Cia<\/Given>[\s\S]*?<Course>\s*<Name>Lång AD<\/Name>\s*<\/Course>\s*<ControlCard punchingSystem="SI">8101003<\/ControlCard>/);
 
     // Utskrift: läget sparas mot det som visades; en gammal lista ger konflikt.
     expect((await recordMapPrintAsAdmin(db, { ...proof, request: { formatVersion: 1, list: "BUNDLE", stateHash: "0".repeat(64) } })).status)

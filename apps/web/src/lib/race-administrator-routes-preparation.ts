@@ -128,11 +128,13 @@ export async function handlePreparationRoute(context: RaceAdministratorRouteCont
   }
   if (action.kind === "start-list-export") {
     // PLAN.md steg 13: startlistan som den ser ut nu (inte den publicerade) som IOF XML.
-    const result = await dependencies.startListExport(db, { ...proof, raceId });
+    // ?format=meos: filen till MeOS som reserv (bricka och varianten som i banfilen).
+    const meos = new URL(request.url).searchParams.get("format") === "meos";
+    const result = await dependencies.startListExport(db, { ...proof, raceId, ...(meos ? { meos: true } : {}) });
     if (result.status === "empty") return failure(404, "NOT_FOUND");
     if (result.status !== "exported") return resultFailure(result.status);
     return new Response(result.xml, { headers: { ...privateHeaders, "content-type": "application/xml; charset=utf-8",
-      "content-disposition": `attachment; filename="startlista.xml"` } });
+      "content-disposition": `attachment; filename="${meos ? "meos-startlista" : "startlista"}.xml"` } });
   }
   if (action.kind === "publication-preview") {
     const result = await dependencies.publicationPreview(db, { ...proof, raceId });

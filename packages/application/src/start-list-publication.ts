@@ -47,13 +47,17 @@ async function locked(tx: DbExecutor, raceId: string, lock: "share" | "update") 
     const [r] = lock === "share" ? await q.for("share") : await q.for("update");
     return r;
 }
+/**
+ * `meos`: filen till MeOS som reserv (ägaren inför SBN 2026-12-06). Varianten heter som i banläggningens banfil
+ * ("Lång AC", `iof-export.ts`) och löparens bricka följer med som ControlCard. Annars som förut (Eventor, publiceringen).
+ */
 async function projection(tx: DbExecutor, race: {
     id: string;
     eventId: string;
     name: string;
     raceDate: string;
     snapshotVersion: number;
-}) {
+}, flavor: "standard" | "meos" = "standard") {
     const [ev] = await tx.select({
         name: schema.events.name, timeZone: schema.events.timeZone
     }).from(schema.events).where(eq(schema.events.id, race.eventId));
@@ -138,7 +142,8 @@ async function projection(tx: DbExecutor, race: {
         // PLAN.md steg 25: Eventors person- och klubb-id och (gafflad klass) löparens variant som bana.
         ...(e.personEventorId ? { personEventorId: e.personEventorId } : {}),
         ...(e.organisationEventorId ? { organisationEventorId: e.organisationEventorId } : {}),
-        ...(courseName && e.variant ? { courseName: `${courseName}-${e.variant}` } : {}) });
+        ...(courseName && e.variant ? { courseName: flavor === "meos" ? `${courseName} ${e.variant}` : `${courseName}-${e.variant}` } : {}),
+        ...(flavor === "meos" && e.cardNumber && /^\d{1,10}$/.test(e.cardNumber) ? { cardNumber: e.cardNumber } : {}) });
     const course = (c: (typeof ordered)[number]) => ({ name: c.courseName,
         ...(c.courseLengthMeters === null ? {} : { lengthMeters: c.courseLengthMeters }),
         ...(c.courseClimbMeters === null ? {} : { climbMeters: c.courseClimbMeters }) });
@@ -213,14 +218,14 @@ export async function getStartListPublicationPreviewAsAdmin(db: Database, input:
  * PLAN.md steg 13: startlistan som den ser ut nu, som IOF XML för arrangören (samma projektion som publiceringen,
  * inte den senast publicerade).
  */
-export async function exportCurrentStartListXmlAsAdmin(db: Database, input: Auth, now = new Date()) {
+export async function exportCurrentStartListXmlAsAdmin(db: Database, input: Auth & { meos?: boolean }, now = new Date()) {
     return db.transaction(async (tx) => {
         const a = await requireRaceRole(tx, { ...input, role: "ADMIN" }, now, "share");
         if (a.status !== "authenticated") return a;
         const race = await locked(tx, input.raceId, "share");
         if (!race) return { status: "not-found" as const };
         try {
-            const s = await projection(tx, race);
+            const s = await projection(tx, race, input.meos ? "meos" : "standard");
             return s.xml === null ? { status: "empty" as const } : { status: "exported" as const, xml: s.xml, snapshotVersion: race.snapshotVersion };
         } catch (error) {
             if (error instanceof SourceProjectionError) return { status: "conflict" as const };

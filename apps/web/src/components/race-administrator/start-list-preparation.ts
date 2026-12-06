@@ -77,16 +77,16 @@ export function createStartListActions(ws: Base & RaceDataActions) {
     finally { finish(op); }
   }
   /** PLAN.md steg 13: startlistan som den ser ut nu som IOF XML (inte den publicerade). */
-  async function downloadStartList() {
+  async function downloadStartList(format?: "meos") {
     if (writingRef.current || pending.current || !requireSession()) return;
     const op = beginRequest(); setMessage(publicationText.exportDownloading);
     try {
-      const response = await request("/start-list-export", op);
+      const response = await request(format === "meos" ? "/start-list-export?format=meos" : "/start-list-export", op);
       if (response.status === 404 || response.status === 409) { setMessage(publicationText.exportEmpty); return; }
       if (!response.ok || response.headers.get("content-type") !== "application/xml; charset=utf-8") throw new Error("Export unavailable");
       const xml = await response.text();
       assertCurrent(op);
-      download(`startlista-${data?.raceDate ?? raceId}.xml`, xml, "application/xml;charset=utf-8");
+      download(`${format === "meos" ? "meos-startlista" : "startlista"}-${data?.raceDate ?? raceId}.xml`, xml, "application/xml;charset=utf-8");
       setMessage(publicationText.exportDownloaded);
     } catch { if (current(op)) setMessage(publicationText.exportError); }
     finally { finish(op); }

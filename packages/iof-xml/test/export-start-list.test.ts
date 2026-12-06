@@ -161,3 +161,13 @@ describe("IOF StartList med Eventor-id och bana (PLAN.md steg 25)", () => {
     expect(xml).toMatch(/<StartTime>2026-08-31T10:00:00.000Z<\/StartTime>\s*<Course>\s*<Name>Lång-AC<\/Name>\s*<\/Course>\s*<\/Start>/);
   });
 });
+
+describe("ControlCard i startlistan (filen till MeOS)", () => {
+  it("skriver brickan efter banan och nekar ett ogiltigt nummer", () => {
+    const xml = new TextDecoder().decode(serializeIofStartList({ eventName: "SBN", classes: [{ className: "H21", startRule: "FIXED",
+      starts: [{ givenName: "Cia", familyName: "Holm", courseName: "A AC", cardNumber: "8101003" }] }] }));
+    expect(xml).toMatch(/<Course>\s*<Name>A AC<\/Name>\s*<\/Course>\s*<ControlCard punchingSystem="SI">8101003<\/ControlCard>\s*<\/Start>/);
+    expect(() => serializeIofStartList({ eventName: "SBN", classes: [{ className: "H21", startRule: "FIXED",
+      starts: [{ givenName: "Cia", familyName: "Holm", cardNumber: "abc" }] }] })).toThrow();
+  });
+});

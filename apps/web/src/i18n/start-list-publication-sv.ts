@@ -37,5 +37,9 @@ export const startListPublicationSv = {
   exportDownloading: "Hämtar startlistan…",
   exportDownloaded: "Startlistan är nedladdad som IOF XML.",
   exportEmpty: "Det finns ingen startlista att ladda ner än.",
-  exportError: "Ingen startlista laddades ner. Kontrollera anslutningen och försök igen."
+  exportError: "Ingen startlista laddades ner. Kontrollera anslutningen och försök igen.",
+  meos: "Ladda ned för MeOS",
+  meosHelp: "Alla anmälda som de är nu, som IOF XML: namn, klubb, klass, bricka, starttid och i gafflade klasser löparens variant, " +
+    "med samma namn som banfilen (\"A AC\"). I MeOS: läs först in banorna (banläggningen, Fil → ”Ladda ned IOF XML (banor)”), sedan den här filen. " +
+    "Filen har bricknummer och varianter, så dela den inte publikt."
 } as const;

@@ -117,6 +117,11 @@ export function PreparationStartList({ ws }: { ws: Workspace }) {
       {/* PLAN.md steg 31: flytta en klass starttider; bara administratören. */}
       {data && <div className={styles.disclosureList}><ShiftStartTimes raceId={raceId} classes={data.classes} timeZone={data.timeZone}
         onChanged={ws.reloadQuietly} /></div>}
+      {/* Ägaren inför SBN 2026-12-06: MeOS som reserv – deltagarna med bricka och variant. */}
+      {data && <div className={styles.actions} data-testid="meos-export">
+        <Button variant="secondary" disabled={disabled} onClick={() => void downloadStartList("meos")}>{publicationText.meos}</Button>
+        <p className={styles.workflowHelp}>{publicationText.meosHelp}</p>
+      </div>}
     </Section>
     <StartPublication ws={ws} visible={visible} number={first ? 3 : 2} />
   </section>;

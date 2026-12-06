@@ -140,7 +140,11 @@ export const startListPublicationEn: Texts<typeof startListPublicationSv> = {
   exportDownloading: "Fetching the start list…",
   exportDownloaded: "The start list is downloaded as IOF XML.",
   exportEmpty: "There is no start list to download yet.",
-  exportError: "No start list was downloaded. Check the connection and try again."
+  exportError: "No start list was downloaded. Check the connection and try again.",
+  meos: "Download for MeOS",
+  meosHelp: "Everyone entered as they are now, as IOF XML: name, club, class, card, start time and, in forked classes, the runner's variant, " +
+    "named as in the course file (\"A AC\"). In MeOS: first read in the courses (course setting, File → ”Download IOF XML (courses)”), then this file. " +
+    "The file has card numbers and variants, so do not share it publicly."
 };
 
 /** Engelska, arbetsytan del 4: kvar i skogen för målpersonalen. */

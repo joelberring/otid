@@ -117,7 +117,7 @@ export const superadminSv = {
     /** ADR-0232: nödbromsen på disken. */
     brake: "Nödbromsen på disken",
     brakeUse: (engaged: boolean, usedPercent: number | null, limitPercent: number | null, releasePercent: number | null) => limitPercent === null
-      ? "Avstängd (OTID_DISK_BRAKE_PERCENT=off)"
+      ? "Avstängd"
       : `${engaged ? "PÅ" : "Av"}: disken ${usedPercent === null ? "okänd" : `${String(usedPercent).replace(".", ",")} %`} full; slår till vid ${limitPercent} %, släpper under ${releasePercent} %`,
     brakeOn: (since: string) => `Nödbromsen är på sedan ${since}: nya kartprojekt, grundkartor, importer, kartuppladdningar och stora förslag nekas. Tävlingar, synk och inloggning fungerar. Frigör disk (docs/drift.md).`,
     idle: "Återskapbart orört",

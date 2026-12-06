@@ -115,7 +115,7 @@ export const superadminEn: Texts<typeof superadminSv> = {
     total: "Total map storage",
     brake: "Disk emergency brake",
     brakeUse: (engaged: boolean, usedPercent: number | null, limitPercent: number | null, releasePercent: number | null) => limitPercent === null
-      ? "Off (OTID_DISK_BRAKE_PERCENT=off)"
+      ? "Off"
       : `${engaged ? "ON" : "Off"}: disk ${usedPercent === null ? "unknown" : `${usedPercent}%`} full; engages at ${limitPercent}%, releases below ${releasePercent}%`,
     brakeOn: (since: string) => `The emergency brake is on since ${since}: new map projects, base maps, imports, map uploads and large proposals are refused. Races, sync and sign-in work. Free disk space (docs/drift.md).`,
     idle: "Regenerable, unused",

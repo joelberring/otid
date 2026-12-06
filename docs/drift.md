@@ -573,7 +573,7 @@ webben tar `backup-before-migrate` dessutom en dump (`./backups/fore-migrering/`
   `<dump>.contents` med innehållen den pekar på, och en fil tas bort först när varken databasen eller någon sparad dump pekar på
   den. Hinner ett innehåll tas bort under dumpen tas dumpen om med kartinnehållet i, så varje dump går att återställa.
   Innehåll i förrådet (ADR-0229) sparas inte här, och när ett innehåll flyttats dit (PLAN.md steg M3) tas dess fil bort också om
-  äldre dumpar pekar på det; dess id skrivs i `map-content/.store-ids`. Det ligger i objektlagringen, med bucketens versionering.
+  äldre dumpar pekar på det; dess id skrivs i `map-content/.store-ids`. Det ligger i objektlagringen, med bucketens versioner och (valfritt) en egen kopia utanför servern ([Skydd för förrådet](#skydd-för-förrådet-versioner-och-kopia-utanför-servern)).
 - Inte med i dumparna (går att skapa igen): utskriftsjobbens PDF:er (steg 65) och klubbarkivets miniatyrer och kartkontroller
   (`club_archive_entry_thumbnail`, `club_map_version_check`; ADR-0196 – de ritas om i en administratörs webbläsare när
   klubbarkivet öppnas, högst sex kartversioner per besök) och AI-kopplingens kartjobb (`map_project_job`: tillfälliga svar med
@@ -827,7 +827,8 @@ när dumpen togs hämtas ur förrådet när det läses. Det som flyttades till f
 `map-content/.store-ids`) står i den återställda databasen som `DB` utan delar; webben (med `OTID_STORE_MODE=on` och samma
 `OTID_ARCHIVE_*` som förut) ser att objektet finns i förrådet och markerar det som `STORE` inom tio minuter efter start
 (`logs web | grep Återkopplat`), och `map-store status` säger sedan `Kvar i databasen` utan dem. Både databasen och bucketen
-måste alltså finnas; bucketen ska ha versionering eller objektlås påslaget, och objekt raderas där tidigast
+måste alltså finnas (är bucketen borta: [Återställ hela förrådet ur kopian](#skydd-för-förrådet-versioner-och-kopia-utanför-servern));
+bucketen ska ha versionerna påslagna (`map-store protect`), och objekt raderas där tidigast
 `OTID_ARCHIVE_ORPHAN_DAYS` (35) dygn efter att innehållet släppts, längre än servern sparar dumpar. En dump från före ADR-0216 (eller en som
 togs om med kartinnehållet i) har innehållet själv; då läses inget in. Glömmer du steget fungerar allt utom kartorna, som
 saknar bild och fil tills du kör det.
@@ -1074,7 +1075,7 @@ Loggen: `docker compose -f docker-compose.prod.yml logs web | grep Fastspikninge
 varning kvar: kontrollera anslutningen till objektlagringen (raden `Förrådet: anslutningen …`) och diskens utrymme.
 
 **Backupen** sparar inte innehåll i förrådet och räknar det inte som saknat; efter ett haveri måste både databasen och
-bucketen finnas. Ett innehåll som ingen längre pekar på tas bort ur förrådet efter `OTID_ARCHIVE_ORPHAN_DAYS` (35) dygn.
+bucketen finnas. Skydda bucketen med versionerna och kopian utanför servern ([Skydd för förrådet](#skydd-för-förrådet-versioner-och-kopia-utanför-servern)). Ett innehåll som ingen längre pekar på tas bort ur förrådet efter `OTID_ARCHIVE_ORPHAN_DAYS` (35) dygn.
 
 ### Rå laserdata (PLAN.md steg M6)
 
@@ -1087,8 +1088,9 @@ genom O-Tids disk och räknas inte mot någon kvot). Användaren får en försig
 och i ett mejl (kräver e-post, se ovan). Webben (tävlingsinstansen) tar bort zip-filerna en gång i timmen när de 7 dygnen gått;
 loggen: `logs web | grep "Rå laserdata"`. Är förrådet av visas inte rutan.
 
-Lägg gärna också en livscykelregel i bucketen som tar bort det som O-Tids städning missat (t.ex. om webben stått still länge):
-objekt under `raw-laser/` raderas efter 8 dygn. Med `aws` (eller `s3cmd`, `mc`) mot Hetzners adress:
+En livscykelregel i bucketen tar bort det som O-Tids städning missat (t.ex. om webben stått still länge): objekt under
+`raw-laser/` raderas efter 8 dygn. `map-store protect` (se [Skydd för förrådet](#skydd-för-förrådet-versioner-och-kopia-utanför-servern))
+lägger den regeln (`otid-ra-laserdata`) åt dig; för hand med `aws` (eller `s3cmd`, `mc`) mot Hetzners adress:
 
 ```bash
 cat > raw-laser-lifecycle.json <<'JSON'
@@ -1098,8 +1100,82 @@ aws s3api put-bucket-lifecycle-configuration --endpoint-url "https://$OTID_ARCHI
   --lifecycle-configuration file://raw-laser-lifecycle.json
 ```
 
-Regeln gäller bara `raw-laser/`; kartinnehållet (`map-content/`) får **ingen** livscykelregel. Finns redan regler i bucketen,
+Regeln gäller bara `raw-laser/`; kartinnehållet (`map-content/`) får **ingen** regel som tar bort aktuella objekt (bara de borttagna versionerna, nedan). Finns redan regler i bucketen,
 lägg till den här i samma lista (kommandot ersätter hela listan).
+
+### Skydd för förrådet (versioner och kopia utanför servern)
+
+ADR-0229 tillägg 2026-12-06. Säkerhetskopian (dumparna och restic-kopian av `./backups`) tar **inte** med förrådet. Två skydd:
+
+1. **Versioner i bucketen** (Hetzner stöder versioning och livscykelregler för gamla versioner). Ett borttaget eller överskrivet
+   objekt blir en icke-aktuell version som går att hämta tillbaka i `OTID_STORE_KEEP_DELETED_DAYS` dygn (förval 30). Slå på en
+   gång (inte på en tävlingsdag), med `OTID_ARCHIVE_*` i `.env`:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec web node superadmin.mjs map-store protect
+   docker compose -f docker-compose.prod.yml exec web node superadmin.mjs map-store status   # efter 15 minuter
+   ```
+
+   `protect` slår på versionerna och lägger reglerna `otid-behall-borttaget` (gamla versioner bort efter 30 dygn),
+   `otid-raderingsmarkorer` och `otid-ra-laserdata` (`raw-laser/` efter 8 dygn, gamla versioner efter 1 dygn); andra regler i
+   bucketen behålls. Det går att köra igen (t.ex. efter att `OTID_STORE_KEEP_DELETED_DAYS` ändrats). Hetzner: en ändring kan gälla
+   ojämnt i upp till 15 minuter. `status` skriver `Versioner i bucketen: på; borttaget och överskrivet sparas 30 dygn` och varnar
+   om någon annan regel tar bort aktuella objekt utanför `raw-laser/`. Versionerna skyddar mot fel i O-Tid och misstag, inte mot en
+   läckt nyckel (den kan ta bort versioner) eller mot att Hetzner-kontot försvinner: därför också kopian.
+2. **Kopia utanför servern** (valfri): backuptjänsten kopierar varje natt det som är nytt i bucketen (inte `raw-laser/`) till
+   **samma restic-förråd** som säkerhetskopian (`RESTIC_REPOSITORY`, krypterat med `RESTIC_PASSWORD`), ett objekt i taget och
+   strömmat (inget på serverns disk). Kräver att [Kopia utanför servern](#kopia-utanför-servern-valfri-krypterad) är inställd.
+   Lägg `OTID_STORE_COPY=on` i `.env` och kör `docker compose -f docker-compose.prod.yml up -d backup`. Den startar kl. 01–06,
+   börjar inga nya objekt efter kl. 07 (resten nästa natt) och pausar på tävlingsdygnet. Något som tagits bort ur förrådet glöms
+   i kopian först `OTID_STORE_KEEP_DELETED_DAYS` dygn senare. Första gången går allt över (8,9 GB i dag); prova direkt med
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec backup sh /store-copy.sh run --now
+   docker compose -f docker-compose.prod.yml logs backup | grep Förrådskopian
+   docker compose -f docker-compose.prod.yml exec backup sh /store-copy.sh status
+   docker compose -f docker-compose.prod.yml run --rm --entrypoint restic backup snapshots --host otid-forrad --compact | tail
+   ```
+
+**Bevakningen:** veckorapporten (under Disken) och `map-store status` visar versionerna och senaste lyckade kopian. Larmet
+«förrådets skydd» kommer när versionerna är av medan förrådet är i bruk, när kopian inte lyckats på två dygn (inte när den
+pausat för ett tävlingsdygn) eller när den aldrig lyckats och tre försök i rad misslyckats.
+
+**Hämta tillbaka ett borttaget eller överskrivet objekt ur versionerna** (inom 30 dygn). Med `aws` (eller `mc`, `s3cmd`) på din
+dator eller servern, med samma uppgifter som `OTID_ARCHIVE_*` (`aws configure` med nyckeln och hemligheten, region `hel1` el. likn.):
+
+```bash
+B="$OTID_ARCHIVE_BUCKET"; E="https://$OTID_ARCHIVE_ENDPOINT"; K="map-content/<sha256>"   # nyckeln: innehållets sha256
+aws s3api list-object-versions --endpoint-url "$E" --bucket "$B" --prefix "$K"
+# Borttaget: ta bort raderingsmarkören (DeleteMarkers, IsLatest=true) – då är den senaste versionen aktuell igen:
+aws s3api delete-object --endpoint-url "$E" --bucket "$B" --key "$K" --version-id <raderingsmarkörens VersionId>
+# Överskrivet (andra nycklar än map-content/, som aldrig skrivs över): kopiera den gamla versionen till aktuell:
+aws s3api copy-object --endpoint-url "$E" --bucket "$B" --key "$K" --copy-source "$B/$K?versionId=<VersionId>"
+```
+
+Står innehållets rad i databasen som `GONE` (återskapbart, M4) eller saknas den, återskapas den inte av detta; ett innehåll som
+fortfarande har sin rad (`STORE`) läses som vanligt när objektet är tillbaka (mellanlagret kontrollerar sha256). Hittar du inte
+nyckeln: `select sha256, stored_in from map_content where content_id = '<id>'` i databasen.
+
+**Återställ hela förrådet ur kopian efter ett haveri** (bucketen borta eller tömd), tillsammans med databasen:
+
+1. Skaffa en bucket (samma eller en ny, gärna med versionerna på) och sätt `OTID_ARCHIVE_*` i `.env` till den. Starta med
+   `OTID_STORE_MODE=off` tills förrådet är tillbaka, så att inget nytt laddas upp under tiden.
+2. Återställ databasen och kartinnehållet i dumparna enligt [Återställa](#återställa) (på en ny server [Till en ny
+   server](#till-en-ny-server); `restic restore` hämtar dumparna och `map-content/`).
+3. Lägg tillbaka objekten ur kopian (ett i taget via `./backups/.store-restore`, kontrollerat mot sha256; kan köras igen och tar
+   bara det som saknas):
+
+   ```bash
+   docker compose -f docker-compose.prod.yml run --rm --entrypoint sh backup /store-copy.sh restore --dry-run
+   docker compose -f docker-compose.prod.yml run --rm --entrypoint sh backup /store-copy.sh restore
+   ```
+
+   Den lägger tillbaka den senaste kopian av varje objekt, också sådant som tagits bort men ännu väntar på sina dygn (en äldre
+   dump kan peka på det; det som ingen pekar på blir kvar som skräp i bucketen).
+4. Sätt `OTID_STORE_MODE=on` och `docker compose -f docker-compose.prod.yml up -d`. Webben återkopplar det som flyttats efter
+   dumpen inom tio minuter (`logs web | grep Återkopplat`), och `map-store status` ska visa allt i förrådet. Det som laddats upp
+   efter nattens kopia men före haveriet finns inte i kopian: `Kartinnehåll saknas` vid läsningen gäller bara det.
+5. Kör `map-store protect` mot den nya bucketen och låt `OTID_STORE_COPY=on` stå kvar.
 
 ### Flytten till förrådet (PLAN.md steg M3)
 
@@ -1260,6 +1336,8 @@ inte skickar vidare (markerade "ej i compose") gäller i drift först när de l�
 | `OTID_GEO_OTIDGEO` | `on` i `docker-compose.prod.yml` (öppen utan värde) | `off` spärrar O-Tids egen lasermotor (otidgeo): alla nya laserkörningar går med Karttapullautin och valet döljs i panelen och guiden. Öppen igen sedan 2026-12-01 som «experimentell» med Karttapullautin som förval; sätt `off` i `.env` och starta om web för att spärra den. |
 | `OTID_MAP_QUOTA_ACCOUNT_MB`, `OTID_MAP_QUOTA_TOTAL_MB` | 5120, 20480 (med förrådet 1 048 576) | Kartornas kvot per konto (kartfiler och, sedan ADR-0232, kartprojektens ritade objekt) och för installationen; 0 = ingen gräns. Enskilda konton och totalgränsen ändras på superadminsidan under "Lagring och laserrutor" ([Kartornas lagring](#kartornas-lagring)). |
 | `OTID_STORE_MODE` | off | `on` = nytt kartinnehåll sparas i förrådet (objektlagringen, `OTID_ARCHIVE_*`) i stället för i databasen ([Förrådet](#förrådet-och-mellanlagret-adr-0229)). |
+| `OTID_STORE_KEEP_DELETED_DAYS` | 30 | Dygn som borttagna och överskrivna versioner sparas i bucketen (`map-store protect`) och borttaget i förrådets kopia ([Skydd för förrådet](#skydd-för-förrådet-versioner-och-kopia-utanför-servern)). Bara web och backup. |
+| `OTID_STORE_COPY` | off | `on` = backuptjänsten kopierar förrådet varje natt till `RESTIC_REPOSITORY` (kräver `RESTIC_*` och `OTID_ARCHIVE_*`) ([Skydd för förrådet](#skydd-för-förrådet-versioner-och-kopia-utanför-servern)). |
 | `OTID_STORE_MIGRATE`, `_HOURS`, `_RUN_MB`, `_GRACE_HOURS` | on, 1-6, 2048, 24 | Flytten av befintligt kartinnehåll till förrådet ([Flytten](#flytten-till-förrådet-plan-md-steg-m3)). |
 | `OTID_MAP_PROJECT_ARCHIVE` | on med förrådet (`OTID_STORE_MODE=on`), annars off | Kartprojektens historik och vilande projekt till förrådet varje timme: `on`, `log` (skriver bara vad som skulle ha flyttats) eller `off` ([Kartprojektens historik](#kartprojektens-historik-och-vilande-projekt-adr-0233)). |
 | `OTID_MAP_PROJECT_HISTORY_HOURS`, `OTID_MAP_PROJECT_SLEEP_DAYS` | 1, 14 | Historik äldre än så många timmar flyttas; projekt orörda så många dygn söver. |

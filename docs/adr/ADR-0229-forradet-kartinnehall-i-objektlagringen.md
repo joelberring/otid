@@ -241,3 +241,52 @@ konto med klubbens kartor och så att materialet ligger kvar när någon lämnar
   återskapbart: det räknas inte mot kontots gräns för återskapbart, `storeMapContent` med `clubId` sparar utan recept och gör
   befintligt återskapbart innehåll vanligt, och 'GONE' räknas varken mot konto, klubb eller installation. `storeMapContent` tar
   `{ clubId, recipe }` som sista argument (`StoreOptions`).
+
+## Tillägg 2026-12-06: skydd för förrådet
+
+Ägaren 2026-12-06: «Skydd för förrådet». Förrådet har 2 217 innehåll (8,9 GB) och snart kartprojektens historik och vilande
+kartprojekt, men säkerhetskopian (pg_dump och restic-kopian av `./backups`) tar inte med det (beslut 7). Ett fel i O-Tid, en
+läckt nyckel eller ett haveri hos Hetzner kunde alltså ta kartinnehåll som inte finns någon annanstans.
+
+- **Hetzner stöder versioner** (kontrollerat i Hetzners dokumentation 2026-12-06): bucket versioning, livscykelregler med
+  `NoncurrentVersionExpiration` (bara `NoncurrentDays`), `Expiration` med `ExpiredObjectDeleteMarker` och Object Lock. Object Lock
+  måste väljas när bucketen skapas och går inte att slå på i efterhand, så det väljs inte (det skulle kräva en ny bucket och en
+  flytt). En ändring av bucketens inställningar kan enligt Hetzner gälla ojämnt i upp till 15 minuter.
+- **Beslut: versioner och livscykel** med kommandot `node superadmin.mjs map-store protect` (inte automatiskt vid start: det är
+  en ändring av bucketen som ägaren gör en gång). Det slår på versionerna och lägger tre regler med egna id:n:
+  `otid-behall-borttaget` (hela bucketen, icke-aktuella versioner bort efter `OTID_STORE_KEEP_DELETED_DAYS`, förval 30 dygn),
+  `otid-raderingsmarkorer` (ensamma raderingsmarkörer bort) och `otid-ra-laserdata` (`raw-laser/`: aktuella efter 8 dygn och
+  icke-aktuella efter 1 dygn, så att versionerna inte sparar stora LAZ-zippar en månad). Andra regler i bucketen behålls (anropet
+  ersätter annars hela listan). Samma signering som förrådet (AWS Signature Version 4 i `map-archive-store.ts`), inget SDK.
+  Med versionerna på blir O-Tids egna borttagningar (släppt innehåll efter `OTID_ARCHIVE_ORPHAN_DAYS`, återskapbart som tagits
+  bort, M4) raderingsmarkörer, och objektet går att hämta tillbaka i 30 dygn till. Det kostar lagring för det borttagna i 30 dygn.
+- **Versionerna skyddar inte mot allt:** samma nycklar som O-Tid använder kan ta bort en version för gott, och Hetzner raderar
+  allt när avtalet sägs upp. Därför också en kopia utanför bucketen.
+- **Beslut: kopian utanför servern** körs i backuptjänsten (`deploy/store-copy.sh`), inte i webben: den har redan restic, målet
+  (`RESTIC_REPOSITORY`) och lösenordet, så inget nytt mål eller nya nycklar behövs, och kopian blir krypterad. Den slås på med
+  `OTID_STORE_COPY=on` (förval off: utan den görs ingen kopia och allt fungerar som förut). En gång per natt (startar kl. 01–06,
+  börjar inga nya objekt efter kl. 07, fortsätter nästa natt) listas bucketen (ListObjectsV2 med `curl --aws-sigv4`, utan
+  `raw-laser/`) och restics lista (ögonblicksbilder med värden `otid-forrad`), och det som saknas kopieras **ett objekt i taget**
+  med `restic backup --stdin-from-command` (curl strömmar objektet till restic; inget hamnar på serverns disk). Objektet
+  kontrolleras på vägen (längd och, för `map-content/<sha256>`, sha256); misslyckas något sparar restic ingen ögonblicksbild.
+  Varje objekt blir en ögonblicksbild med filnamnet = nyckeln (`/` skrivet `%2F`; restic 0.18 klarar inte en katalog i
+  `--stdin-filename`) och taggarna `etag:` och `size:`, så att listan går att läsa ur restic också på en ny server. Inkrementellt:
+  nyckel och etag jämförs, och innehållet är adresserat och ändras aldrig. Övervägt: rclone (en process, snabbare listning) men det
+  kräver ett nytt mål och en egen kryptering; restic per objekt startar en process per objekt (läser restics index varje gång), vilket
+  räcker för några tusen objekt per natt och bara den första natten.
+- **Fördröjd radering i kopian:** en ögonblicksbild vars objekt inte längre finns i bucketen (eller har skrivits över) märks med
+  tiden (`.store-copy/gone` i backupkatalogen) och glöms först `OTID_STORE_KEEP_DELETED_DAYS` dygn senare; datan frigörs av den
+  dagliga `restic forget --prune` i `backup.sh` (som bara gallrar sina egna ögonblicksbilder, värden `otid`). Försvinner tillståndsfilen
+  börjar väntan om (åt det säkra hållet).
+- **Tävlingsdygnet** (ADR-0178, samma regel som `raceDayNow`, frågad med psql): ingen kopia; status `raceday`. Backuptjänstens
+  restic-anrop tar ett gemensamt lås (`.restic.lock`), så att timdumpens kopia och förrådets kopia aldrig kör restic samtidigt i
+  tjänstens 128 MB.
+- **Bevakningen:** skriptet skriver `.store-copy-status` (`ok`, `partial`, `raceday`, `fail` eller `off`, senast lyckad, antal,
+  byte, kvar, misslyckade i rad). Webbens bevakning läser den och versionerna (två GET på bucketen per varv, bara när förrådet är i
+  bruk och svarar) och larmar med den nya sorten `STORE_PROTECTION` (ingen egen migration: formvillkoret i migration 0162, ADR-0232, rymmer den) när versionerna är av eller pausade, när kopian
+  inte lyckats på 48 timmar (inte under tävlingsdygnets paus) eller när den aldrig lyckats och tre försök i rad misslyckats.
+  Veckorapporten och `map-store status` visar läget.
+- **Återställning:** `sh /store-copy.sh restore [--dry-run]` lägger tillbaka varje objekt i kopian som saknas i bucketen (kan vara
+  en ny bucket), ett i taget via disken, med sha256 i uppladdningen. Stegen står i docs/drift.md (Skydd för förrådet).
+- Kvar: inte provat mot Hetzner (versionerna, livscykeln) eller i backupavbildningen (registret gick inte att nå här); skriptet är
+  provat lokalt mot en falsk objektlagring med restic 0.18.0.

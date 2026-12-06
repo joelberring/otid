@@ -8,7 +8,7 @@ import { createOrganizerEvent } from "../../src/organizer-events";
 import { setMapArchiveStore } from "../../src/map-archive-store";
 import { serverWatchSettings } from "../../src/server-report";
 import {
-  collectServerSnapshot, readHost, readStoreHealth, runServerWatch, superadminRecipients, type HostReadings, type ServerMessage
+  collectServerSnapshot, readHost, readStoreHealth, readStoreProtectionReading, runServerWatch, superadminRecipients, type HostReadings, type ServerMessage
 } from "../../src/server-status";
 import { registerTestAccount } from "./accounts";
 
@@ -181,4 +181,23 @@ describe("ADR-0216: serverrapporten och larmen", () => {
     const alerts = sent.filter(row => !row.message.subject.includes("veckorapport"));
     expect(alerts.map(row => row.recipients.length)).toEqual([3, 3]);
   }, 60_000);
+
+  it("ADR-0229 tillägg 2026-12-06: förrådets skydd läses (versionerna och kopians status) och larmsorten STORE_PROTECTION får sparas", async () => {
+    const backupDir = join(dir, "skydd-backups");
+    await mkdir(backupDir, { recursive: true });
+    const env = { OTID_BACKUP_DIR: backupDir, OTID_ARCHIVE_ENDPOINT: "s3.exempel.test", OTID_ARCHIVE_BUCKET: "b", OTID_ARCHIVE_ACCESS_KEY: "a",
+      OTID_ARCHIVE_SECRET_KEY: "s" };
+    expect(await readStoreProtectionReading(env, null)).toBeNull();
+    expect(await readStoreProtectionReading(env, { error: "403" })).toBeNull();
+    const epoch = Math.floor(now.getTime() / 1000);
+    await writeFile(join(backupDir, ".store-copy-status"), `${epoch}\tok\tklar\t${epoch}\t2\t350000\t0\t0\n`);
+    const reading = await readStoreProtectionReading(env, { error: null }, async () => ({ versioning: "Off", keepDeletedDays: null, riskyRules: [] }));
+    expect(reading).toMatchObject({ versioning: "Off", error: null, copy: { result: "ok", objects: 2 } });
+    const failed = await readStoreProtectionReading(env, { error: null }, async () => { throw new Error("Förrådet: läsningen av versionerna misslyckades (403)"); });
+    expect(failed).toMatchObject({ versioning: null, error: "Förrådet: läsningen av versionerna misslyckades (403)" });
+    await pool.query("delete from server_notice where kind = 'STORE_PROTECTION'");
+    await pool.query("insert into server_notice (kind, alerted) values ('STORE_PROTECTION', true)");
+    await pool.query("insert into server_notice_log (id, kind, status, detail, recipients, sent_at) values ($1, 'STORE_PROTECTION', 'ALERT', 'x', 1, now())",
+      [randomUUID()]);
+  });
 });

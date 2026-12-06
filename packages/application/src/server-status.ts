@@ -8,7 +8,8 @@ import { localRaceDate } from "@o-tid/domain";
 import type { DbExecutor } from "./snapshot";
 import { mapStorageQuota, mapStorageUsage } from "./map-content";
 import { diskBrakeState, readDisk } from "./disk-brake";
-import { mapArchiveStore } from "./map-archive-store";
+import { archiveConnection, mapArchiveStore } from "./map-archive-store";
+import { readStoreCopyStatus, readStoreProtection, type StoreProtection, type StoreProtectionReading } from "./map-store-protection";
 import { storeMode } from "./map-store";
 import { usableMapCacheDir } from "./map-cache";
 import { geoServerProblem } from "./geo-server";
@@ -204,15 +205,35 @@ export async function readStoreHealth(env: Partial<Record<string, string | undef
   }
 }
 
+/**
+ * ADR-0229 tillägg 2026-12-06: förrådets skydd, bara när förrådet är i bruk och svarar (annars larmar STORE redan). Versionerna
+ * läses med två GET på bucketen (ändrar inget); kopians status läses ur backupkatalogen (`deploy/store-copy.sh`).
+ */
+export async function readStoreProtectionReading(env: Partial<Record<string, string | undefined>>, store: { error: string | null } | null,
+  read?: () => Promise<StoreProtection>): Promise<StoreProtectionReading | null> {
+  if (!store || store.error) return null;
+  const copy = await readStoreCopyStatus(hostPaths(env).backupDir);
+  const connection = archiveConnection(env);
+  try {
+    if (!connection && !read) throw new Error("uppgifterna OTID_ARCHIVE_* är inte fullständiga");
+    const protection = await (read ? read() : readStoreProtection(connection!));
+    return { versioning: protection.versioning, keepDeletedDays: protection.keepDeletedDays, error: null, copy };
+  } catch (error) {
+    return { versioning: null, keepDeletedDays: null, error: (error instanceof Error ? error.message : String(error)).replace(/\s+/g, " ").slice(0, 200), copy };
+  }
+}
+
 export async function collectServerSnapshot(db: Database, host: HostReadings, now: Date,
   env: Partial<Record<string, string | undefined>> = process.env): Promise<ServerSnapshot> {
   const database = await readDatabaseSizes(db);
   const usage = await mapStorageUsage(db, null);
   const counts = await readServerCounts(db, now);
   const store = await readStoreHealth(env);
+  const storeProtection = await readStoreProtectionReading(env, store);
   const geo = await geoServerProblem(db, now, env);
   const brake = await diskBrakeState({ env, now });
-  return { at: now, ...host, database, maps: { storedBytes: usage.totalBytes, quotaBytes: mapStorageQuota(env).totalBytes }, counts, store, geo, brake };
+  return { at: now, ...host, database, maps: { storedBytes: usage.totalBytes, quotaBytes: mapStorageQuota(env).totalBytes }, counts, store,
+    storeProtection, geo, brake };
 }
 
 // ---- Varvet

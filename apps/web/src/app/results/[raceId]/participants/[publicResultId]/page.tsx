@@ -18,6 +18,6 @@ export default async function PublicResultDetailPage({ params }: { params: Promi
   return <main className="stack public-page public-list-page" data-race-subpage>
     <PreviewBanner access={access} language={language} />
     <RaceSubpageHead raceId={raceId} current="results" language={language} />
-    <PublicResultDetail raceId={raceId} publicResultId={publicResultId} initial={detail.response} />
+    <PublicResultDetail raceId={raceId} publicResultId={publicResultId} initial={detail.response} routeUpload={access === "PUBLIC"} />
   </main>;
 }

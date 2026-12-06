@@ -75,7 +75,7 @@ describe("publika sökvägar (ADR-0177): en lista i koden och i deploy/Caddyfile
     for (const pattern of PUBLIC_READ_PATHS) expect(isPublic(pattern.replaceAll("*", "x")), pattern).toBe(true);
     const isRead = (requestPath: string) => PUBLIC_READ_PATHS.some(pattern => caddyPathMatches(pattern, requestPath));
     for (const sample of ["/results/x", "/results/x/splits", "/starts/x", "/t/abc123", "/t/abc123/live", "/api/public/races/x/results",
-      "/api/public/races/x/result-events", "/api/races/x/start-list", "/_next/static/chunks/a.js", "/icons/a.png"]) expect(isRead(sample), sample).toBe(true);
+      "/api/public/races/x/result-events", "/api/public/races/x/results/y/gps-route", "/api/races/x/start-list", "/_next/static/chunks/a.js", "/icons/a.png"]) expect(isRead(sample), sample).toBe(true);
     // Mitt O-Tid, gruppernas och festens sidor, kartritarens länk, AI-kopplingen och allt som inte är publikt stannar som förut.
     for (const sample of ["/", "/g/x", "/fest/x", "/kartfel/x", "/kod", "/api/public/map-link/x", "/api/public/pictures/event/x", "/api/mcp",
       "/organizer", "/admin/x/speaker", "/api/admin/races/x/administrator/speaker-board", "/api/map-link/x/reply", "/readout/"]) {

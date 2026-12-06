@@ -68,6 +68,7 @@ export * from "./map-bundles";
 export * from "./rogaining";
 export * from "./race-map";
 export * from "./race-map-source";
+export * from "./public-route-upload";
 export * from "./radio";
 export * from "./public-live";
 export * from "./race-copy";

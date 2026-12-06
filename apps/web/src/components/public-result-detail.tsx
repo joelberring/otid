@@ -16,6 +16,7 @@ import { forkingEn } from "../i18n/forking-en";
 import { RunnerForking } from "./forking/runner-forking";
 import { PublicRunnerControlMap } from "./control-map/runner-control-map";
 import { Facts } from "./ui";
+import { PublicRouteUpload } from "./public-route-upload";
 
 function duration(milliseconds?: number) {
   if (milliseconds === undefined) return "–";
@@ -32,8 +33,10 @@ function resultClass(status: PublicResultDetailResponse["result"]["status"]): st
   return "result-dns";
 }
 
-export function PublicResultDetail({ raceId, publicResultId, initial }: {
+export function PublicResultDetail({ raceId, publicResultId, initial, routeUpload = false }: {
   raceId: string; publicResultId: string; initial: PublicResultDetailResponse;
+  /** Ägaren 2026-12-06: «Ladda upp GPS-spår (GPX)» utan inloggning; bara när tävlingen är publicerad (inte i förhandsvisningen). */
+  routeUpload?: boolean;
 }) {
   const variantText = useTexts(courseVariantsSv, courseVariantsEn);
   const text = useTexts(publicResultSv, publicResultEn), listTexts = useListTexts(), forking = useTexts(forkingSv, forkingEn);
@@ -133,5 +136,6 @@ export function PublicResultDetail({ raceId, publicResultId, initial }: {
         <span><strong>{text.total}</strong> {duration(split.elapsedMs)}</span>
       </li>)}
     </ol></details>}
+    {routeUpload && <PublicRouteUpload raceId={raceId} publicResultId={publicResultId} className={result.className} />}
   </article>;
 }

@@ -1,0 +1,5 @@
+/* Ägaren 2026-12-06: «Ladda upp GPS-spår (GPX)» på löparens resultatsida. */
+.box { display: grid; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.form { display: grid; gap: 12px; justify-items: start; }
+.help { margin: 0; color: var(--muted); font-size: var(--text-sm); }

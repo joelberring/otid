@@ -40,8 +40,8 @@ type Problem = { status: "problem"; problem: RaceMapProblem; quota?: MapQuotaExc
 const fileName = (value: string, fallback: string) => value.replace(/\p{Cc}/gu, "").trim().slice(0, 200) || fallback;
 const iso = (value: Date) => value.toISOString();
 
-/** Sträckorna som rutten har ett vägval på, och hur många sträckor löparen har. */
-function coverage(points: readonly RoutePoint[], timing: PublicResultTiming | undefined): { coveredLegs: number; legs: number; covered: string[] } {
+/** Sträckorna som rutten har ett vägval på, och hur många sträckor löparen har. Också den publika uppladdningen. */
+export function routeCoverage(points: readonly RoutePoint[], timing: PublicResultTiming | undefined): { coveredLegs: number; legs: number; covered: string[] } {
   if (!timing || timing.startMs === null) return { coveredLegs: 0, legs: 0, covered: [] };
   const legs = runnerLegs(timing.splits, timing.elapsedMs);
   const covered = routeLegs(points, timing.startMs, legs);
@@ -103,7 +103,7 @@ export async function readRaceMapStateAsAdmin(db: Database, input: Authenticatio
       runners: runners.map(runner => ({ entryId: runner.entryId, name: `${runner.givenName} ${runner.familyName}`, className: runner.className,
         club: runner.club?.trim() || null })),
       routes: routes.map(route => {
-        const { coveredLegs, legs } = coverage(route.points, timings.get(route.entryId));
+        const { coveredLegs, legs } = routeCoverage(route.points, timings.get(route.entryId));
         return { entryId: route.entryId, fileName: route.fileName, pointCount: route.pointCount, startsAt: iso(route.startsAt),
           endsAt: iso(route.endsAt), uploadedAt: iso(route.uploadedAt), coveredLegs, legs };
       })
@@ -241,7 +241,7 @@ export async function saveParticipantRouteAsAdmin(db: Database,
     await audit(tx, input.raceId, input.entryId, actorId, "PARTICIPANT_ROUTE_SAVED", { fileName: values.fileName, sha256: values.sha256,
       pointCount: values.pointCount });
     const timing = (await publicResultTimings(tx, input.raceId, { includeRelay: true })).find(row => row.entryId === input.entryId);
-    const { coveredLegs, legs } = coverage(points, timing);
+    const { coveredLegs, legs } = routeCoverage(points, timing);
     // Användartestet 2026-11-12: tiderna, så att webben kan säga varför en rutt inte täcker någon sträcka.
     const run = timing?.startMs != null ? { runStartsAt: iso(new Date(timing.startMs)),
       ...(timing.elapsedMs != null ? { runEndsAt: iso(new Date(timing.startMs + timing.elapsedMs)) } : {}) } : {};
@@ -383,7 +383,7 @@ export async function readPublicRouteIndex(db: Database, raceId: string): Promis
     const legs: Record<string, string[]> = {};
     for (const route of routes) {
       const timing = timings.get(route.entryId);
-      const { covered } = coverage(route.points, timing);
+      const { covered } = routeCoverage(route.points, timing);
       if (timing && covered.length > 0) legs[timing.publicResultId] = covered;
     }
     return { legs };

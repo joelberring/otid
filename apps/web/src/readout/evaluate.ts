@@ -1,5 +1,5 @@
 import type { ReadoutPackage, SportidentReadoutPayload } from "@o-tid/contracts";
-import { cardPunchList, courseVariantForReadout, excludedVariantsFitting, wrongMapVariants, evaluateCardReadout, evaluateReadoutForEntry, okWithoutSplits, prepareReadoutForEvaluation, startPunchNote, teamSprintChangeoverProblem, type CardPunchList, type EvaluationResult,
+import { cardPunchList, courseVariantForReadout, excludedVariantsFitting, wrongMapVariants, evaluateCardReadout, evaluateReadoutForEntry, okWithoutSplits, prepareReadoutForEvaluation, startPunchNote, withCourseFromPunches, teamSprintChangeoverProblem, type CardPunchList, type EvaluationResult,
   type RaceSnapshot, type RogainingScore, type StartPunchNote, type TeamSprintEachLegPart } from "@o-tid/domain";
 import { localRelay, relaySnapshot, routeTeamSprintLocally, type LocalRelay } from "./relay";
 import type { QueuedRegistration } from "./store";
@@ -84,6 +84,26 @@ export function samePayloadContent(left: Pick<SportidentReadoutPayload, "cardNum
  * någon annanstans). En koppling släpper deltagarens tidigare bricka, som på servern.
  */
 export function withLocalRegistrations(pkg: ReadoutPackage, registrations: readonly QueuedRegistration[]): ReadoutPackage {
+  const withCourses = withLocalCourses(pkg, registrations);
+  return withLocalEntries(withCourses, registrations);
+}
+
+/**
+ * «Ny bana från stämplingarna» (ägaren 2026-12-06): banor och klasser som skapats här men som paketet inte har än, med samma
+ * id:n som servern får. Nästa bricka med samma stämplingar hittar då banan i den vanliga bästa-passningen även utan nät. En
+ * avvisad begäran räknas inte; när paketet har klassen (servern har tagit emot) gäller paketet.
+ */
+function withLocalCourses(pkg: ReadoutPackage, registrations: readonly QueuedRegistration[]): ReadoutPackage {
+  let snapshot = pkg.raceSnapshot as RaceSnapshot;
+  for (const row of registrations) {
+    const request = row.request;
+    if (row.status === "rejected" || "target" in request || !request.newCourse) continue;
+    snapshot = withCourseFromPunches(snapshot, { ...request.newCourse, classId: request.classId, createdAt: row.createdAt });
+  }
+  return snapshot === pkg.raceSnapshot ? pkg : { ...pkg, raceSnapshot: snapshot as ReadoutPackage["raceSnapshot"] };
+}
+
+function withLocalEntries(pkg: ReadoutPackage, registrations: readonly QueuedRegistration[]): ReadoutPackage {
   const snapshot = pkg.raceSnapshot;
   const known = new Set(snapshot.cardAssignments.filter((assignment) => assignment.active).map((assignment) => assignment.cardNumber));
   const classes = new Set(snapshot.classes.map((raceClass) => raceClass.id));

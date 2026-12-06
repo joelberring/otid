@@ -22,9 +22,11 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export async function readReadoutPackageAsAdmin(
   db: Database, input: Proof, now = new Date()
 ): Promise<Failure | { status: "ok"; response: ReadoutPackage }> {
+  let viewerRole = input.authorized?.role;
   if (!input.authorized || input.authorized.raceId !== input.raceId) {
     const auth = await requireRaceRole(db, { ...input, role: "FUNCTIONARY" }, now);
     if (auth.status !== "authenticated") return auth;
+    viewerRole = auth.principal.role;
   }
   const response = await db.transaction(async (tx) => {
     await lockRaceForSnapshot(tx, input.raceId);
@@ -45,7 +47,8 @@ export async function readReadoutPackageAsAdmin(
     return readoutPackageSchema.parse({
       formatVersion: 1, raceId: raceSnapshot.race.id, packageVersion: raceSnapshot.race.snapshotVersion,
       resultEngineVersion: RESULT_ENGINE_VERSION, event, raceSnapshot, ...(relay ? { relay } : {}), publicLinks,
-      ...(runnerLookup ? { runnerLookup } : {}), readOutEntryIds, massStarts, ...(party ? { party } : {}), fetchedAt: now.toISOString()
+      ...(runnerLookup ? { runnerLookup } : {}), readOutEntryIds, massStarts, ...(party ? { party } : {}),
+      ...(viewerRole ? { viewerRole } : {}), fetchedAt: now.toISOString()
     });
   });
   return { status: "ok", response };

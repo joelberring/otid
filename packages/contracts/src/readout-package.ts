@@ -276,6 +276,11 @@ export const readoutPackageSchema = z.object({
     .max(STATION_PACKAGE_LIMITS.classes).optional(),
   /** Fest (PLAN.md steg 40): festens start och varorna, så att bardisken räknar köpen utan nät. Bara för en fest. */
   party: partyPackageSchema.optional(),
+  /**
+   * Den inloggades roll på tävlingen (ägaren 2026-12-06): «Ny bana från stämplingarna» visas bara för ADMIN; servern
+   * kontrollerar ändå. Saknas i paket från före ändringen (= som funktionär).
+   */
+  viewerRole: z.enum(["ADMIN", "FUNCTIONARY"]).optional(),
   fetchedAt: z.iso.datetime({ offset: true })
 }).strict().superRefine((value, context) => {
   if (value.raceId !== value.raceSnapshot.race.id) {

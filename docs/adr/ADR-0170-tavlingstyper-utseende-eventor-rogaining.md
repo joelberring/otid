@@ -151,6 +151,22 @@ anmälningsstopp är en vecka innan om inte man fyller i något annat»).
   ej start sattes) och «Låt stå som ej start» (`entry.dns_kept_at`, visas inte igen), en löpare i taget med tvåstegsknapp. Ej
   start-revisionen står kvar. Bara administratören. Översiktens status visar inte panelen.
 
+Tillägg 2026-12-06 («Ny bana från stämplingarna», PLAN.md steg 29 punkt 5, ägaren: «som i MeOS … små tävlingar utan banor i
+förväg»; grenen `bana-fran-bricka`, läggs ut efter Stockholm by Night):
+- Knappen står i avläsningens dialog för okänd bricka, bara för admin (paketets `viewerRole`). Förslaget är brickans koder i
+  stämplingsordning (`courseCodesFromPunches`: samma stämplingar som bedömningen, bara mellan start och mål, dubbelstämpling i rad
+  ihopslagen; start och mål är inte kontroller), namnet «Bana N» och klassen «Öppen» (eller «Öppen 2» …), båda redigerbara.
+- Klassen är alltid ny (startstämpling) och får banan. En befintlig klass kan inte väljas: varje klass har en bana
+  (`class.course_version_id` NOT NULL) och en individuell löpare kan inte ha en egen bana (`entry.courseVersionId` finns bara för
+  stafettsträckor); att byta en befintlig klass bana vore att redigera klassen och räkna om alla i den. Felstämplingar stryks inte
+  här; banan redigeras efteråt och de avlästa räknas om (`EXPLICIT_RECALCULATION`).
+- Utan nät: banan och klassen följer med direktanmälans köade begäran (`newCourse` med klientens id:n för bana, banversion och
+  klass), så ordningen och idempotensen är direktanmälans (begärans id; samma id:n = samma bana och klass, ett id i ett annat lopp
+  är en konflikt, ett upptaget namn får nästa lediga nummer). Ingen ny tabell eller migration. Lokalt läggs banan och klassen in i
+  paketet ur kön (`withCourseFromPunches`), så nästa bricka hittar banan i bästa-passningen. En begäran som väntar på servern
+  håller kvar senare anmälningar till samma klass. Servern kräver admin (`requireRaceRole` → 403 för funktionären, som bara
+  avvisar den begäran i kön).
+
 ### 5. Rogaining
 Ny klasstyp med tidsgräns och poäng per kontroll. Löparen stämplar valfria
 kontroller; resultat = summan av unika kontrollers poäng minus straffpoäng per

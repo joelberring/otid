@@ -174,7 +174,22 @@ export const readoutText = {
     choose: (label: string) => `Välj ${label}`,
     linkPending: (name: string, className: string) => `Brickan kopplas till ${name} (${className}) här. Skickas när nätet finns.`,
     linkStored: (name: string, className: string) => `Brickan är kopplad till ${name} (${className}).`,
-    linkRejected: (name: string) => `Brickan kunde inte kopplas till ${name} (har hen redan läst ut, eller bytt klass?). Rätta under Hantera tävling.`
+    linkRejected: (name: string) => `Brickan kunde inte kopplas till ${name} (har hen redan läst ut, eller bytt klass?). Rätta under Hantera tävling.`,
+    // «Ny bana från stämplingarna» (ägaren 2026-12-06): bara för admin.
+    newCourse: "Ny bana från stämplingarna",
+    newCourseTitle: "Ny bana från brickans stämplingar",
+    newCourseHelp: "Banan och klassen skapas här och skickas före anmälan, även utan nät. Banan kan redigeras efteråt; då räknas resultaten om.",
+    newCourseName: "Banans namn", newCourseClass: "Ny klass",
+    newCourseCodes: (codes: readonly number[]) => `Kontroller: ${codes.join(" – ")} (start och mål som vanligt)`,
+    newCourseNoPunches: "Brickan har inga kontrollstämplingar att göra en bana av.",
+    newCourseClassNote: "Klassen skapas med startstämpling och får banan. En befintlig klass har redan en bana och kan inte väljas här.",
+    newCourseSubmit: "Skapa banan och anmäl",
+    newCourseCancel: "Välj klass i stället",
+    newCourseNameMissing: "Skriv ett namn",
+    newCoursePending: (name: string, courseName: string, className: string) =>
+      `${name} är anmäld i ${className} på ${courseName} här. Banan, klassen och anmälan skickas när nätet finns.`,
+    newCourseStored: (name: string, courseName: string, className: string) => `${name} är anmäld i ${className} på den nya banan ${courseName}.`,
+    newCourseRejected: (name: string) => `Banan och anmälan av ${name} togs inte emot av servern (bara administratörer kan skapa banor). Lägg upp banan under Hantera tävling.`
   },
   // Gafflad bana (ADR-0169 beslut 2).
   variant: (code: string) => `Variant ${code}`,

@@ -11,6 +11,7 @@ export * from "./decision-carry";
 export * from "./decision-review";
 export * from "./evaluate-card-readout";
 export * from "./station-corrections";
+export * from "./course-from-punches";
 export * from "./card-punch-list";
 export * from "./out-of-competition";
 export * from "./result-approval";

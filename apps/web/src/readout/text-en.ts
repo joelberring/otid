@@ -154,7 +154,21 @@ export const readoutTextEn: Texts<typeof readoutText> = {
     choose: label => `Choose ${label}`,
     linkPending: (name, className) => `The card is linked to ${name} (${className}) here. Sent when there is a network.`,
     linkStored: (name, className) => `The card is linked to ${name} (${className}).`,
-    linkRejected: name => `The card could not be linked to ${name} (have they already read out, or changed class?). Correct it under Manage event.`
+    linkRejected: name => `The card could not be linked to ${name} (have they already read out, or changed class?). Correct it under Manage event.`,
+    newCourse: "New course from the punches",
+    newCourseTitle: "New course from the card's punches",
+    newCourseHelp: "The course and the class are created here and sent before the entry, even without a network. The course can be edited afterwards; the results are then recalculated.",
+    newCourseName: "Course name", newCourseClass: "New class",
+    newCourseCodes: codes => `Controls: ${codes.join(" – ")} (start and finish as usual)`,
+    newCourseNoPunches: "The card has no control punches to make a course from.",
+    newCourseClassNote: "The class is created with punch start and gets the course. An existing class already has a course and cannot be chosen here.",
+    newCourseSubmit: "Create the course and enter",
+    newCourseCancel: "Choose a class instead",
+    newCourseNameMissing: "Enter a name",
+    newCoursePending: (name, courseName, className) =>
+      `${name} is entered in ${className} on ${courseName} here. The course, the class and the entry are sent when there is a network.`,
+    newCourseStored: (name, courseName, className) => `${name} is entered in ${className} on the new course ${courseName}.`,
+    newCourseRejected: name => `The server did not accept the course and the entry of ${name} (only administrators can create courses). Set up the course under Manage event.`
   },
   variant: code => `Variant ${code}`,
   variantGuessed: code => `Variant ${code} (from the punches)`,

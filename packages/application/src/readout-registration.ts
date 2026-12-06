@@ -13,6 +13,7 @@ import { cardAlreadyReadOutBy } from "./card-reuse";
 import { assignCard, linkUnresolvedReadout } from "./card-assignment";
 import { latestResultReadAt, latestUnresolvedReadout } from "./readout-lookup";
 import { directEntryStartTime } from "./start-draw-basis";
+import { ensureReadoutCourse, type ReadoutCreatedCourse } from "./readout-new-course";
 
 export { latestResultReadAt, latestUnresolvedReadout, readoutsWithResults } from "./readout-lookup";
 
@@ -45,6 +46,8 @@ export async function registerReadoutCard(db: Database, input: Authentication & 
   return db.transaction(async (tx) => {
     const auth = await requireRaceRole(tx, { ...input, role: "FUNCTIONARY", requireCsrf: true }, registeredAt, "update");
     if (auth.status !== "authenticated") return auth;
+    // «Ny bana från stämplingarna» skapar bana och klass: bara admin, som all annan banredigering (ägaren 2026-12-06).
+    if (!("target" in intent) && intent.newCourse && auth.principal.role !== "ADMIN") return { status: "forbidden" };
     const raceId = auth.principal.raceId;
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"readout-registration:" + intent.requestId}, 0))`);
     const [prior] = await tx.select().from(schema.readoutRegistrations).where(eq(schema.readoutRegistrations.requestId, intent.requestId));
@@ -56,6 +59,13 @@ export async function registerReadoutCard(db: Database, input: Authentication & 
     await lockRaceForMutation(tx, raceId);
     const linking = "target" in intent;
     let raceClass: { id: string; name: string } | undefined;
+    let createdCourse: ReadoutCreatedCourse | undefined;
+    if (!linking && intent.newCourse) {
+      const ensured = await ensureReadoutCourse(tx, raceId, intent.classId, intent.newCourse,
+        { accountId: auth.principal.accountId, requestId: intent.requestId }, registeredAt);
+      if (ensured.status !== "ok") return ensured;
+      createdCourse = ensured.course;
+    }
     if (!linking) {
       [raceClass] = await tx.select({ id: schema.classes.id, name: schema.classes.name }).from(schema.classes)
         .where(and(eq(schema.classes.id, intent.classId), eq(schema.classes.raceId, raceId)));
@@ -118,7 +128,7 @@ export async function registerReadoutCard(db: Database, input: Authentication & 
     if (!className) throw new Error("Deltagarens klass saknas");
     const response = readoutRegistrationResponseSchema.parse({ formatVersion: 1, replayed: false, requestId: intent.requestId, raceId,
       cardNumber: intent.cardNumber, outcome, entryId: entry.id, entryName: `${entry.givenName} ${entry.familyName}`,
-      className: className.name, linkedResult, registeredAt: registeredAt.toISOString() });
+      className: className.name, linkedResult, ...(createdCourse ? { createdCourse } : {}), registeredAt: registeredAt.toISOString() });
     await tx.insert(schema.readoutRegistrations).values({ requestId: intent.requestId, raceId, cardNumber: intent.cardNumber,
       classId: entry.classId, givenName: entry.givenName, familyName: entry.familyName, organisationName: entry.organisationName,
       outcome, entryId: entry.id, actorAccountId: auth.principal.accountId, request: intent, response, createdAt: registeredAt });

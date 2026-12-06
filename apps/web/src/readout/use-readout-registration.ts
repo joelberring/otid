@@ -1,6 +1,6 @@
 /** Okänd bricka (PLAN.md steg 25, 29): direktanmälan eller koppling till en anmäld deltagare, köat som avläsningarna. */
 import { useMemo, type MutableRefObject } from "react";
-import type { ReadoutPackage } from "@o-tid/contracts";
+import type { ReadoutNewCourse, ReadoutPackage } from "@o-tid/contracts";
 import { searchRunnerDatabase } from "./api";
 import type { ReadoutStore } from "./store";
 import type { RegistrationFields } from "./registration-form";
@@ -10,7 +10,11 @@ import type { Current } from "./verdict-panel";
 export function useReadoutRegistration({ raceId, current, storeRef, reload, sync, online, pkg }: { raceId: string | undefined;
   current: Current | undefined; storeRef: MutableRefObject<ReadoutStore>; reload: () => Promise<void>; sync: () => Promise<void>;
   online: boolean; pkg: ReadoutPackage | undefined }) {
-  async function register(fields: RegistrationFields, borrowedCard = false) {
+  /**
+   * `newCourse` («Ny bana från stämplingarna», ägaren 2026-12-06): banan och klassen skapas med `fields.classId` i samma
+   * köade begäran, före deltagaren, så att ordningen och idempotensen är direktanmälans.
+   */
+  async function register(fields: RegistrationFields, borrowedCard = false, newCourse?: ReadoutNewCourse) {
     if (!raceId || current?.phase !== "done") return;
     const requestId = crypto.randomUUID();
     await storeRef.current.addRegistration({ raceId, requestId, localSequence: current.localSequence, createdAt: new Date().toISOString(),
@@ -18,7 +22,7 @@ export function useReadoutRegistration({ raceId, current, storeRef, reload, sync
         givenName: fields.givenName.trim(), familyName: fields.familyName.trim(), organisationName: fields.club.trim() || null,
         ...(fields.eventorPersonId ? { eventorPersonId: fields.eventorPersonId } : {}),
         ...(fields.eventorOrganisationId ? { eventorOrganisationId: fields.eventorOrganisationId } : {}),
-        ...(borrowedCard ? { borrowedCard: true as const } : {}) } });
+        ...(borrowedCard ? { borrowedCard: true as const } : {}), ...(newCourse ? { newCourse } : {}) } });
     await reload();
     void sync();
   }

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { readoutTextEn } from "./text-en";
 import { useTexts } from "../components/language-provider";
-import type { ReadoutPackage, RunnerSearchRequest, RunnerSearchResponse, RunnerSuggestion, SportidentReadoutPayload } from "@o-tid/contracts";
-import { foldForSearch } from "@o-tid/domain";
+import type { ReadoutNewCourse, ReadoutPackage, RunnerSearchRequest, RunnerSearchResponse, RunnerSuggestion, SportidentReadoutPayload } from "@o-tid/contracts";
+import { courseCodesFromPunches, foldForSearch, proposedClassName, proposedCourseName, type RaceSnapshot } from "@o-tid/domain";
 import { validateReadoutRegistration, type FieldErrors, type ReadoutRegistrationInput } from "../lib/form-validation";
 import type { QueuedReadout, QueuedRegistration } from "./store";
 import {
@@ -45,11 +45,16 @@ function eventorIds(pkg: ReadoutPackage, fields: Fields, chosen: RunnerSuggestio
  * föreslår löpare och klubbfältet klubbar. Allt fungerar offline mot paketet; `search` (när nätet finns och hela landet
  * ligger på servern) kompletterar. Funktionären väljer alltid själv.
  */
-export function RegistrationForm({ pkg, cardNumber, payload, items, registrations, search, onSubmit, onLink, onDirtyChange }: {
-  pkg: ReadoutPackage; cardNumber: string; payload: Pick<SportidentReadoutPayload, "punches">; items: readonly QueuedReadout[];
+export function RegistrationForm({ pkg, cardNumber, payload, readAt, items, registrations, search, onSubmit, onLink, onDirtyChange,
+  onCreateCourse }: {
+  pkg: ReadoutPackage; cardNumber: string; readAt?: string | undefined;
+  payload: Pick<SportidentReadoutPayload, "punches"> & Partial<Pick<SportidentReadoutPayload, "startPunchedAt" | "finishPunchedAt" | "checkPunchedAt" | "clearPunchedAt">>;
+  items: readonly QueuedReadout[];
   registrations: readonly QueuedRegistration[]; search: ((request: RunnerSearchRequest) => Promise<RunnerSearchResponse | undefined>) | undefined;
   onSubmit: (fields: RegistrationFields) => Promise<void>; onLink: (entry: EntrySuggestion) => Promise<void>;
-  onDirtyChange?: ((dirty: boolean) => void) | undefined }) {
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
+  /** «Ny bana från stämplingarna» (ägaren 2026-12-06): bara för admin; saknas = knappen visas inte. */
+  onCreateCourse?: ((fields: RegistrationFields, course: ReadoutNewCourse) => Promise<void>) | undefined }) {
   const t = useTexts(readoutText, readoutTextEn);
   const formErrorText = useTexts(formErrorsSv, formErrorsEn);
   const classes = useMemo(() => registrationClasses(pkg), [pkg]);
@@ -66,6 +71,18 @@ export function RegistrationForm({ pkg, cardNumber, payload, items, registration
   const [serverMatches, setServerMatches] = useState<RunnerSuggestion[]>([]);
   const [errors, setErrors] = useState<FieldErrors<keyof Fields>>({});
   const [saving, setSaving] = useState(false);
+  // «Ny bana från stämplingarna»: förslaget (koder, namn) och id:n som servern får, samma för hela formuläret.
+  const courseCodes = useMemo(() => courseCodesFromPunches({ cardNumber, punches: payload.punches,
+    ...(payload.startPunchedAt ? { startPunchedAt: payload.startPunchedAt } : {}),
+    ...(payload.finishPunchedAt ? { finishPunchedAt: payload.finishPunchedAt } : {}),
+    ...(payload.checkPunchedAt ? { checkPunchedAt: payload.checkPunchedAt } : {}),
+    ...(payload.clearPunchedAt ? { clearPunchedAt: payload.clearPunchedAt } : {}),
+    ...(readAt ? { readAt } : {}) }, pkg.raceSnapshot as RaceSnapshot), [cardNumber, payload, readAt, pkg]);
+  const [courseIds] = useState(() => ({ courseId: crypto.randomUUID(), courseVersionId: crypto.randomUUID(), classId: crypto.randomUUID() }));
+  const [courseMode, setCourseMode] = useState(false);
+  const [courseNames, setCourseNames] = useState(() => ({ courseName: proposedCourseName(pkg.raceSnapshot),
+    className: proposedClassName(pkg.raceSnapshot) }));
+  const [courseErrors, setCourseErrors] = useState<{ courseName?: string | undefined; className?: string | undefined }>({});
   const edited = useRef(false);
   const classChosen = useRef(false);
   // Avläsningen kan komma fram efter första ritningen: klassen som passar förväljs när den blir känd, om ingen valt själv.
@@ -122,7 +139,9 @@ export function RegistrationForm({ pkg, cardNumber, payload, items, registration
     setErrors({});
     document.getElementById("register-classId")?.focus();
   }
+  const creatingCourse = !!onCreateCourse && (courseMode || classes.length === 0);
   async function submit() {
+    if (creatingCourse) { await submitCourse(); return; }
     const found = validateReadoutRegistration(fields, formErrorText);
     setErrors(found);
     const first = (Object.keys(found) as (keyof Fields)[]).find((key) => found[key]);
@@ -130,6 +149,23 @@ export function RegistrationForm({ pkg, cardNumber, payload, items, registration
     setSaving(true);
     try { await onSubmit({ ...fields, ...eventorIds(pkg, fields, chosen) }); edited.current = false; onDirtyChange?.(false); setFields(EMPTY); }
     finally { setSaving(false); }
+  }
+  async function submitCourse() {
+    if (!onCreateCourse || courseCodes.length === 0) return;
+    const found = validateReadoutRegistration({ ...fields, classId: courseIds.classId }, formErrorText);
+    const names = { courseName: courseNames.courseName.trim(), className: courseNames.className.trim() };
+    const nameErrors = { ...(names.courseName ? {} : { courseName: t.register.newCourseNameMissing }),
+      ...(names.className ? {} : { className: t.register.newCourseNameMissing }) };
+    setErrors({ ...found, classId: undefined }); setCourseErrors(nameErrors);
+    const first = nameErrors.courseName ? "new-courseName" : nameErrors.className ? "new-className"
+      : (["givenName", "familyName", "club"] as const).filter((key) => found[key]).map((key) => `register-${key}`)[0];
+    if (first) { document.getElementById(first)?.focus(); return; }
+    setSaving(true);
+    try {
+      await onCreateCourse({ ...fields, classId: courseIds.classId, ...eventorIds(pkg, fields, chosen) },
+        { courseId: courseIds.courseId, courseVersionId: courseIds.courseVersionId, ...names, controlCodes: courseCodes });
+      edited.current = false; onDirtyChange?.(false); setFields(EMPTY);
+    } finally { setSaving(false); }
   }
   async function link(entry: EntrySuggestion) {
     setSaving(true);
@@ -141,7 +177,7 @@ export function RegistrationForm({ pkg, cardNumber, payload, items, registration
     {errors[key] ? <span className="field-error" id={`register-${key}-error`}><span aria-hidden="true">✗ </span>{errors[key]}</span> : null}
   </div>;
   const described = (key: keyof Fields) => errors[key] ? { "aria-invalid": true as const, "aria-describedby": `register-${key}-error` } : {};
-  if (classes.length === 0) return <section className="register" aria-label={t.register.title(cardNumber)}><p>{t.register.noClasses}</p></section>;
+  if (classes.length === 0 && !onCreateCourse) return <section className="register" aria-label={t.register.title(cardNumber)}><p>{t.register.noClasses}</p></section>;
   const fitsText = fitting.length > 0 ? t.register.fits(fitting.slice(0, 4).map((row) =>
     t.register.withVariant(t.register.classWithCourse(row.className, row.courseName), row.fit.variantCode)))
     : fits[0] && fits[0].fit.missingControls.length > 0 && payload.punches.length > 0
@@ -165,8 +201,38 @@ export function RegistrationForm({ pkg, cardNumber, payload, items, registration
     {fitsText ? <p className="register-note" data-testid="register-class-fit" data-fits={fitting.length > 0 ? "yes" : "no"}>
       {fitting.length > 0 ? "✓ " : "! "}{fitsText}</p> : null}
     <p className="help">{t.register.help}</p>
+    {onCreateCourse && !creatingCourse ? <div className="row"><button type="button" disabled={saving} data-testid="new-course"
+      onClick={() => { setCourseMode(true); setErrors((value) => ({ ...value, classId: undefined })); }}>{t.register.newCourse}</button></div> : null}
+    {creatingCourse ? <section className="register-new-course" aria-label={t.register.newCourseTitle} data-testid="new-course-form">
+      <h3>{t.register.newCourseTitle}</h3>
+      {courseCodes.length === 0 ? <p role="alert">{t.register.newCourseNoPunches}</p> : <>
+        <div className="register-fields">
+          <div className="field">
+            <label htmlFor="new-courseName">{t.register.newCourseName}</label>
+            <input id="new-courseName" value={courseNames.courseName} maxLength={160} disabled={saving} autoComplete="off"
+              aria-describedby="new-course-codes" {...(courseErrors.courseName ? { "aria-invalid": true as const } : {})}
+              onChange={(event) => { const value = event.target.value; setCourseNames((names) => ({ ...names, courseName: value }));
+                setCourseErrors((errors) => ({ ...errors, courseName: undefined })); }} />
+            <span className="help" id="new-course-codes" data-testid="new-course-codes">{t.register.newCourseCodes(courseCodes)}</span>
+            {courseErrors.courseName ? <span className="field-error"><span aria-hidden="true">✗ </span>{courseErrors.courseName}</span> : null}
+          </div>
+          <div className="field">
+            <label htmlFor="new-className">{t.register.newCourseClass}</label>
+            <input id="new-className" value={courseNames.className} maxLength={160} disabled={saving} autoComplete="off"
+              {...(courseErrors.className ? { "aria-invalid": true as const } : {})}
+              onChange={(event) => { const value = event.target.value; setCourseNames((names) => ({ ...names, className: value }));
+                setCourseErrors((errors) => ({ ...errors, className: undefined })); }} />
+            {courseErrors.className ? <span className="field-error"><span aria-hidden="true">✗ </span>{courseErrors.className}</span> : null}
+          </div>
+        </div>
+        <p className="help">{t.register.newCourseClassNote}</p>
+        <p className="help">{t.register.newCourseHelp}</p>
+      </>}
+      {classes.length > 0 ? <div className="row"><button type="button" disabled={saving} onClick={() => { setCourseMode(false); setCourseErrors({}); }}>
+        {t.register.newCourseCancel}</button></div> : null}
+    </section> : null}
     <div className="register-fields">
-      {field("classId", t.register.className, <select id="register-classId" value={fields.classId} onChange={set("classId")}
+      {creatingCourse ? null : field("classId", t.register.className, <select id="register-classId" value={fields.classId} onChange={set("classId")}
         disabled={saving} {...described("classId")}>
         <option value="">{t.register.chooseClass}</option>
         {classes.map((raceClass) => <option key={raceClass.id} value={raceClass.id}>
@@ -185,7 +251,8 @@ export function RegistrationForm({ pkg, cardNumber, payload, items, registration
         <button type="button" disabled={saving} aria-label={t.register.choose(runnerLabel(row))} onClick={() => choose(row)}>
           {runnerLabel(row)}</button></li>)}
     </ul> : null}
-    <div className="row"><button type="submit" className="primary" disabled={saving}>{t.register.submit}</button></div>
+    <div className="row"><button type="submit" className="primary" disabled={saving || (creatingCourse && courseCodes.length === 0)}>
+      {creatingCourse ? t.register.newCourseSubmit : t.register.submit}</button></div>
   </form>;
 }
 
@@ -197,7 +264,12 @@ export function RegistrationStatus({ registration, className }: { registration: 
   const linking = "target" in request;
   const name = linking ? registration.display?.entryName ?? "" : `${request.givenName} ${request.familyName}`;
   const pendingClass = linking ? registration.display?.className ?? className : className;
-  const text = registration.status === "rejected" ? linking ? t.register.linkRejected(name) : t.register.rejected(name)
+  const course = linking ? undefined : request.newCourse;
+  const text = course ? registration.status === "rejected" ? t.register.newCourseRejected(name)
+    : response?.createdCourse && response.outcome !== "EXISTING" ? t.register.newCourseStored(response.entryName, response.createdCourse.courseName, response.createdCourse.className)
+      : response?.outcome === "EXISTING" ? t.register.existing(response.entryName, response.className)
+        : t.register.newCoursePending(name, course.courseName, course.className)
+    : registration.status === "rejected" ? linking ? t.register.linkRejected(name) : t.register.rejected(name)
     : response?.outcome === "EXISTING" ? t.register.existing(response.entryName, response.className)
       : response?.outcome === "LINKED" ? t.register.linkStored(response.entryName, response.className)
         : response ? t.register.stored(response.entryName, response.className)

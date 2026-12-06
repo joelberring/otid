@@ -150,12 +150,17 @@ async function syncRegistrations(store: ReadoutStore, raceId: string, deps: Sync
   const held = new Map<string, number>();
   let failure: RegistrationFailure | undefined;
   let silent = false;
+  // «Ny bana från stämplingarna»: en klass som en väntande begäran ska skapa. Senare anmälningar till klassen (nästa bricka med
+  // samma stämplingar, utan nät) väntar med den, så att servern aldrig ser klassen före banan.
+  const heldClasses = new Set<string>();
   const hold = (item: QueuedRegistration) => {
     const card = item.request.cardNumber;
     held.set(card, Math.min(held.get(card) ?? Infinity, item.localSequence));
+    if (!("target" in item.request) && item.request.newCourse) heldClasses.add(item.request.classId);
   };
   for (const item of (await store.listRegistrations(raceId)).filter((row) => row.status === "pending")) {
-    if (silent || held.has(item.request.cardNumber)) { hold(item); continue; }
+    const waitsForClass = !("target" in item.request) && heldClasses.has(item.request.classId);
+    if (silent || held.has(item.request.cardNumber) || waitsForClass) { hold(item); continue; }
     const csrf = deps.csrf();
     if (!csrf) return { kind: "unauthorized" };
     let response: Response;
@@ -171,8 +176,11 @@ async function syncRegistrations(store: ReadoutStore, raceId: string, deps: Sync
       hold(item); silent = true;
       continue;
     }
-    if (response.status === 401 || response.status === 403) return { kind: "unauthorized" };
-    if (response.status === 400 || response.status === 404 || response.status === 409) {
+    // «Ny bana från stämplingarna» kräver admin: 403 gäller bara den begäran (en funktionär får 403 för just den, kontot
+    // utan behörighet alls får 401). Den avvisas och resten av kön går, i stället för att hela synken stannar.
+    const course = !("target" in item.request) && !!item.request.newCourse;
+    if (response.status === 401 || (response.status === 403 && !course)) return { kind: "unauthorized" };
+    if (response.status === 400 || response.status === 403 || response.status === 404 || response.status === 409) {
       await store.updateRegistration({ ...item, status: "rejected", rejectedReason: String(response.status) });
       continue;
     }

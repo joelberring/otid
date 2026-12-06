@@ -571,9 +571,18 @@ mindre minne.
    kontroller"). Anmälda i de klasserna utan bricka eller utan avläsning
    föreslås överst ("Koppla brickan till Anna Ek?"). Arrangören väljer alltid
    själv; fungerar offline.
+5. [x] Ny bana från stämplingarna (ägaren 2026-12-06, som i MeOS: små tävlingar
+   utan banor i förväg; grenen `bana-fran-bricka`, ut efter Stockholm by Night):
+   admin ser knappen bredvid direktanmälan; brickans koder blir en ny bana
+   («Bana N») i en ny klass («Öppen»/«Öppen 2»), löparen anmäls och får resultat
+   mot banan, nästa bricka med samma stämplingar hittar banan, även utan nät.
+   Felstämplingar rättas genom att redigera banan (avlästa räknas om).
+   Funktionären nekas på servern. ADR-0170 tillägg 2026-12-06.
 
 **Acceptans:** adaptertester mot inspelad struktur; Playwright: okänd bricka
-fylls i från databasen offline.
+fylls i från databasen offline. Punkt 5: domäntester (förslaget, bästa-passning),
+integrationstest (skapa, idempotens, funktionär nekas, omräkning efter
+banredigering) och kötester (ordning, idempotens, bricka före synk).
 
 ## [x] Steg 30 – Live för publiken
 

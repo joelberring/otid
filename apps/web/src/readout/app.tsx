@@ -435,9 +435,10 @@ export function ReadoutApp(props: { store?: ReadoutStore; partyStore?: PartyActi
     {/* Okänd bricka (PLAN.md steg 25): anmäl löparen här, även utan nät. */}
     {showRegistration
       ? <RegistrationForm key={current.localSequence} pkg={effectivePkg} cardNumber={current.cardNumber}
-        payload={currentItem?.payload ?? { punches: [] }} items={items} registrations={registrations} search={searchServer}
+        payload={currentItem?.payload ?? { punches: [] }} readAt={currentItem?.stationReceivedAt} items={items} registrations={registrations} search={searchServer}
         onDirtyChange={(dirty) => { formDirtyRef.current = dirty; }}
-        onSubmit={(fields) => register(fields, !!borrowed)} onLink={(entry) => linkEntry(entry, !!borrowed)} /> : null}
+        onSubmit={(fields) => register(fields, !!borrowed)} onLink={(entry) => linkEntry(entry, !!borrowed)}
+        onCreateCourse={pkg?.viewerRole === "ADMIN" ? (fields, course) => register(fields, !!borrowed, course) : undefined} /> : null}
 
     <ReceiptPanel printable={printable} pkg={pkg} settings={receiptSettings}
       onSettings={(settings) => { setReceiptSettings(settings); saveReceiptSettings(settings); }} />

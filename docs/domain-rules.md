@@ -116,6 +116,9 @@ bricknummer, valfri start- och målstämpling och stämplingar.
    Gafflad bana (användartestet 2026-11-12): förslaget säger varianten, och bland anmälda står de vars tilldelade variant är
    just den först (`variantMatch`), sedan de utan variant och sist de med en annan variant, märkta, i avläsningsvyn (även
    utan nät) och kontrollvyn. Namnet ur löpardatabasen går före; i kontrollvyn går de som saknar avläsning före.
+   «Ny bana från stämplingarna» (ägaren 2026-12-06, ADR-0170 tillägg): `courseCodesFromPunches` ger brickans koder i
+   stämplingsordning (samma stämplingar som bedömningen, bara mellan start och mål, dubbelstämpling i rad blir en kontroll);
+   banan och en ny klass med startstämpling skapas (bara admin), och nästa bricka hittar banan i bästa-passningen.
 
 11. Rättningar för hela tävlingen (PLAN.md steg 31, motor 0.5.0) läggs på brickans tider på ett ställe,
    `prepareReadoutForEvaluation`, innan bedömningen: en tidsjustering per station (start, mål eller kontrollkod) ändrar

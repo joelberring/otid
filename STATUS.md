@@ -2406,3 +2406,13 @@ Loggen till och med 2026-10-19 ligger i `docs/archive/STATUS-logg-till-2026-10-1
 
 - Ett ark i en annan layout som ärver huvudlayoutens klippning får den omräknad via kartans mm (ADR-0217 tillägg 2026-12-04); går ramen inte att räkna ut ärvs ingen klippning och arket säger det.
 - Verifierat: se commit (enhetstester, typecheck, lint, hela testsviten; golden-testerna orörda). Inte provat: e2e och webbläsare.
+
+## Ny bana från stämplingarna (grenen `bana-fran-bricka`, 2026-12-06, ADR-0170 tillägg) – ut efter Stockholm by Night
+- Okänd bricka i avläsningen: admin ser «Ny bana från stämplingarna» (koderna i ordning, dubbletter i rad ihop, «Bana N» och ny
+  klass «Öppen»/«Öppen 2», redigerbara); löparen anmäls i klassen och får resultat mot banan. Funktionären ser inte knappen och
+  nekas på servern (403 avvisar bara den begäran i kön).
+- Utan nät: bana och klass följer med direktanmälans köade begäran (`newCourse`, klientens id:n, idempotent, ingen migration);
+  lokalt finns de i paketet så nästa bricka hittar banan. Befintlig klass kan inte väljas (varje klass har en bana, ingen egen bana
+  per löpare).
+- Verifierat: domän-, kö- och formulärtester, integrationstest (skapa, idempotens, funktionär, omräkning efter banredigering) och
+  avläsningens befintliga integrationstester. Inte provat: E2E och riktig avläsning i webbläsaren.

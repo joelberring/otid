@@ -45,10 +45,13 @@ describe("självregistrering på tävlingsdagen (PLAN.md steg 41)", () => {
     expect(JSON.stringify(audit)).not.toContain("203.0.113.7");
   });
 
-  it("dagen före och dagen efter avvisas; avstängd inställning avvisas; opublicerat lopp ger not-found", async () => {
+  it("öppen före och på tävlingsdagen, dagen efter avvisas; avstängd inställning avvisas; opublicerat lopp ger not-found", async () => {
     const { ids } = await openRace();
-    const dayBefore = new Date(`2026-09-18T12:00:00Z`), dayAfter = new Date(`2026-09-20T12:00:00Z`);
-    expect(await register(ids.race, { cardNumber: card(), classId: ids.free }, { now: dayBefore })).toEqual({ status: "closed" });
+    // Ägaren 2026-12-06: öppen från att arrangören slår på den till och med tävlingsdagen.
+    const weekBefore = new Date(`2026-09-12T12:00:00Z`), dayBefore = new Date(`2026-09-18T12:00:00Z`), dayAfter = new Date(`2026-09-20T12:00:00Z`);
+    expect((await register(ids.race, { cardNumber: card(), classId: ids.free }, { now: weekBefore })).status).toBe("ok");
+    expect((await register(ids.race, { cardNumber: card(), classId: ids.free }, { now: dayBefore })).status).toBe("ok");
+    expect((await readSelfRegistrationInfo(db, ids.race, dayBefore))?.open).toBe(true);
     expect(await register(ids.race, { cardNumber: card(), classId: ids.free }, { now: dayAfter })).toEqual({ status: "closed" });
     expect((await readSelfRegistrationInfo(db, ids.race, dayAfter))?.open).toBe(false);
     // Midnatt i tävlingens tidszon: 22:30 UTC dagen före är 00:30 svensk tid på tävlingsdagen.

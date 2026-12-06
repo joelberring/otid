@@ -363,12 +363,12 @@ const raceDayHelpArticlesEn: readonly HelpArticle[] = [
   },
   {
     id: "sjalvregistrering",
-    title: "Self-registration on the day of the event",
+    title: "Self-registration (entry on the day)",
     views: ["PARTY", "SETTINGS", "PUBLISH"],
     body: [
-      "With ”Allow self-registration on the day of the event” anyone can link their name to their card on the public page, without signing in.",
+      "With ”Allow self-registration (entry on the day)” anyone can link their name to their card on the public page, without signing in.",
       "For a party the choice is in the Party part, for other types under Settings. It is off by default.",
-      "The form ”Register your card” only shows when the choice is on, the event is published and it is the day of the event (a party also the night after, until 06:00).",
+      "The form ”Register your card” only shows when the choice is on and the event is published, from when you turn the choice on until the day of the event (a party also the night after, until 06:00).",
       [
         "Party: the guest gets their name on the card, and the bar counter recognises it within a few seconds.",
         "Other types: the runner chooses a class and is entered with the card; an unknown readout of the card is assessed at once.",

@@ -152,7 +152,7 @@ test("språk: arbetsytans skal på engelska", async ({ browser }) => {
   // Del 25: informationen till löparna, självregistreringen och Publicera.
   await expect(owner.getByText("Information for the runners")).toBeVisible();
   await sections.getByRole("link", { name: "Self-registration" }).click();
-  await expect(owner.getByLabel("Allow self-registration on the day of the event")).toBeVisible();
+  await expect(owner.getByLabel("Allow self-registration (entry on the day)")).toBeVisible();
   await sections.getByRole("link", { name: "Other steps" }).click();
   await expect(owner.getByRole("button", { name: "Go to People" })).toBeVisible();
   await parts.getByRole("button", { name: "Publish" }).click();

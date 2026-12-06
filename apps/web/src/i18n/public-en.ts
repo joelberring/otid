@@ -89,7 +89,7 @@ export const aboutEn: Texts<typeof aboutSv> & { readonly internationalTitle: str
     "Start draw with free start, interval start and mass start, vacancies, club separation and advanced rules.",
     "Radio controls via ROC (or OResults) with split times in the lists and for the speaker.",
     "Live for the public with the latest finishers and radio times, split times in the results, a speaker page and runners still in the forest.",
-    "Self-registration on the day: runners enter themselves with their card on the event page, marked “self-reg.”.",
+    "Self-registration (entry on the day): runners enter themselves with their card on the event page, marked “self-reg.”.",
     "Party with a bar: purchases with SPORTident cards, check-in and check-out at the bar and a public party page without amounts or names unless the organiser chooses to show them.",
     "Officials with their own accounts who reach readout, start, still in the forest and speaker.",
     "Emergencies during the event: adjust the time of a station, a broken control, manual times and reading again from saved raw data.",

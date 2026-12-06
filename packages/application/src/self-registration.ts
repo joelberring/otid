@@ -8,7 +8,7 @@ import {
 } from "@o-tid/contracts";
 import { schema, type Database } from "@o-tid/database";
 import {
-  mapsLeft, normalizeSelfRegistrationName, PARTY_DISPLAY_NAME_MAX, partyDisplayName, selfRegistrationDay, variantWithMapLeft
+  mapsLeft, normalizeSelfRegistrationName, PARTY_DISPLAY_NAME_MAX, partyDisplayName, selfRegistrationOpenUntilRaceDay, variantWithMapLeft
 } from "@o-tid/domain";
 import { consumeAccountRequestAllowance } from "./account-throttle";
 import { lockRaceForMutation } from "./concurrency";
@@ -59,7 +59,7 @@ async function publicRace(tx: DbExecutor, raceId: string): Promise<RaceFacts | u
 
 function isOpen(race: RaceFacts, now: Date): boolean {
   return race.selfRegistration && race.raceType !== "RELAY" &&
-    selfRegistrationDay({ raceDate: race.raceDate, timeZone: race.timeZone, party: race.raceType === "PARTY", now });
+    selfRegistrationOpenUntilRaceDay({ raceDate: race.raceDate, timeZone: race.timeZone, party: race.raceType === "PARTY", now });
 }
 
 /** Klubbnamn ur tävlingens löpardatabas (förslag i klubbfältet). Bara namnen, som är offentliga. */

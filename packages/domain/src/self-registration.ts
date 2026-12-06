@@ -28,6 +28,15 @@ export function selfRegistrationDay(input: { raceDate: string; timeZone: string;
 }
 
 /**
+ * Ägaren 2026-12-06: självregistreringen (direktanmälan) är öppen från att arrangören slår på den till och med
+ * tävlingsdagen (fest: natten efter till kl 06), inte bara på tävlingsdagen. Bingo och mastermind följer fortfarande
+ * `selfRegistrationDay`.
+ */
+export function selfRegistrationOpenUntilRaceDay(input: { raceDate: string; timeZone: string; party: boolean; now: Date }): boolean {
+  return localRaceDate(input.now, input.timeZone) <= input.raceDate || selfRegistrationDay(input);
+}
+
+/**
  * Ett namn som det sparas: styrtecken och tecken som inte hör hemma i ett namn bort, blanksteg ihop, högst `max` tecken.
  * Bokstäver (alla skriftsystem), siffror, blanksteg, bindestreck, apostrof och punkt behålls. Tomt blir undefined.
  */

@@ -29,7 +29,7 @@ test("självregistrering: gästen kopplar sitt namn till brickan och bardisken k
   await expect(owner.getByLabel("Vara 31: Namn")).toHaveValue("Öl");
 
   // Valet är av som standard; på sparas direkt.
-  const setting = owner.getByLabel("Tillåt självregistrering på tävlingsdagen");
+  const setting = owner.getByLabel("Tillåt självregistrering (direktanmälan)");
   await expect(setting).not.toBeChecked();
   await setting.click();
   await expect(owner.getByText("Självregistreringen är på.")).toBeVisible();

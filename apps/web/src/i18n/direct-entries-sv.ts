@@ -2,7 +2,7 @@
 export const directEntriesSv = {
   tab: "Direktanmälda",
   title: "Direktanmälda",
-  help: "De som anmält sig själva på tävlingsdagen, per bana och variant. Skriv namnet på en karta med samma bana och variant och lägg den vid starten.",
+  help: "De som direktanmält sig själva, per bana och variant. Skriv namnet på en karta med samma bana och variant och lägg den vid starten.",
   off: "Direktanmälan räknar inte kartorna (Inställningar → Självregistrering). Listan visar ändå de direktanmälda.",
   stockTitle: "Kartor kvar",
   source: {

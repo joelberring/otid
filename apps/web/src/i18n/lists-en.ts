@@ -28,7 +28,7 @@ export const listsEn: Texts<typeof listsSv> = {
   start: {
     title: "Start list",
     selfRegistered: "self-reg.",
-    selfRegisteredHelp: "Registered themselves on the day",
+    selfRegisteredHelp: "Registered themselves (entry on the day)",
     views: { CLASS: "By class", TIME: "By start time", CLUB: "By club" },
     titles: { CLASS: "Start list by class", TIME: "Start list by start time", CLUB: "Start list by club" },
     runners: count => s(count, "runner", "runners"),

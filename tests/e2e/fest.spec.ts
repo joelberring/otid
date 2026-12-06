@@ -189,7 +189,7 @@ test("fest: bardisken checkar in, verifierar köp och checkar ut med mål", asyn
   await expect(festaRow).toContainText("(mål)");
 
   // Steg 42: självregistreringen på, så att "Registrera din pinne" finns i raden under rubriken.
-  await owner.getByLabel("Tillåt självregistrering på tävlingsdagen").click();
+  await owner.getByLabel("Tillåt självregistrering (direktanmälan)").click();
   await expect(owner.getByText("Självregistreringen är på.")).toBeVisible();
   await expect(owner.getByRole("link", { name: "Skriv ut QR-skylt" })).toHaveAttribute("href", /^\/fest\/[2-9a-hjkmnp-z]{6}\/qr$/);
 

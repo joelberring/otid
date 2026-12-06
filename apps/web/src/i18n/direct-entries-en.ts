@@ -4,7 +4,7 @@ import type { directEntriesSv } from "./direct-entries-sv";
 export const directEntriesEn: Texts<typeof directEntriesSv> = {
   tab: "Direct entries",
   title: "Direct entries",
-  help: "Those who entered themselves on the day of the event, by course and variant. Write the name on a map with the same course and variant and put it at the start.",
+  help: "Those who entered themselves (entry on the day), by course and variant. Write the name on a map with the same course and variant and put it at the start.",
   off: "Direct entries do not count the maps (Settings → Self-registration). The list still shows the direct entries.",
   stockTitle: "Maps left",
   source: {

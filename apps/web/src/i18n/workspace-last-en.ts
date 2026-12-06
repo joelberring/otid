@@ -67,8 +67,8 @@ export const selfRegistrationCleanupEn: Texts<typeof selfRegistrationSv.cleanup>
 export type SelfRegistrationSetting = Pick<typeof selfRegistrationSv, "setting" | "settingTitle" | "selfRegistered">;
 export const selfRegistrationSettingEn: Texts<SelfRegistrationSetting> = {
   setting: {
-    label: "Allow self-registration on the day of the event",
-    help: "Anyone can register a new card with a name on the public page without signing in, but only on the day of the event and when the event is published.",
+    label: "Allow self-registration (entry on the day)",
+    help: "Anyone can register a new card with a name on the public page without signing in, from when you tick this until the day of the event, when the event is published.",
     helpParty: "Guests can link their name to their card on the party page without signing in, on the day of the party and the night after until 06:00, when the party is published.",
     on: "Self-registration is on.",
     off: "Self-registration is off.",

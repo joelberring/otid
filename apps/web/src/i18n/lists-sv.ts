@@ -29,7 +29,7 @@ export const listsSv = {
   start: {
     title: "Startlista",
     selfRegistered: "självreg.",
-    selfRegisteredHelp: "Registrerade sig själv på tävlingsdagen",
+    selfRegisteredHelp: "Registrerade sig själv (direktanmälan)",
     views: { CLASS: "Per klass", TIME: "Per starttid", CLUB: "Per klubb" },
     titles: { CLASS: "Startlista per klass", TIME: "Startlista per starttid", CLUB: "Startlista per klubb" },
     runners: (count: number) => plural(count, "löpare", "löpare"),

@@ -56,8 +56,8 @@ export const selfRegistrationSv = {
     failed: "Registreringen kunde inte sparas. Försök igen."
   },
   setting: {
-    label: "Tillåt självregistrering på tävlingsdagen",
-    help: "Alla kan registrera en ny bricka med namn på den publika sidan utan att logga in, men bara på tävlingsdagen och när tävlingen är publicerad.",
+    label: "Tillåt självregistrering (direktanmälan)",
+    help: "Alla kan registrera en ny bricka med namn på den publika sidan utan att logga in, från att du kryssar i till och med tävlingsdagen, när tävlingen är publicerad.",
     helpParty: "Gästerna kan koppla sitt namn till sin bricka på fest-sidan utan att logga in, på festens dag och natten efter till kl 06, när festen är publicerad.",
     on: "Självregistreringen är på.",
     off: "Självregistreringen är av.",

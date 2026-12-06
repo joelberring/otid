@@ -20,7 +20,7 @@ test("självregistrerad i tävling märks publikt och kan strykas under Anmälda
   await addEntry(owner, { className: "Öppen", givenName: "Anna", familyName: "Anmäld", club: "Påhittade OK", card: "8301001" });
 
   await openSettings(owner, "Självregistrering");
-  await owner.getByLabel("Tillåt självregistrering på tävlingsdagen").click();
+  await owner.getByLabel("Tillåt självregistrering (direktanmälan)").click();
   await expect(owner.getByText("Självregistreringen är på.")).toBeVisible();
   await publishRaceViaApi(owner, raceId);
 

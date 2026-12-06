@@ -7,6 +7,7 @@ import { clubRequest } from "../../lib/club-request";
 import { mapProjectBase } from "../../lib/map-project-client";
 import { useTexts } from "../language-provider";
 import styles from "./map-project-editor.module.css";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
 type State = { kind: "idle" } | { kind: "working" } | { kind: "ready"; url: string; text: string } | { kind: "problem"; text: string };
 const POLL_MS = 1500, MAX_WAIT_MS = 5 * 60_000;
@@ -38,6 +39,9 @@ export function MapProjectPrintButton({ projectId, pending }: { projectId: strin
     const body = { mode: pressMode ? "PRESS" as const : "OFFICE" as const, lightenForOffice: !pressMode && lightenForOffice };
     const started = await clubRequest(`${base}/pdf`, "POST", body);
     if (started.status === 429) { setState({ kind: "problem", text: text.busy }); return; }
+    // ADR-0232: nödbromsen på disken.
+    const paused = storagePauseMessage(started.json);
+    if (paused) { setState({ kind: "problem", text: paused }); return; }
     const jobId = (started.json as { jobId?: string } | undefined)?.jobId;
     if (started.status !== 202 || !jobId) { setState({ kind: "problem", text: text.failed(String(started.status)) }); return; }
     const deadline = Date.now() + MAX_WAIT_MS;

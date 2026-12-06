@@ -69,6 +69,8 @@ export const superadminSv = {
   limitColumns: { storage: "Kartlagring", tiles: "Laserrutor i månaden", own: "Egna gränser" },
   storageUse: (usedMb: number, limitMb: number | null, percent: number | null) =>
     limitMb === null ? `${usedMb} MB (ingen gräns)` : `${usedMb} av ${limitMb} MB (${percent} %)`,
+  /** ADR-0232: kartprojektens del av kontots kartlagring. */
+  projectPart: (mb: number) => `varav kartprojekt ${mb} MB`,
   tilesUse: (used: number, limit: number) => `${used} av ${limit}`,
   ownLimits: (mapQuotaMb: number | null, tiles: number | null, regenerableMb: number | null = null) =>
     mapQuotaMb === null && tiles === null && regenerableMb === null ? "Förval" : [mapQuotaMb === null ? null : `${mapQuotaMb} MB`,
@@ -112,6 +114,12 @@ export const superadminSv = {
     pinnedMissingToday: (count: number, mb: number) => `En tävling i dag saknar ${count} kartinnehåll (${mb} MB) i mellanlagret. Det läses då ur förrådet över nätet. Se loggen ("Fastspikningen") och kontrollera anslutningen till objektlagringen.`,
     pinnedOverLimit: (mb: number, limitMb: number) => `Det fastspikade (${mb} MB) är över gränsen ${limitMb} MB. Allt spikas ändå (tävlingen går först); höj gränsen eller se till att disken räcker.`,
     total: "Total kartlagring",
+    /** ADR-0232: nödbromsen på disken. */
+    brake: "Nödbromsen på disken",
+    brakeUse: (engaged: boolean, usedPercent: number | null, limitPercent: number | null, releasePercent: number | null) => limitPercent === null
+      ? "Avstängd (OTID_DISK_BRAKE_PERCENT=off)"
+      : `${engaged ? "PÅ" : "Av"}: disken ${usedPercent === null ? "okänd" : `${String(usedPercent).replace(".", ",")} %`} full; slår till vid ${limitPercent} %, släpper under ${releasePercent} %`,
+    brakeOn: (since: string) => `Nödbromsen är på sedan ${since}: nya kartprojekt, grundkartor, importer, kartuppladdningar och stora förslag nekas. Tävlingar, synk och inloggning fungerar. Frigör disk (docs/drift.md).`,
     idle: "Återskapbart orört",
     idleUse: (days: number, isDefault: boolean) => days === 0 ? "Tas aldrig bort för att det är orört"
       : `Tas bort ur förrådet efter ${days} dagar orört${isDefault ? " (förvalet)" : ""}; laserkörningar och hämtade bilder skapas igen ur sitt recept`,

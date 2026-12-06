@@ -35,5 +35,7 @@ export function clubFailure(status: number, errors: Texts<typeof clubArchiveSv.e
   if (status === 403) return errors.forbidden;
   if (status === 404) return errors.notFound;
   if (status === 409) return errors.conflict;
+  // ADR-0232: nödbromsen på disken eller full kvot (svaret har ett eget besked, som anropare med svaret visar i stället).
+  if (status === 507) return errors.paused;
   return errors.generic(status);
 }

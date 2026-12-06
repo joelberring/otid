@@ -1,5 +1,5 @@
 import {
-  createMapProject, createMapProjectFromUpload, createMapProjectNew, deleteMapProject, discardStagedMapContent, exportMapProjectChanges, inviteMapProjectMember, listMapProjects,
+  checkMapProjectHeavyWrite, createMapProject, createMapProjectFromUpload, createMapProjectNew, deleteMapProject, discardStagedMapContent, exportMapProjectChanges, inviteMapProjectMember, listMapProjects,
   readMapProject, readMapProjectOutput, readMapProjectPdf, readMapProjectSource, startMapProjectPdf, removeMapProjectMember, setMapProjectMemberRole, stageMapContent, streamMapContentParts,
   syncMapProject, updateMapProject, writeMapProjectVersion
 } from "@o-tid/application";
@@ -12,6 +12,7 @@ import {
 import { matchesIfNoneMatch } from "./http-etag";
 import { mailAvailable, routeMailer } from "./invitation-route-handlers";
 import { privateHeaders, privateJson, validDeclaredLength } from "./security-policy";
+import { storagePauseResponse } from "./storage-pause";
 
 /**
  * ADR-0219: kartprojektens anrop under /api/organizer/map-projects. Samma skydd som klubbens (exakt Origin och CSRF på
@@ -275,5 +276,17 @@ export async function mapProjectPdfRoute(db: Database, request: Request, project
       "content-disposition": attachment(result.fileName, "karta.pdf").replace(/^attachment/, "inline"),
       "x-otid-paper-size": result.result.size ?? "", "x-otid-paper-landscape": String(result.result.landscape),
       "x-otid-paper-width": String(result.result.widthMm), "x-otid-paper-height": String(result.result.heightMm) } });
+  });
+}
+
+/** ADR-0232: GET får en stor inläggning göras i projektet just nu (nödbromsen, ägarkontots kvot)? 200 eller 507 med beskedet. */
+export async function mapProjectHeavyWriteRoute(db: Database, request: Request, projectId: string, environment: Environment = process.env): Promise<Response> {
+  if (!validId(projectId)) return failure("not-found");
+  const input = await readProof(request, environment);
+  if ("response" in input) return input.response;
+  return guarded(async () => {
+    const result = await checkMapProjectHeavyWrite(db, { ...input.proof, projectId });
+    if (result.status !== "ok") return failure(result.status);
+    return result.refusal ? storagePauseResponse(result.refusal, request) : privateJson({ formatVersion: 1, status: "ok" });
   });
 }

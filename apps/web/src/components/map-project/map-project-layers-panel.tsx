@@ -20,6 +20,7 @@ const megabytes = (bytes: number, locale: string) => `${(bytes / 1024 / 1024).to
 
 function problemText(problem: LayerProblem, text: Texts<typeof mapProjectLayersSv>): string {
   if (typeof problem === "number") return text.problems.generic(problem);
+  if (typeof problem === "object") return problem.paused;
   return problem === "quota" ? text.problems.quota : text.problems[problem];
 }
 

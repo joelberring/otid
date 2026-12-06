@@ -2,15 +2,16 @@ import type { AccountStorageTexts } from "./account-storage-sv";
 
 /** The account's map storage (PLAN.md steps L2–L3). */
 export const accountStorageEn: AccountStorageTexts = {
-  title: "Storage for map files",
-  help: "How much space your map files take, per map project. The largest is listed first.",
+  title: "Storage for maps",
+  help: "How much space your map files and the drawn objects in your map projects take, per map project. The largest is listed first.",
   loading: "Calculating …",
   failed: "The storage could not be fetched.",
   summary: (usedMb: number, limitMb: number | null) => limitMb === null ? `${usedMb} MB used.` : `${usedMb} of ${limitMb} MB used.`,
   nearLimit: "You are near the limit. Remove older runs or base layers you do not need.",
-  overLimit: "The limit is reached. New files and laser runs cannot be saved until you have removed something.",
+  overLimit: "The limit is reached. New maps, files, imports and laser runs cannot be saved until you have removed something. Drawing in your maps works as usual.",
+  projectsPart: (mb: string) => `Of which drawn objects in map projects: ${mb}.`,
   empty: "No map files yet.",
-  columns: { project: "Map project", geo: "Laser runs", layers: "Base layers", outputs: "Results", base: "Base file", total: "Total", opened: "Last opened", actions: "Action" },
+  columns: { project: "Map project", geo: "Laser runs", layers: "Base layers", outputs: "Results", base: "Base file", drawn: "Drawn objects", total: "Total", opened: "Last opened", actions: "Action" },
   neverOpened: "–",
   other: "Other (events and trainings)",
   mb: (bytes: number) => bytes === 0 ? "–" : bytes < 104858 ? "< 0.1 MB" : `${(bytes / 1048576).toFixed(1)} MB`,

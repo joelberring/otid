@@ -210,7 +210,8 @@ export function SuperadminPage() {
             return <tr key={account.accountId}>
               <th scope="row">{account.email}</th><td>{account.displayName}</td>
               <td className={styles.nowrap}>{text.storageUse(mb(account.mapUsedBytes), account.mapLimitBytes === null ? null : mb(account.mapLimitBytes),
-                storageShare === null ? null : Math.round(storageShare * 100))}</td>
+                storageShare === null ? null : Math.round(storageShare * 100))}
+                {account.mapProjectBytes ? <><br />{text.projectPart(mb(account.mapProjectBytes))}</> : null}</td>
               <td className={styles.nowrap}>{text.tilesUse(account.geoTilesUsed, account.geoTilesLimit)}</td>
               <td>{text.ownLimits(account.mapQuotaMb, account.geoTilesPerMonth, account.regenerableQuotaMb)}</td>
               <td>{share >= 1 ? <span className={styles.badge} data-tone="attention">{text.overLimit}</span>

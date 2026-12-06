@@ -18,9 +18,17 @@ import type { Workspace } from "./workspace-state";
 import { SWEDISH_TIME_ZONE } from "@o-tid/domain";
 import { routeCoversNothing, timeSpan } from "../../lib/route-coverage";
 import { inLanguage } from "../../lib/in-language";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
+
+class StoragePaused extends Error {}
 
 async function problemOf(response: Response): Promise<{ error: RaceMapProblem; quota?: RaceMapQuotaProblem | undefined } | undefined> {
+  // ADR-0232: nödbromsen på disken eller full kvot; beskedet kommer från servern.
+  if (response.status === 507) {
+    const paused = storagePauseMessage(await response.json().catch(() => undefined));
+    if (paused) throw new StoragePaused(paused);
+  }
   if (response.status !== 422) return undefined;
   const parsed = raceMapProblemSchema.safeParse(await response.json());
   return parsed.success ? parsed.data : undefined;
@@ -82,7 +90,7 @@ export function MapRoutesSection({ ws }: { ws: Workspace }) {
       if (problem) next = { tone: "error", text: problem.error === "STORAGE_QUOTA_EXCEEDED" ? text.quota(problem.quota) : problems[problem.error] ?? failed };
       else if (!response.ok) throw new Error("Skrivningen misslyckades");
       else next = await done(response);
-    } catch { if (current(op)) next = { tone: "error", text: failed }; } finally { finish(op); }
+    } catch (error) { if (current(op)) next = { tone: "error", text: error instanceof StoragePaused ? error.message : failed }; } finally { finish(op); }
     if (next) setMessage(next);
     if (next && next.tone !== "error") await load(true);
   }
@@ -117,7 +125,7 @@ export function MapRoutesSection({ ws }: { ws: Workspace }) {
         : problem.error === "STORAGE_QUOTA_EXCEEDED" ? text.quota(problem.quota) : text.mapFile.invalid };
       else if (!response.ok) throw new Error(inLanguage("Kartfilen kunde inte sparas", "The map file could not be saved"));
       else next = { tone: "ok", text: georeferenced ? text.mapFile.saved : text.mapFile.savedNeedsPoints };
-    } catch { if (current(op)) next = { tone: "error", text: text.mapFile.failed }; } finally { finish(op); }
+    } catch (error) { if (current(op)) next = { tone: "error", text: error instanceof StoragePaused ? error.message : text.mapFile.failed }; } finally { finish(op); }
     if (next?.tone === "ok") await load(true);
     return next;
   }

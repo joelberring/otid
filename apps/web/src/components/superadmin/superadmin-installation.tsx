@@ -39,9 +39,14 @@ export function SuperadminInstallation({ limits, busy, onChange }: {
         : text.pinnedUse(install.pinned.count, mb(install.pinned.bytes), pinMax, install.pinMaxMb === null)}</dd>
       <dt>{text.total}</dt>
       <dd>{text.totalUse(mb(limits.totalUsedBytes), totalMb, install.mapQuotaTotalMb === null)}</dd>
+      {install.diskBrake && <><dt>{text.brake}</dt>
+        <dd data-testid="superadmin-disk-brake">{text.brakeUse(install.diskBrake.engaged, install.diskBrake.usedPercent, install.diskBrake.limitPercent,
+          install.diskBrake.releasePercent)}</dd></>}
       <dt>{text.idle}</dt>
       <dd>{text.idleUse(install.regenerableIdleDays ?? install.regenerableIdleDaysDefault ?? 90, install.regenerableIdleDays == null)}</dd>
     </dl>
+    {install.diskBrake?.engaged && <Notice tone="error" role="alert">
+      {text.brakeOn(install.diskBrake.since ? new Date(install.diskBrake.since).toLocaleString() : "–")}</Notice>}
     {pinned && pinned.missing > 0 && <Notice tone={pinned.missingRaceDay ? "error" : "attention"} role={pinned.missingRaceDay ? "alert" : undefined}>
       {pinned.missingRaceDay ? text.pinnedMissingToday(pinned.missing, mb(pinned.missingBytes)) : text.pinnedMissing(pinned.missing, mb(pinned.missingBytes))}
     </Notice>}

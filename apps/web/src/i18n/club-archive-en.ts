@@ -281,6 +281,7 @@ export const clubArchiveEn: Texts<typeof clubArchiveSv> = {
     notFound: "This does not exist, or the account you are signed in with is not a member of the club. Ask the club's owner or an administrator to add you.",
     forbidden: "Your role in the club is not enough for that. The club's owner or an administrator can give you a higher role under Members.",
     conflict: "That did not work: something has changed or already exists.",
+    paused: "The server or your storage is almost full right now, so new maps and large imports are paused. What you already have works as usual.",
     generic: (status: number) => `That did not work (error ${status}). Try again.`
   }
 };

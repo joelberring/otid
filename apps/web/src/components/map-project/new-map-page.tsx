@@ -11,6 +11,7 @@ import { Button, Field, FileInput, Notice, panelId, tabId, Tabs } from "../ui";
 import { NewMapProject } from "./new-map-project";
 import hub from "../organizer-hub/hub.module.css";
 import styles from "./map-project.module.css";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
 type Way = "new" | "file";
 
@@ -63,9 +64,11 @@ function UploadProject() {
         return;
       }
       setRequestId(crypto.randomUUID());
-      const error = response.status === 422 ? (await response.json().catch(() => ({})) as { error?: string }).error : undefined;
-      setMessage(error === "MAP_FILE_TOO_LARGE" ? upload.tooLarge : error === "UNSUPPORTED_MAP_FILE" ? upload.unsupported
-        : error === "STORAGE_QUOTA_EXCEEDED" ? upload.quota : failure(response.status));
+      const body = response.status === 422 || response.status === 507 ? await response.json().catch(() => ({})) as { error?: string } : undefined;
+      const error = response.status === 422 ? body?.error : undefined;
+      // ADR-0232: nödbromsen eller full kvot.
+      setMessage(storagePauseMessage(body) ?? (error === "MAP_FILE_TOO_LARGE" ? upload.tooLarge : error === "UNSUPPORTED_MAP_FILE" ? upload.unsupported
+        : error === "STORAGE_QUOTA_EXCEEDED" ? upload.quota : failure(response.status)));
     } catch { setMessage(upload.network); }
     finally { setBusy(false); }
   }

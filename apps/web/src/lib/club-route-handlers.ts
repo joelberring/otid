@@ -15,6 +15,7 @@ import {
   sessionProof, validDeclaredLength, type SecurityPolicy
 } from "./security-policy";
 import { logServerError } from "./server-error-log";
+import { storagePauseFor } from "./storage-pause";
 
 /**
  * ADR-0194: klubbens och klubbarkivets anrop. Under /api/organizer/clubs samma skydd som kontots andra anrop (exakt Origin och
@@ -93,9 +94,12 @@ export async function readProof(request: Request, environment: Environment): Pro
   return { proof: sessionProof(request, configured.value, false) };
 }
 
+/** ADR-0232: ett tungt anrop som nekades (nödbromsen, full kvot) blir 507 med beskedet; annat fel 500. */
 export async function guarded(run: () => Promise<Response>): Promise<Response> {
   try { return await run(); }
   catch (error) {
+    const paused = await storagePauseFor(error);
+    if (paused) return paused;
     logServerError("club", "route", error);
     return accountFailure(500, "INTERNAL_ERROR");
   }

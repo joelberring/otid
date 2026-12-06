@@ -1,4 +1,4 @@
-import { cacheSettingProblems, mapStorageQuotaProblems, retentionSettingsProblems, serverWatchSettingsProblems, storeModeProblems } from "@o-tid/application";
+import { cacheSettingProblems, diskBrakeSettingsProblems, mapStorageQuotaProblems, retentionSettingsProblems, serverWatchSettingsProblems, storeModeProblems } from "@o-tid/application";
 import { mailConfiguration } from "./mail";
 import { SecurityConfigurationError, securityPolicy } from "./security-policy";
 
@@ -37,6 +37,7 @@ export function configurationProblems(environment: Partial<Record<string, string
   // ADR-0189 beslut 6: gallringen.
   problems.push(...retentionSettingsProblems(environment).map(problem => `${problem}.`));
   problems.push(...serverWatchSettingsProblems(environment).map(problem => `${problem}.`));
+  problems.push(...diskBrakeSettingsProblems(environment).map(problem => `${problem}.`));
   return problems;
 }
 

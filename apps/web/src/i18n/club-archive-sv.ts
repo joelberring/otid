@@ -285,6 +285,7 @@ export const clubArchiveSv = {
     notFound: "Det här finns inte, eller så är kontot du är inloggad med inte medlem i klubben. Be klubbens ägare eller en administratör lägga till dig.",
     forbidden: "Din roll i klubben räcker inte till det. Klubbens ägare eller en administratör kan ge dig en högre roll under Medlemmar.",
     conflict: "Det gick inte: något har ändrats eller finns redan.",
+    paused: "Servern eller ditt lagringsutrymme är nästan fullt just nu, så nya kartor och stora importer är pausade. Det du redan har fungerar som vanligt.",
     generic: (status: number) => `Det gick inte (fel ${status}). Försök igen.`
   }
 } as const;

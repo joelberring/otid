@@ -28,6 +28,7 @@ import { mapPrimaryEn } from "../../i18n/map-primary-en";
 import { mapPrimarySv } from "../../i18n/map-primary-sv";
 import type { useMapProjectImport } from "./use-map-project-import";
 import type { useMapProjectLayers } from "./use-map-project-layers";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
 export type LaserArea = BoxArea & { areaId: string };
 /** Vem som bad om något: laserpanelen eller guiden «Ny grundkarta». Var och en visar sina egna besked. */
@@ -223,7 +224,13 @@ export function useMapProjectLaser({ view, layers, importer, georeference, bound
     setBusy({ from, text: busyText }); setMessage(undefined);
     try {
       const result = await clubRequest(`${base}/geo-jobs`, "POST", { ...body, requestId: crypto.randomUUID() }).catch(() => ({ status: 0, json: undefined }));
-      if (result.status !== 201 && result.status !== 200) { say(from, (result.json as { error?: string } | undefined)?.error ?? result.status); return false; }
+      if (result.status !== 201 && result.status !== 200) {
+        // ADR-0232: nödbromsen eller full kvot ger serverns besked som det är.
+        const paused = storagePauseMessage(result.json);
+        if (paused) setMessage({ from, tone: "error", text: paused, code: (result.json as { error: string }).error });
+        else say(from, (result.json as { error?: string } | undefined)?.error ?? result.status);
+        return false;
+      }
       const parts = (result.json as { split?: { total?: number } } | undefined)?.split?.total;
       setMessage({ from, tone: "ok", text: typeof parts === "number" && parts > 1 ? text.startedSplit(parts) : text.started });
       await load();

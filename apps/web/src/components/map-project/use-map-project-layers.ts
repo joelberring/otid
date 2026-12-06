@@ -14,13 +14,15 @@ import { placeInBounds, worldFromMap } from "../../lib/map-project-control-point
 import type { Bounds } from "../../lib/course-setting-viewport";
 import { inLanguage } from "../../lib/in-language";
 import { fetchRecipeImage, layerRecipeOf } from "../../lib/map-project-layer-recipe";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
 /** PLAN.md steg M4: hur bilden hämtades (då är den återskapbar) och underlaget vars borttagna bild den ersätter. */
 export interface LayerAddOptions { readonly recipe?: LayerRecipe | undefined; readonly replaces?: string | undefined }
 
 /** Ett underlag att rita: bilden och transformen från bildens pixlar till kartans mm. */
 export interface DrawnLayer { readonly layerId: string; readonly image: ImageBitmap; readonly toMap: Affine; readonly opacity: number; readonly size?: { readonly width: number; readonly height: number } | undefined }
-export type LayerProblem = LayerFileProblem | "quota" | number;
+/** `paused`: ADR-0232, serverns besked när nödbromsen är på eller kvoten full. */
+export type LayerProblem = LayerFileProblem | "quota" | number | { readonly paused: string };
 
 /**
  * ADR-0219 tillägget om underlagen (K4a): projektets egna underlag. Listan hämtas från servern; bilderna läses ur underlagens
@@ -144,7 +146,8 @@ export function useMapProjectLayers(view: MapProjectView, georeference: MapGeore
         return true;
       }
       const body = await response.json().catch(() => undefined) as { error?: string } | undefined;
-      setProblem(body?.error === "STORAGE_QUOTA_EXCEEDED" ? "quota" : body?.error === "MAP_FILE_TOO_LARGE" ? "TOO_LARGE"
+      const paused = storagePauseMessage(body);
+      setProblem(paused ? { paused } : body?.error === "STORAGE_QUOTA_EXCEEDED" ? "quota" : body?.error === "MAP_FILE_TOO_LARGE" ? "TOO_LARGE"
         : body?.error === "UNSUPPORTED_IMAGE" ? "UNREADABLE" : response.status);
       return false;
     } catch (error) {

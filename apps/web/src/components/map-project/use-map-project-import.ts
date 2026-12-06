@@ -1,6 +1,6 @@
 "use client";
 
-import { GEO_WORKER_VERSION } from "@o-tid/contracts";
+import { GEO_WORKER_VERSION, HEAVY_WRITE_OBJECTS } from "@o-tid/contracts";
 import { swedishToday } from "@o-tid/domain";
 import { mapMarkingEn } from "../../i18n/map-marking-en";
 import { mapMarkingSv } from "../../i18n/map-marking-sv";
@@ -30,6 +30,7 @@ import type { BuiltPaved, CatalogSymbol, MapProjectSession, SymbolObject } from 
 import type { ObjectChange } from "./use-map-project-editor";
 import { mapProjectImportSv } from "../../i18n/map-project-import-sv";
 import { useMapProjectPrimary } from "./use-map-project-primary";
+import { heavyWritePause, storagePauseMessage } from "../../lib/storage-pause-client";
 
 /** Hur kandidaterna läggs in: till kartan, som utvidgning av kartans ytor med samma symbol, eller i stället för kartans objekt. */
 export type AcceptMode = "add" | "extend" | "replace";
@@ -365,7 +366,7 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
     for (const [index, part] of parts.entries()) {
       const response = await clubRequest(`${base}/proposals`, "POST", { formatVersion: 1, requestId: crypto.randomUUID(), source: "IMPORT",
         note: text.note(file.name, index + 1, parts.length), edits: part }).catch(() => ({ status: 0, json: undefined }));
-      if (response.status !== 200 && response.status !== 201) { setProblem(response.status); setProgress(undefined); return; }
+      if (response.status !== 200 && response.status !== 201) { setProblem(storagePauseMessage(response.json) ?? response.status); setProgress(undefined); return; }
       setProgress({ done: index + 1, total: parts.length });
     }
     setProgress(undefined); setSent(parts.length);
@@ -390,7 +391,7 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
   // Ägaren 2026-11-18: medan utkastet visas tonas kartan och underlagen släcks, så att tilläggen syns (går att slå av).
   const [focus, setFocus] = useState(true);
   const [ticks, setTicks] = useState<{ moved: number; dropped: number }>();
-  const accept = useCallback(() => {
+  const acceptNow = useCallback(() => {
     if (!file || !result || result.objects.length === 0 || !commitMany || computing) return;
     setProblem(undefined); setSent(undefined);
     // En karta gjord ny i O-Tid (den har märkningens symboler) får ramen, loggan och rutan med grundkartan, en gång.
@@ -480,6 +481,16 @@ export function useMapProjectImport(view: MapProjectView, georeference: MapGeore
     };
     next(0);
   }, [file, result, computing, commitMany, origin, georeference, symbols, bounds, markingText, calm, clear, mode, session, layers, mapping, base, primaryEligible, primaryOn, markPrimary, norm, stageAreaId]);
+
+  /**
+   * ADR-0232: en stor inläggning (grundkartan, en import) prövas först mot nödbromsen och ägarkontots kvot; synken som skickar den
+   * nekas aldrig, så frågan görs här. Små inläggningar går direkt.
+   */
+  const accept = useCallback(() => {
+    if (!result || result.objects.length <= HEAVY_WRITE_OBJECTS) { acceptNow(); return; }
+    setProblem(undefined);
+    void heavyWritePause(base).then(message => { if (message) setProblem(message); else acceptNow(); });
+  }, [result, acceptNow, base]);
 
   const choose = useCallback((layer: string, symbolId: string) => setMapping(current => {
     const next = new Map(current);

@@ -38,6 +38,7 @@ import { courseSettingRequirementFor, principalAllows, raceRoleFor } from "./rac
 import { courseSettingAllows } from "@o-tid/application";
 import { UUID_PATTERN as uuid } from "@o-tid/contracts";
 import { guestMayUse } from "./guest-demo-limits";
+import { storagePauseFor } from "./storage-pause";
 
 type Environment = Partial<Pick<NodeJS.ProcessEnv, "NODE_ENV" | "O_TID_PUBLIC_ORIGIN">>;
 
@@ -140,6 +141,9 @@ export async function raceAdministratorRoute(db: Database, request: Request, rac
     if (response.ok && !RESULT_WRITES.has(action.kind)) bumpRaceChangeGeneration(raceId);
     return response;
   } catch (error) {
+    // ADR-0232: en kartuppladdning som nekades av nödbromsen.
+    const paused = await storagePauseFor(error, request);
+    if (paused) return paused;
     logServerError("race-administrator", `${request.method} ${action.kind}`, error);
     return failure(500, "INTERNAL_ERROR");
   }

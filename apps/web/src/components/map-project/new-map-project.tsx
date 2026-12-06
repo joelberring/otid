@@ -13,6 +13,7 @@ import { mapProjectsBase } from "../../lib/map-project-client";
 import { Button, Field, FileInput, Notice } from "../ui";
 import { AreaMapPicker } from "./area-map-picker";
 import styles from "./map-project.module.css";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
 type Norm = keyof typeof MAP_PROJECT_NEW_SCALES;
 const NORMS = Object.keys(MAP_PROJECT_NEW_SCALES) as Norm[];
@@ -69,8 +70,8 @@ export function NewMapProject() {
       }
       setRequestId(crypto.randomUUID());
       const error = result.status === 422 ? (result.json as { error?: string } | undefined)?.error : undefined;
-      setMessage(error === "AREA_TOO_LARGE" ? text.tooLarge : error === "STORAGE_QUOTA_EXCEEDED" ? text.quota
-        : result.status === 400 ? text.invalid : failure(result.status));
+      setMessage(storagePauseMessage(result.json) ?? (error === "AREA_TOO_LARGE" ? text.tooLarge : error === "STORAGE_QUOTA_EXCEEDED" ? text.quota
+        : result.status === 400 ? text.invalid : failure(result.status)));
     } catch { setMessage(failure(0)); } finally { setBusy(false); }
   }
 

@@ -70,6 +70,7 @@ export const superadminEn: Texts<typeof superadminSv> = {
   limitColumns: { storage: "Map storage", tiles: "Laser tiles this month", own: "Own limits" },
   storageUse: (usedMb: number, limitMb: number | null, percent: number | null) =>
     limitMb === null ? `${usedMb} MB (no limit)` : `${usedMb} of ${limitMb} MB (${percent}%)`,
+  projectPart: (mb: number) => `of which map projects ${mb} MB`,
   tilesUse: (used: number, limit: number) => `${used} of ${limit}`,
   ownLimits: (mapQuotaMb: number | null, tiles: number | null, regenerableMb: number | null = null) =>
     mapQuotaMb === null && tiles === null && regenerableMb === null ? "Default" : [mapQuotaMb === null ? null : `${mapQuotaMb} MB`,
@@ -112,6 +113,11 @@ export const superadminEn: Texts<typeof superadminSv> = {
     pinnedMissingToday: (count: number, mb: number) => `A race today is missing ${count} map items (${mb} MB) in the cache. They will then be read from the store over the network. See the log ("Fastspikningen") and check the connection to object storage.`,
     pinnedOverLimit: (mb: number, limitMb: number) => `The pinned content (${mb} MB) is over the limit of ${limitMb} MB. Everything is pinned anyway (the race comes first); raise the limit or make sure the disk is large enough.`,
     total: "Total map storage",
+    brake: "Disk emergency brake",
+    brakeUse: (engaged: boolean, usedPercent: number | null, limitPercent: number | null, releasePercent: number | null) => limitPercent === null
+      ? "Off (OTID_DISK_BRAKE_PERCENT=off)"
+      : `${engaged ? "ON" : "Off"}: disk ${usedPercent === null ? "unknown" : `${usedPercent}%`} full; engages at ${limitPercent}%, releases below ${releasePercent}%`,
+    brakeOn: (since: string) => `The emergency brake is on since ${since}: new map projects, base maps, imports, map uploads and large proposals are refused. Races, sync and sign-in work. Free disk space (docs/drift.md).`,
     idle: "Regenerable, unused",
     idleUse: (days: number, isDefault: boolean) => days === 0 ? "Never removed for being unused"
       : `Removed from the store after ${days} days unused${isDefault ? " (the default)" : ""}; laser runs and fetched images are made again from their recipe`,

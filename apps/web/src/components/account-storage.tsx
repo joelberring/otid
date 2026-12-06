@@ -53,17 +53,19 @@ export function AccountStorageSection({ url, id, canPrune, title }: { url: strin
     {!storage && !failed && <p role="status">{text.loading}</p>}
     {failed && <Notice tone="error" role="alert">{text.failed}</Notice>}
     {storage && <>
-      <p>{text.summary(mb(storage.usedBytes), storage.limitBytes === null ? null : mb(storage.limitBytes))}</p>
+      <p>{text.summary(mb(storage.usedBytes), storage.limitBytes === null ? null : mb(storage.limitBytes))}
+        {storage.mapProjectBytes !== undefined && <> {text.projectsPart(text.mb(storage.mapProjectBytes))}</>}</p>
       {share >= 1 ? <Notice tone="attention">{text.overLimit}</Notice> : share >= SUPERADMIN_NEAR_LIMIT_SHARE ? <Notice tone="attention">{text.nearLimit}</Notice> : null}
       {message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}
       {storage.projects.length === 0 && storage.otherBytes === 0 ? <EmptyState title={text.empty} /> : <Table scroll aria-label={title ?? text.title}>
         <thead><tr><th>{text.columns.project}</th><th>{text.columns.geo}</th><th>{text.columns.layers}</th><th>{text.columns.outputs}</th>
-          <th>{text.columns.base}</th><th>{text.columns.total}</th><th>{text.columns.opened}</th>{canPrune && <th>{text.columns.actions}</th>}</tr></thead>
+          <th>{text.columns.base}</th><th>{text.columns.drawn}</th><th>{text.columns.total}</th><th>{text.columns.opened}</th>{canPrune && <th>{text.columns.actions}</th>}</tr></thead>
         <tbody>
           {storage.projects.map(project => <tr key={project.projectId}>
             <th scope="row">{project.name}</th>
             <td className={numeric}>{text.mb(project.geoBytes)}</td><td className={numeric}>{text.mb(project.layerBytes)}</td>
             <td className={numeric}>{text.mb(project.outputBytes)}</td><td className={numeric}>{text.mb(project.baseBytes)}</td>
+            <td className={numeric}>{text.mb(project.drawnBytes ?? 0)}</td>
             <td className={numeric}>{text.mb(project.totalBytes)}</td>
             <td className={styles.nowrap}>{project.lastOpenedAt ? new Date(project.lastOpenedAt).toLocaleDateString(locale) : text.neverOpened}</td>
             {canPrune && <td>{project.prunableRuns > 0 && (confirming === project.projectId
@@ -73,7 +75,7 @@ export function AccountStorageSection({ url, id, canPrune, title }: { url: strin
               : <Button variant="secondary" disabled={busy} aria-label={`${text.prune(project.prunableRuns)} – ${project.name}`}
                   onClick={() => { setConfirming(project.projectId); setMessage(undefined); }}>{text.prune(project.prunableRuns)}</Button>)}</td>}
           </tr>)}
-          {storage.otherBytes > 0 && <tr><th scope="row">{text.other}</th><td /><td /><td /><td />
+          {storage.otherBytes > 0 && <tr><th scope="row">{text.other}</th><td /><td /><td /><td /><td />
             <td className={numeric}>{text.mb(storage.otherBytes)}</td><td />{canPrune && <td />}</tr>}
         </tbody>
       </Table>}

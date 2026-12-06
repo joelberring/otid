@@ -25,6 +25,7 @@ import duplicates from "./map-duplicates.module.css";
 import type { useArchiveChecks } from "./use-archive-checks";
 import checks from "./archive-checks.module.css";
 import styles from "./club-archive.module.css";
+import { storagePauseMessage } from "../../lib/storage-pause-client";
 
 type Checks = ReturnType<typeof useArchiveChecks>;
 
@@ -40,7 +41,7 @@ function uploadProblem(status: number, json: unknown, text: Texts<typeof clubArc
   if (status === 422 && body?.error === "MAP_FILE_TOO_LARGE") return text.tooLarge;
   if (status === 422 && body?.error === "INVALID_MAP_FILE") return text.invalid;
   if (status === 422 && body?.error === "STORAGE_QUOTA_EXCEEDED" && body.quota) return text.quota(body.quota.usedMb, body.quota.limitMb);
-  return failure(status);
+  return storagePauseMessage(json) ?? failure(status);
 }
 
 /** Uppladdning av en ny version (eller en ny karta): filen, versionens datum och en anteckning. */

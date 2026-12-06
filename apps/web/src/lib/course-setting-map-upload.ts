@@ -8,6 +8,7 @@ import type { Message } from "../components/race-administrator/source-sync-actio
 import { courseSettingBase } from "./course-setting-api";
 import { readAccountCsrfCookie } from "./organizer-account-cookies";
 import { fetchUntilReached } from "./retrying-fetch";
+import { storagePauseMessage } from "./storage-pause-client";
 
 /**
  * Kartfilen till banläggningen (`map/source`): ny eller utbytt. Samma besked som i Karta och vägval; `ok` betyder sparad, och
@@ -19,6 +20,11 @@ export async function uploadCourseSettingMap(raceId: string, form: FormData, tex
   try {
     const response = await fetchUntilReached(`${courseSettingBase(raceId)}/map/source`, { method: "POST", credentials: "same-origin",
       headers: { "x-otid-csrf": csrf }, body: form });
+    // ADR-0232: 507 = nödbromsen på disken eller full kvot, med serverns besked.
+    if (response.status === 507) {
+      const paused = storagePauseMessage(await response.json().catch(() => undefined));
+      if (paused) return { tone: "error", text: paused };
+    }
     // 422 säger vad som är fel med filen, annat är ett fel vid sparandet.
     if (response.status === 422) {
       const parsed = raceMapProblemSchema.safeParse(await response.json()).data;

@@ -1,4 +1,5 @@
 import type { ByteTransport } from "@o-tid/device-transport";
+import { toCsv } from "@o-tid/domain";
 import {
   AIR_PLUS_CONTROL, airPlusIncomplete, airPlusOf, StationMode, type StationReport, type StationSystemData, type StationWritePlan,
   type StationWriteReport
@@ -133,19 +134,21 @@ export async function checkUnit(transport: ByteTransport, options: RunOptions & 
   const before = report.clock ? clockOffsetFromTraffic(report.clock, options.traffic, readAt) : null;
   const { plan, airSkip } = batchPlan(report.system, series);
   const settingsPlanned = plan.mode !== undefined || plan.activeMinutes !== undefined;
+  // Ägaren 2026-12-06 («Redan rätt»): klockan som redan går rätt inom 0,2 s ställs inte.
+  const setClock = series.setClock && !clockOk(before);
   const base = { report, readAt, series, ...(airSkip ? { airSkip } : {}) };
-  if (!series.setClock && !settingsPlanned) return { ...base, system: report.system, clockSeconds: before };
+  if (!setClock && !settingsPlanned) return { ...base, system: report.system, clockSeconds: before };
   try {
-    const written = await writeStation(transport, { ...plan, ...(series.setClock ? { timeNow: timeNow(now, options.traffic) } : {}),
+    const written = await writeStation(transport, { ...plan, ...(setClock ? { timeNow: timeNow(now, options.traffic) } : {}),
       expectSerial: report.system.serialNumber }, runOptions(options));
     const after = written.clockAfter ? clockOffsetFromTraffic(written.clockAfter, options.traffic, now()) : null;
-    return { ...base, system: written.after, clockSeconds: series.setClock ? after : after ?? before,
-      ...(series.setClock ? { clockWrite: { ok: clockOk(after), beforeSeconds: before, afterSeconds: after } } : {}),
+    return { ...base, system: written.after, clockSeconds: setClock ? after : after ?? before,
+      ...(setClock ? { clockWrite: { ok: clockOk(after), beforeSeconds: before, afterSeconds: after } } : {}),
       ...(settingsPlanned ? { settings: settingsResult(written, plan) } : {}) };
   } catch (error) {
     const problem = problemOf(error);
     return { ...base, system: report.system, clockSeconds: before,
-      ...(series.setClock ? { clockWrite: { ok: false, beforeSeconds: before, afterSeconds: null, problem } } : {}),
+      ...(setClock ? { clockWrite: { ok: false, beforeSeconds: before, afterSeconds: null, problem } } : {}),
       ...(settingsPlanned ? { settings: { ok: false, before: settingsOf(report.system), planned: plan, problem } } : {}) };
   }
 }
@@ -175,7 +178,7 @@ export async function configureUnit(transport: ByteTransport, serial: number, cu
 
 /** En rad i «Klar – ändrat: …»: vad seriens ändring blev för enheten. */
 export type UnitChange =
-  | { readonly kind: "clock"; readonly state: "changed" | "failed"; readonly afterSeconds: number | null }
+  | { readonly kind: "clock"; readonly state: "changed" | "already" | "failed"; readonly afterSeconds: number | null }
   | { readonly kind: "air"; readonly on: boolean; readonly state: "changed" | "already" | "skipped" | "failed"; readonly skip?: AirSkip | undefined }
   | { readonly kind: "active"; readonly minutes: number; readonly state: "changed" | "already" | "failed" };
 
@@ -193,8 +196,30 @@ export function unitChanges(check: UnitCheck): UnitChange[] {
     const state = planned?.activeMinutes === undefined ? "already" : checks?.active ? "changed" : "failed";
     changes.push({ kind: "active", minutes: series.activeMinutes, state });
   }
-  if (series.setClock) changes.push({ kind: "clock", state: clockWrite?.ok ? "changed" : "failed", afterSeconds: clockWrite?.afterSeconds ?? null });
+  if (series.setClock) {
+    changes.push(clockWrite ? { kind: "clock", state: clockWrite.ok ? "changed" : "failed", afterSeconds: clockWrite.afterSeconds }
+      : { kind: "clock", state: "already", afterSeconds: check.clockSeconds });
+  }
   return changes;
+}
+
+/** Utfallet för en enhet i serien: klar (något ändrat, eller bara läst), redan rätt (seriens ändringar behövdes inte) eller fel. */
+export type UnitOutcome = "done" | "already" | "failed";
+export function unitOutcome(check: UnitCheck): UnitOutcome {
+  const changes = unitChanges(check);
+  if (changes.some(change => change.state === "failed")) return "failed";
+  return changes.length > 0 && changes.every(change => change.state === "already" || change.state === "skipped") ? "already" : "done";
+}
+
+/** Sammanställningen: antal klara, redan rätt och fel (läsfel räknas som fel), och koderna för felen. */
+export function batchSummary(state: BatchState): { done: number; already: number; failed: number; failedCodes: number[] } {
+  const summary = { done: 0, already: 0, failed: 0, failedCodes: [] as number[] };
+  for (const item of state.items) {
+    const outcome = itemOutcome(item);
+    summary[outcome] += 1;
+    if (outcome === "failed" && item.kind === "unit") summary.failedCodes.push(item.check.system.code);
+  }
+  return summary;
 }
 
 export type BatchAttention = DeviceAttention | "air-incomplete" | "clock-not-set" | "settings-failed" | "config-failed" | "not-saved" | "read-error";
@@ -272,6 +297,19 @@ export function itemAttention(item: BatchItem): BatchAttention[] {
 /** Listan i serien: det som behöver åtgärd överst, annars senast först. */
 export function batchList(state: BatchState): BatchItem[] {
   return [...state.items].sort((a, b) => Number(itemAttention(b).length > 0) - Number(itemAttention(a).length > 0) || b.at - a.at);
+}
+
+/** Utfallet för en rad (läsfel och ändringar per enhet som inte gick fram räknas som fel). */
+export const itemOutcome = (item: BatchItem): UnitOutcome =>
+  item.kind === "failed" || (item.config && !item.config.ok) ? "failed" : unitOutcome(item.check);
+
+/** CSV för serien (`toCsv`): fel överst, sedan senast först; tid i datorns tidszon. */
+export function batchCsv(state: BatchState, text: { header: readonly string[]; outcome: Record<UnitOutcome, string>;
+  changes: (item: BatchItem) => string; attention: (item: BatchItem) => string }): string {
+  const time = (at: number) => new Date(at).toLocaleTimeString("sv-SE");
+  const rows = [...batchList(state)].sort((a, b) => Number(itemOutcome(b) === "failed") - Number(itemOutcome(a) === "failed"));
+  return toCsv(text.header, rows.map(item => [item.kind === "unit" ? item.check.system.code : null, item.kind === "unit" ? item.serial : null,
+    time(item.at), text.outcome[itemOutcome(item)], text.changes(item), text.attention(item)]));
 }
 
 /** Antal enheter (olika serienummer) som kontrollerats i serien. */

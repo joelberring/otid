@@ -10,8 +10,8 @@ import { StationReadError } from "../../lib/station-read-runner";
 import { COMPUTER_CLOCK_WARNING_S, measureComputerClock } from "../../lib/computer-clock";
 import { deviceRecord, download, rawLogJson } from "../../lib/station-unit";
 import {
-  batchCount, batchList, batchReducer, checkUnit, configureUnit, emptyBatch, itemAttention, unitChanges, type BatchItem, type BatchOptions,
-  type UnitCheck
+  batchCount, batchCsv, batchList, batchReducer, batchSummary, checkUnit, configureUnit, emptyBatch, itemAttention, unitOutcome, type BatchItem,
+  type BatchOptions, type UnitCheck
 } from "../../lib/unit-batch";
 import type { ClubDevicesRegister } from "../club-archive/use-club-devices";
 import { useTexts } from "../language-provider";
@@ -19,6 +19,7 @@ import { useMasterStation } from "../use-master-station";
 import { Button, Notice, Section, Status } from "../ui";
 import { UnitResultCard, type ConfigPlan } from "./unit-result-card";
 import { UnitSeries } from "./unit-series";
+import { useAutoOption, useAutoSeries } from "./use-auto-series";
 import { UnitSignal, useAttentionWords, useChangeSummary, useProblemText } from "./unit-signal";
 import styles from "./club-units.module.css";
 
@@ -69,8 +70,27 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
       clockOffsetMs: clockSeconds === null ? null : clockSeconds * 1000 }));
   }
 
-  async function readNext() {
-    if (!transport || busyRef.current) return;
+  // Ägaren 2026-12-06: en sak i taget på porten (knappen, skrivningar och de automatiska frågorna).
+  const lineRef = useRef<Promise<unknown>>(Promise.resolve());
+  const exclusive = useCallback(<T,>(work: () => Promise<T>): Promise<T> => {
+    const next = lineRef.current.then(work, work);
+    lineRef.current = next.catch(() => undefined);
+    return next;
+  }, []);
+  const [autoOn, setAutoOn] = useAutoOption();
+  const [formOpen, setFormOpen] = useState(false);
+  const pausedRef = useRef(false);
+  useEffect(() => { pausedRef.current = paused || formOpen; });
+  const auto = useAutoSeries({ transport, enabled: autoOn, paused: () => pausedRef.current, process: serial => processUnit(serial),
+    traffic: traffic.current, exclusive });
+
+  function readNext() {
+    return exclusive(async () => { await processUnit(); auto.masterChanged(); });
+  }
+
+  /** Samma flöde för knappen och den automatiska serien (`serial` = upptäckt automatiskt). */
+  async function processUnit(serial?: number): Promise<"processed" | "read-error"> {
+    if (!transport || busyRef.current) return "read-error";
     busyRef.current = true; setBusy("reading");
     void sound.current.unlock();
     try {
@@ -80,15 +100,23 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
       const ok = await save(check, check.clockSeconds);
       dispatch({ type: "saved", serial: check.system.serialNumber, ok });
       const item: BatchItem = { kind: "unit", serial: check.system.serialNumber, check, times: 1, saved: ok, at: check.readAt };
-      const failed = unitChanges(check).some(change => change.state === "failed");
-      sound.current.play(failed ? "fail" : itemAttention(item).length > 0 ? "unknown" : "ok");
+      const outcome = unitOutcome(check);
+      sound.current.play(outcome === "failed" ? "fail" : outcome === "already" ? "neutral" : itemAttention(item).length > 0 ? "unknown" : "ok");
+      setLastAuto(serial !== undefined);
+      return "processed";
     } catch (error) {
       dispatch({ type: "failed", problem: error instanceof StationReadError ? error.problem : "transport", at: Date.now() });
       sound.current.play("fail");
+      return "read-error";
     } finally { busyRef.current = false; setBusy(undefined); }
   }
+  const [lastAuto, setLastAuto] = useState(false);
 
-  async function configure(item: Extract<BatchItem, { kind: "unit" }>, plan: ConfigPlan) {
+  function configure(item: Extract<BatchItem, { kind: "unit" }>, plan: ConfigPlan) {
+    return exclusive(async () => { await configureNow(item, plan); auto.masterChanged(); });
+  }
+
+  async function configureNow(item: Extract<BatchItem, { kind: "unit" }>, plan: ConfigPlan) {
     if (!transport || busyRef.current) return;
     busyRef.current = true; setBusy("writing");
     try {
@@ -125,6 +153,7 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
   const current = state.current?.kind === "unit" ? state.items.find(item => item.kind === "unit" && item.serial === (state.current as { serial: number }).serial)
     : state.current?.kind === "failed" ? state.items.find(item => item.kind === "failed" && item.id === (state.current as { id: number }).id) : undefined;
   const count = batchCount(state);
+  const totals = batchSummary(state);
   const time = (at: number) => new Date(at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
 
   return <>
@@ -148,9 +177,15 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
           <Button variant="primary" className={styles.nextButton} disabled={!ready} onClick={() => void readNext()} data-testid="unit-read-next">
             {text.readNext}</Button>
           <span className={styles.muted}>{text.keyHint}</span></p>
+        <label className={styles.auto}><input type="checkbox" checked={autoOn} data-testid="unit-auto" onChange={event => setAutoOn(event.target.checked)} />
+          {" "}{text.auto.option} {text.experimentalTag}</label>
+        <span className={styles.muted}>{text.auto.help}</span>
+        {autoOn && <p role="status" data-testid="unit-auto-status">{auto.tick === "paused" ? text.auto.paused : auto.tick === "no-master" ? text.auto.noMaster
+          : text.auto.waiting}</p>}
         <p className={styles.tally} role="status" data-testid="unit-tally">{text.tally(count)}</p>
         {busy && <p role="status" className={styles.big}>{busy === "reading" ? text.reading : text.writing}</p>}
         {!busy && current?.kind === "unit" && <UnitSignal item={current} />}
+        {autoOn && lastAuto && auto.removal !== false && <p className={styles.big} role="status" data-testid="unit-remove"><strong>{text.auto.remove}</strong></p>}
         {current?.kind === "failed" && <Notice tone="error" role="alert" className={styles.big} data-testid="unit-failed">
           <p><strong>{text.failed}</strong></p><p>{problemText(current.problem)}</p>
           <div className={styles.actions}>
@@ -158,12 +193,16 @@ export function UnitBatchPanel({ register }: { register: ClubDevicesRegister }) 
             <Button disabled={Boolean(busy)} onClick={() => dispatch({ type: "skip" })}>{text.skip}</Button>
           </div></Notice>}
         {current?.kind === "unit" && <UnitResultCard key={`${current.serial}-${current.times}`} item={current} busy={Boolean(busy)} canWrite
-          onConfigure={plan => void configure(current, plan)} />}
+          onConfigure={plan => void configure(current, plan)} onFormOpen={setFormOpen} />}
       </>}
       {traffic.current.length > 0 && !busy && <p><Button variant="quiet" onClick={() => download(`ra-logg-enheter-${Date.now()}.json`, "application/json",
-        rawLogJson(traffic.current))}>{stations.rawLog}</Button></p>}
+        rawLogJson(traffic.current, auto.stats()))}>{stations.rawLog}</Button></p>}
     </Section>
     {state.items.length > 0 && <Section id="enheter-nu" title={text.session} help={text.sessionHelp}>
+      <p className={styles.tally} role="status" data-testid="unit-summary">{text.summary(totals.done, totals.already, totals.failed, totals.failedCodes)}
+        {" "}<Button variant="quiet" onClick={() => download(`kontrollerade-enheter-${Date.now()}.csv`, "text/csv;charset=utf-8",
+          batchCsv(state, { header: text.csvHeader, outcome: text.outcome, changes: item => item.kind === "unit" ? summary(item.check) : "", attention: item => words(item, itemAttention(item)) }))}>
+          {text.csv}</Button></p>
       <ul className={styles.session} data-testid="unit-session">{batchList(state).map(item => {
         const attention = itemAttention(item);
         const changed = item.kind === "unit" ? summary(item.check) : "";

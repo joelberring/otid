@@ -40,7 +40,18 @@ export class FakeSiUnitStation {
   /** Skrivkommandon som enheten tagit emot (SET_TIME, SET_SYSTEM_VALUE) med sina data, i ordning. */
   readonly writes: { command: number; data: number[] }[] = [];
 
-  constructor(options: { now?: () => Date } = {}) { this.#now = options.now ?? (() => new Date()); }
+  readonly #absentNak: boolean;
+  /** Frågor som fått svar «ingen enhet» (NAK eller tystnad). */
+  absentReplies = 0;
+
+  /**
+   * `absent: "nak"` (ägaren 2026-12-06): huvudstationen svarar med en ensam NAK när ingen enhet ligger mot den, som den riktiga gjorde;
+   * förval tystnad.
+   */
+  constructor(options: { now?: () => Date; absent?: "nak" | "silent" } = {}) {
+    this.#now = options.now ?? (() => new Date());
+    this.#absentNak = options.absent === "nak";
+  }
 
   /** Lägger en enhet mot huvudstationen (undefined = ingen). */
   lay(unit: FakeUnit | undefined): void { this.#unit = unit; }
@@ -77,8 +88,12 @@ export class FakeSiUnitStation {
       // Huvudstationen själv svarar alltid på lägesbytet; resten är enheten mot den.
       if (command === Command.SET_MASTER_SLAVE) { out.push(encodeStationFrame(command, 1, [data[0] ?? MASTER_DIRECT])); continue; }
       const unit = this.#unit;
-      if (!unit || unit.silent) continue;
-      if (command === Command.GET_SYSTEM_VALUE) out.push(encodeStationFrame(command, unit.code, [0x00, ...this.systemValues(unit)]));
+      if (!unit || unit.silent) { this.absentReplies += 1; if (this.#absentNak) out.push(Uint8Array.of(NAK)); continue; }
+      if (command === Command.GET_SYSTEM_VALUE) {
+        // Adress och antal byte som frågan sa (0x00 och 0x80 för hela systemdata, 0x00 och 4 för serienumret).
+        const start = data[0] ?? 0, length = data[1] ?? 0x80;
+        out.push(encodeStationFrame(command, unit.code, [start, ...this.systemValues(unit).slice(start, start + length)]));
+      }
       else if (command === Command.GET_TIME) out.push(encodeStationFrame(command, unit.code, this.#clock(unit)));
       else if (command === Command.GET_BACKUP) {
         const records = Array.from({ length: data[3]! }, (_, index) => index % BACKUP_RECORD === 2 ? 0x10 + Math.floor(index / BACKUP_RECORD) % 0xe0 : 0);

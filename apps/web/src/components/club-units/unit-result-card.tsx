@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AIR_PLUS_CONTROL, airPlusIncomplete, airPlusOf, MAX_ACTIVE_MINUTES, MAX_STATION_CODE, MIN_ACTIVE_MINUTES, PLAIN_MODE_FLAG, WRITABLE_MODES
 } from "@o-tid/sportident";
@@ -29,8 +29,8 @@ export type ConfigPlan = SettingsPlan & { readonly setClock?: boolean | undefine
  * rubriken visar modellen (eller «okänd modell 0x…»), inte serienumret som modell; batteriet får ett besked i klartext med andelen kvar;
  * ett läge utan namn visas som «Okänt läge … ställ in enheten i Config+»; AIR+ visas men ställs in i Config+ tills vidare.
  */
-export function UnitResultCard({ item, busy, canWrite, onConfigure }: { item: UnitItem; busy: boolean; canWrite: boolean;
-  onConfigure: (plan: ConfigPlan) => void }) {
+export function UnitResultCard({ item, busy, canWrite, onConfigure, onFormOpen }: { item: UnitItem; busy: boolean; canWrite: boolean;
+  onConfigure: (plan: ConfigPlan) => void; onFormOpen?: ((open: boolean) => void) | undefined }) {
   const text = useTexts(clubUnitsSv, clubUnitsEn);
   const stations = useTexts(stationsSv, stationsEn);
   const devices = useTexts(clubDevicesSv, clubDevicesEn);
@@ -47,6 +47,8 @@ export function UnitResultCard({ item, busy, canWrite, onConfigure }: { item: Un
   const [hours, setHours] = useState(String(Math.floor(system.activeMinutes / 60)));
   const [minutes, setMinutes] = useState(String(system.activeMinutes % 60));
   const [confirming, setConfirming] = useState(false);
+  // Ägaren 2026-12-06: den automatiska serien pausas medan formuläret är öppet.
+  useEffect(() => { onFormOpen?.(open); return () => onFormOpen?.(false); }, [open, onFormOpen]);
   const codeValue = code === "" ? undefined : Number(code);
   const codeValid = codeValue === undefined || (Number.isInteger(codeValue) && codeValue >= 1 && codeValue <= MAX_STATION_CODE);
   const activeValue = Number(hours || 0) * 60 + Number(minutes || 0);

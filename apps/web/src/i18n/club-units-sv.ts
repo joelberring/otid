@@ -67,13 +67,27 @@ export const clubUnitsSv = {
   writing: "Skriver till enheten …",
   done: "Klar – lägg nästa enhet",
   doneChanged: (changes: string) => `Klar – ändrat: ${changes}`,
-  doneNothing: "Klar – inget behövde ändras",
+  doneNothing: "Redan rätt – ingen ändring",
+  auto: {
+    option: "Läs automatiskt när en enhet läggs på",
+    help: "Huvudstationen frågas ungefär en gång i sekunden. En enhet läses när den legat där i två frågor, och samma enhet läses inte igen förrän den tagits bort. Inte provat med riktig hårdvara än; knappen fungerar som förut.",
+    waiting: "Väntar på nästa enhet …",
+    paused: "Pausat (bekräftelse eller formulär öppet, eller fliken dold).",
+    noMaster: "Huvudstationen svarar inte. Kontrollera sladden.",
+    remove: "Ta bort enheten"
+  },
+  summary: (done: number, already: number, failed: number, codes: readonly number[]) =>
+    `${done} klara, ${already} redan rätt, ${failed} fel${codes.length > 0 ? ` (kod ${codes.join(", ")})` : ""}`,
+  csv: "Ladda ner CSV",
+  csvHeader: ["Kod", "Serienummer", "Tid", "Utfall", "Ändrat", "Behöver åtgärd"],
+  outcome: { done: "Klar", already: "Redan rätt", failed: "Fel" },
   doneAttention: "Klar, men enheten behöver åtgärd – sedan nästa enhet",
   notDone: (what: string) => `INTE KLAR – ${what}`,
   retryHint: "Ligger enheten kvar: tryck «Läs nästa enhet» igen för att försöka en gång till.",
   change: {
     clock: (seconds: string) => `klockan ställd (${seconds})`,
     clockFailed: "klockan ställdes inte",
+    clockAlready: (seconds: string) => `klockan gick redan rätt (${seconds})`,
     active: (text: string) => `aktiv tid ${text}`,
     activeAlready: (text: string) => `aktiv tid var redan ${text}`,
     activeFailed: "aktiv tid ändrades inte",

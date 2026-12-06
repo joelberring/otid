@@ -76,6 +76,7 @@ export const clubHelpArticlesEn: readonly HelpArticle[] = [
         "Choose clock, AIR+ (controls only) and active time, and press ”Yes, write to every unit”. Nothing is written until you have confirmed.",
         "The line at the top shows the series changes; ”Change” needs a new confirmation.",
         "Connect the master station. Place a unit against it and press ”Read next unit”, space or Enter.",
+        "With ”Read automatically when a unit is placed” (experimental) each unit is read when placed; remove it before the next.",
         "The unit is read, the changes are written in one go and read back: green done or red not done, then the next unit.",
         "If the reading fails: ”Try again” or ”Skip”. The same unit twice updates its row.",
         "”Change code, mode, AIR+, active time or clock” writes to one unit after a confirmation.",

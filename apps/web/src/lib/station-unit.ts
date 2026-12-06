@@ -60,7 +60,8 @@ export function deviceRecord(system: StationSystemData, extra: { backupCount: nu
 }
 
 /** Råloggen som JSON (tid, riktning, hex; inga namn). */
-export const rawLogJson = (traffic: readonly TrafficEntry[]) => JSON.stringify({ formatVersion: 1, kind: "o-tid-station-read", traffic }, null, 1);
+export const rawLogJson = (traffic: readonly TrafficEntry[], polls?: { polls: number; absent: number }) =>
+  JSON.stringify({ formatVersion: 1, kind: "o-tid-station-read", traffic, ...(polls ? { polls } : {}) }, null, 1);
 
 export function download(name: string, type: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));

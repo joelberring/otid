@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   airPlusOf, Command, FakeSiUnitStation, MAX_ACTIVE_MINUTES, parseStationSystem, StationMode, StationReadSession, StationWriteSession, validWritePlan,
-  type FakeUnit, type StationReadEvent, type StationWriteEvent
+  MasterModeSession, StationPollSession, type FakeUnit, type MasterModeEvent, type StationPollEvent, type StationReadEvent, type StationWriteEvent
 } from "../src";
 
 type Session = { start(): { send: readonly Uint8Array[]; events: readonly unknown[] }; receive(chunk: Uint8Array): { send: readonly Uint8Array[]; events: readonly unknown[] };
@@ -94,5 +94,16 @@ describe("AIR+ och aktiv tid", () => {
       expect(failed).toEqual([expect.objectContaining({ type: "write-failed", reason: "nak" })]);
       expect(laid.code).toBe(45);
     }
+  });
+
+  it("frågan efter serienumret (fyra byte från 0x00): svar när en enhet ligger där, NAK när ingen ligger där (ägaren 2026-12-06)", () => {
+    const station = new FakeSiUnitStation({ now: () => NOW, absent: "nak" });
+    expect(run<StationPollEvent>(new StationPollSession(), station, 2)).toEqual([{ type: "absent", reason: "nak" }]);
+    station.lay(unit({ serialNumber: 577769 }));
+    expect(run<StationPollEvent>(new StationPollSession(), station, 2)).toEqual([{ type: "present", serialNumber: 577769 }]);
+    station.lay(undefined);
+    expect(run<MasterModeEvent>(new MasterModeSession(true), station)).toEqual([{ type: "master-mode", ok: true }]);
+    const silent = new FakeSiUnitStation({ now: () => NOW });
+    expect(run<StationPollEvent>(new StationPollSession(), silent)).toEqual([{ type: "absent", reason: "timeout" }]);
   });
 });

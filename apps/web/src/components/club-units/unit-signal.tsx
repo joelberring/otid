@@ -20,7 +20,8 @@ function changeText({ text }: Texts, change: UnitChange): string {
     case "air":
       return change.state === "changed" ? text.change.airPlus(change.on) : change.state === "already" ? text.change.airPlusAlready(change.on)
         : change.state === "skipped" ? text.change.airPlusSkipped[change.skip ?? "no-air"] : text.change.airPlusFailed;
-    case "clock": return change.state === "changed" ? text.change.clock(text.card.clockSeconds(change.afterSeconds)) : text.change.clockFailed;
+    case "clock": return change.state === "changed" ? text.change.clock(text.card.clockSeconds(change.afterSeconds))
+      : change.state === "already" ? text.change.clockAlready(text.card.clockSeconds(change.afterSeconds)) : text.change.clockFailed;
     case "active":
       return change.state === "changed" ? text.change.active(formatActive(change.minutes))
         : change.state === "already" ? text.change.activeAlready(formatActive(change.minutes)) : text.change.activeFailed;

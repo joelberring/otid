@@ -76,6 +76,7 @@ export const clubHelpArticles: readonly HelpArticle[] = [
         "Välj klocka, AIR+ (bara kontroller) och aktiv tid, och tryck ”Ja, skriv till varje enhet”. Inget skrivs förrän du bekräftat.",
         "Raden överst visar seriens ändringar; ”Ändra” kräver en ny bekräftelse.",
         "Anslut huvudstationen. Lägg en enhet mot den och tryck ”Läs nästa enhet”, mellanslag eller Enter.",
+        "Med ”Läs automatiskt när en enhet läggs på” (experimentell) läses varje enhet när den lagts på; ta bort den före nästa.",
         "Enheten läses, ändringarna skrivs i en skrivning och läses tillbaka: grönt klart eller rött inte klart, sedan nästa enhet.",
         "Går läsningen inte: ”Försök igen” eller ”Hoppa över”. Samma enhet två gånger uppdaterar sin rad.",
         "”Ändra kod, läge, AIR+, aktiv tid eller klocka” skriver till en enhet efter en bekräftelse.",

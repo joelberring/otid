@@ -1,6 +1,7 @@
 import type { ByteTransport } from "@o-tid/device-transport";
 import {
-  StationReadSession, StationWriteSession, type StationReport, type StationWritePlan, type StationWriteReport
+  MasterModeSession, POLL_TIMEOUT_MS, StationPollSession, StationReadSession, StationWriteSession, type StationReport, type StationWritePlan,
+  type StationWriteReport
 } from "@o-tid/sportident";
 
 /**
@@ -88,5 +89,28 @@ export function writeStation(transport: ByteTransport, plan: StationWritePlan, o
     if (e.type === "no-station") return { error: "no-station" };
     if (e.type === "write-failed") return { error: e.reason! };
     return undefined;
+  }, options);
+}
+
+/**
+ * Ägaren 2026-12-06 (läs automatiskt): frågar efter serienumret på enheten mot huvudstationen (som redan står i fjärrläge). Ger
+ * serienumret, eller null när ingen enhet svarade (NAK eller tystnad). Frågorna skrivs inte i råloggen; bara antalet räknas.
+ */
+export function pollStation(transport: ByteTransport, options: { timeoutMs?: number; now?: (() => number) | undefined } = {})
+  : Promise<number | null> {
+  return run(transport, new StationPollSession(), event => {
+    const e = event as { type: string; serialNumber?: number };
+    if (e.type === "present") return { done: e.serialNumber! };
+    if (e.type === "absent") return { done: -1 };
+    return undefined;
+  }, { traffic: [], timeoutMs: options.timeoutMs ?? POLL_TIMEOUT_MS, now: options.now }).then(serial => serial < 0 ? null : serial);
+}
+
+/** Huvudstationen i fjärr- eller direktläge; ger sant när den svarade. Kommandot skrivs i råloggen. */
+export function setMasterMode(transport: ByteTransport, remote: boolean, options: { traffic: TrafficEntry[]; timeoutMs?: number; now?: (() => number) | undefined })
+  : Promise<boolean> {
+  return run(transport, new MasterModeSession(remote), event => {
+    const e = event as { type: string; ok?: boolean };
+    return e.type === "master-mode" ? { done: e.ok === true } : undefined;
   }, options);
 }

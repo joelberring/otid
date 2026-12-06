@@ -115,6 +115,16 @@ den enhetstypen men inte start och mål, att AIR+ ska provas en gång med en SIA
   backupminnet) → skriv klocka, AIR+ och aktiv tid i en `StationWriteSession` → läs tillbaka → stort grönt «Klar – ändrat: aktiv tid 4 h,
   klockan ställd (+0,0 s)» eller rött «INTE KLAR – …». AIR+ och aktiv tid som redan är rätt skrivs inte. Klockan är rätt när felet
   efteråt är högst 0,2 s. Kod och läge ändras bara per enhet («Ändra kod, läge, aktiv tid eller klocka», också klockan).
+- **Läs automatiskt när en enhet läggs på (ägaren 2026-12-06, experimentell, `untested` på hårdvara):** valet sparas i webbläsaren (av
+  som förval); knappen fungerar som förut. Huvudstationen ställs i fjärrläge en gång och står kvar där; ungefär en gång i sekunden frågas
+  serienumret med `GET_SYSTEM_VALUE 0x00 0x04` (`StationPollSession`). NAK eller tystnad (400 ms) = ingen enhet, inget fel; frågorna
+  skrivs inte i råloggen, bara antalet (`polls` i filen). Samma serienummer i två frågor i rad = lagd: samma flöde som knappen
+  (`AutoSeries` i `lib/auto-series.ts`). Sedan «Ta bort enheten» tills en fråga varit utan enhet; ett annat serienummer utan frånvaro
+  emellan behandlas (serienummerskyddet gäller). Pausat (och huvudstationen i direktläge) när en bekräftelse eller enhetens formulär är
+  öppet, när fliken är dold och när serien stoppas; efter ett läsfel väntar serien tills enheten tagits bort. Porten används av en sak i
+  taget. Om den riktiga huvudstationen svarar på den korta frågan i fjärrläge med NAK när ingen enhet ligger där (som på första
+  läsningen i fjärde loggen) är inte provat. «Redan rätt – ingen ändring»: AIR+, aktiv tid och klockan (inom 0,2 s) som redan är rätt
+  skrivs inte, i båda lägena. Sammanställningen «N klara, M redan rätt, K fel (kod …)» och «Ladda ner CSV» (fel överst).
 - **Skrivningar:** per enhet efter en bekräftelse med före → efter. Båda skickar `expectSerial`: är det en annan
   enhet än den som lästes skrivs ingenting (`wrong-unit`). Efteråt läses systemdata och klockan; klocka över 2 s fel eller kod/läge
   som inte blev som valt visas som ett stort fel. Backupminnet rörs aldrig. Klockan ställs efter datorns klocka; sidan varnar
@@ -343,6 +353,7 @@ på tävling/träning).
 | AIR+ läst: 0x32 = beacon-kontroll | decoded⁴ (BSF9, Config+ och SIAC-stämpling); 0x33/0x34 ej verifierat |
 | AIR+ på start och mål skrivet av O-Tid | skrivs inte |
 | Kontrollera enheter i serie i klubbytan (fjärr via BSM) | captured⁴ (BSF9) |
+| Läs automatiskt när en enhet läggs på (kort fråga i fjärrläge, NAK = ingen enhet) | untested |
 
 ¹ 2026-10-19, ägarens pilot: två SI9-brickor lästa med en BSM-station på macOS i Chrome. Bricknummer, antal stämplingar
 och stämplingarnas tider avkodades rätt (jämfört med brickorna). Stationens modell och firmware är inte noterade.

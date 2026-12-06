@@ -44,3 +44,6 @@ export {
   AIR_PLUS_CONTROL, airPlusIncomplete, MAX_ACTIVE_MINUTES, MAX_STATION_CODE, MIN_ACTIVE_MINUTES, PLAIN_MODE_FLAG, StationWriteSession, validWritePlan, WRITABLE_MODES,
   type StationWriteEvent, type StationWriteOutput, type StationWritePlan, type StationWriteReport, type WritableMode
 } from "./station-write";
+export {
+  MasterModeSession, POLL_INTERVAL_MS, POLL_TIMEOUT_MS, StationPollSession, type MasterModeEvent, type StationPollEvent, type StationPollOutput
+} from "./station-poll";

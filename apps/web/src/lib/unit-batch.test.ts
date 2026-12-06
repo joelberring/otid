@@ -3,7 +3,7 @@ import type { ByteTransport } from "@o-tid/device-transport";
 import { FakeSiUnitStation, StationMode, type FakeUnit } from "@o-tid/sportident";
 import type { TrafficEntry } from "./station-read-runner";
 import { clockLeadMs, clockOffsetFromTraffic } from "./station-unit";
-import { batchCount, batchList, batchReducer, checkUnit, configureUnit, emptyBatch, itemAttention, unitChanges, type BatchState } from "./unit-batch";
+import { batchCount, batchList, batchReducer, checkUnit, configureUnit, emptyBatch, itemAttention, unitChanges, unitOutcome, type BatchState } from "./unit-batch";
 
 /**
  * Ägaren 2026-12-05: Kontrollera enheter i serie. Den falska huvudstationen med en utbytbar enhet (`FakeSiUnitStation` i
@@ -157,12 +157,16 @@ describe("Kontrollera enheter i serie", () => {
     expect(one.result.system).toMatchObject({ mode: 0x32, modeName: "BEACON_CONTROL", model: "BSF9", activeMinutes: 240 });
 
     // 2: samma enhet igen: aktiv tid redan rätt; bara klockan skrivs.
-    const again = await check(unit(600001, 81, { mode: 0x32, activeMinutes: 240 }));
+    const again = await check(unit(600001, 81, { mode: 0x32, activeMinutes: 240, clockSeconds: 3 }));
     expect(again.sent).toEqual([0xf6]);
     expect(again.changes.map(change => change.state)).toEqual(["already", "changed"]);
+    // Klockan som redan går rätt (inom 0,2 s) ställs inte: «Redan rätt – ingen ändring».
+    const right = await check(unit(600001, 81, { mode: 0x32, activeMinutes: 240, clockSeconds: 0 }));
+    expect(right.sent).toEqual([]);
+    expect(right.changes.map(change => change.state)).toEqual(["already", "already"]);
 
     // 3: nollställning: klockan och aktiv tid görs som för andra lägen.
-    const clear = await check(unit(600002, 82, { mode: StationMode.CLEAR, activeMinutes: 60 }));
+    const clear = await check(unit(600002, 82, { mode: StationMode.CLEAR, activeMinutes: 60, clockSeconds: 3 }));
     expect(clear.sent).toEqual([0xf6, 0x82]);
     expect(clear.changes.map(change => change.state)).toEqual(["changed", "changed"]);
 
@@ -173,7 +177,7 @@ describe("Kontrollera enheter i serie", () => {
     expect(options.traffic.filter(entry => entry.direction === "in" && entry.hex === "15")).toHaveLength(1);
 
     // 5: två NAK: inget skrivet, felet «nak» syns.
-    const twice = await check(unit(600004, 84, { nakWrites: 2, activeMinutes: 60 }));
+    const twice = await check(unit(600004, 84, { nakWrites: 2, activeMinutes: 60, clockSeconds: 3 }));
     expect(twice.sent).toEqual([]);
     expect(twice.result.clockWrite).toMatchObject({ ok: false, problem: "nak" });
     expect(twice.result.settings).toMatchObject({ ok: false, problem: "nak" });
@@ -188,6 +192,7 @@ describe("Kontrollera enheter i serie", () => {
 
     // Klockan (0xF6) skickades till varje enhet som tog emot skrivningar (1–4); serien gällde för alla.
     expect([one, again, clear, nak].every(run => run.sent[0] === 0xf6)).toBe(true);
+    expect(unitOutcome(right.result)).toBe("already");
   });
 
   it("per enhet: «Ställ klockan efter datorn» skickar SET_TIME och läser tillbaka klockan; rätt inom 2 s", async () => {

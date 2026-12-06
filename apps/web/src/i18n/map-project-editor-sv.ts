@@ -8,6 +8,7 @@ export const mapProjectEditorSv = {
   openMap: "Öppna kartan",
   back: "Till kartprojektet",
   loading: "Hämtar kartan …",
+  waking: "Kartan hämtas ur arkivet …",
   failed: "Kartan kunde inte läsas.",
   mapLabel: "Kartprojektets karta",
   readOnly: "Du kan se kartan men inte ändra den.",

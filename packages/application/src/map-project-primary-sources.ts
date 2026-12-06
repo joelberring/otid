@@ -5,6 +5,7 @@ import { schema, type Database } from "@o-tid/database";
 import { osmOnlyCodes } from "@o-tid/map-revision/base-map";
 import type { ClubFailure, ClubProof } from "./club-access";
 import { requireMapProject, type MapProjectTransaction } from "./map-project-access";
+import { ensureMapProjectAwake } from "./map-project-sleep";
 
 const sources = schema.mapProjectPrimarySources;
 
@@ -72,6 +73,7 @@ export async function mapProjectOsmOrigin(db: Database, input: ClubProof & { pro
   return db.transaction(async tx => {
     const access = await requireMapProject(tx, input, now, "view", false);
     if (access.status !== "ok") return access;
+    await ensureMapProjectAwake(tx, access.project.id, now);
     const rows = await tx.select({ id: schema.mapProjectDecisions.id, layers: schema.mapProjectDecisions.layers })
       .from(schema.mapProjectDecisions).where(eq(schema.mapProjectDecisions.projectId, access.project.id)).orderBy(asc(schema.mapProjectDecisions.createdAt));
     const decisions: { codes: string[]; keys: string[] }[] = [];

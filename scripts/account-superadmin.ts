@@ -10,6 +10,9 @@
  *   senaste varvet, `map_content_part`-tabellens storlek och om VACUUM FULL rekommenderas, och de största tabellerna.
  * `pnpm account:superadmin map-store migrate-now [--mb N]` – ett varv av flytten nu (inte på tävlingsdygnet, men utan att vänta på
  *   nattfönstret), högst N MB uppladdat (förval OTID_STORE_MIGRATE_RUN_MB, 2048). Skriver förloppet. Kräver OTID_STORE_MODE=on.
+ * `pnpm account:superadmin map-store archive-now` – ett varv av kartprojektens arkiv nu (ADR-0233: historik och vilande projekt
+ *   till förrådet; inte på tävlingsdygnet). `map-store status` visar också hur mycket historik som flyttats, hur många projekt som
+ *   sover och senaste varvet.
  * `pnpm account:superadmin clubs refresh [--force]` – klubblistan från Eventor (ADR-0209) med `OTID_EVENTOR_API_KEY` (eller en
  *   klubbnyckel som ett klubbarkiv har sparat), högst en gång per dygn (Eventors villkor; `--force` bara vid behov).
  *   `OTID_EVENTOR_BASE_URL` pekar på en annan Eventor (test). Nyckeln skrivs aldrig ut.
@@ -44,9 +47,11 @@ import {
 import { activeMapStore } from "../packages/application/src/map-store.ts";
 import { runMapMigration } from "../packages/application/src/map-store-migrate.ts";
 import { largestTables, mapMigrationStatus, migrateSettings, partTableSize } from "../packages/application/src/map-store-migrate-settings.ts";
+import { mapProjectArchiveSettings, mapProjectArchiveStatus } from "../packages/application/src/map-project-archive-settings.ts";
+import { runMapProjectArchive } from "../packages/application/src/map-project-archive-run.ts";
 
 const USAGE = "Användning: account:superadmin grant|revoke <e-postadress> [skäl] | list | verify <e-postadress> | map-content status|move" +
-  " | map-store status | map-store migrate-now [--mb N]" +
+  " | map-store status | map-store migrate-now [--mb N] | map-store archive-now" +
   " | clubs refresh [--force] | clubs import <fil.xml|-> | clubs unlink <eventor-id> | clubs sync" +
   " | google move <googles-eller-källkontots-adress> <målkontots-adress> [--delete-source-if-empty] | server-report";
 
@@ -130,10 +135,23 @@ export function parseMigrateNowArguments(args: readonly string[]): { megabytes: 
 }
 
 async function mapStoreCommand(url: string, args: readonly string[]): Promise<void> {
-  if (args[0] !== "status" && args[0] !== "migrate-now") throw new Error(USAGE);
+  if (args[0] !== "status" && args[0] !== "migrate-now" && args[0] !== "archive-now") throw new Error(USAGE);
+  if (args[0] === "archive-now" && args.length !== 1) throw new Error(USAGE);
   const options = args[0] === "migrate-now" ? parseMigrateNowArguments(args.slice(1)) : null;
   const { db, pool } = createDatabase(url);
   try {
+    if (args[0] === "archive-now") {
+      const settings = mapProjectArchiveSettings();
+      if (settings.mode === "off") throw new Error("Kartprojektens arkiv är av (OTID_MAP_PROJECT_ARCHIVE, förval på med förrådet).");
+      const result = await runMapProjectArchive(db, activeMapStore(), settings, { trigger: "COMMAND" });
+      if (result) {
+        process.stdout.write(`Klart (${result.mode}): ${result.rows} rader historik i ${result.chunks} bitar (${mb(result.stateBytes)}), ` +
+          `${result.slept} projekt sövda (${result.sleptObjects} objekt), ${result.failed} fel` +
+          `${result.stopped === "RACE_DAY" ? ". Tävlingsdygn: ingenting flyttades" : result.stopped === "BUSY" ? ". Ett annat varv pågår"
+            : result.stopped === "NO_STORE" ? ". Förrådet är inte i bruk här" : ""}.\n`);
+        for (const error of result.errors) process.stdout.write(`  Fel: ${error}\n`);
+      }
+    }
     if (options) {
       const store = activeMapStore();
       if (!store) throw new Error("Förrådet är inte i bruk här (OTID_STORE_MODE=on, OTID_ARCHIVE_* och ett skrivbart mellanlager krävs).");
@@ -157,6 +175,14 @@ async function mapStoreCommand(url: string, args: readonly string[]): Promise<vo
     process.stdout.write(`map_content_part: ${mb(table.totalBytes)} på disken, ${mb(table.liveBytes)} används. ` +
       (table.vacuumRecommended ? "VACUUM FULL rekommenderas (docs/drift.md, Efter flytten: frigör databasens utrymme).\n"
         : status.dbCount > 0 || status.pendingCount > 0 ? "VACUUM FULL först när inget är kvar och fristen gått ut.\n" : "Ingen VACUUM FULL behövs.\n"));
+    const archive = await mapProjectArchiveStatus(db);
+    process.stdout.write(`Kartprojektens historik i förrådet: ${archive.chunkRows} rader i ${archive.chunks} bitar (${mb(archive.chunkBytes)} i förrådet, ` +
+      `${mb(archive.stateBytes)} ur databasen); rader med state kvar i ändringsloggen: ${archive.editRowsLeft}. ` +
+      `Sovande projekt: ${archive.sleeping} (${archive.sleepingObjects} objekt, ${mb(archive.sleepingBytes)}).\n`);
+    if (archive.last) {
+      process.stdout.write(`Arkivets senaste varv ${archive.last.at} (${archive.last.mode}): ${archive.last.rows} rader, ${archive.last.slept} projekt sövda, ` +
+        `${archive.last.failed} fel${archive.last.stopped ? `, stopp: ${archive.last.stopped}` : ""}.\n`);
+    }
     process.stdout.write("Största tabellerna:\n");
     for (const row of await largestTables(db)) process.stdout.write(`  ${row.table.padEnd(36)} ${mb(row.totalBytes).padStart(9)}  ~${row.rows} rader\n`);
   } finally { await pool.end(); }

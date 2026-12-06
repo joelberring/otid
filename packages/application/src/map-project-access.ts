@@ -191,6 +191,8 @@ export async function requireMapProjectForAccount(tx: MapProjectTransaction, acc
 
 /** Hur ofta `last_opened_at` skrivs som tätast. */
 const TOUCH_INTERVAL_MS = 60 * 60_000;
+/** ADR-0233: hur ofta `last_used_at` (när projektet får sova) skrivs som tätast. */
+const USED_INTERVAL_MS = 10 * 60_000;
 
 /**
  * PLAN.md steg L4 (ADR-0224 beslut 5): noterar att projektet används. All åtkomst med behörighet går genom
@@ -198,13 +200,16 @@ const TOUCH_INTERVAL_MS = 60 * 60_000;
  * (med snabb JS-förkoll på `project.lastOpenedAt` innan UPDATE) och bara om raden inte är låst av någon annan (`skip locked`),
  * så att en läsning aldrig väntar på en pågående ändring.
  */
-async function touchMapProject(tx: MapProjectTransaction, project: Pick<MapProjectRow, "id" | "lastOpenedAt">, now: Date): Promise<void> {
-  const staleMs = now.getTime() - TOUCH_INTERVAL_MS;
-  if (project.lastOpenedAt !== null && project.lastOpenedAt.getTime() >= staleMs) return;
-  const stale = new Date(staleMs);
-  await tx.execute(sql`update map_project set last_opened_at = ${now.toISOString()}::timestamptz where id in (
-    select id from map_project where id = ${project.id}::uuid and (last_opened_at is null or last_opened_at < ${stale.toISOString()}::timestamptz)
-    for update skip locked)`);
+async function touchMapProject(tx: MapProjectTransaction, project: Pick<MapProjectRow, "id" | "lastOpenedAt" | "lastUsedAt">, now: Date): Promise<void> {
+  const staleMs = now.getTime() - TOUCH_INTERVAL_MS, usedStaleMs = now.getTime() - USED_INTERVAL_MS;
+  if (project.lastOpenedAt !== null && project.lastOpenedAt.getTime() >= staleMs
+    && project.lastUsedAt !== null && project.lastUsedAt.getTime() >= usedStaleMs) return;
+  const stale = new Date(staleMs).toISOString(), usedStale = new Date(usedStaleMs).toISOString(), at = now.toISOString();
+  // ADR-0233: `last_used_at` (högst var 10:e minut) avgör när projektet får sova.
+  await tx.execute(sql`update map_project set last_used_at = ${at}::timestamptz,
+    last_opened_at = case when last_opened_at is null or last_opened_at < ${stale}::timestamptz then ${at}::timestamptz else last_opened_at end
+    where id in (select id from map_project where id = ${project.id}::uuid and (last_opened_at is null or last_opened_at < ${stale}::timestamptz
+      or last_used_at is null or last_used_at < ${usedStale}::timestamptz) for update skip locked)`);
 }
 
 /** Projektet och rollen för den som frågar, eller felet: sessionen (webben) eller ett känt konto (AI-kopplingen). */

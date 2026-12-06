@@ -1,5 +1,6 @@
 import {
-  activeMapStore, archiveSettings, inMigrateWindow, mapCacheCapBytes, mapCacheDir, migrateSettings, migrateSettingsProblems, probeArchiveStore,
+  activeMapStore, archiveSettings, inMigrateWindow, logMapProjectArchive, mapProjectArchiveSettings, mapProjectArchiveSettingsProblems,
+  runMapProjectArchive, mapCacheCapBytes, mapCacheDir, migrateSettings, migrateSettingsProblems, probeArchiveStore,
   rawLaserStore, reconcileStoredContent, removeArchiveOrphans, removeExpiredRawLaser, runMapMigration, runPinRound, runRegenerableRound, startMapCacheSweep, storeMode, takeMapMigrationRequest,
   usableMapCacheDir, type MigrateRunSummary, type PinRoundResult, type RegenerableRoundResult
 } from "@o-tid/application";
@@ -103,6 +104,27 @@ export function startMapStoreRunner(environment: Partial<Record<string, string |
   if (store && migration.enabled) {
     console.info(`Flytten till förrådet: kl. ${migration.fromHour}–${migration.toHour} svensk tid, högst ${mb(migration.runBytes)} MB per varv, ` +
       `delarna kvar ${migration.graceHours} h (PLAN.md steg M3)`);
+  }
+  // ADR-0233: kartprojektens historik och vilande projekt till förrådet, en gång i timmen (inte på tävlingsdygnet).
+  const projectArchive = mapProjectArchiveSettings(environment);
+  for (const problem of mapProjectArchiveSettingsProblems(environment)) console.warn(problem);
+  let archiving = false;
+  const archive = async () => {
+    if (archiving) return;
+    archiving = true;
+    try {
+      logMapProjectArchive(await runMapProjectArchive(db, store, projectArchive));
+    } catch (error) {
+      console.error(`Kartprojektens arkiv avbröts: ${error instanceof Error ? error.message : String(error)}; det prövas igen om en timme`);
+    } finally {
+      archiving = false;
+    }
+  };
+  if (projectArchive.mode !== "off") {
+    console.info(`Kartprojektens arkiv: ${projectArchive.mode}, historik äldre än ${projectArchive.historyHours} h och projekt orörda ` +
+      `${projectArchive.sleepDays} dygn till förrådet varje timme (ADR-0233)`);
+    setTimeout(() => void archive(), 3 * MINUTE).unref();
+    setInterval(() => void archive(), 60 * MINUTE).unref();
   }
   setInterval(() => void migrate(), MINUTE).unref();
   setTimeout(() => void sweep(), MINUTE).unref();

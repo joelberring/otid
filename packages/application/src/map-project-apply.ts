@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema } from "@o-tid/database";
 import { decideEdit, editProblem, type EditResult, type RevisionEdit, type ServerObject } from "@o-tid/map-revision";
 import type { MapProjectRow } from "./map-project-access";
+import { ensureMapProjectAwake } from "./map-project-sleep";
 import type { DbExecutor } from "./snapshot";
 
 /**
@@ -48,6 +49,8 @@ export async function currentObjects(tx: DbExecutor, projectId: string, keys: re
   const uniqueKeys = [...new Set(keys)];
   const out = new Map<string, ObjectRow>();
   if (uniqueKeys.length === 0) return out;
+  // ADR-0233: ett sovande projekt väcks först (objekten ligger annars i förrådet).
+  await ensureMapProjectAwake(tx, projectId);
   const objects = schema.mapProjectObjects;
   for (let offset = 0; offset < uniqueKeys.length; offset += BULK_CHUNK_SIZE) {
     const chunk = uniqueKeys.slice(offset, offset + BULK_CHUNK_SIZE);
@@ -68,6 +71,8 @@ export async function applyMapProjectEdits(tx: DbExecutor, input: { project: Pic
   const results: EditResult[] = [];
   let seq = project.seq;
   if (edits.length === 0) return { results, seq };
+  // ADR-0233: ändringar görs aldrig i ett sovande projekt (objekten läggs tillbaka först).
+  await ensureMapProjectAwake(tx, project.id, now);
   const objects = schema.mapProjectObjects, log = schema.mapProjectEdits;
   const current = await currentObjects(tx, project.id, edits.map(edit => edit.key));
   const applied = new Set<string>();

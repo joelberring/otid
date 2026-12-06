@@ -241,6 +241,11 @@ export {
 export { deleteMapProject } from "./map-project-delete";
 export type { DeleteMapProjectResult } from "./map-project-delete";
 export { syncMapProject } from "./map-project-sync";
+export { ensureMapProjectAwake, sleepCandidates, sleepMapProject } from "./map-project-sleep";
+export { archiveHistoryRound, readMapProjectEditStates } from "./map-project-history-archive";
+export { logMapProjectArchive, runMapProjectArchive } from "./map-project-archive-run";
+export { mapProjectArchiveSettings, mapProjectArchiveSettingsProblems, mapProjectArchiveStatus } from "./map-project-archive-settings";
+export type { MapProjectArchiveSettings, MapProjectArchiveStatus, MapProjectArchiveSummary } from "./map-project-archive-settings";
 export {
   acceptMapProjectJoinLink, addMapProjectClubMember, createMapProjectJoinLink, listMapProjectClubMembers, readMapProjectJoinLink, revokeMapProjectJoinLink
 } from "./map-project-join";

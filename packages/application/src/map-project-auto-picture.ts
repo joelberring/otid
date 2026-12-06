@@ -54,6 +54,7 @@ export async function queueMapProjectAutoPictures(db: Database, accountId: strin
       left join map_project_auto_picture a on a.map_project_id = p.id
       where p.id in (${sql.join([...new Set(projectIds)].map(id => sql`${id}::uuid`), sql`, `)})
         and not exists (select 1 from picture c where c.map_project_id = p.id)
+        and p.archived_at is null
         and (a.map_project_id is null or (${!raceDay} and a.stamp <> (left(p.base_sha256, 32) || ':' || p.seq::text) and a.created_at < ${before}))
         and not exists (select 1 from map_project_job j where j.project_id = p.id and j.kind = ${THUMBNAIL_JOB}
           and j.status in ('QUEUED', 'RUNNING', 'FAILED'))

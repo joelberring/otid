@@ -9,6 +9,7 @@ import type { RevisionEdit } from "@o-tid/map-revision";
 import type { ClubFailure, ClubProof } from "./club-access";
 import { mapProjectAllows, mapProjectJournal, requireMapProject, requireMapProjectForAccount } from "./map-project-access";
 import { applyMapProjectEdits, validateEdits } from "./map-project-apply";
+import { withProposalEditStates } from "./map-project-history-archive";
 import { UUID_PATTERN } from "./serialization";
 import type { DbExecutor } from "./snapshot";
 
@@ -62,8 +63,9 @@ async function views(tx: DbExecutor, rows: readonly ProposalRow[]): Promise<MapP
   const accountIds = [...new Set(rows.flatMap(row => row.decidedBy ? [row.authorAccountId, row.decidedBy] : [row.authorAccountId]))];
   const names = new Map((await tx.select({ id: schema.userAccounts.id, name: schema.userAccounts.displayName }).from(schema.userAccounts)
     .where(inArray(schema.userAccounts.id, accountIds))).map(row => [row.id, row.name]));
-  const edits = await tx.select().from(proposalEdits).where(inArray(proposalEdits.proposalId, rows.map(row => row.id)))
-    .orderBy(asc(proposalEdits.proposalId), asc(proposalEdits.position));
+  // ADR-0233: ett avgjort förslags ändringar kan ha sitt `state` i förrådet; det hämtas här.
+  const edits = await withProposalEditStates(tx, await tx.select().from(proposalEdits).where(inArray(proposalEdits.proposalId, rows.map(row => row.id)))
+    .orderBy(asc(proposalEdits.proposalId), asc(proposalEdits.position)));
   const person = (accountId: string) => ({ accountId, name: names.get(accountId) ?? null });
   return rows.map(row => ({ proposalId: row.id, source: row.source, status: row.status, note: row.note, author: person(row.authorAccountId),
     createdAt: row.createdAt.toISOString(), decidedBy: row.decidedBy ? person(row.decidedBy) : null, decidedAt: row.decidedAt?.toISOString() ?? null,

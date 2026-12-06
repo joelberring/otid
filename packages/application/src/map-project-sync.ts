@@ -7,6 +7,7 @@ import { requireMapProject } from "./map-project-access";
 import { applyMapProjectEdits, currentObjects, validateEdits, wireObject } from "./map-project-apply";
 import { workAreas } from "./map-project-areas";
 import { insertProposal, openProposalIdsOf, proposedEditIds } from "./map-project-proposals";
+import { ensureMapProjectAwake } from "./map-project-sleep";
 import type { DbExecutor } from "./snapshot";
 
 /**
@@ -49,6 +50,8 @@ export async function syncMapProject(db: Database, input: ClubProof & { projectI
     if (!parsed.success) return { status: "invalid-request" } as const;
     const { clientId, since, edits } = parsed.data;
     const { project, accountId, memberLastSeenAt } = access;
+    // ADR-0233: synken mot ett sovande projekt väcker det (seq är oförändrade, så klientens `since` gäller).
+    await ensureMapProjectAwake(tx, project.id, now);
     const seenStaleMs = now.getTime() - LAST_SEEN_INTERVAL_MS;
     if (memberLastSeenAt !== undefined && (memberLastSeenAt === null || memberLastSeenAt.getTime() <= seenStaleMs)) {
       const seenStale = new Date(seenStaleMs);

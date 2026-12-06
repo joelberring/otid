@@ -17,6 +17,7 @@ import { measureCourseLevels } from "./course-level";
 import { autoPictureIsCurrent, autoPictureStamp, renderAutoPicture, storeAutoPicture } from "./map-project-auto-picture";
 import { renderCourse, type CourseRenderRequest } from "./course-render";
 import { readMapContent, rowContent } from "./map-content";
+import { ensureMapProjectAwake } from "./map-project-sleep";
 import {
   loadProjectMap, runCheck, runCompare, runObjects, runOverview, runPropose, runRender, underlayToMap, type CreateMapJobCanvas, type ProposalOperation,
   type RenderUnderlay, type RenderUnderlaySource
@@ -111,6 +112,8 @@ export async function queueMapJob(db: Database, input: { accountId: string; kind
       .where(and(eq(schema.mapProjectJobs.accountId, input.accountId), inArray(schema.mapProjectJobs.status, ["QUEUED", "RUNNING"]),
         gt(schema.mapProjectJobs.createdAt, new Date(now.getTime() - STALE_MS)), sql`${schema.mapProjectJobs.kind} <> 'THUMBNAIL'`));
     if (running >= CONCURRENT_PER_ACCOUNT) return false;
+    // ADR-0233: utskriftsarbetaren (rollen otid_print) kan inte väcka ett sovande projekt; det görs här, när jobbet läggs.
+    if (input.projectId) await ensureMapProjectAwake(tx, input.projectId, now);
     await tx.insert(schema.mapProjectJobs).values({ id, projectId: input.projectId ?? null, raceId: input.raceId ?? null, accountId: input.accountId, kind: input.kind, request: input.request,
       status: "QUEUED", createdAt: now });
     await tx.execute(sql`select pg_notify(${MAP_JOB_CHANNEL}, '')`);
@@ -220,10 +223,17 @@ export async function runMapJob(db: Database, job: ClaimedMapJob, deps: { worker
   if (job.kind === "COURSE_RENDER" || job.kind === "COURSE_LEVEL") return runCourseRenderJob(db, job, deps, now);
   if (!job.projectId) { await failMapJob(db, job.id, deps.worker, "Jobbet saknar kartprojekt"); return "FAILED"; }
   const [project] = await db.select({ baseSha256: schema.mapProjects.baseSha256, baseFormat: schema.mapProjects.baseFormat, area: schema.mapProjects.area,
-    seq: schema.mapProjects.seq,
+    seq: schema.mapProjects.seq, archivedAt: schema.mapProjects.archivedAt,
     colors: schema.mapProjects.colors, symbolColors: schema.mapProjects.symbolColors, textSymbols: schema.mapProjects.textSymbols, normSymbols: schema.mapProjects.normSymbols })
     .from(schema.mapProjects).where(eq(schema.mapProjects.id, job.projectId));
   if (!project) { await failMapJob(db, job.id, deps.worker, "Projektet finns inte"); return "FAILED"; }
+  // ADR-0233: ett sovande projekt väcks inte här (arbetarens roll får bara läsa). Den automatiska bilden hoppar över det; andra
+  // jobb väckte projektet när de lades och kan bara mötas av ett sovande projekt om det sövts under tiden.
+  if (project.archivedAt) {
+    if (job.kind === "THUMBNAIL") { await finish(db, job.id, deps.worker, { status: "DONE", result: { asleep: true } }, now); return "DONE"; }
+    await failMapJob(db, job.id, deps.worker, "Kartan ligger i arkivet; öppna kartprojektet och försök igen");
+    return "FAILED";
+  }
   // ADR-0230 tillägg 2026-11-30: bilden är redan ritad för kartans läge (två listor lade jobbet): inget att göra.
   const stamp = autoPictureStamp(project);
   if (job.kind === "THUMBNAIL" && await autoPictureIsCurrent(db, job.projectId, stamp)) {
@@ -234,6 +244,8 @@ export async function runMapJob(db: Database, job: ClaimedMapJob, deps: { worker
   if (!bytes) { await failMapJob(db, job.id, deps.worker, "Grundfilen saknas"); return "FAILED"; }
   const rows = await db.select({ objectKey: schema.mapProjectObjects.objectKey, ref: schema.mapProjectObjects.ref, state: schema.mapProjectObjects.state,
     lastEditId: schema.mapProjectObjects.lastEditId }).from(schema.mapProjectObjects).where(eq(schema.mapProjectObjects.projectId, job.projectId));
+  const [after] = await db.select({ archivedAt: schema.mapProjects.archivedAt }).from(schema.mapProjects).where(eq(schema.mapProjects.id, job.projectId));
+  if (after?.archivedAt) { await failMapJob(db, job.id, deps.worker, "Kartan lades i arkivet medan jobbet lästes; försök igen"); return "FAILED"; }
   const loaded = loadProjectMap(new Uint8Array(bytes), project.baseFormat === "OCD" ? "grund.ocd" : "grund.omap", project.baseSha256, rows, {
     colors: project.colors, symbolColors: project.symbolColors, textSymbols: project.textSymbols, normSymbols: project.normSymbols
   });

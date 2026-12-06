@@ -9,7 +9,8 @@ import { clubRoleAtLeast, requireClubRole, type ClubFailure, type ClubProof } fr
  * Ägaren 2026-11-08: klubbens enhetsregister (migration 0102). Sidan Läs ut enheter sparar enheten efter en utläsning eller
  * inställning (Ledare eller mer); anteckningen skrivs av Ledare eller mer; Administratör tar bort; alla medlemmar ser listan.
  * Ägaren 2026-12-05 (migration 0157): statusen (I bruk, Reserv, Trasig eller ska bytas) sätts av Ledare eller mer, som anteckningen;
- * sidan Kontrollera enheter i klubbytan sparar enheterna på samma sätt som Läs ut enheter.
+ * sidan Kontrollera enheter i klubbytan sparar enheterna på samma sätt som Läs ut enheter. Ägaren 2026-12-06 (migration 0159):
+ * batteriets förbrukning (0x34–0x37) sparas för beskedet «ca 66 % kvar».
  */
 const devices = schema.clubDevices;
 const MAX_DEVICES = 2000;
@@ -24,7 +25,7 @@ async function viewOf(tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
     batteryDate: row.batteryDate, batteryCapacityRaw: row.batteryCapacityRaw, memoryKb: row.memoryKb, backupCount: row.backupCount,
     clockOffsetMs: row.clockOffsetMs, note: row.note, firstSeenAt: row.firstSeenAt.toISOString(), lastReadAt: row.lastReadAt.toISOString(),
     lastReadBy: row.lastReadBy ? names.get(row.lastReadBy) ?? null : null, status: statusOf(row.status),
-    activeMinutes: row.activeMinutes }));
+    activeMinutes: row.activeMinutes, batteryUsedRaw: row.batteryUsedRaw }));
 }
 
 export async function listClubDevices(db: Database, input: ClubProof & { clubId: string }, now = new Date())
@@ -47,8 +48,9 @@ export async function recordClubDevice(db: Database, input: ClubProof & { clubId
     const access = await requireClubRole(tx, input, "LEADER", now, true);
     if (access.status !== "ok") return access;
     if (!parsed.success) return { status: "invalid-request" } as const;
-    const { serialNumber, model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs, activeMinutes } = parsed.data;
-    const values = { model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs, activeMinutes: activeMinutes ?? null };
+    const { serialNumber, model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs, activeMinutes, batteryUsedRaw } = parsed.data;
+    const values = { model, firmware, code, mode, batteryDate, batteryCapacityRaw, memoryKb, backupCount, clockOffsetMs, activeMinutes: activeMinutes ?? null,
+      batteryUsedRaw: batteryUsedRaw ?? null };
     const [existing] = await tx.select({ serial: devices.serialNumber }).from(devices).where(and(eq(devices.clubId, access.clubId), eq(devices.serialNumber, serialNumber)));
     if (!existing && (await tx.select({ serial: devices.serialNumber }).from(devices).where(eq(devices.clubId, access.clubId)).limit(MAX_DEVICES)).length >= MAX_DEVICES) {
       return { status: "too-many" } as const;

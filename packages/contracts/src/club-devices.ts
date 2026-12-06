@@ -22,7 +22,9 @@ export const clubDeviceRecordSchema = z.object({
   /** Enhetens klocka minus datorns, ms (positivt = före). */
   clockOffsetMs: z.number().int().min(-2_000_000_000).max(2_000_000_000).nullable(),
   /** Ägaren 2026-12-05 (migration 0157): aktiv tid i minuter (0x7E–0x7F); utan fältet sparas null (äldre klient). */
-  activeMinutes: small(65_535).optional()
+  activeMinutes: small(65_535).optional(),
+  /** Ägaren 2026-12-06 (migration 0159): batteriets förbrukning i mAs (0x34–0x37); utan fältet sparas null (äldre klient). */
+  batteryUsedRaw: small(4_294_967_295).optional()
 }).strict();
 export type ClubDeviceRecord = z.infer<typeof clubDeviceRecordSchema>;
 
@@ -47,6 +49,8 @@ export interface ClubDeviceView {
   readonly status: ClubDeviceStatus;
   /** Aktiv tid i minuter vid senaste kontrollen, eller null. AIR+ syns i `mode` (0x12–0x15). */
   readonly activeMinutes: number | null;
+  /** Migration 0159: batteriets förbrukning i mAs vid senaste kontrollen, eller null. */
+  readonly batteryUsedRaw: number | null;
 }
 export interface ClubDeviceList {
   readonly formatVersion: 1; readonly devices: readonly ClubDeviceView[]; readonly canRecord: boolean; readonly canDelete: boolean;

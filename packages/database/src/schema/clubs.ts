@@ -289,5 +289,7 @@ export const clubDevices = pgTable("club_device", {
   /** Migration 0157: I bruk, Reserv eller Trasig eller ska bytas (`CLUB_DEVICE_STATUSES`). */
   status: text("status").notNull().default("IN_USE"),
   /** Migration 0157: aktiv tid i minuter vid senaste kontrollen (systemvärdet 0x7E–0x7F). */
-  activeMinutes: integer("active_minutes")
+  activeMinutes: integer("active_minutes"),
+  /** Migration 0159: batteriets förbrukning i mAs (systemvärdet 0x34–0x37) vid senaste kontrollen. */
+  batteryUsedRaw: bigint("battery_used_raw", { mode: "number" })
 }, table => [primaryKey({ columns: [table.clubId, table.serialNumber] })]);

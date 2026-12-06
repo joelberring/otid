@@ -67,5 +67,11 @@ describe("klubbens enhetsregister inför en tävling", () => {
     expect((await changeClubDevice(db, { ...input(admin.proof, { formatVersion: 1, serialNumber: 200600 }), remove: true }, NOW)).status).toBe("ok");
     const left = await listClubDevices(db, { ...admin.proof, clubId: club.clubId }, NOW);
     expect(left.status === "ok" && left.list).toMatchObject({ canDelete: true, devices: [{ serialNumber: 200514 }] });
+
+    // Ägaren 2026-12-06 (migration 0159): batteriets förbrukning (0x34–0x37) sparas; utan fältet null.
+    expect(left.status === "ok" && left.list.devices[0]!.batteryUsedRaw).toBeNull();
+    expect(await recordClubDevice(db, input(leader.proof, record(577769, 31, { batteryUsedRaw: 0x0012875a })), NOW))
+      .toMatchObject({ status: "ok", device: { batteryUsedRaw: 1_214_298 } });
+    expect((await recordClubDevice(db, input(leader.proof, record(200601, 33, { batteryUsedRaw: 4_294_967_296 })), NOW)).status).toBe("invalid-request");
   });
 });

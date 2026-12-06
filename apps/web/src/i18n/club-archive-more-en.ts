@@ -77,7 +77,13 @@ export const clubDevicesEn: Texts<typeof clubDevicesSv> = {
   checkHelp: "Read the club's units one at a time with a master station: battery, clock, code and mode, and set the clock.",
   statuses: { IN_USE: "In use", SPARE: "Spare", BROKEN: "Broken or to be replaced" },
   statusLabel: (serial: number) => `Status for ${serial}`,
-  attention: { battery: "Old battery", clock: "Clock is off", broken: "Broken or to be replaced" },
+  attention: { battery: "Replace the battery", clock: "Clock is off", broken: "Broken or to be replaced", mode: "Unknown mode – set the unit up in Config+" },
+  unknownMode: (mode: number) => `Unknown mode (0x${mode.toString(16).toUpperCase().padStart(2, "0")})`,
+  batteryLeft: (percent: number) => `about ${percent} % left`,
+  clockOff: (seconds: number) => `The clock is ${seconds.toLocaleString("en-GB", { maximumFractionDigits: 1 })} s off`,
+  battery: { ok: "Battery OK", plan: "Plan a change", replace: "Replace the battery", unknown: "Battery age unknown" },
+  batteryAssumed: { unknown: "unknown model, counted as BSF8", other: "counted as BSF8" },
+  batteryRule: "The battery is judged by the worse of the share left (replace under 20 %, plan a change under 40 %) and the age from the change date (BSF8: plan after 3 years, replace after 5; BSF7: 4 and 7 years).",
   needsAction: "Needs action",
   search: "Search code or serial number",
   notCheckedSince: "Not checked since",
@@ -87,10 +93,10 @@ export const clubDevicesEn: Texts<typeof clubDevicesSv> = {
   todayCount: (n: number) => `${count(n, "unit", "units")} checked today`,
   csv: "Download CSV",
   csvFile: "units",
-  csvHeader: ["Code", "Serial number", "Model", "Firmware", "Mode", "Status", "Battery changed", "Battery age (years)", "Battery capacity (raw value)",
+  csvHeader: ["Code", "Serial number", "Model", "Firmware", "Mode", "Status", "Battery changed", "Battery age (years)", "Battery capacity (raw value)", "Battery remaining (%)",
     "AIR+", "Active time (min)", "Clock error (s)", "Backup memory (punches)", "Last checked", "By", "Needs action", "Note"],
   modes: { 2: "Control", 3: "Start", 4: "Finish", 5: "Readout", 7: "Clear", 10: "Check", 1: "SIAC special", 11: "Printout",
-    18: "Control (AIR+)", 19: "Start (AIR+)", 20: "Finish (AIR+)", 21: "Readout (AIR+)" }
+    18: "Control (AIR+)", 19: "Start (AIR+)", 20: "Finish (AIR+)", 21: "Readout (AIR+)", 50: "Control (AIR+)", 51: "Start (AIR+)", 52: "Finish (AIR+)" }
 };
 
 export const clubWebImportEn: Texts<typeof clubWebImportSv> = {

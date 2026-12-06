@@ -23,7 +23,14 @@ export const clubDevicesSv = {
   checkHelp: "Läs in klubbens enheter en i taget med en huvudstation: batteri, klocka, kod och läge, och ställ klockan.",
   statuses: { IN_USE: "I bruk", SPARE: "Reserv", BROKEN: "Trasig eller ska bytas" },
   statusLabel: (serial: number) => `Status för ${serial}`,
-  attention: { battery: "Gammalt batteri", clock: "Klockan går fel", broken: "Trasig eller ska bytas" },
+  attention: { battery: "Byt batteriet", clock: "Klockan går fel", broken: "Trasig eller ska bytas", mode: "Okänt läge – ställ in enheten i Config+" },
+  unknownMode: (mode: number) => `Okänt läge (0x${mode.toString(16).toUpperCase().padStart(2, "0")})`,
+  batteryLeft: (percent: number) => `ca ${percent} % kvar`,
+  clockOff: (seconds: number) => `Klockan går ${seconds.toLocaleString("sv-SE", { maximumFractionDigits: 1 })} s fel`,
+  // Ägaren 2026-12-06: batteriets besked i klartext efter åldern (`batteryVerdict`).
+  battery: { ok: "Batteri OK", plan: "Planera byte", replace: "Byt batteriet", unknown: "Batteriets ålder okänd" },
+  batteryAssumed: { unknown: "okänd modell, räknat som BSF8", other: "räknat som BSF8" },
+  batteryRule: "Batteriet bedöms efter det som är sämst av andelen kvar (byt under 20 %, planera byte under 40 %) och åldern från bytesdatumet (BSF8: planera efter 3 år, byt efter 5; BSF7: 4 och 7 år).",
   needsAction: "Behöver åtgärd",
   search: "Sök kod eller serienummer",
   notCheckedSince: "Inte kontrollerade sedan",
@@ -33,8 +40,8 @@ export const clubDevicesSv = {
   todayCount: (count: number) => `${plural(count, "enhet", "enheter")} kontrollerade i dag`,
   csv: "Ladda ner CSV",
   csvFile: "enheter",
-  csvHeader: ["Kod", "Serienummer", "Modell", "Programversion", "Läge", "Status", "Batteri bytt", "Batteriets ålder (år)", "Batterikapacitet (rått värde)",
+  csvHeader: ["Kod", "Serienummer", "Modell", "Programversion", "Läge", "Status", "Batteri bytt", "Batteriets ålder (år)", "Batterikapacitet (rått värde)", "Batteri kvar (%)",
     "AIR+", "Aktiv tid (min)", "Klockans fel (s)", "Backupminne (stämplingar)", "Senast kontrollerad", "Av", "Behöver åtgärd", "Anteckning"],
   modes: { 2: "Kontroll", 3: "Start", 4: "Mål", 5: "Avläsning", 7: "Nollställning", 10: "Check", 1: "SIAC-special", 11: "Utskrift",
-    18: "Kontroll (AIR+)", 19: "Start (AIR+)", 20: "Mål (AIR+)", 21: "Avläsning (AIR+)" } as Record<number, string>
+    18: "Kontroll (AIR+)", 19: "Start (AIR+)", 20: "Mål (AIR+)", 21: "Avläsning (AIR+)", 50: "Kontroll (AIR+)", 51: "Start (AIR+)", 52: "Mål (AIR+)" } as Record<number, string>
 } as const;

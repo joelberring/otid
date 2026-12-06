@@ -14,16 +14,20 @@ export class StationReadError extends Error {
 export interface TrafficEntry { readonly at: number; readonly direction: "in" | "out"; readonly hex: string }
 const hex = (bytes: Uint8Array) => [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join(" ");
 
-type Output<E> = { readonly send: readonly Uint8Array[]; readonly events: readonly E[] };
+type Output<E> = { readonly send: readonly Uint8Array[]; readonly events: readonly E[]; readonly delayMs?: number | undefined };
 interface Session<E> { start(): Output<E>; receive(chunk: Uint8Array): Output<E>; timeout(): Output<E>; readonly expectsResponse: boolean }
 type Settle<R> = (event: unknown) => { done: R } | { error: StationReadProblem } | { progress: [number, number] } | undefined;
 
 function run<E, R>(transport: ByteTransport, session: Session<E>, settle: Settle<R>, options: { timeoutMs?: number;
-  onProgress?: (done: number, total: number) => void; traffic: TrafficEntry[] }): Promise<R> {
+  onProgress?: (done: number, total: number) => void; traffic: TrafficEntry[]; now?: (() => number) | undefined }): Promise<R> {
   const timeoutMs = options.timeoutMs ?? 2000;
+  // Tiderna i råloggen (också för klockans fel mitt i GET_TIME); `now` bara i tester.
+  const clock = options.now ?? Date.now;
   return new Promise((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let finished = false;
+    // Ett fördröjt kommando (nytt försök efter NAK) skickas först då; tidsgränsen räknas från det.
+    let sendsAt = 0;
     let unsubscribe = () => {};
     const finish = (error?: StationReadError, value?: R) => {
       if (finished) return;
@@ -32,11 +36,17 @@ function run<E, R>(transport: ByteTransport, session: Session<E>, settle: Settle
       unsubscribe();
       if (value !== undefined) resolve(value); else reject(error ?? new StationReadError("unexpected"));
     };
-    const handle = (output: Output<E>) => {
-      for (const bytes of output.send) {
-        options.traffic.push({ at: Date.now(), direction: "out", hex: hex(bytes) });
-        transport.write(bytes).catch(() => finish(new StationReadError("transport")));
+    const write = (bytes: readonly Uint8Array[]) => {
+      if (finished) return;
+      for (const command of bytes) {
+        options.traffic.push({ at: clock(), direction: "out", hex: hex(command) });
+        transport.write(command).catch(() => finish(new StationReadError("transport")));
       }
+    };
+    const handle = (output: Output<E>) => {
+      // Ägaren 2026-12-06: ett nytt försök efter NAK skickas efter en stund (`delayMs`); tidsgränsen räknas från då.
+      const delay = output.delayMs ?? 0;
+      if (delay > 0) { sendsAt = Date.now() + delay; setTimeout(() => write(output.send), delay); } else write(output.send);
       for (const event of output.events) {
         const settled = settle(event);
         if (!settled) continue;
@@ -45,19 +55,21 @@ function run<E, R>(transport: ByteTransport, session: Session<E>, settle: Settle
         else finish(new StationReadError(settled.error));
       }
       if (timer) clearTimeout(timer);
-      if (!finished && session.expectsResponse) timer = setTimeout(() => handle(session.timeout()), timeoutMs);
+      if (!finished && session.expectsResponse) timer = setTimeout(() => handle(session.timeout()),
+        timeoutMs + Math.max(0, sendsAt - Date.now()));
     };
     unsubscribe = transport.onBytes(chunk => {
-      options.traffic.push({ at: Date.now(), direction: "in", hex: hex(chunk) });
+      options.traffic.push({ at: clock(), direction: "in", hex: hex(chunk) });
       handle(session.receive(chunk));
     });
     handle(session.start());
   });
 }
 
-export function readStation(transport: ByteTransport, options: { remote: boolean; timeoutMs?: number;
-  onProgress?: (done: number, total: number) => void; traffic: TrafficEntry[] }): Promise<{ report: StationReport }> {
-  return run(transport, new StationReadSession({ remote: options.remote }), event => {
+/** `backup: false`: backupminnet (bricknumren) läses inte (Kontrollera enheter, ägaren 2026-12-06). */
+export function readStation(transport: ByteTransport, options: { remote: boolean; backup?: boolean; timeoutMs?: number;
+  onProgress?: (done: number, total: number) => void; traffic: TrafficEntry[]; now?: (() => number) | undefined }): Promise<{ report: StationReport }> {
+  return run(transport, new StationReadSession({ remote: options.remote, ...(options.backup !== undefined ? { backup: options.backup } : {}) }), event => {
     const e = event as { type: string; done?: number; total?: number; report?: StationReport; reason?: StationReadProblem };
     if (e.type === "progress") return { progress: [e.done!, e.total!] };
     if (e.type === "station-read") return { done: { report: e.report! } };
@@ -67,7 +79,8 @@ export function readStation(transport: ByteTransport, options: { remote: boolean
   }, options);
 }
 
-export function writeStation(transport: ByteTransport, plan: StationWritePlan, options: { remote: boolean; timeoutMs?: number; traffic: TrafficEntry[] })
+export function writeStation(transport: ByteTransport, plan: StationWritePlan, options: { remote: boolean; timeoutMs?: number; traffic: TrafficEntry[];
+  now?: (() => number) | undefined })
   : Promise<StationWriteReport> {
   return run(transport, new StationWriteSession(plan, { remote: options.remote }), event => {
     const e = event as { type: string; report?: StationWriteReport; reason?: StationReadProblem };

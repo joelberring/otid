@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   airPlusOf, Command, FakeSiUnitStation, MAX_ACTIVE_MINUTES, parseStationSystem, StationMode, StationReadSession, StationWriteSession, validWritePlan,
-  withAirPlus, type FakeUnit, type StationReadEvent, type StationWriteEvent
+  type FakeUnit, type StationReadEvent, type StationWriteEvent
 } from "../src";
 
 type Session = { start(): { send: readonly Uint8Array[]; events: readonly unknown[] }; receive(chunk: Uint8Array): { send: readonly Uint8Array[]; events: readonly unknown[] };
@@ -48,34 +48,26 @@ describe("AIR+ och aktiv tid", () => {
     expect(events.at(-1)).toMatchObject({ type: "station-read", report: { system: { activeMinutes: 725, mode: StationMode.CONTROL } } });
   });
 
-  it("AIR+ på och av: kontroll ↔ beacon-kontroll, start, mål; andra lägen har ingen AIR+", () => {
-    expect(withAirPlus(StationMode.CONTROL, true)).toBe(0x12);
-    expect(withAirPlus(StationMode.START, true)).toBe(0x13);
-    expect(withAirPlus(0x14, false)).toBe(StationMode.FINISH);
-    expect(withAirPlus(0x12, true)).toBe(0x12);
-    for (const mode of [StationMode.CLEAR, StationMode.CHECK, StationMode.READOUT, 0x01, 0x15]) expect(withAirPlus(mode, true)).toBeUndefined();
-  });
-
-  it("skriver AIR+ och aktiv tid, bara de byte som hör dit, och läser tillbaka", () => {
+  it("skriver aktiv tid, bara de två byte som hör dit, och läser tillbaka; AIR+ skrivs inte (ägaren 2026-12-06)", () => {
     for (const chunk of [Infinity, 1, 5]) {
       const station = new FakeSiUnitStation({ now: () => NOW });
-      const laid = unit({ code: 300 });
-      station.lay(laid);
-      const events = run<StationWriteEvent>(new StationWriteSession({ mode: 0x12, activeMinutes: 12 * 60, expectSerial: 200514 }), station, chunk);
+      station.lay(unit({ code: 300 }));
+      const events = run<StationWriteEvent>(new StationWriteSession({ activeMinutes: 12 * 60, expectSerial: 200514 }), station, chunk);
       const done = events.at(-1);
       if (done?.type !== "station-written") throw new Error(JSON.stringify(events));
-      expect(done.report).toMatchObject({ modeOk: true, activeOk: true, codeOk: true, before: { mode: 0x02, activeMinutes: 240 },
-        after: { mode: 0x12, activeMinutes: 720, code: 300, modeName: "BEACON_CONTROL" } });
-      // Läget med koden och 0x73 som de var (kodens höga bitar och övriga bitar kvar); den aktiva tiden som två byte från 0x7E.
-      expect(station.writes).toEqual([{ command: Command.SET_SYSTEM_VALUE, data: [0x71, 0x12, 300 & 0xff, 0x40 | 0x05] },
-        { command: Command.SET_SYSTEM_VALUE, data: [0x7e, 0x02, 0xd0] }]);
+      expect(done.report).toMatchObject({ activeOk: true, codeOk: true, modeOk: true, before: { activeMinutes: 240 }, after: { activeMinutes: 720, code: 300 } });
+      expect(station.writes).toEqual([{ command: Command.SET_SYSTEM_VALUE, data: [0x7e, 0x02, 0xd0] }]);
     }
+    const station = new FakeSiUnitStation({ now: () => NOW });
+    station.lay(unit());
+    expect(run<StationWriteEvent>(new StationWriteSession({ mode: 0x12 as never }), station)).toEqual([{ type: "write-failed", reason: "invalid-plan" }]);
+    expect(station.writes).toEqual([]);
   });
 
   it("en enhet som inte tar emot ändringen ger activeOk falskt; planens gränser", () => {
     const station = new FakeSiUnitStation({ now: () => NOW });
     station.lay(unit({ ignoreWrites: true }));
-    const events = run<StationWriteEvent>(new StationWriteSession({ activeMinutes: 600, mode: 0x12 }), station);
+    const events = run<StationWriteEvent>(new StationWriteSession({ activeMinutes: 600, mode: StationMode.START }), station);
     expect(events.at(-1)).toMatchObject({ type: "station-written", report: { activeOk: false, modeOk: false, after: { activeMinutes: 240 } } });
     expect(validWritePlan({ activeMinutes: 1 })).toBe(false);
     expect(validWritePlan({ activeMinutes: MAX_ACTIVE_MINUTES + 1 })).toBe(false);
@@ -83,6 +75,24 @@ describe("AIR+ och aktiv tid", () => {
     expect(validWritePlan({ activeMinutes: 2 })).toBe(true);
     expect(validWritePlan({ mode: 0x15 as never })).toBe(false);
     expect(validWritePlan({ mode: 0x01 as never })).toBe(false);
-    expect(validWritePlan({ mode: 0x14 })).toBe(true);
+    expect(validWritePlan({ mode: 0x14 as never })).toBe(false);
+    expect(validWritePlan({ mode: StationMode.FINISH })).toBe(true);
+  });
+
+  it("en NAK på klockan och på koden ger ett nytt försök; två NAK ger felet «nak» (ägaren 2026-12-06)", () => {
+    for (const chunk of [Infinity, 3]) {
+      const station = new FakeSiUnitStation({ now: () => NOW });
+      const laid = unit({ nakWrites: 1, modelId: 0x819e });
+      station.lay(laid);
+      const time = { clock: { year: 2026, month: 12, day: 5, secondsOfDay: 18 * 3600 + 30 * 60, milliseconds: 0 }, dayOfWeek: 6 };
+      const events = run<StationWriteEvent>(new StationWriteSession({ time, code: 45, expectSerial: 200514 }), station, chunk);
+      expect(events.at(-1)).toMatchObject({ type: "station-written", report: { codeOk: true, after: { code: 45, model: "BSF9", batteryCapacityMah: 14062 * 256 / 3600 } } });
+      // NAK på SET_TIME (inte sparad), sedan SET_TIME och koden.
+      expect(station.writes.map(write => write.command)).toEqual([Command.SET_TIME, Command.SET_SYSTEM_VALUE]);
+      laid.nakWrites = 2;
+      const failed = run<StationWriteEvent>(new StationWriteSession({ code: 46 }), station, chunk);
+      expect(failed).toEqual([expect.objectContaining({ type: "write-failed", reason: "nak" })]);
+      expect(laid.code).toBe(45);
+    }
   });
 });

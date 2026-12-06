@@ -5,24 +5,17 @@ import type { ClubDeviceList } from "@o-tid/contracts";
 import { clubBase, clubRequest } from "../../lib/club-request";
 
 /**
- * Ägaren 2026-11-08 och 2026-12-05: klubbens enhetsregister (fliken Enheter och sidan Kontrollera enheter). Ger också hur mycket
- * datorns klocka skiljer från serverns när listan hämtades (ms, serverns minus datorns), för varningen innan klockor ställs.
+ * Ägaren 2026-11-08 och 2026-12-05: klubbens enhetsregister (fliken Enheter och sidan Kontrollera enheter). Datorns klocka mot
+ * serverns mäts sedan 2026-12-06 med `/api/time` (`lib/computer-clock.ts`).
  */
 export function useClubDevices(clubId: string) {
   const [list, setList] = useState<ClubDeviceList>();
   const [failed, setFailed] = useState(false);
-  const [skewMs, setSkewMs] = useState<number>();
   const base = `${clubBase(clubId)}/devices`;
   const load = useCallback(async () => {
-    const sent = Date.now();
     const result = await clubRequest(base).catch(() => ({ status: 0, json: undefined }));
-    const received = Date.now();
     if (result.status !== 200) { setFailed(true); return; }
-    const next = result.json as ClubDeviceList;
-    setList(next); setFailed(false);
-    const server = Date.parse(next.serverTime);
-    // Bara när svaret kom fort nog för att mätningen ska säga något.
-    if (Number.isFinite(server) && received - sent < 5000) setSkewMs(server - (sent + received) / 2);
+    setList(result.json as ClubDeviceList); setFailed(false);
   }, [base]);
   useEffect(() => { void load(); }, [load]);
 
@@ -34,7 +27,7 @@ export function useClubDevices(clubId: string) {
     if (reload) await load();
     return ok;
   }
-  return { list, failed, skewMs, load, change };
+  return { list, failed, load, change };
 }
 
 export type ClubDevicesRegister = ReturnType<typeof useClubDevices>;

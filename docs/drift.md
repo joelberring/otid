@@ -278,6 +278,10 @@ Inför en tävling som körs i O-Tid (ägaren 2026-12-01, nattävlingen 9 decemb
   ett fel som stoppar tävlingen).
 - **Före start:** `df -h /` (minst några GB lediga; larm över 80 %), `free -m` (swap finns, se [Swap](#swap)) och
   `docker compose -f docker-compose.prod.yml ps` (alla `healthy`).
+- **Serverns klocka (ägaren 2026-12-06):** `timedatectl` ska visa `System clock synchronized: yes` och `NTP service: active`.
+  Behållarna har värdens klocka; Kontrollera enheter jämför datorns klocka med `/api/time` innan enheternas klockor ställs. Repot
+  ställer inte in NTP själv: Hetzners avbildningar kör normalt `systemd-timesyncd`, men det är inte kontrollerat här. Är klockan inte
+  synkad: `sudo timedatectl set-ntp true`.
 - **Laserkörningarna spärras** från en timme före första start till 2,5 timmar efter sista start för tävlingar med minst 20
   deltagare: nya jobb köas och startar av sig själva efteråt, ingen geo-server startas ([Geo-arbetaren](#geo-arbetaren-adr-0219-k5)).
   `OTID_GEO_RACE_BLOCK=off` stänger av spärren.

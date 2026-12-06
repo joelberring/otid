@@ -71,16 +71,19 @@ export const clubHelpArticles: readonly HelpArticle[] = [
     title: "Kontrollera klubbens enheter före en tävling (experimentell)",
     views: ["ARCHIVE_DEVICES"],
     body: [
-      "Ledare och administratörer når sidan från fliken ”Enheter” → ”Kontrollera enheter (experimentell)”, utan att gå via en tävling. Den kräver Chrome eller Edge på en dator, eller Chrome på Android, och en huvudstation med USB.",
+      "Ledare och administratörer når sidan från fliken ”Enheter” → ”Kontrollera enheter (experimentell)”. Den kräver Chrome eller Edge på en dator, eller Chrome på Android, och en huvudstation med USB.",
       [
-        "Välj först om ”Ställ klockan efter datorn”, AIR+ och ”Sätt aktiv tid” ska gälla. Allt är av från början och skrivs till varje enhet efter en bekräftelse.",
+        "Välj klocka, AIR+ (bara kontroller) och aktiv tid, och tryck ”Ja, skriv till varje enhet”. Inget skrivs förrän du bekräftat.",
+        "Raden överst visar seriens ändringar; ”Ändra” kräver en ny bekräftelse.",
         "Anslut huvudstationen. Lägg en enhet mot den och tryck ”Läs nästa enhet”, mellanslag eller Enter.",
-        "Sidan visar kod, läge, batteri, klockans fel och backupminnet, sparar enheten i registret och säger ”Klar – lägg nästa enhet” med ett ljud.",
+        "Enheten läses, ändringarna skrivs i en skrivning och läses tillbaka: grönt klart eller rött inte klart, sedan nästa enhet.",
         "Går läsningen inte: ”Försök igen” eller ”Hoppa över”. Samma enhet två gånger uppdaterar sin rad.",
-        "”Ändra kod, läge, AIR+ eller aktiv tid” skriver först efter en bekräftelse, och enheten läses igen så att du ser om ändringen gick fram."
+        "”Ändra kod, läge, AIR+, aktiv tid eller klocka” skriver till en enhet efter en bekräftelse.",
+        "Enheter med AIR+ väcks med en direktstämpling när de sätts ut: beröringsfria stämplingar förlänger inte den vakna tiden (12 h föreslås)."
       ],
-      "Funktionen är experimentell och inte provad med riktiga enheter. Att läsa ändrar ingenting, men klocka, kod, läge, AIR+ och aktiv tid skrivs till enheten, så kontrollera en enhet mot SPORTident Config+ först. Backupminnet töms aldrig, och ser något fel ut skickar du filen från ”Ladda ner rålogg”.",
-      "I registret sätter ledaren status (”I bruk”, ”Reserv” eller ”Trasig eller ska bytas”), filtrerar på ”Inte kontrollerade sedan” och laddar ner listan med ”Ladda ner CSV”, och märket ”I dag” visar vilka som kontrollerats i dag."
+      "Funktionen är experimentell och provad med en BSF9; AIR+ på start och mål ställs i Config+ tills det är provat. Prova AIR+ med en SIAC före en tävling: håll den nära enheten utan att röra, den ska pipa eller blinka. Backupminnet läses inte och töms aldrig.",
+      "Batteriets besked bygger på det sämsta av andelen kvar (byt under 20 %, planera byte under 40 %) och åldern.",
+      "I registret sätter ledaren status (”I bruk”, ”Reserv” eller ”Trasig eller ska bytas”), filtrerar på ”Inte kontrollerade sedan” och laddar ner listan med ”Ladda ner CSV”."
     ]
   },
   {

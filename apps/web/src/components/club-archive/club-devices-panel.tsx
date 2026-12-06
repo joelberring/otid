@@ -6,8 +6,10 @@ import { clubDevicesEn } from "../../i18n/club-archive-more-en";
 import { useTexts, useLocale } from "../language-provider";
 import { clubDevicesSv } from "../../i18n/club-devices-sv";
 import {
-  batteryYears, checkedToday, clubDevicesCsv, defaultSince, deviceAirPlus, deviceAttention, filterDevices, formatActive
+  attentionLabel, batteryVerdict, checkedToday, clubDevicesCsv, defaultSince, deviceAirPlus, deviceBatteryRemaining, filterDevices, formatActive,
+  registerAttention, remainingPercent
 } from "../../lib/club-device-check";
+import { BatteryStatus } from "./battery-status";
 import { download } from "../../lib/station-unit";
 import { Button, DateInput, LinkButton, Notice, NowBadge, SearchField, Status, type StatusTone } from "../ui";
 import { useClubDevices, type ClubDevicesRegister } from "./use-club-devices";
@@ -49,9 +51,9 @@ export function ClubDevicesPanel({ register }: { register: ClubDevicesRegister }
   const today = list.devices.filter(device => checkedToday(device.lastReadAt, now)).length;
   const csv = () => download(`${text.csvFile}-${list.clubName.replace(/[^\p{L}\p{N}]+/gu, "-")}-${new Date(now).toISOString().slice(0, 10)}.csv`,
     "text/csv;charset=utf-8", clubDevicesCsv(shown, { header: text.csvHeader, modes: text.modes, statuses: text.statuses, attention: text.attention,
-      airPlus: text.airPlus }, now));
+      clockOff: text.clockOff, airPlus: text.airPlus }, now));
   return <section data-testid="club-devices">
-    <p className={styles.muted}>{text.help}</p>
+    <p className={styles.muted}>{text.help} {text.batteryRule}</p>
     {failed && <Notice tone="error" role="alert">{text.failed}</Notice>}
     {list.devices.length === 0 ? <p>{text.none}</p> : <>
       <p>{text.count(list.devices.length)}{today > 0 && <> · <span data-testid="club-devices-today">{text.todayCount(today)}</span></>}</p>
@@ -66,18 +68,22 @@ export function ClubDevicesPanel({ register }: { register: ClubDevicesRegister }
       <div className={styles.deviceWrap}><table className={styles.deviceTable}>
         <thead><tr>{Object.values(text.columns).map(name => <th key={name}>{name}</th>)}<th>{text.needsAction}</th>{list.canDelete && <th />}</tr></thead>
         <tbody>{shown.map(device => {
-          const years = batteryYears(device.batteryDate, now);
-          const attention = deviceAttention(device, now);
+          const battery = batteryVerdict(device.batteryDate, device.model, now, deviceBatteryRemaining(device));
+          const percent = remainingPercent(battery.remaining);
+          const attention = registerAttention(device, now);
           return <tr key={device.serialNumber} data-testid="club-device" data-attention={attention.length > 0 ? "" : undefined}>
             <td>{device.code ?? "–"}</td>
             <td>{device.serialNumber}</td>
             <td>{[device.model, device.firmware].filter(Boolean).join(" ")}</td>
-            <td>{device.mode !== null ? text.modes[device.mode] ?? device.mode : "–"}</td>
+            <td>{device.mode !== null ? text.modes[device.mode] ?? text.unknownMode(device.mode) : "–"}</td>
             <td>{list.canRecord ? <select aria-label={text.statusLabel(device.serialNumber)} value={device.status}
               onChange={event => void change("PUT", { serialNumber: device.serialNumber, status: event.target.value })}>
               {CLUB_DEVICE_STATUSES.map(status => <option key={status} value={status}>{text.statuses[status]}</option>)}
             </select> : <Status tone={STATUS_TONE[device.status]}>{text.statuses[device.status]}</Status>}</td>
-            <td>{device.batteryDate ? <>{device.batteryDate} ({years !== undefined ? text.batteryAge(years) : ""})</> : "–"}</td>
+            <td><BatteryStatus battery={battery} testId="club-device-battery" />
+              {percent !== null && <><br /><span className={styles.small}>{text.batteryLeft(percent)}</span></>}
+              {device.batteryDate && <><br /><span className={styles.small}>{device.batteryDate}
+                {battery.years !== undefined && <> ({text.batteryAge(battery.years)})</>}</span></>}</td>
             <td>{device.batteryCapacityRaw ?? "–"}</td>
             <td data-testid="club-device-air">{text.airPlus(deviceAirPlus(device.mode))}</td>
             <td>{formatActive(device.activeMinutes)}</td>
@@ -91,7 +97,7 @@ export function ClubDevicesPanel({ register }: { register: ClubDevicesRegister }
                 onChange={event => setNotes(current => ({ ...current, [device.serialNumber]: event.target.value }))} />
               <Button type="submit" variant="quiet">{text.save}</Button>
             </form> : device.note}</td>
-            <td>{attention.length > 0 && <Status tone="attention">{attention.map(reason => text.attention[reason]).join(", ")}</Status>}</td>
+            <td>{attention.length > 0 && <Status tone="attention">{attention.map(reason => attentionLabel(reason, text, device.clockOffsetMs)).join(", ")}</Status>}</td>
             {list.canDelete && <td><Button variant="quiet" onClick={() => {
               if (window.confirm(text.removeConfirm(device.serialNumber))) void change("DELETE", { serialNumber: device.serialNumber });
             }}>{text.remove}</Button></td>}

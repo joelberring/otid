@@ -97,30 +97,34 @@ Klubbens enhetsregister (migration 0102, fliken Enheter i klubbarkivet): välj k
 läses ut eller ställs in (serienummer, modell, programversion, kod, läge, batteribyte, backupminnets antal, klockans fel).
 Ledare och administratörer sparar och skriver anteckningar, administratörer tar bort, alla medlemmar ser listan.
 
-## Kontrollera enheter i klubbytan (ägaren 2026-12-05, experimentell, untested)
+## Kontrollera enheter i klubbytan (ägaren 2026-12-05, experimentell; captured 2026-12-06)
 
 Klubbytan → fliken Enheter → «Kontrollera enheter (experimentell)» (`/organizer/clubs/<klubb>/enheter`): samma huvudstation,
 `StationReadSession` och `StationWriteSession` som Läs ut enheter (`use-master-station.ts`, `lib/station-read-runner.ts`,
 `lib/station-unit.ts`), utan tävling. Ledare och administratörer läser och ställer in; medlemmar ser bara registret (servern:
-`requireClubRole`). Sidan säger överst att den är experimentell och inte provad med riktiga enheter, och att klocka, kod, läge, AIR+
-och aktiv tid skrivs till enheten.
+`requireClubRole`). Sidan säger överst att den är experimentell, provad med en BSF9 (2026-12-06), att AIR+ på kontroller är provat på
+den enhetstypen men inte start och mål, att AIR+ ska provas en gång med en SIAC före en tävling, och vad som skrivs till enheten.
 
 - **Serieläget** (`lib/unit-batch.ts`): huvudstationen ansluts en gång. Sessionen är kommando–svar i fjärrläge och kan inte
   upptäcka en ny enhet utan att fråga, så operatören trycker «Läs nästa enhet» (eller mellanslag/Enter); ingen avfrågning. Varje
-  enhet läses (systemdata, klocka, backupminnet), sparas i registret och sidan säger «Klar – lägg nästa enhet» med ljud
+  enhet läses (systemdata och klocka; backupminnets antal ur pekaren sedan 2026-12-06), sparas i registret och sidan säger «Klar – lägg nästa enhet» med ljud
   (`readout/sound.ts`). Samma enhet två gånger uppdaterar sin rad; ett läsfel ger «Försök igen» eller «Hoppa över».
-- **Skrivningar:** «Ställ klockan efter datorn» väljs före start med en bekräftelse och skriver `SET_TIME` till varje enhet som
-  läses; «Ändra kod, läge, AIR+ eller aktiv tid» skrivs per enhet efter en bekräftelse med före → efter. Båda skickar `expectSerial`: är det en annan
+- **Seriens ändringar (2026-12-06):** «Ställ klockan efter datorn», AIR+ (på/av/ändra inte, bara kontroller) och «Sätt aktiv tid» väljs och bekräftas en gång («Ja, skriv
+  till varje enhet»); raden «Serie: …» visas hela tiden och «Ändra» kräver en ny bekräftelse. Val som inte bekräftats står som «Inte
+  bekräftat – inget skrivs» och «Läs nästa enhet» är avstängd tills de bekräftats eller tagits bort. Varje enhet: läs (utan
+  backupminnet) → skriv klocka, AIR+ och aktiv tid i en `StationWriteSession` → läs tillbaka → stort grönt «Klar – ändrat: aktiv tid 4 h,
+  klockan ställd (+0,0 s)» eller rött «INTE KLAR – …». AIR+ och aktiv tid som redan är rätt skrivs inte. Klockan är rätt när felet
+  efteråt är högst 0,2 s. Kod och läge ändras bara per enhet («Ändra kod, läge, aktiv tid eller klocka», också klockan).
+- **Skrivningar:** per enhet efter en bekräftelse med före → efter. Båda skickar `expectSerial`: är det en annan
   enhet än den som lästes skrivs ingenting (`wrong-unit`). Efteråt läses systemdata och klockan; klocka över 2 s fel eller kod/läge
   som inte blev som valt visas som ett stort fel. Backupminnet rörs aldrig. Klockan ställs efter datorns klocka; sidan varnar
   när den skiljer mer än 30 s från serverns.
 - **Registret** (migration 0157): status I bruk/Reserv/Trasig eller ska bytas, «Inte kontrollerade sedan», «Bara de som behöver
-  åtgärd» (batteri äldre än 5 år, klocka mer än 2 s fel, trasig), märket «I dag» och «Ladda ner CSV».
+  åtgärd» («Byt batteriet» efter andel kvar och ålder, klocka mer än 2 s fel, trasig, okänt läge), märket «I dag» och «Ladda ner CSV».
 - Web Serial finns bara i Chrome och Edge på dator och Chrome på Android; i andra webbläsare visas registret och ett besked.
-- **AIR+ och aktiv tid** (ägaren 2026-12-05: «stänga på och av air och ställa in hur länge pinnen ska vara på»): valen före
-  start «AIR+ … på kontroll, start och mål» (Ändra inte / Slå på / Stäng av) och «Sätt aktiv tid», och per enhet i «Ändra kod,
-  läge, AIR+ eller aktiv tid». AIR+ byter bara läget (0x71) mellan kontroll/start/mål (0x02–0x04) och beacon-lägena (0x12–0x14);
-  enheter i andra lägen hoppas över och markeras. Aktiv tid skrivs som de två byten 0x7E–0x7F (minuter, högsta byten först, 2
+- **AIR+ och aktiv tid** (ägaren 2026-12-05: «stänga på och av air och ställa in hur länge pinnen ska vara på»): AIR+ på/av i serien
+  och per enhet, sedan 2026-12-06 bara för kontroll och med 0x70 som Config+ (se «Första provet med en riktig enhet»); start, mål och
+  andra lägen hoppas över med en synlig rad. Aktiv tid skrivs som de två byten 0x7E–0x7F (minuter, högsta byten först, 2
   min–95 h) i ett eget `SET_SYSTEM_VALUE`; inget annat. Båda läses tillbaka (`modeOk`, `activeOk`). Registret sparar aktiv tid
   (migration 0157, `active_minutes`); AIR+ syns i läget. `FakeSiUnitStation` (`unit-simulator.ts`) är en falsk huvudstation med en
   enhet för testerna; `FakeSiStation` (avläsningen) är orörd.
@@ -129,6 +133,69 @@ och aktiv tid skrivs till enheten.
   och mål med extern utlösning (0x0C, 0x0D) och beacon-avläsning (0x15) visas med namn men skrivs inte.
 - **«Pinnen»:** hur länge en SIAC är påslagen (cirka 20 timmar, varje stämpling börjar om) är brickans egen tid enligt SPORTident;
   någon inställning på stationen för den har vi inte hittat i öppna källor, så den är inte byggd.
+
+### Första provet med en riktig enhet (ägaren 2026-12-06)
+
+En BSF9 (serie 577769, modell-id 0x819E, programversion 656, tillverkad/batteri 2023-12-11, 128 kB) lästes och ställdes i fjärrläge
+genom en BSM. Tre råloggar; ramarna för systemdata (0x83), skrivningar (0x82), klockan (0xF7) och lägesbytet (0xF0) finns som test i
+`packages/sportident/test/real-unit-577769.test.ts`. Backupminnets svar (0x81) har bricknummer på riktiga löpare och finns inte i
+repot. Ägaren jämförde med SPORTident Config+ samma dag.
+
+- **Systemdata stämde** med Config+: serienummer, modell (Config+ «BSF 9»; 0x819E är nu `BSF9` i `STATION_MODELS`), programversion,
+  kod 31, läge, aktiv tid 0x00F0 = 240 min (Config+ «Operating time 04:00:00»), batteridatum. Backuppekaren 0x8A0 gav 244 poster, lika
+  många som lästes; därför läser Kontrollera enheter inte längre backupminnet (`StationReadSession({ backup: false })`,
+  `backupRecordCount`) – snabbare (0,3 s i stället för 4–5 s) och inga bricknummer i råloggen. Läs ut enheter (tävlingen) läser som förut.
+- **Batteriet, verifierat mot Config+ på en BSF9 2026-12-06:** kapaciteten i mAh = 0x19–0x1A × 256 / 3600 (0x36EE = 14 062 → 1 000 mAh;
+  Config+ «1 000 mAh»), 0x34–0x37 (högsta byten först) är förbrukad laddning i mAs och växer med användningen, och andelen kvar =
+  1 − förbrukat / (0x19–0x1A × 256). Räknaren 0x0012875A = 1 214 298 ger 66,3 %; Config+ visade 66,2 %. `batteryEstimate` i
+  `station-read.ts`. Spänningen (Config+ 3,43 V) har vi inte hittat i systemdata och den visas inte. Registret sparar räknaren
+  (migration 0159, `battery_used_raw`). Beskedet: det sämsta av andelen kvar (Byt batteriet under 20 %, Planera byte under 40 %) och
+  åldern (BSF8 3 och 5 år, BSF7 4 och 7 år; andra och okända modeller som BSF8).
+- **Läget och AIR+ (observerat på BSF9 programversion 656, 2026-12-06, verifierat mot Config+ och en beröringsfri SIAC-stämpling):**
+  Config+ «CN – Control» är 0x70 = 0x38, 0x71 = 0x02; «BC CN – Beacon Control» är 0x70 = 0x30, 0x71 = 0x32. Bit 0x08 i 0x70 är nollad i
+  AIR+-läget och satt annars, och AIR+-läget är grundläget | 0x30. O-Tids första skrivning (bara 0x71–0x73 med 0x12) gav det
+  ofullständiga läget 0x70 = 0x38 / 0x71 = 0x32, som aldrig provats för beröringsfri stämpling; det visas nu som «AIR+ (ofullständigt
+  inställt – ställ om)» och markeras. O-Tid skriver AIR+ **bara för kontroll**, som Config+: ett `SET_SYSTEM_VALUE` från 0x70 med fyra
+  byte [0x70 utan/med bit 0x08, 0x32/0x02, kodens låga byte, 0x73]; övriga bitar i 0x70 och 0x73 behålls. Kod- och lägesändringar
+  skrivs från 0x70 på samma sätt när enheten är eller blir AIR+; annars som förut från 0x71 (Läs ut enheter oförändrad för vanliga
+  lägen). Återläsningen ska ha samma 0x71 och bit 0x08 som avsett. 0x33/0x34 (AIR+ start och mål) avkodas i analogi men är **ej
+  verifierade** och skrivs inte («AIR+ på start och mål ställs i Config+ tills det är provat»); inte heller 0x12–0x15. Lägen utan namn
+  visas som «Okänt läge (0x..) – ställ in enheten i Config+» och markeras.
+- **Config+ tömde backupminnet** när läget ändrades till beacon-kontroll (pekaren 0x8A0 → 0x100).
+- **0x75–0x7A** är senast ändrad (år, månad, dag, AM/PM-byte, sekunder i halvdygnet): `1a 0c 06 01 17 be` = 2026-12-06 13.41.18, som
+  Config+ «Last modification». Visas som «Senast ändrad i enheten».
+- **NAK:** en skrivning av 0x71 = 02 fick en ensam 0x15, och i fjärde loggen fick första `GET_SYSTEM_VALUE` det; samma kommando gick
+  fram nästa gång. En ensam NAK på `GET_SYSTEM_VALUE`, `SET_TIME` eller `SET_SYSTEM_VALUE` ger nu ett nytt försök efter 300 ms
+  (`NAK_RETRY_MS`, `delayMs` i sessionens utdata, också i Läs ut enheter); en andra NAK ger felet «Enheten svarade nej – försök igen»
+  och huvudstationen ställs tillbaka i direktläge.
+- **Klockan:** ingen `SET_TIME` finns i loggarna. Valet «Ställ klockan efter datorn» var ikryssat men aldrig bekräftat, och
+  utläsningarna kördes utan valen (se seriens ändringar ovan). Enhetens klocka gick +10,6 s (Config+ «+0:10.594»). Att ställa klockan
+  är därför fortfarande `untested`.
+- **Klockan exakt (ägaren 2026-12-06):** GET_TIME-svaret har en byte med 1/256 s (`1a 0c 06 01 19 c0 e9` = 2026-12-06, em., 0x19C0 s
+  och 233/256 s), som redan avkodas och skrivs. Felet räknas nu mot datorns klocka mitt i frågan (halva svarstiden, ur råloggens
+  tider) och visas med en decimal. `SET_TIME` räknas i ögonblicket den skickas (`timeNow` i planen) med halva svarstiden för den
+  senaste GET_TIME som försprång; efteråt läses klockan och den är ställd när felet är högst 0,2 s (Config+ nådde 0,05 s). Datorns
+  klocka mäts mot O-Tids server (`/api/time`, fyra frågor, kortaste svarstiden) och sidan varnar över 0,5 s med hur den synkas.
+- **Rubriken** visade «Modell 577769» (serienumret efter ordet Modell när modellen var okänd); nu modellens namn eller «okänd modell 0x…».
+
+### Källor för batteriet (2026-12-06)
+
+| Uppgift | Källa |
+|---|---|
+| Kapacitet (0x19–0x1A × 256 / 3600 mAh), förbrukat (0x34–0x37, mAs) och andel kvar | Ägarens jämförelse med SPORTident Config+ på BSF9 577769, 2026-12-06 (1 000 mAh, 66,2 % kvar); ingen öppen källa hittad |
+| Batteriets livslängd i en BSF8/BSF9 «5–6 år» i genomsnitt | [SPORTident: How often do SI stations need a new battery](https://sportident.com/company/news/2014/2024-04-01/how-often-do-si-stations-need-a-new-battery) |
+| Byt efter spänning (under 3,10 V, AIR+-beacon 3,15 V); Config+ «Battery % Remaining» bör enligt SPORTident UK inte ensam styra | [SPORTident UK: When to replace battery](https://www.sportident.co.uk/support/documents/SPORTidentStations-WhenToReplaceBattery.pdf) |
+
+Gränserna 20 % och 40 % är O-Tids egna, satta med marginal eftersom spänningen inte syns.
+
+### Källor för AIR+ och vaken tid (2026-12-06)
+
+| Uppgift | Källa |
+|---|---|
+| Beröringsfria stämplingar startar inte om enhetens vakna tid, bara en direktstämpling; en beacon-enhet väcks med en direktstämpling när den sätts ut | [SPORTident UK: Managing an Orienteering Event with Mixed Punching](https://www.sportident.co.uk/support/documents/ManagingOrienteeringEventWithMixedPunching.pdf) |
+| 12 timmars aktiv tid föreslås för beacon-läget | SPORTident *Config+* (docs.sportident.com/user-guide/en/config.html), se också tabellen nedan |
+
+Sidan förväljer därför 12 h när AIR+ på väljs, och visar en rad när en lägre aktiv tid väljs med AIR+.
 
 ### Källor för AIR+ och aktiv tid (2026-12-05)
 
@@ -266,10 +333,16 @@ på tävling/träning).
 | Reader BT i O-Tids app (iOS och Android, `@capacitor-community/bluetooth-le`) | untested |
 | Kvittoskrivare SI Printer 2 i O-Tids app | untested |
 | Kvittoskrivare SI Printer 2 (Bluetooth, ESC/POS) | provutskrift³ |
-| Utläsning av kontroll, start eller mål (fjärr via BSM) | untested |
-| Inställning av klocka, kod och läge (fjärr via BSM) | untested |
-| Kontrollera enheter i serie i klubbytan (fjärr via BSM, klocka/kod/läge) | untested |
-| AIR+ av och på (läget 0x02–0x04 ↔ 0x12–0x14) och aktiv tid (0x7E–0x7F) | untested |
+| Utläsning av kontroll, start eller mål (fjärr via BSM): systemdata, klocka, backuppekaren | captured⁴ (BSF9) |
+| Utläsning av backupminnet (0x81) | captured⁴ (BSF9; bricknumren inte jämförda) |
+| Batteriets kapacitet och andel kvar (0x19–0x1A, 0x34–0x37) | decoded⁴ (BSF9, mot Config+) |
+| Skriva läget (0x71) med SET_SYSTEM_VALUE, NAK och nytt försök | captured⁴ (BSF9) |
+| AIR+ på kontroll skrivet av O-Tid (0x70/0x71 som Config+) | untested (bytena som Config+ skrev är decoded⁴; O-Tids egen skrivning inte provad än) |
+| Ställa klockan (SET_TIME 0xF6) | untested |
+| Kod (0x72–0x73) och aktiv tid (0x7E–0x7F) skrivna | untested (aktiv tid läst: decoded⁴) |
+| AIR+ läst: 0x32 = beacon-kontroll | decoded⁴ (BSF9, Config+ och SIAC-stämpling); 0x33/0x34 ej verifierat |
+| AIR+ på start och mål skrivet av O-Tid | skrivs inte |
+| Kontrollera enheter i serie i klubbytan (fjärr via BSM) | captured⁴ (BSF9) |
 
 ¹ 2026-10-19, ägarens pilot: två SI9-brickor lästa med en BSM-station på macOS i Chrome. Bricknummer, antal stämplingar
 och stämplingarnas tider avkodades rätt (jämfört med brickorna). Stationens modell och firmware är inte noterade.
@@ -283,3 +356,6 @@ Windows och Linux är fortfarande `untested`.
 notifieringarna är sparade som testfall och avkodningen stämmer med brickorna. Provutskrift och automatisk utskrift efter
 avläsning på SI Printer 2 från en demosida. Inte provat: den riktiga avläsningssidan med ett lopp, Chrome/Edge på Android
 och Windows, och en tävling eller träning (alltså inte `field-verified`).
+
+⁴ 2026-12-06, ägaren: en BSF9 (serie 577769, programversion 656) genom en BSM i Kontrollera enheter, jämförd med SPORTident Config+
+(se «Första provet med en riktig enhet»). Inte provat på träning eller tävling.

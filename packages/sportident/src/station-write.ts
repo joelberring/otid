@@ -1,6 +1,6 @@
 import { Command, MASTER_DIRECT, StationMode, SystemOffset } from "./constants";
 import { encodeCommand, FrameDecoder } from "./frame";
-import { ACTIVE_TIME_OFFSET, parseStationSystem, STATION_REMOTE, type StationSystemData } from "./station-read";
+import { ACTIVE_TIME_OFFSET, airPlusOf, NAK_RETRY_MS, parseStationSystem, STATION_REMOTE, type StationSystemData } from "./station-read";
 import { decodeStationClock, encodeStationClock, type StationClock } from "./time";
 
 /**
@@ -8,25 +8,32 @@ import { decodeStationClock, encodeStationClock, type StationClock } from "./tim
  * skrivningen läses systemdata och klockan igen, så att det syns om enheten tog emot ändringen. Som `StationReadSession`
  * pratar sessionen med enheten som ligger mot huvudstationen (fjärr) och ställer tillbaka huvudstationen i direktläge.
  *
- * Status `untested`: SET_TIME (0xF6) med samma sju byte som GET_TIME-svaret och SET_SYSTEM_VALUE (0x82) med adress och
- * värden (läget 0x71, koden 0x72 och kodens två höga bitar i 0x73 där övriga bitar behålls) är sammanställda ur öppna
- * beskrivningar men inte provade mot en riktig enhet.
+ * SET_SYSTEM_VALUE (0x82) med adress och värden (läget 0x71, koden 0x72 och kodens två höga bitar i 0x73 där övriga bitar
+ * behålls) är `captured` på en BSF9 2026-12-06 (serie 577769, modell 0x819E, programversion 656): läget 0x02 skrevs och lästes
+ * tillbaka efter ett NAK, och 0x12 lästes tillbaka som 0x32 (se `WritableMode`; docs/sportident.md). SET_TIME (0xF6) med
+ * samma sju byte som GET_TIME-svaret är fortfarande `untested`.
  */
 export const WRITABLE_MODES = [StationMode.CONTROL, StationMode.START, StationMode.FINISH, StationMode.CLEAR, StationMode.CHECK] as const;
 export const MAX_STATION_CODE = 511;
 /**
- * Ägaren 2026-12-05: AIR+ av och på. Kontroll, start och mål har var sitt beacon-läge (AIR+): 0x12, 0x13, 0x14. Bara de här
- * lägena skrivs för AIR+; SIAC-specialläget (0x01) och beacon-avläsning (0x15) skrivs inte.
+ * Ägaren 2026-12-06, observerat på en BSF9 (serie 577769, programversion 656) och jämfört med Config+: «CN – Control» är 0x70 = 0x38,
+ * 0x71 = 0x02; «BC CN – Beacon Control» (AIR+ kontroll, beröringsfri stämpling med SIAC provad) är 0x70 = 0x30, 0x71 = 0x32. Bit 0x08 i
+ * 0x70 är alltså nollad i AIR+-läget och satt annars, och AIR+-läget är grundläget | 0x30. O-Tids första skrivning (bara 0x71 = 0x12)
+ * gav det ofullständiga läget 0x70 = 0x38 / 0x71 = 0x32 (`airPlusIncomplete`).
+ *
+ * AIR+ skrivs bara för kontroll (0x02 ↔ 0x32). Start och mål (0x33, 0x34) är avkodade i analogi men skrivs inte förrän det är provat.
  */
-export const BEACON_MODES = [0x12, 0x13, 0x14] as const;
-export type WritableMode = (typeof WRITABLE_MODES)[number] | (typeof BEACON_MODES)[number];
+export const AIR_PLUS_CONTROL = 0x32;
+/** Bit 0x08 i 0x70: satt i vanliga lägen, nollad i AIR+-läget (se `AIR_PLUS_CONTROL`). */
+export const PLAIN_MODE_FLAG = 0x08;
+export type WritableMode = (typeof WRITABLE_MODES)[number] | typeof AIR_PLUS_CONTROL;
 
-/** Läget med AIR+ på eller av för kontroll, start och mål (och deras beacon-lägen), annars undefined. */
-export function withAirPlus(mode: number, on: boolean): WritableMode | undefined {
-  const plain = mode >= 0x12 && mode <= 0x14 ? mode - 0x10 : mode;
-  if (plain < StationMode.CONTROL || plain > StationMode.FINISH) return undefined;
-  return (on ? plain + 0x10 : plain) as WritableMode;
-}
+/** AIR+-läget (0x32–0x34) med bit 0x08 i 0x70 kvar: O-Tids ofullständiga skrivning 2026-12-06; ska ställas om. */
+export const airPlusIncomplete = (system: Pick<StationSystemData, "mode" | "flags70">) =>
+  system.mode >= 0x32 && system.mode <= 0x34 && (system.flags70 & PLAIN_MODE_FLAG) !== 0;
+
+/** Skrivningen av läge och kod börjar på 0x70 (bit 0x08 satt eller nollad efter läget) när den gäller AIR+ före eller efter. */
+const writes70 = (before: StationSystemData, mode: number) => mode === AIR_PLUS_CONTROL || airPlusOf(before.mode) === true;
 
 /**
  * Ägaren 2026-12-05: aktiv tid i minuter (0x7E–0x7F). SPORTident anger 2 minuter till 95 timmar; en enhet i beacon-läge under
@@ -38,6 +45,11 @@ export const MAX_ACTIVE_MINUTES = 95 * 60;
 export interface StationWritePlan {
   /** Klockan att ställa (lokal tid) och veckodagen (0 = söndag). */
   readonly time?: { readonly clock: StationClock; readonly dayOfWeek: number } | undefined;
+  /**
+   * Ägaren 2026-12-06 (klockan exakt): klockan att ställa räknad i ögonblicket då SET_TIME skickas (också vid nytt försök), i stället
+   * för `time` som räknades när planen gjordes.
+   */
+  readonly timeNow?: (() => { readonly clock: StationClock; readonly dayOfWeek: number }) | undefined;
   readonly code?: number | undefined;
   readonly mode?: WritableMode | undefined;
   /** Aktiv tid i minuter (`MIN_ACTIVE_MINUTES`–`MAX_ACTIVE_MINUTES`). */
@@ -65,22 +77,26 @@ export type StationWriteEvent =
   | { readonly type: "station-written"; readonly report: StationWriteReport }
   | { readonly type: "write-failed"; readonly reason: "timeout" | "nak" | "unexpected" | "invalid-plan" | "wrong-unit"; readonly before?: StationSystemData | undefined };
 
-export interface StationWriteOutput { readonly send: readonly Uint8Array[]; readonly events: readonly StationWriteEvent[] }
+/** `delayMs`: vänta så länge innan `send` skickas (nytt försök efter NAK). */
+export interface StationWriteOutput { readonly send: readonly Uint8Array[]; readonly events: readonly StationWriteEvent[]; readonly delayMs?: number | undefined }
 
 type Step = "set-time" | "set-config" | "set-active" | "read-after" | "read-clock";
+/** Steg som görs om en gång efter en ensam NAK (skrivningarna och efterläsningen). */
+const RETRY_STEPS: readonly Step[] = ["set-time", "set-config", "set-active", "read-after"];
 type State =
   | { readonly name: "idle" }
   | { readonly name: "set-target" }
-  | { readonly name: "read-before" }
-  | { readonly name: "writing"; readonly step: Step; readonly before: StationSystemData; after?: StationSystemData; readonly steps: readonly Step[] }
+  | { readonly name: "read-before"; retried?: boolean }
+  | { readonly name: "writing"; readonly step: Step; readonly before: StationSystemData; after?: StationSystemData; readonly steps: readonly Step[];
+      retried?: boolean }
   | { readonly name: "restore"; readonly event: StationWriteEvent };
 
 export function validWritePlan(plan: StationWritePlan): boolean {
   if (plan.code !== undefined && (!Number.isInteger(plan.code) || plan.code < 1 || plan.code > MAX_STATION_CODE)) return false;
-  if (plan.mode !== undefined && ![...WRITABLE_MODES, ...BEACON_MODES].includes(plan.mode)) return false;
+  if (plan.mode !== undefined && ![...WRITABLE_MODES, AIR_PLUS_CONTROL].includes(plan.mode)) return false;
   if (plan.activeMinutes !== undefined && (!Number.isInteger(plan.activeMinutes) || plan.activeMinutes < MIN_ACTIVE_MINUTES
     || plan.activeMinutes > MAX_ACTIVE_MINUTES)) return false;
-  return plan.time !== undefined || plan.code !== undefined || plan.mode !== undefined || plan.activeMinutes !== undefined;
+  return plan.time !== undefined || plan.timeNow !== undefined || plan.code !== undefined || plan.mode !== undefined || plan.activeMinutes !== undefined;
 }
 
 export class StationWriteSession {
@@ -105,11 +121,25 @@ export class StationWriteSession {
   receive(chunk: Uint8Array): StationWriteOutput {
     const send: Uint8Array[] = [];
     const events: StationWriteEvent[] = [];
+    let delayMs: number | undefined;
     for (const event of this.#decoder.push(chunk)) {
       if (event.kind === "frame") { this.frames.push(event.frame.raw); this.#onFrame(event.frame.command, event.frame.data, send, events); }
-      else if (event.kind === "nak") this.#fail("nak", send, events);
+      else if (event.kind === "nak") {
+        const state = this.#state;
+        if (state.name === "writing" && RETRY_STEPS.includes(state.step) && !state.retried) {
+          // Ett nytt försök med samma kommando efter en stund; ett andra NAK ger fel som förut.
+          state.retried = true;
+          this.#next(state, send);
+          delayMs = NAK_RETRY_MS;
+        } else if (state.name === "read-before" && !state.retried) {
+          // Ägaren 2026-12-06: också läsningen (GET_SYSTEM_VALUE) fick en gång en ensam NAK.
+          state.retried = true;
+          send.push(encodeCommand(Command.GET_SYSTEM_VALUE, [0x00, 0x80]));
+          delayMs = NAK_RETRY_MS;
+        } else this.#fail("nak", send, events);
+      }
     }
-    return { send, events };
+    return { send, events, ...(delayMs !== undefined ? { delayMs } : {}) };
   }
 
   timeout(): StationWriteOutput {
@@ -153,7 +183,7 @@ export class StationWriteSession {
           this.#restore({ type: "write-failed", reason: "wrong-unit", before }, send, events);
           return;
         }
-        const steps: Step[] = [...(this.#plan.time ? ["set-time" as const] : []),
+        const steps: Step[] = [...(this.#plan.time || this.#plan.timeNow ? ["set-time" as const] : []),
           ...(this.#plan.code !== undefined || this.#plan.mode !== undefined ? ["set-config" as const] : []),
           ...(this.#plan.activeMinutes !== undefined ? ["set-active" as const] : []), "read-after", "read-clock"];
         this.#next({ name: "writing", step: steps[0]!, before, steps }, send);
@@ -170,7 +200,7 @@ export class StationWriteSession {
         }
         if (state.step === "read-clock") { this.#done(state.before, state.after!, decodeStationClock(data) ?? null, send, events); return; }
         const index = state.steps.indexOf(state.step);
-        this.#next({ ...state, step: state.steps[index + 1]! }, send);
+        this.#next({ ...state, step: state.steps[index + 1]!, retried: false }, send);
         return;
       }
       case "restore":
@@ -182,13 +212,20 @@ export class StationWriteSession {
   #next(state: Extract<State, { name: "writing" }>, send: Uint8Array[]): void {
     this.#state = state;
     const plan = this.#plan;
-    if (state.step === "set-time") send.push(encodeCommand(Command.SET_TIME, encodeStationClock(plan.time!.clock, plan.time!.dayOfWeek)));
-    else if (state.step === "set-config") {
-      // Läget (0x71), koden (0x72) och 0x73 med kodens två höga bitar; det som inte ändras skrivs med sitt gamla värde.
+    if (state.step === "set-time") {
+      const time = plan.timeNow?.() ?? plan.time!;
+      send.push(encodeCommand(Command.SET_TIME, encodeStationClock(time.clock, time.dayOfWeek)));
+    } else if (state.step === "set-config") {
+      // Läget (0x71), koden (0x72) och 0x73 med kodens två höga bitar; det som inte ändras skrivs med sitt gamla värde. Gäller det
+      // AIR+ (före eller efter) börjar skrivningen på 0x70 med bit 0x08 nollad för AIR+ och satt annars, övriga bitar kvar.
       const mode = plan.mode ?? state.before.mode;
       const code = plan.code ?? state.before.code;
       const flags = (state.before.flags73 & 0x3f) | ((code >> 8) & 0x03) << 6;
-      send.push(encodeCommand(Command.SET_SYSTEM_VALUE, [SystemOffset.MODE, mode, code & 0xff, flags]));
+      const values = [mode, code & 0xff, flags];
+      if (writes70(state.before, mode)) {
+        const flags70 = airPlusOf(mode) ? state.before.flags70 & ~PLAIN_MODE_FLAG : state.before.flags70 | PLAIN_MODE_FLAG;
+        send.push(encodeCommand(Command.SET_SYSTEM_VALUE, [SystemOffset.MODE - 1, flags70, ...values]));
+      } else send.push(encodeCommand(Command.SET_SYSTEM_VALUE, [SystemOffset.MODE, ...values]));
     } else if (state.step === "set-active") {
       // Bara de två byten för den aktiva tiden (0x7E–0x7F), högsta byten först.
       const minutes = plan.activeMinutes!;
@@ -199,9 +236,19 @@ export class StationWriteSession {
 
   #done(before: StationSystemData, after: StationSystemData, clockAfter: StationClock | null, send: Uint8Array[], events: StationWriteEvent[]): void {
     const report: StationWriteReport = { before, after, clockAfter,
-      codeOk: this.#plan.code === undefined || after.code === this.#plan.code, modeOk: this.#plan.mode === undefined || after.mode === this.#plan.mode,
+      codeOk: this.#plan.code === undefined || after.code === this.#plan.code,
+      modeOk: this.#modeOk(before, after),
       activeOk: this.#plan.activeMinutes === undefined || after.activeMinutes === this.#plan.activeMinutes };
     this.#restore({ type: "station-written", report }, send, events);
+  }
+
+  /** Läget som planen sa, och bit 0x08 i 0x70 som avsett när 0x70 skrevs. */
+  #modeOk(before: StationSystemData, after: StationSystemData): boolean {
+    const plan = this.#plan;
+    if (plan.mode === undefined && plan.code === undefined) return true;
+    const mode = plan.mode ?? before.mode;
+    if (after.mode !== mode) return false;
+    return !writes70(before, mode) || ((after.flags70 & PLAIN_MODE_FLAG) === 0) === (airPlusOf(mode) === true);
   }
 
   #restore(event: StationWriteEvent, send: Uint8Array[], events: StationWriteEvent[]): void {

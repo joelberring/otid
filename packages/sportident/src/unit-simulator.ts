@@ -1,4 +1,4 @@
-import { Command, MASTER_DIRECT, SystemOffset } from "./constants";
+import { Command, MASTER_DIRECT, NAK, SystemOffset } from "./constants";
 import { encodeStationFrame, FrameDecoder } from "./frame";
 import { ACTIVE_TIME_OFFSET, BACKUP_START, BACKUP_RECORD } from "./station-read";
 import { encodeStationClock } from "./time";
@@ -25,6 +25,12 @@ export interface FakeUnit {
   readonly ignoreWrites?: boolean | undefined;
   /** Svarar inte alls (som när ingen enhet ligger mot huvudstationen). */
   readonly silent?: boolean | undefined;
+  /** Ägaren 2026-12-06: så många av de närmaste skrivningarna (SET_TIME, SET_SYSTEM_VALUE) får en ensam NAK (0x15) i stället. */
+  nakWrites?: number | undefined;
+  /** Systemvärdet 0x70; förval som BSF9 577769: 0x30 i AIR+-läget (0x32–0x34), annars 0x38. */
+  flags70?: number | undefined;
+  /** Modellens id (0x0B–0x0C); förval 0x8198 (BSF8). */
+  readonly modelId?: number | undefined;
 }
 
 export class FakeSiUnitStation {
@@ -44,13 +50,17 @@ export class FakeSiUnitStation {
     const serial = unit.serialNumber;
     [v[0x00], v[0x01], v[0x02], v[0x03]] = [(serial >>> 24) & 0xff, (serial >> 16) & 0xff, (serial >> 8) & 0xff, serial & 0xff];
     [v[0x05], v[0x06], v[0x07]] = [0x36, 0x35, 0x36];
-    [v[0x0b], v[0x0c]] = [0x81, 0x98];
+    const model = unit.modelId ?? 0x8198;
+    [v[0x0b], v[0x0c]] = [(model >> 8) & 0xff, model & 0xff];
     v[0x0d] = 128;
     const [year, month, day] = unit.battery ?? [2024, 3, 1];
     [v[0x15], v[0x16], v[0x17]] = [year - 2000, month, day];
-    [v[0x19], v[0x1a]] = [0x00, 0x47];
+    // 1 000 mAh (0x36EE) och förbrukat i mAs (0x34–0x37) som på enheten 577769 2026-12-06.
+    [v[0x19], v[0x1a]] = [0x36, 0xee];
+    [v[0x34], v[0x35], v[0x36], v[0x37]] = [0x00, 0x12, 0x87, 0x5a];
     const pointer = BACKUP_START + (unit.punches ?? 0) * BACKUP_RECORD;
     [v[0x21], v[0x22]] = [(pointer >> 8) & 0xff, pointer & 0xff];
+    v[0x70] = unit.flags70 ?? (unit.mode >= 0x32 && unit.mode <= 0x34 ? 0x30 : 0x38);
     v[SystemOffset.MODE] = unit.mode; v[SystemOffset.STATION_CODE] = unit.code & 0xff; v[0x73] = ((unit.code >> 8) & 0x03) << 6 | 0x05;
     v[SystemOffset.PROTOCOL] = 0x01;
     const active = unit.activeMinutes ?? 240;
@@ -73,6 +83,9 @@ export class FakeSiUnitStation {
       else if (command === Command.GET_BACKUP) {
         const records = Array.from({ length: data[3]! }, (_, index) => index % BACKUP_RECORD === 2 ? 0x10 + Math.floor(index / BACKUP_RECORD) % 0xe0 : 0);
         out.push(encodeStationFrame(command, unit.code, [data[0]!, data[1]!, data[2]!, ...records]));
+      } else if ((command === Command.SET_TIME || command === Command.SET_SYSTEM_VALUE) && (unit.nakWrites ?? 0) > 0) {
+        unit.nakWrites = unit.nakWrites! - 1;
+        out.push(Uint8Array.of(NAK));
       } else if (command === Command.SET_TIME) {
         this.writes.push({ command, data: [...data] });
         if (!unit.ignoreWrites) unit.clockSeconds = 0;
@@ -90,6 +103,7 @@ export class FakeSiUnitStation {
     const v = this.systemValues(unit);
     values.forEach((value, index) => { v[start + index] = value; });
     unit.mode = v[SystemOffset.MODE]!;
+    unit.flags70 = v[0x70]!;
     unit.code = v[SystemOffset.STATION_CODE]! | ((v[0x73]! >> 6) & 0x03) << 8;
     unit.activeMinutes = (v[ACTIVE_TIME_OFFSET]! << 8) | v[ACTIVE_TIME_OFFSET + 1]!;
   }

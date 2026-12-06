@@ -1,4 +1,4 @@
-import { courseSecrecyResponseSchema, publicTimingResponseSchema, racePublicationResponseSchema } from "@o-tid/contracts";
+import { courseRevealRequestSchema, courseSecrecyResponseSchema, publicTimingResponseSchema, racePublicationResponseSchema } from "@o-tid/contracts";
 import {
   adminFailure as failure,
   hasNoRequestBody,
@@ -23,9 +23,16 @@ export async function handlePublicationRoute(context: RaceAdministratorRouteCont
     return response.raceId === raceId ? json(response) : failure(500, "INTERNAL_ERROR");
   }
   if (action.kind === "course-secrecy") {
-    // Steg 52 (ADR-0176): PUT = "Visa banorna publikt nu", DELETE = ångra valet.
-    if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
-    const result = await dependencies.courseSecrecy(db, { ...proof, raceId, reveal: request.method === "PUT" });
+    // Steg 52 (ADR-0176): PUT = "Visa banorna publikt nu", PUT med { at } = publika från en tid, DELETE = ångra valet.
+    let at: Date | undefined;
+    if (request.method === "PUT" && request.headers.get("content-type") !== null) {
+      let body: unknown;
+      try { body = await readJsonBody(request); } catch { return failure(400, "INVALID_REQUEST"); }
+      const parsed = courseRevealRequestSchema.safeParse(body);
+      if (!parsed.success) return failure(400, "INVALID_REQUEST");
+      at = new Date(parsed.data.at);
+    } else if (!await hasNoRequestBody(request)) return failure(400, "INVALID_REQUEST");
+    const result = await dependencies.courseSecrecy(db, { ...proof, raceId, reveal: request.method === "PUT", ...(at ? { at } : {}) });
     if (result.status !== "saved") return resultFailure(result.status);
     const response = courseSecrecyResponseSchema.parse(result.response);
     return response.raceId === raceId ? json(response) : failure(500, "INTERNAL_ERROR");

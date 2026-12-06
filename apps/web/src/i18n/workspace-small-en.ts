@@ -21,6 +21,9 @@ import type { mapBundlesSv } from "./map-bundles-sv";
 import { startRuleEn as rule } from "./workspace-admin-en";
 
 /** Engelska, arbetsytan del 11: de mindre delarna (banhemlighet, omläsning, beslut, otolkade, manuell tid, Rätta, fältfel …). */
+const enWhen = (at: Date) => `on ${at.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Stockholm" })} at ${
+  at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" })}`;
+
 export const courseSecrecyEn: Texts<typeof courseSecrecySv> = {
   title: "The courses publicly",
   help: "Publicly, the forkings, the control locations and the control map show only when everyone has finished (or got did not start or another decision), when the results are ready or when you choose to show them. The split times show all the time. You choose the variant letter and the map under Before the start. You and the officials always see everything.",
@@ -38,6 +41,12 @@ export const courseSecrecyEn: Texts<typeof courseSecrecySv> = {
   revealedNow: "The courses now show publicly.",
   withdrawnNow: "Your choice is undone.",
   failed: "Could not change. Try again.",
+  scheduled: at => `The courses are secret publicly. The map and the courses become public ${enWhen(at)}.`,
+  scheduleLabel: "Show the map and courses publicly from",
+  scheduleSave: "Save the time",
+  scheduleRemove: "Remove the time",
+  scheduleNote: "At that time the map, the forkings, the control locations and the control map become public by themselves. Before then the rules above apply, so they can become public earlier if everyone has finished or the results are ready.",
+  scheduledNow: at => `Saved. The map and the courses become public ${enWhen(at)}.`,
   timing: {
     title: "Before the start",
     help: "The variant letter (AC, BD …) and the map often reveal the course. By default they show publicly only after the start: the variant when the runner has started, the map when the event has started (the first start has passed or something has been read out). When the courses are public both show.",

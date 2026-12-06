@@ -1,3 +1,7 @@
+/** "onsdag 9 december kl. 21:30" i svensk tid. */
+const svWhen = (at: Date) => `${at.toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Stockholm" })} kl. ${
+  at.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" })}`;
+
 /** Steg 52 (ADR-0176): banhemlighet i arbetsytan (Publicera). */
 export const courseSecrecySv = {
   title: "Banorna publikt",
@@ -17,6 +21,12 @@ export const courseSecrecySv = {
   revealedNow: "Banorna syns nu publikt.",
   withdrawnNow: "Ditt val är ångrat.",
   failed: "Det gick inte att ändra. Försök igen.",
+  scheduled: (at: Date) => `Banorna är hemliga publikt. Kartan och banorna blir publika ${svWhen(at)}.`,
+  scheduleLabel: "Visa karta och banor publikt från",
+  scheduleSave: "Spara tiden",
+  scheduleRemove: "Ta bort tiden",
+  scheduleNote: "Vid tiden blir kartan, gafflingarna, kontrollernas lägen och kontrollkartan publika av sig själva. Före tiden gäller reglerna ovan, så de kan bli publika tidigare om alla har gått i mål eller resultaten är klara.",
+  scheduledNow: (at: Date) => `Sparat. Kartan och banorna blir publika ${svWhen(at)}.`,
   /** ADR-0186: före start. */
   timing: {
     title: "Före start",

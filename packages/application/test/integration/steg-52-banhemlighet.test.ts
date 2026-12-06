@@ -146,6 +146,43 @@ describe("steg 52: banhemlighet", () => {
     expect(after).toMatchObject({ status: "ok", response: { classCourse: { forking: { items: expect.any(Array) as unknown } } } });
   });
 
+  it("visar karta och banor publikt från arrangörens tid framåt, och tiden går att ta bort eller ersätta med nu", async () => {
+    const proof = await race();
+    await importFile(proof, "course-data-forked.xml");
+    await importFile(proof, "entry-list-forked.xml");
+    await importFile(proof, "course-assignment-forked.xml");
+    const now = new Date();
+    const at = new Date(now.getTime() + 60 * 60 * 1000);
+
+    const scheduled = await setCoursesPublicAsAdmin(db, { ...proof, reveal: true, at }, now);
+    expect(scheduled).toMatchObject({ status: "saved", response: { courseSecrecy: { public: false, reason: null, revealedAt: null,
+      revealScheduledAt: at.toISOString() } } });
+    expect(await forkingOf(proof.raceId)).toBeUndefined();
+    // När tiden har passerat är banorna publika utan att något körts.
+    const later = new Date(at.getTime() + 1000);
+    expect(await loadCourseSecrecy(db, proof.raceId, later)).toMatchObject({ public: true, reason: "REVEALED", revealScheduledAt: null });
+    expect((await loadCourseSecrecy(db, proof.raceId, later)).revealedAt?.toISOString()).toBe(at.toISOString());
+
+    // "Visa banorna publikt nu" ersätter tiden; en tid som har passerat räknas som nu; en tid för långt fram nekas.
+    const shown = await setCoursesPublicAsAdmin(db, { ...proof, reveal: true }, now);
+    expect(shown).toMatchObject({ status: "saved", response: { courseSecrecy: { public: true, reason: "REVEALED", revealScheduledAt: null,
+      revealedAt: now.toISOString() } } });
+    expect(await setCoursesPublicAsAdmin(db, { ...proof, reveal: false }, now)).toMatchObject({ status: "saved",
+      response: { courseSecrecy: { public: false, revealedAt: null, revealScheduledAt: null } } });
+    expect(await setCoursesPublicAsAdmin(db, { ...proof, reveal: true, at: new Date(now.getTime() - 1000) }, now))
+      .toMatchObject({ status: "saved", response: { courseSecrecy: { public: true, reason: "REVEALED" } } });
+    expect(await setCoursesPublicAsAdmin(db, { ...proof, reveal: false }, now)).toMatchObject({ status: "saved" });
+    expect(await setCoursesPublicAsAdmin(db, { ...proof, reveal: true, at: new Date(now.getTime() + 500 * 24 * 3600 * 1000) }, now))
+      .toEqual({ status: "invalid-request" });
+    // En tid kan tas bort innan den passerat.
+    await setCoursesPublicAsAdmin(db, { ...proof, reveal: true, at }, now);
+    expect(await setCoursesPublicAsAdmin(db, { ...proof, reveal: false }, now)).toMatchObject({ status: "saved",
+      response: { courseSecrecy: { public: false, revealScheduledAt: null } } });
+    const audits = (await pool.query<{ action: string }>("select action from audit_event where race_id = $1 and action like 'COURSES_%' order by created_at, id",
+      [proof.raceId])).rows.map(row => row.action);
+    expect(audits).toContain("COURSES_REVEAL_SCHEDULED_BY_ADMIN");
+  });
+
   it("räknar strukna som inte kvar och visar banorna när resultaten är fastställda även om någon tillkommit", async () => {
     const proof = await race();
     await importFile(proof, "course-data-forked.xml");

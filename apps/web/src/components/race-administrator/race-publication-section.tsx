@@ -96,34 +96,64 @@ function CourseSecrecySection({ ws, id }: { ws: Workspace; id: string }) {
   const { begin, busy, writingRef, csrf, current, data, finish, load, pending, raceId, request, json, requireSession, workflowLocked } = ws;
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string }>();
   const secrecy = data?.courseSecrecy;
+  const scheduledAt = secrecy?.revealScheduledAt ? new Date(secrecy.revealScheduledAt) : null;
+  const scheduledIso = secrecy?.revealScheduledAt ?? null;
+  const [when, setWhen] = useState<string>("");
+  // Fältet följer den sparade tiden när arbetsytan läses in eller tiden ändras.
+  useEffect(() => { setWhen(scheduledIso ? localInputValue(new Date(scheduledIso)) : ""); }, [scheduledIso]);
   if (!secrecy) return null;
 
-  async function change(reveal: boolean) {
+  /** reveal: "now" = visa nu, en Date = publika från tiden, false = ångra valet eller tiden. */
+  async function change(reveal: "now" | Date | false) {
     if (writingRef.current || pending.current || !requireSession()) return;
     setMessage(undefined);
     const op = begin(true);
     try {
-      const response = await request("/course-secrecy", op, { method: reveal ? "PUT" : "DELETE", headers: { "x-otid-csrf": csrf() } });
+      const init: RequestInit = reveal instanceof Date
+        ? { method: "PUT", headers: { "content-type": "application/json", "x-otid-csrf": csrf() },
+          body: JSON.stringify({ formatVersion: 1, at: reveal.toISOString() }) }
+        : { method: reveal ? "PUT" : "DELETE", headers: { "x-otid-csrf": csrf() } };
+      const response = await request("/course-secrecy", op, init);
       if (!response.ok) throw new Error("Course secrecy failed");
       const receipt = courseSecrecyResponseSchema.parse(await json(response, op));
       if (receipt.raceId !== raceId) throw new Error("Course secrecy receipt mismatch");
       await load(op);
-      setMessage({ tone: "ok", text: reveal ? secrecyText.revealedNow : secrecyText.withdrawnNow });
+      const saved = receipt.courseSecrecy.revealScheduledAt;
+      setMessage({ tone: "ok", text: reveal instanceof Date ? (saved ? secrecyText.scheduledNow(new Date(saved)) : secrecyText.revealedNow)
+        : reveal ? secrecyText.revealedNow : secrecyText.withdrawnNow });
     } catch { if (current(op)) setMessage({ tone: "error", text: secrecyText.failed }); }
     finally { finish(op); }
   }
 
+  const disabled = busy || workflowLocked;
+  const chosen = when ? new Date(when) : null;
+  const validChoice = chosen !== null && Number.isFinite(chosen.getTime());
   return <Section id={id} title={secrecyText.title} help={secrecyText.help}>
     <Notice tone={secrecy.public ? "ok" : "info"}>{secrecy.reason ? secrecyText.reason[secrecy.reason]
+      : scheduledAt ? secrecyText.scheduled(scheduledAt)
       : data.entries.length === 0 ? secrecyText.secretEmpty : secrecyText.secret(secrecy.remaining)}</Notice>
     <div className={styles.actions}>
       {secrecy.revealedAt
-        ? <Button variant="secondary" disabled={busy || workflowLocked} onClick={() => void change(false)}>{secrecyText.withdraw}</Button>
-        : !secrecy.public && <Button variant="secondary" disabled={busy || workflowLocked} onClick={() => void change(true)}>{secrecyText.reveal}</Button>}
+        ? <Button variant="secondary" disabled={disabled} onClick={() => void change(false)}>{secrecyText.withdraw}</Button>
+        : !secrecy.public && <Button variant="secondary" disabled={disabled} onClick={() => void change("now")}>{secrecyText.reveal}</Button>}
     </div>
     {secrecy.revealedAt && <p className={styles.muted}>{secrecyText.withdrawNote}</p>}
+    {!secrecy.revealedAt && <div className={styles.actions} data-testid="course-reveal-schedule">
+      <label>{secrecyText.scheduleLabel}{" "}
+        <input type="datetime-local" value={when} disabled={disabled} onChange={event => setWhen(event.target.value)} /></label>
+      <Button variant="secondary" disabled={disabled || !validChoice} onClick={() => { if (validChoice) void change(chosen); }}>
+        {secrecyText.scheduleSave}</Button>
+      {scheduledAt && <Button variant="secondary" disabled={disabled} onClick={() => void change(false)}>{secrecyText.scheduleRemove}</Button>}
+    </div>}
+    {!secrecy.revealedAt && <p className={styles.muted}>{secrecyText.scheduleNote}</p>}
     {message && <Notice tone={message.tone} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</Notice>}
   </Section>;
+}
+
+/** Ett datum som värde i `<input type="datetime-local">` (webbläsarens lokala tid, minuter). */
+function localInputValue(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 /**

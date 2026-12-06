@@ -22,6 +22,8 @@ export const courseSecrecyStateSchema = z.object({
   remaining: z.number().int().min(0).max(100_000),
   /** Arrangörens val "Visa banorna publikt nu". Null = inte valt. */
   revealedAt: z.iso.datetime({ offset: true }).nullable(),
+  /** Arrangörens tid framåt ("Visa karta och banor publikt från"). Null = ingen tid. Saknas i äldre svar. */
+  revealScheduledAt: z.iso.datetime({ offset: true }).nullable().optional(),
   /** ADR-0186: arrangörens val för varianten och kartan före start. Saknas i svar från före ADR-0186. */
   publicTiming: publicTimingSchema.optional()
 }).strict();
@@ -33,6 +35,13 @@ export const courseSecrecyResponseSchema = z.object({
   courseSecrecy: courseSecrecyStateSchema
 }).strict();
 export type CourseSecrecyResponse = z.infer<typeof courseSecrecyResponseSchema>;
+
+/** PUT …/course-secrecy med kropp: banorna och kartan publika från tiden `at` (utan kropp: nu). */
+export const courseRevealRequestSchema = z.object({
+  formatVersion: z.literal(1),
+  at: z.iso.datetime({ offset: true })
+}).strict();
+export type CourseRevealRequest = z.infer<typeof courseRevealRequestSchema>;
 
 /** PATCH …/course-secrecy: ett eller båda valen. */
 export const publicTimingRequestSchema = z.object({

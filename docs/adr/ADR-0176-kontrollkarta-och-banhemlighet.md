@@ -60,3 +60,10 @@ gått i mål".
 - Kontrollkartan finns bara för admin (funktionärens rutter är oförändrade). Den publika kartan har ingen stafettsträcka,
   eftersom den publika deltagarsidan bara finns för individuella resultat.
 - Kartbilden ritas bara när kartan är georefererad (ADR-0171); kartlägen i mm kopplas inte till en bild.
+
+## Tillägg 2026-12-06: publika från en tid
+
+Arrangören kan välja «Visa karta och banor publikt från» ett datum och klockslag. Tiden sparas i samma kolumn som «Visa banorna
+publikt nu» (`race.courses_public_at`); en tid framåt betyder att valet gäller först när tiden har passerat. Kartbilden följer
+banorna (ADR-0186). Inget jobb körs vid tiden: varje publik läsning jämför med klockan, och den publika versionsnyckeln tar med om
+tiden har passerat så att de cachade listorna räknas om.

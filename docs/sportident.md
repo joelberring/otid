@@ -255,6 +255,8 @@ dator och Android, Bluefy på iPhone/iPad; inte Firefox eller Safari). Avläsnin
 - Stationen ger inte sin klocka: tiderna räknas mot datorns klocka. Ingen automatisk anslutning; webbläsaren frågar efter
   stationen varje gång. Bruten förbindelse försöker ansluta igen i ungefär 30 s.
 - SI5 och SI6 stöds inte över Bluetooth än (ger "bricktypen stöds inte").
+- **SIAC (2026-12-06):** varje post har en flagga skild från 0 (0x07 check, 0x1a nollställning, 0x34 mål, 0x32 stämpling).
+  Tiderna stämmer med stämplingsordningen, så flaggan används inte för SIAC; för andra brickor stoppar en flagga fortfarande.
 - **I O-Tids app (2026-12-01, untested):** webbvyn i appen har ingen Web Bluetooth. Där går samma `ReaderBtController` och
   kvittoskrivare genom appens Bluetooth-modul (`@capacitor-community/bluetooth-le`) bakom samma gränssnitt
   (`apps/web/src/readout/bluetooth-api.ts`); protokollet och råramarna är desamma. Knappen "Anslut Reader BT" finns då också
@@ -339,7 +341,8 @@ på tävling/träning).
 | BSM-USB, modell ej noterad (CP210x, macOS, Chrome) | field-verified¹ för SI9-avläsning |
 | SI-USB-läsare | untested |
 | Reader BT (Bluetooth), SI9 och SI11 | decoded³ |
-| Reader BT (Bluetooth), andra brickor (SI8, SI10, SIAC, pCard) | untested; SI5/SI6 stöds inte |
+| Reader BT (Bluetooth), SIAC | decoded⁵ |
+| Reader BT (Bluetooth), andra brickor (SI8, SI10, pCard) | untested; SI5/SI6 stöds inte |
 | Reader BT i O-Tids app (iOS och Android, `@capacitor-community/bluetooth-le`) | untested |
 | Kvittoskrivare SI Printer 2 i O-Tids app | untested |
 | Kvittoskrivare SI Printer 2 (Bluetooth, ESC/POS) | provutskrift³ |
@@ -370,3 +373,6 @@ och Windows, och en tävling eller träning (alltså inte `field-verified`).
 
 ⁴ 2026-12-06, ägaren: en BSF9 (serie 577769, programversion 656) genom en BSM i Kontrollera enheter, jämförd med SPORTident Config+
 (se «Första provet med en riktig enhet»). Inte provat på träning eller tävling.
+
+⁵ 2026-12-06, ägarens SIAC i Reader BT 1000298 (Chrome på Mac): avläsningen stoppade på flaggan 0x07; meddelandet finns som
+testfall (bricknummer och ägaruppgifter utbytta). Tiderna stämmer med stämplingsordningen. Inte provat: AIR+ utan kontakt.

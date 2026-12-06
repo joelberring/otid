@@ -17,6 +17,12 @@ const SI11_9150186 = [
   "01a1430002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 ];
 
+/**
+ * SIAC från samma Reader BT 2026-12-06 (ägarens bricka): bricknumret utbytt mot 8000001 och ägaruppgifterna nollade.
+ * Varje post har en flagga skild från 0.
+ */
+const SIAC_8000001 = "0311d50001127a000f080007020200982c97031a01010000f2960334050000df29980334060000df29980332071f00446e970332072000bf969703320721003fbd9703320722008af89703" + "00".repeat(142);
+
 /** h:m:s på en veckodag (0 = söndag) som brickans tid. */
 const at = (day: number, h: number, m: number, s: number) => ({ secondsIn12h: (h % 12) * 3600 + m * 60 + s, pm: h >= 12, dayOfWeek: day });
 
@@ -120,6 +126,19 @@ describe("Reader BT", () => {
     // 18:35:45 och 19:26:52 svensk tid (UTC+1) på tisdagen.
     expect(normalized.startPunchedAt).toBe("2026-11-17T17:35:45.000Z");
     expect(normalized.finishPunchedAt).toBe("2026-11-17T18:26:52.000Z");
+  });
+
+  it("avkodar en SIAC trots flaggorna i posterna", () => {
+    const card = decodeReaderBtCard(hex(SIAC_8000001));
+    expect(card.cardType).toBe("SIAC");
+    expect(card.cardNumber).toBe(8_000_001);
+    expect(card.clear).toEqual({ code: 1, time: at(0, 16, 43, 44) });
+    expect(card.check).toEqual({ code: 2, time: at(0, 16, 43, 59) });
+    expect(card.finish).toEqual({ code: 0, time: at(0, 16, 45, 3) });
+    expect(card.punches).toEqual([
+      { code: 31, time: at(0, 16, 44, 15) }, { code: 32, time: at(0, 16, 44, 26) },
+      { code: 33, time: at(0, 16, 44, 36) }, { code: 34, time: at(0, 16, 44, 51) }
+    ]);
   });
 
   it("gissar inte vid okänt innehåll", () => {

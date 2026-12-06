@@ -135,7 +135,7 @@ const IGNORED = new Set([6]);
 /**
  * `03 11`: bricknummer (4), bricktyp (1), antal poster (2), poster (8 byte: flagga, typ, kod (2), tid (4) som
  * millisekunder sedan söndag 00:00), därefter ägaruppgifter (används inte). Typ: 1 nollställning, 2 check, 3 start,
- * 5 mål, 7 stämpling. Allt okänt (flagga, posttyp, två mål) ger `CardDecodeError` hellre än en gissning.
+ * 5 mål, 7 stämpling. Allt okänt (flagga utom på SIAC, posttyp, två mål) ger `CardDecodeError` hellre än en gissning.
  */
 export function decodeReaderBtCard(message: Uint8Array): SiCardData {
   if (!isCardMessage(message)) throw new CardDecodeError("Inte brickans innehåll från Reader BT");
@@ -155,7 +155,9 @@ export function decodeReaderBtCard(message: Uint8Array): SiCardData {
     const kind = body[at + 1]!;
     const code = u16(body, at + 2);
     const time = weekTime(u32(body, at + 4));
-    if (flag !== 0) throw new CardDecodeError(`Post ${index + 1} har en okänd flagga 0x${flag.toString(16)}`);
+    // SIAC (2026-12-06, ägarens bricka): varje post har en flagga skild från 0 (0x07 check, 0x1a nollställning, 0x34 mål,
+    // 0x32 stämpling); tiderna stämmer ändå med stämplingsordningen. Flaggan används inte för SIAC; andra brickor stoppar.
+    if (flag !== 0 && cardType !== "SIAC") throw new CardDecodeError(`Post ${index + 1} har en okänd flagga 0x${flag.toString(16)}`);
     if (kind === PUNCH) { punches.push(time ? { code, time } : { code }); continue; }
     if (IGNORED.has(kind)) continue;
     const name = STATION_KINDS[kind as keyof typeof STATION_KINDS];

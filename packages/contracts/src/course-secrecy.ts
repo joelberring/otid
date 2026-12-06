@@ -41,7 +41,6 @@ export const courseRevealRequestSchema = z.object({
   formatVersion: z.literal(1),
   at: z.iso.datetime({ offset: true })
 }).strict();
-export type CourseRevealRequest = z.infer<typeof courseRevealRequestSchema>;
 
 /** PATCH …/course-secrecy: ett eller båda valen. */
 export const publicTimingRequestSchema = z.object({

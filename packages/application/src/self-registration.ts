@@ -1,5 +1,6 @@
 import { assignLateStartTime } from "./start-draw-basis";
-import { leastUsedVariantForClass } from "./course-variants";
+import { leastUsedVariantForClass, nextVariantsForClass } from "./course-variants";
+import { loadMapStock } from "./map-bundles";
 import { and, asc, count, eq } from "drizzle-orm";
 import {
   SELF_REGISTRATION_CLUB_MAX, SELF_REGISTRATION_NAME_MAX, selfRegistrationInfoResponseSchema, selfRegistrationRequestSchema,
@@ -7,7 +8,7 @@ import {
 } from "@o-tid/contracts";
 import { schema, type Database } from "@o-tid/database";
 import {
-  normalizeSelfRegistrationName, PARTY_DISPLAY_NAME_MAX, partyDisplayName, selfRegistrationDay
+  mapsLeft, normalizeSelfRegistrationName, PARTY_DISPLAY_NAME_MAX, partyDisplayName, selfRegistrationDay, variantWithMapLeft
 } from "@o-tid/domain";
 import { consumeAccountRequestAllowance } from "./account-throttle";
 import { lockRaceForMutation } from "./concurrency";
@@ -16,6 +17,8 @@ import { canAddClassEntry } from "./class-capacity-guard";
 import { assignCard, linkUnresolvedReadout } from "./card-assignment";
 import { bumpReadoutPackageVersion, type DbExecutor } from "./snapshot";
 import { UUID_PATTERN as uuid } from "./serialization";
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /**
  * PLAN.md steg 41: självregistrering på tävlingsdagen, utan inloggning. Öppen när admin slagit på "Tillåt självregistrering
@@ -37,16 +40,17 @@ export const SELF_REGISTRATION_SOURCE = "PUBLIC_SELF_REGISTRATION";
 
 type Field = "cardNumber" | "givenName" | "familyName" | "club" | "classId" | "displayName";
 export type SelfRegistrationResult =
-  | { status: "not-found" | "closed" | "card-taken" | "card-has-purchases" | "class-full" | "rate-limited" }
+  | { status: "not-found" | "closed" | "card-taken" | "card-has-purchases" | "class-full" | "no-maps-left" | "rate-limited" }
   | { status: "invalid-request"; fields?: Field[] }
   | { status: "ok"; response: SelfRegistrationResponse };
 
-interface RaceFacts { id: string; raceType: string; raceDate: string; timeZone: string; selfRegistration: boolean }
+interface RaceFacts { id: string; raceType: string; raceDate: string; timeZone: string; selfRegistration: boolean; mapsOnly: boolean }
 
 /** Tävlingen när den syns publikt (publicerad och inte dold), annars undefined. */
 async function publicRace(tx: DbExecutor, raceId: string): Promise<RaceFacts | undefined> {
   const [race] = await tx.select({ id: schema.races.id, raceType: schema.races.raceType, raceDate: schema.races.raceDate,
-    timeZone: schema.events.timeZone, selfRegistration: schema.races.selfRegistration, publishedAt: schema.races.publishedAt,
+    timeZone: schema.events.timeZone, selfRegistration: schema.races.selfRegistration, mapsOnly: schema.races.selfRegistrationMapsOnly,
+    publishedAt: schema.races.publishedAt,
     hidden: schema.races.hiddenBySuperadmin }).from(schema.races).innerJoin(schema.events, eq(schema.events.id, schema.races.eventId))
     .where(eq(schema.races.id, raceId));
   if (!race || race.hidden || !race.publishedAt) return undefined;
@@ -80,10 +84,35 @@ export async function readSelfRegistrationInfo(db: Database, raceId: string, now
     if (!race) return undefined;
     const kind = race.raceType === "PARTY" ? "PARTY" as const : "RACE" as const;
     if (!isOpen(race, now)) return selfRegistrationInfoResponseSchema.parse({ formatVersion: 1, open: false, kind, classes: [], clubs: [] });
-    const classes = kind === "PARTY" ? [] : await tx.select({ id: schema.classes.id, name: schema.classes.name }).from(schema.classes)
+    const rows = kind === "PARTY" ? [] : await tx.select({ id: schema.classes.id, name: schema.classes.name }).from(schema.classes)
       .where(eq(schema.classes.raceId, raceId)).orderBy(asc(schema.classes.name), asc(schema.classes.id)).limit(1000);
+    const stock = kind === "RACE" && race.mapsOnly ? await loadMapStock(tx, raceId) : undefined;
+    // Ägaren 2026-12-06: kartor kvar till klassens bana (alla varianter); klasser utanför räkningen (stafett) visas utan antal.
+    const classes = rows.map(row => {
+      const raceClass = stock?.classes.get(row.id);
+      if (!stock || !raceClass) return row;
+      const codes = raceClass.variantCodes.length > 0 ? raceClass.variantCodes : [null];
+      return { ...row, mapsLeft: codes.reduce((sum, code) => sum + mapsLeft(stock.rows, raceClass.courseName, code), 0) };
+    });
     return selfRegistrationInfoResponseSchema.parse({ formatVersion: 1, open: true, kind, classes, clubs: await clubSuggestions(tx, raceId) });
   }, { isolationLevel: "repeatable read" });
+}
+
+/**
+ * Ägaren 2026-12-06: "Direktanmälan bara så länge det finns kartor kvar". Varianten (null = ogafflad) som har en tryckt karta
+ * kvar på klassens bana (`loadMapStock`; klasser på samma bana delar), eller undefined när kartorna är slut. I en gafflad klass
+ * den första i efteranmälans ordning (`nextCourseVariants`) som har en karta kvar, så att löparen får en bestämd karta.
+ * Anroparen håller skrivlåset, så att två samtidiga inte får samma karta.
+ */
+async function variantWithMaps(tx: Transaction, raceId: string, classId: string): Promise<{ code: string | null } | undefined> {
+  const stock = await loadMapStock(tx, raceId);
+  const raceClass = stock?.classes.get(classId);
+  if (!stock || !raceClass) return undefined;
+  const left = (code: string | null) => mapsLeft(stock.rows, raceClass.courseName, code);
+  const { codes, sequence } = await nextVariantsForClass(tx, raceId, classId, Math.max(1, raceClass.variantCodes.length));
+  if (codes.length === 0) return left(null) > 0 ? { code: null } : undefined;
+  const code = variantWithMapLeft(sequence, codes, left);
+  return code === undefined ? undefined : { code };
 }
 
 /** Registrerar brickan. `clientKey` är klientens adress; den sparas bara som hash i spärren. */
@@ -157,12 +186,14 @@ export async function selfRegisterCard(db: Database, input: { raceId: string; cl
     if (!await canAddClassEntry(tx, race.id, raceClass.id)) return { status: "class-full" as const };
     const [total] = await tx.select({ value: count() }).from(schema.entries).where(eq(schema.entries.raceId, race.id));
     if (!total || total.value >= 10_000) return { status: "class-full" as const };
+    const variant = race.mapsOnly ? await variantWithMaps(tx, race.id, raceClass.id) : { code: await leastUsedVariantForClass(tx, race.id, raceClass.id) };
+    if (!variant) return { status: "no-maps-left" as const };
     if (!await raceAllowed()) return { status: "rate-limited" as const };
     const [entry] = await tx.insert(schema.entries).values({ raceId: race.id, classId: raceClass.id, givenName: givenName!, familyName: familyName!,
       organisationName: clubText, version: 1, selfRegisteredAt: now,
       // Fel 2026-11-22: som efteranmälan i arbetsytan – lottad klass ger tid (masstartens), gafflad klass en variant.
       fixedStartTime: await assignLateStartTime(tx, race.id, raceClass.id, now),
-      courseVariantCode: await leastUsedVariantForClass(tx, race.id, raceClass.id) }).returning({ id: schema.entries.id });
+      courseVariantCode: variant.code }).returning({ id: schema.entries.id });
     if (!entry) throw new Error("Deltagaren kunde inte sparas");
     await assignCard(tx, { raceId: race.id, entryId: entry.id, cardNumber });
     await bumpReadoutPackageVersion(tx, race.id);

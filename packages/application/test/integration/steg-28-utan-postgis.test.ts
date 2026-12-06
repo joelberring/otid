@@ -130,6 +130,7 @@ describe("steg 28: PostgreSQL utan PostGIS", () => {
     await pool.query("ALTER TABLE user_account ADD COLUMN regenerable_quota_mb integer");
     // …och betald på plats (migration 0156 lägger till kolumnerna om de saknas, ADR-0170 tillägg 2026-12-01).
     await pool.query("ALTER TABLE race ADD COLUMN paid_on_site boolean NOT NULL DEFAULT false");
+    await pool.query("ALTER TABLE race ADD COLUMN self_registration_maps_only boolean NOT NULL DEFAULT false");
     await pool.query("ALTER TABLE entry ADD COLUMN paid_on_site_at timestamptz, ADD COLUMN paid_on_site_by_account_id uuid");
     // …och avanmälda och återbud (migration 0158 lägger till kolumnerna om de saknas, ADR-0170 tillägg 2026-12-05).
     await pool.query("ALTER TABLE race ADD COLUMN entry_deadline timestamptz");

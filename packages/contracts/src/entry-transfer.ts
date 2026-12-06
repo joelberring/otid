@@ -62,6 +62,8 @@ export const entryTransferCandidatesSchema = z.object({
   selfRegistration: z.boolean().optional(),
   /** ADR-0170 tillägg 2026-12-01: "Betalning på plats". Bara tävlingens val; deltagarnas kryss står aldrig här. */
   paidOnSite: z.boolean().optional(),
+  /** Ägaren 2026-12-06: "Direktanmälan bara så länge det finns kartor kvar". */
+  selfRegistrationMapsOnly: z.boolean().optional(),
   /** ADR-0170 tillägg 2026-12-05: "Ordinarie anmälningsstopp" som det är ifyllt (null = förvalet en vecka före). */
   entryDeadline: z.iso.datetime({ offset: true }).nullable().optional(),
   generatedAt: z.iso.datetime({ offset: true }),

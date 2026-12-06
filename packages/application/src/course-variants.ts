@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { schema, type Database } from "@o-tid/database";
 import {
-  courseVariantForReadout, distributeCourseVariants, leastUsedCourseVariant, rebalanceCourseVariants, storedResultCourseVariant, type RaceSnapshot
+  courseVariantForReadout, distributeCourseVariants, leastUsedCourseVariant, nextCourseVariants, rebalanceCourseVariants, storedResultCourseVariant, type RaceSnapshot
 } from "@o-tid/domain";
 import { normalizedReadout } from "./result-reassessment";
 
@@ -95,6 +95,20 @@ export async function leastUsedVariantForClass(tx: Transaction, raceId: string, 
     .where(and(eq(schema.entries.raceId, raceId), eq(schema.entries.classId, classId), isNull(schema.entries.struckAt)));
   const variants = (await classVariantControls(tx, raceId, classId)).filter(variant => codes.includes(variant.code));
   return leastUsedCourseVariant(codes, used.map(row => row.code), variants) ?? null;
+}
+
+/**
+ * Varianterna som de nästa `count` efteranmälda i klassen får, i ordning (samma underlag och regel som
+ * `leastUsedVariantForClass`; den första är dess svar). Tom när klassen inte är gafflad. Direktanmälan med kartor kvar
+ * (ägaren 2026-12-06) väljer den första som har en tryckt karta kvar.
+ */
+export async function nextVariantsForClass(tx: Transaction, raceId: string, classId: string, count: number): Promise<{ codes: string[]; sequence: string[] }> {
+  const codes = await classVariantCodes(tx, raceId, classId);
+  if (codes.length === 0) return { codes, sequence: [] };
+  const used = await tx.select({ code: schema.entries.courseVariantCode }).from(schema.entries)
+    .where(and(eq(schema.entries.raceId, raceId), eq(schema.entries.classId, classId), isNull(schema.entries.struckAt)));
+  const variants = (await classVariantControls(tx, raceId, classId)).filter(variant => codes.includes(variant.code));
+  return { codes, sequence: nextCourseVariants(codes, used.map(row => row.code), count, variants) };
 }
 
 /**

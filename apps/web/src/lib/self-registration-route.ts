@@ -41,6 +41,7 @@ export async function selfRegistrationRoute(db: Database, request: Request, race
       case "card-taken": return failure(409, "CARD_TAKEN");
       case "card-has-purchases": return failure(409, "CARD_HAS_PURCHASES");
       case "class-full": return failure(409, "CLASS_FULL");
+      case "no-maps-left": return failure(409, "NO_MAPS_LEFT");
       case "rate-limited": return failure(429, "RATE_LIMITED");
     }
   } catch (error) { logServerError("self-registration", "selfRegistrationRoute", error); return failure(500, "INTERNAL_ERROR"); }

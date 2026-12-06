@@ -15,15 +15,18 @@ import { download } from "../lists/list-frame";
 import { BackSheet, backPageCss, DEFAULT_BACK_SETTINGS, type BackSettings } from "./map-back-pages";
 import { RaceBack } from "../race-administrator/race-back";
 import styles from "./map-bundles.module.css";
+import { DirectEntries } from "./map-bundles-direct";
+import { directEntriesSv } from "../../i18n/direct-entries-sv";
+import { directEntriesEn } from "../../i18n/direct-entries-en";
 
 /**
  * Kartor till starten (PLAN.md steg 61): tryckantal per variant, kartbuntslistan (A4 och CSV) och baksidor per löpare.
  * Allt kommer ur samma plan från servern (domänens `planMapBundles`), så ordningen och räkningen är densamma i alla tre.
  * Kartorna trycks fortfarande i Purple Pen eller OCAD.
  */
-type View = "COUNTS" | "BUNDLE" | "BACKS";
+type View = "COUNTS" | "BUNDLE" | "BACKS" | "DIRECT";
 type Order = "TIME" | "CLASS";
-type Printing = "BUNDLE" | "BACKS" | "TEST";
+type Printing = "BUNDLE" | "BACKS" | "TEST" | "DIRECT";
 const PAGE_STYLE_ID = "otid-map-page";
 const SETTINGS_KEY = "otid-map-backs";
 
@@ -43,6 +46,7 @@ function readSettings(): BackSettings {
 export function MapBundlesPage({ raceId }: { raceId: string }) {
   const day = useHumanDate();
   const text = useTexts(mapBundlesSv, mapBundlesEn);
+  const directText = useTexts(directEntriesSv, directEntriesEn);
   const [data, setData] = useState<MapBundleResponse>();
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<View>("COUNTS");
@@ -65,7 +69,7 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
     if (!printing) return;
     let style = document.getElementById(PAGE_STYLE_ID);
     if (!style) { style = document.createElement("style"); style.id = PAGE_STYLE_ID; document.head.append(style); }
-    style.textContent = printing === "BUNDLE" ? "@page { size: A4; margin: 12mm; }" : backPageCss(settings);
+    style.textContent = printing === "BUNDLE" || printing === "DIRECT" ? "@page { size: A4; margin: 12mm; }" : backPageCss(settings);
     const timer = setTimeout(() => window.print(), 50);
     return () => clearTimeout(timer);
   }, [printing, settings]);
@@ -108,6 +112,8 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
     <div className={`${styles.tabs} ${styles.noPrint}`} role="group" aria-label={text.title}>
       {(["COUNTS", "BUNDLE", "BACKS"] as const).map(id => <button key={id} type="button" aria-pressed={view === id}
         onClick={() => setView(id)}>{text.views[id]}</button>)}
+      {/* Ägaren 2026-12-06: direktanmälda och kartor kvar. */}
+      {data.directEntries && <button type="button" aria-pressed={view === "DIRECT"} onClick={() => setView("DIRECT")}>{directText.tab}</button>}
     </div>
     {message && <p role="alert" className={`${styles.notice} ${styles.noPrint}`}>{message}</p>}
     {data.missingVariant.length > 0 && <div className={`${styles.notice} ${styles.noPrint}`} role="note">
@@ -131,6 +137,7 @@ export function MapBundlesPage({ raceId }: { raceId: string }) {
         {data.prints.BUNDLE && <p>{text.printedAt(formatClockTime(data.prints.BUNDLE.printedAt, timeZone).slice(0, 5))}</p>}</header>
       <BundleTable data={data} order={chosenOrder} clock={clock} />
     </section>}
+    {view === "DIRECT" && <DirectEntries data={data} race={race} onPrint={() => setPrinting("DIRECT")} onRefresh={() => void load()} />}
     {view === "BACKS" && <section className={`${styles.section} ${styles.noPrint}`} aria-labelledby="map-backs-title">
       <h2 id="map-backs-title">{text.backsTitle}</h2>
       <PrintStatus print={data.prints.BACKS} clock={instant => formatClockTime(instant, timeZone).slice(0, 5)} />

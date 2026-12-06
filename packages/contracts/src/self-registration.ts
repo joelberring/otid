@@ -35,13 +35,15 @@ export const selfRegistrationInfoResponseSchema = z.object({
   open: z.boolean(),
   kind: z.enum(["PARTY", "RACE"]),
   /** Klasserna att välja bland (tom för en fest och när formuläret är stängt). */
-  classes: z.array(z.object({ id: uuid, name: z.string().min(1).max(160) }).strict()).max(1000),
+  classes: z.array(z.object({ id: uuid, name: z.string().min(1).max(160),
+    /** Ägaren 2026-12-06: kartor kvar till klassens bana när "Direktanmälan bara så länge det finns kartor kvar" är på. */
+    mapsLeft: z.number().int().nonnegative().max(100_000).optional() }).strict()).max(1000),
   /** Klubbar att föreslå (ur löpardatabasen), högst 2000. */
   clubs: z.array(z.string().min(1).max(200)).max(2000)
 }).strict();
 
-export const selfRegistrationErrorCodes = ["INVALID_REQUEST", "NOT_FOUND", "CLOSED", "CARD_TAKEN", "CARD_HAS_PURCHASES", "CLASS_FULL", "RATE_LIMITED",
-  "FORBIDDEN", "INTERNAL_ERROR"] as const;
+export const selfRegistrationErrorCodes = ["INVALID_REQUEST", "NOT_FOUND", "CLOSED", "CARD_TAKEN", "CARD_HAS_PURCHASES", "CLASS_FULL", "NO_MAPS_LEFT",
+  "RATE_LIMITED", "FORBIDDEN", "INTERNAL_ERROR"] as const;
 
 export const selfRegistrationResponseSchema = z.object({
   formatVersion: z.literal(1),

@@ -32,6 +32,7 @@ import { accountSessionToken } from "../../../lib/public-race-gate";
 import { countVisit } from "../../../lib/visitor-tracking";
 import { bingoEn } from "../../../i18n/bingo-en";
 import { bingoSv } from "../../../i18n/bingo-sv";
+import { raceLook } from "../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ code: string }> };
@@ -109,7 +110,7 @@ export default async function RaceHubPage({ params }: Params) {
     hub.routes && way("routes", `/results/${hub.raceId}/routes`, page.routes, text.routesHelp)
   ];
   const thumb = eventPicture ?? clubPicture;
-  return <main className={`public-page ${styles.hub}`}>
+  return <main className={`public-page ${styles.hub}`} data-race-look={raceLook(hub.raceId)} data-race-hub>
     <PreviewBanner access={hub.access} language={language} />
     <p className={styles.crumbs}><Link href="/">{page.allRaces}</Link> · <span>{hub.eventName}</span></p>
     <div className={styles.hubBody}>

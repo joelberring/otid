@@ -310,3 +310,16 @@ body:not(:has(> [data-app-shell])) { padding-top: env(safe-area-inset-top, 0px);
 .not-found-page h1 { margin: 0; }
 .not-found-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 0; }
 .not-found-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Stockholm by Night 2026 (lib/race-look.ts): PM:ets känsla på tävlingssidan och de publika listorna, bara för den tävlingen. */
+@font-face { font-family: "Zombies Brainless"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/zombies-brainless.woff2") format("woff2"); }
+main[data-race-look="sbn"] { --accent: #000; --accent-hover: #333; --on-accent-muted: #d9d9d9;
+  --party-heading-font: "Zombies Brainless", var(--font-dense); }
+main[data-race-look="sbn"] h1, main[data-race-look="sbn"] h2 { font-family: "Zombies Brainless", var(--font-dense); font-weight: 400;
+  letter-spacing: .01em; }
+main[data-race-look="sbn"] h1 { font-size: calc(var(--text-page) * 1.25); line-height: 1; }
+main[data-race-look="sbn"][data-race-hub] p { font-family: Times, "Times New Roman", serif; font-size: 1.15em; }
+main[data-race-look="sbn"][data-race-hub] a > strong { font-family: "Zombies Brainless", var(--font-dense); font-weight: 400;
+  font-size: 1.2em; letter-spacing: .02em; }
+main[data-race-look="sbn"] button[aria-expanded] { font-weight: 400; font-size: 1.15em; letter-spacing: .02em; }

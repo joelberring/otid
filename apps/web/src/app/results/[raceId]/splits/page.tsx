@@ -9,6 +9,7 @@ import { currentLanguage } from "../../../../lib/language-server";
 import { requirePublicRace } from "../../../../lib/public-race-gate";
 import { PreviewBanner } from "../../../../components/public-race/preview-banner";
 import { raceDetails } from "@o-tid/domain";
+import { raceLook } from "../../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function SplitAnalysisPage({ params, searchParams }: {
   // Samma SSR-gräns som /results/[raceId]: en stor tävling (> 400 rader) hämtas via det cachade API:et i stället för 7 MB HTML.
   const inline = publicPageRows(results, relay) <= PUBLIC_PAGE_INLINE_ROWS;
   // Steg F6 (D06): samma huvud och flikar som resultaten; analysen är fliken Sträcktider.
-  return <main className="stack public-page public-list-page" data-race-subpage>
+  return <main className="stack public-page public-list-page" data-race-subpage data-race-look={raceLook(raceId)}>
     <PreviewBanner access={access} language={language} />
     <RacePageHead raceId={raceId} shortCode={summary.shortCode} eventName={summary.eventName} current="splits" language={language}
       startList={startList} meta={raceDetails(summary.eventName, summary.name, [formatRaceDate(summary.raceDate, language)])} />

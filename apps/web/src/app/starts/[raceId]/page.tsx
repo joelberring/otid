@@ -8,6 +8,7 @@ import { requirePublicRace } from "../../../lib/public-race-gate";
 import { PreviewBanner } from "../../../components/public-race/preview-banner";
 import { currentLanguage } from "../../../lib/language-server";
 import { formatRaceDate, hasSplitAnalysis } from "../../../lib/public-race-format";
+import { raceLook } from "../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ raceId: strin
   const access = await requirePublicRace(raceId);
   const language = await currentLanguage();
   const [summary, published] = await Promise.all([publicRaceSummary(db, raceId), cachedPublicStartList(raceId, { exact: true }).then(entry => entry.value)]);
-  return <main className="stack public-page public-list-page" data-race-subpage>
+  return <main className="stack public-page public-list-page" data-race-subpage data-race-look={raceLook(raceId)}>
     <PreviewBanner access={access} language={language} />
     <RacePageHead raceId={raceId} shortCode={summary.shortCode} eventName={summary.eventName} current="starts" language={language}
       splits={hasSplitAnalysis(summary.raceType)} meta={raceDetails(summary.eventName, summary.name, [formatRaceDate(summary.raceDate, language)])} />

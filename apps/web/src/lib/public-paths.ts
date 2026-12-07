@@ -10,7 +10,7 @@ export const PUBLIC_PATHS = [
   "/", "/om", "/integritet", "/sprak", "/kod", "/kartbank", "/nytt",
   "/results", "/results/*", "/starts", "/starts/*", "/t/*", "/fest/*", "/g/*", "/kartfel/*",
   "/api/public/*", "/api/races/*/start-list", "/api/races/*/start-list/*", "/api/mcp", "/.well-known/*",
-  "/_next/static/*", "/startsida/*", "/malningar/*", "/spel/*",
+  "/_next/static/*", "/startsida/*", "/malningar/*", "/spel/*", "/fonts/*",
   "/favicon.ico", "/icon.svg", "/apple-icon.png", "/manifest.webmanifest", "/icons/*", "/robots.txt"
 ] as const;
 
@@ -27,7 +27,7 @@ export const PUBLIC_PATHS = [
 export const PUBLIC_READ_PATHS = [
   "/results", "/results/*", "/starts", "/starts/*", "/t/*",
   "/api/public/races/*", "/api/races/*/start-list", "/api/races/*/start-list/*",
-  "/_next/static/*", "/startsida/*", "/malningar/*", "/spel/*",
+  "/_next/static/*", "/startsida/*", "/malningar/*", "/spel/*", "/fonts/*",
   "/favicon.ico", "/icon.svg", "/apple-icon.png", "/manifest.webmanifest", "/icons/*", "/robots.txt"
 ] as const;
 

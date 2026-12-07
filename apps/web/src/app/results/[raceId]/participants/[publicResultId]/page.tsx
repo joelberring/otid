@@ -5,6 +5,7 @@ import { raceStaff, requirePublicRace } from "../../../../../lib/public-race-gat
 import { PreviewBanner } from "../../../../../components/public-race/preview-banner";
 import { RaceSubpageHead } from "../../../../../components/public-race/race-subpage-head";
 import { currentLanguage } from "../../../../../lib/language-server";
+import { raceLook } from "../../../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function PublicResultDetailPage({ params }: { params: Promi
   const staff = await raceStaff(raceId);
   const [detail, language] = await Promise.all([cachedPublicResultDetail(raceId, publicResultId, { exact: true, staff }), currentLanguage()]);
   if (detail.status === "not-found") notFound();
-  return <main className="stack public-page public-list-page" data-race-subpage>
+  return <main className="stack public-page public-list-page" data-race-subpage data-race-look={raceLook(raceId)}>
     <PreviewBanner access={access} language={language} />
     <RaceSubpageHead raceId={raceId} current="results" language={language} />
     <PublicResultDetail raceId={raceId} publicResultId={publicResultId} initial={detail.response} routeUpload={access === "PUBLIC"} />

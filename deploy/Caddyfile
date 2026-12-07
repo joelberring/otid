@@ -74,7 +74,7 @@
 		}
 	}
 	@publicread {
-		path /results /results/* /starts /starts/* /t/* /api/public/races/* /api/races/*/start-list /api/races/*/start-list/* /_next/static/* /startsida/* /malningar/* /spel/* /favicon.ico /icon.svg /apple-icon.png /manifest.webmanifest /icons/* /robots.txt
+		path /results /results/* /starts /starts/* /t/* /api/public/races/* /api/races/*/start-list /api/races/*/start-list/* /_next/static/* /startsida/* /malningar/* /spel/* /fonts/* /favicon.ico /icon.svg /apple-icon.png /manifest.webmanifest /icons/* /robots.txt
 	}
 	handle @publicread {
 		reverse_proxy {$OTID_PUBLIC_UPSTREAM:web-public:3000} {$OTID_PUBLIC_UPSTREAM2:web-public2:3000} {
@@ -84,7 +84,7 @@
 		}
 	}
 	@public {
-		path / /om /integritet /sprak /kod /kartbank /nytt /results /results/* /starts /starts/* /t/* /fest/* /g/* /kartfel/* /api/public/* /api/races/*/start-list /api/races/*/start-list/* /api/mcp /.well-known/* /_next/static/* /startsida/* /malningar/* /spel/* /favicon.ico /icon.svg /apple-icon.png /manifest.webmanifest /icons/* /robots.txt
+		path / /om /integritet /sprak /kod /kartbank /nytt /results /results/* /starts /starts/* /t/* /fest/* /g/* /kartfel/* /api/public/* /api/races/*/start-list /api/races/*/start-list/* /api/mcp /.well-known/* /_next/static/* /startsida/* /malningar/* /spel/* /fonts/* /favicon.ico /icon.svg /apple-icon.png /manifest.webmanifest /icons/* /robots.txt
 		not header_regexp Cookie (^|;\s*)(__Host-otid-organizer-session|otid_organizer_session)=
 	}
 	handle @public {

@@ -14,6 +14,7 @@ import { formatRaceDate } from "../../../lib/public-race-format";
 import { publicPagesEn } from "../../../i18n/public-en";
 import { currentLanguage } from "../../../lib/language-server";
 import { joinRaceParts, raceDetails, raceTitle } from "@o-tid/domain";
+import { raceLook } from "../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ raceId
   // Steg 51: en stor lista skickas inte med sidan (flera MB HTML per besök); sidan hämtar den cachade listan direkt.
   const inline = publicPageRows(results, relay) <= PUBLIC_PAGE_INLINE_ROWS;
   // Steg F6 (D05): huvudet med flikarna; tidigare länkarna Live och Sträcktidsanalys står nu som flikar.
-  return <main className="stack public-page public-list-page" data-race-subpage>
+  return <main className="stack public-page public-list-page" data-race-subpage data-race-look={raceLook(raceId)}>
     <PreviewBanner access={access} language={language} />
     <RacePageHead raceId={raceId} shortCode={summary.shortCode} eventName={summary.eventName} current="results" language={language}
       splits={analysis} startList={startList} meta={raceDetails(summary.eventName, summary.name, [formatRaceDate(summary.raceDate, language)])} />

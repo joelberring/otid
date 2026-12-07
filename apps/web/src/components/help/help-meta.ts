@@ -33,7 +33,7 @@ const RAW_META: readonly (readonly [id: string, sv: string, en: string, views: r
   ["si-enheter", "SPORTident-enheter före tävlingen", "SPORTident units before the event", ["READOUT_PAGE", "READOUT", "START"]],
   ["fest-bardisk", "Fest och bardisk", "Party and bar counter", ["PARTY", "READOUT_PAGE", "EVENTS"]],
   ["rogaining", "Rogaining: kontroller med poäng", "Rogaining: controls with points", ["COURSES", "CS_COURSES"]],
-  ["sjalvregistrering", "Självregistrering på tävlingsdagen", "Self-registration on the day of the event", ["PARTY", "SETTINGS", "PUBLISH"]],
+  ["sjalvregistrering", "Självregistrering (direktanmälan)", "Self-registration (entry on the day)", ["PARTY", "SETTINGS", "PUBLISH"]],
   ["kom-igang-traning", "Kom igång: lägga en träning på 10 minuter", "Get started: set a training in 10 minutes", ["CS_START", "EVENTS", "COURSE_SETTING", "COURSES"]],
   ["kom-igang-purple-pen", "Kom igång: från Purple Pen till tävling", "Get started: from Purple Pen to an event", ["CS_START", "EVENTS", "COURSE_SETTING"]],
   ["banlaggning-start", "Banläggningen: öppna den och läs in kartan", "Course setting: open it and load the map", ["CS_START", "COURSE_SETTING", "COURSES"]],

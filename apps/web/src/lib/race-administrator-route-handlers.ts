@@ -60,6 +60,8 @@ export async function raceAdministratorRoute(db: Database, request: Request, rac
   const validCheckinQuery = action.kind === "checkin-history" &&
     [...url.searchParams.keys()].every(key => key === "cursor") && url.searchParams.getAll("cursor").length <= 1 &&
     (cursor === null || /^[A-Za-z0-9_-]{1,1024}$/.test(cursor));
+  // «Ladda ned för MeOS» (2026-12-06): start-list-export tar exakt ?format=meos.
+  const validMeosQuery = action.kind === "start-list-export" && url.search === "?format=meos";
   if (!uuid.test(raceId) || ("entryId" in action && !uuid.test(action.entryId)) ||
     ("finalizationId" in action && !uuid.test(action.finalizationId)) ||
     ("classId" in action && !uuid.test(action.classId)) ||
@@ -67,7 +69,7 @@ export async function raceAdministratorRoute(db: Database, request: Request, rac
     ("noteId" in action && !uuid.test(action.noteId)) || ("suggestionId" in action && !uuid.test(action.suggestionId)) ||
     ("jobId" in action && !uuid.test(action.jobId)) || ("fileId" in action && !uuid.test(action.fileId)) || ("templateId" in action && !uuid.test(action.templateId)) ||
     ("sha256" in action && !/^[0-9a-f]{64}$/.test(action.sha256)) ||
-    (url.search && !validHistoryQuery && !validCheckinQuery)) {
+    (url.search && !validHistoryQuery && !validCheckinQuery && !validMeosQuery)) {
     return failure(400, "INVALID_REQUEST");
   }
   const allowed = allowedMethods(action);

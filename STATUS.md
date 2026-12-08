@@ -13,6 +13,7 @@ Riktiga tjänster: Eventor (klubbens nyckel, tävlingslistan, klubben och klubbe
 
 ## Logg
 
+- 2026-12-08: SBN-känslan också på Live, vägvalssidan och fastställda resultat (missades 12-07).
 - 2026-12-07: Stockholm by Night 2026 får PM:ets känsla på sina publika sidor (ägaren; bara den tävlingen): `lib/race-look.ts` (tävlings-id → `data-race-look="sbn"` på tävlingssidan, resultat, sträcktider, deltagarsidan och startlistan), CSS i globals.css: rubriker och knappar i Zombies Brainless (`public/fonts/zombies-brainless.woff2`, klubbens fil från PM:et – ägaren valde den), Times i tävlingssidans text, svart i stället för lila. Tabellerna oförändrade. `/fonts/*` publik väg i Caddy och public-paths. Verifierat: tsc, vitest apps/web/src/lib och src/app, eslint. Inte provat: webbläsare.
 - 2026-12-07: Rättning: «Ladda ned för MeOS» gjorde inget – administratörsroutens kontroll nekade all frågesträng (400) så `?format=meos` nådde aldrig exporten. Nu tas exakt `?format=meos` på start-list-export. Verifierat: nytt routetest `race-administrator-start-list-export.test.ts`, vitest apps/web/src/lib, tsc, eslint.
 - 2026-12-06: Tävlingssidan (`/t/<kod>`): direktanmälan och anmäl brickbyte är två små knappar under vägarna («Direktanmälan», «Anmäl brickbyte») som fäller ut formuläret; vägen «Anmäl dig» och det öppna formuläret överst är borta, så resultaten kommer först (ägaren: «de flesta kommer leta resultat»). `#anmal` fäller ut direktanmälan. Verifierat: tsc, vitest i18n/self-registration, eslint. Inte provat: webbläsare.

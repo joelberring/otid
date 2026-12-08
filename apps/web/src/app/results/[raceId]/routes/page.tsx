@@ -10,6 +10,7 @@ import { raceStaff, requirePublicRace } from "../../../../lib/public-race-gate";
 import { PreviewBanner } from "../../../../components/public-race/preview-banner";
 import { shownDisplayName } from "@o-tid/domain";
 import { RaceSubpageHead } from "../../../../components/public-race/race-subpage-head";
+import { raceLook } from "../../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function RouteChoicePage({ params, searchParams }: {
   const language = await currentLanguage(), en = language === "en";
   const text = en ? routeChoiceEn : routeChoiceSv, legTexts = en ? splitAnalysisEn : splitAnalysisSv;
   // Översynen 2026-11-29 (B4): tävlingens huvud med flikarna (Sträcktider vald); vägen tillbaka till klassens sträcktider under.
-  return <main className="stack public-page public-list-page" data-race-subpage>
+  return <main className="stack public-page public-list-page" data-race-subpage data-race-look={raceLook(raceId)}>
     <PreviewBanner access={access} language={language} />
     <RaceSubpageHead raceId={raceId} current="splits" language={language} />
     <section className="public-list-heading">

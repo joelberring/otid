@@ -13,6 +13,7 @@ import { PublicLive } from "../../../../components/public-live/public-live";
 import { raceDetails } from "@o-tid/domain";
 import { liveEn } from "../../../../i18n/public-en";
 import { currentLanguage } from "../../../../lib/language-server";
+import { raceLook } from "../../../../lib/race-look";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ code: string }> };
@@ -33,7 +34,7 @@ export default async function LivePage({ params }: Params) {
   const initial = (await cachedPublicLive(hub.raceId, { exact: true })).value;
   const language = await currentLanguage();
   // Steg F6 (D09): listsidornas huvud med flikarna; Live är en av dem.
-  return <main className="stack public-page public-list-page" data-race-subpage>
+  return <main className="stack public-page public-list-page" data-race-subpage data-race-look={raceLook(hub.raceId)}>
     <PreviewBanner access={hub.access} language={language} />
     <RacePageHead raceId={hub.raceId} shortCode={hub.shortCode} eventName={hub.eventName} current="live" language={language}
       splits={hub.hasResults && hasSplitAnalysis(hub.raceType)} startList={hub.startListPublished}

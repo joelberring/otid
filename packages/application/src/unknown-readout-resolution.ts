@@ -26,6 +26,7 @@ import { useFittingVariant } from "./readout-link-variant";
 import { cardAlreadyReadOutBy } from "./card-reuse";
 import { normalizedReadout } from "./result-revisions";
 import { loadTeamSprintRunners, storeTeamSprintReadoutAndRecalculate } from "./team-sprint-readout";
+import { activeDismissals } from "./unknown-readout-dismissal";
 
 type Authentication = RaceSessionProof;
 /**
@@ -55,11 +56,14 @@ export async function listUnknownReadoutResolutionCandidatesAsAdmin(
     const resolved = await tx.select({ readoutId: schema.unknownReadoutResolutions.readoutId })
       .from(schema.unknownReadoutResolutions).where(eq(schema.unknownReadoutResolutions.raceId, input.raceId));
     const resolvedIds = new Set(resolved.map((row) => row.readoutId));
+    // Ägaren 2026-12-09: avfärdade («Inte en löpare») visas för sig och kan ångras.
+    const dismissed = await activeDismissals(tx, input.raceId);
     const readoutRows = await tx.select({
       id: schema.cardReadouts.id,
       cardNumber: schema.cardReadouts.cardNumber,
       readAt: schema.cardReadouts.readAt,
       finishPunchedAt: schema.cardReadouts.finishPunchedAt,
+      punchCount: sql<number>`jsonb_array_length(${schema.cardReadouts.punches})`,
       serverResult: schema.deviceIngestOutcomes.serverResult
     }).from(schema.cardReadouts)
       .innerJoin(schema.deviceIngestOutcomes, eq(schema.deviceIngestOutcomes.rawMessageId, schema.cardReadouts.rawMessageId))
@@ -103,7 +107,8 @@ export async function listUnknownReadoutResolutionCandidatesAsAdmin(
       .map((row) => row.entryId));
     // Direktanmälan på avläsningssidan (PLAN.md steg 25) bedömer avläsningen utan resolutionsjournal.
     const withResults = await readoutsWithResults(tx, readoutRows.filter((row) => isUnknownOutcome(row.serverResult)).map((row) => row.id));
-    const unknownRows = readoutRows.filter((row) => isUnknownOutcome(row.serverResult) && !resolvedIds.has(row.id) && !withResults.has(row.id));
+    const unknownRows = readoutRows.filter((row) => isUnknownOutcome(row.serverResult) && !resolvedIds.has(row.id) &&
+      !withResults.has(row.id) && !dismissed.has(row.id));
     // Steg 31 (B4): en okänd avläsning av en bricka som redan lästs ut för en annan deltagare (lånad bricka?).
     const ownerByCard = new Map(assignments.map((row) => [row.cardNumber, row.entryId]));
     const entryById = new Map(entries.map((row) => [row.id, row]));
@@ -124,8 +129,11 @@ export async function listUnknownReadoutResolutionCandidatesAsAdmin(
         .map((row) => ({
           id: row.id, cardNumber: row.cardNumber,
           readAt: row.readAt.toISOString(), finishPunchedAt: row.finishPunchedAt?.toISOString() ?? null,
-          alreadyReadOutBy: alreadyReadOutBy.get(row.id) ?? null, fits: fits.get(row.id) ?? []
+          alreadyReadOutBy: alreadyReadOutBy.get(row.id) ?? null, fits: fits.get(row.id) ?? [], punchCount: Number(row.punchCount)
         })),
+      dismissed: readoutRows.filter((row) => dismissed.has(row.id) && !resolvedIds.has(row.id)).map((row) => ({
+        id: row.id, cardNumber: row.cardNumber, readAt: row.readAt.toISOString(), punchCount: Number(row.punchCount),
+        dismissedAt: dismissed.get(row.id)!.at.toISOString(), dismissedByName: dismissed.get(row.id)!.byName })),
       classes,
       entries: entries.map((entry) => {
         const active = byEntry.get(entry.id) ?? [];
@@ -211,6 +219,8 @@ export async function resolveUnknownReadoutAsAdmin(
     }
     const [alreadyResolved] = await tx.select({ requestId: schema.unknownReadoutResolutions.requestId })
       .from(schema.unknownReadoutResolutions).where(eq(schema.unknownReadoutResolutions.readoutId, intent.readoutId));
+    // En avfärdad avläsning kopplas inte; ångra avfärdandet först (ägaren 2026-12-09).
+    if ((await activeDismissals(tx, input.raceId, [intent.readoutId])).size > 0) return { status: "conflict" };
     if (alreadyResolved || (await readoutsWithResults(tx, [intent.readoutId])).size > 0) return { status: "conflict" };
     const [activeOwner] = await tx.select().from(schema.cardAssignments).where(and(
       eq(schema.cardAssignments.raceId, input.raceId), eq(schema.cardAssignments.cardNumber, intent.cardNumber),

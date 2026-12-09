@@ -1,4 +1,4 @@
-import { unknownReadoutResolutionCandidateResponseSchema,
+import { unknownReadoutResolutionCandidateResponseSchema, unknownReadoutDismissalRequestSchema, unknownReadoutDismissalResponseSchema,
   unknownReadoutResolutionIdempotencyKeySchema, unknownReadoutResolutionRequestSchema,
   unknownReadoutResolutionResponseSchema, speakerBoardResponseSchema, checkinHistoryResponseSchema, StartCheckinConflictReviewCandidateSchema,
   StartCheckinConflictReviewRequestSchema, StartCheckinConflictReviewResponseSchema,
@@ -24,6 +24,17 @@ export async function handleRaceDayRoute(context: RaceAdministratorRouteContext)
     const response = unknownReadoutResolutionCandidateResponseSchema.parse(result.response);
     if (response.raceId !== raceId) return failure(500, "INTERNAL_ERROR");
     return json(response);
+  }
+  // Ägaren 2026-12-09: avfärda okända avläsningar och ångra (administratören, i tjänsten).
+  if (action.kind === "unknown-readout-dismissal") {
+    let body: unknown;
+    try { body = await readJsonBody(request); } catch { return failure(400, "INVALID_REQUEST"); }
+    const parsed = unknownReadoutDismissalRequestSchema.safeParse(body);
+    if (!parsed.success) return failure(400, "INVALID_REQUEST");
+    const result = await dependencies.unknownReadoutDismissal(db, { ...proof, raceId, request: parsed.data });
+    if (result.status !== "saved") return resultFailure(result.status);
+    const response = unknownReadoutDismissalResponseSchema.parse(result.response);
+    return response.raceId === raceId && response.requestId === parsed.data.requestId ? json(response) : failure(500, "INTERNAL_ERROR");
   }
   if (action.kind === "unknown-readout-resolution") {
     const key = unknownReadoutResolutionIdempotencyKeySchema.safeParse(request.headers.get("idempotency-key"));

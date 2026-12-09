@@ -10,7 +10,8 @@ import { administratorForestWatchResponseSchema, administratorReturnRequestSchem
   canonicalAdministratorStartCorrectionRequest, checkinHistoryResponseSchema, StartCheckinConflictReviewCandidateSchema,
   StartCheckinConflictReviewRequestSchema, StartCheckinConflictReviewResponseSchema, speakerBoardResponseSchema,
   unknownReadoutResolutionCandidateResponseSchema,
-  unknownReadoutResolutionRequestSchema, unknownReadoutResolutionResponseSchema, type AdministratorForestWatchResponse,
+  unknownReadoutResolutionRequestSchema, unknownReadoutResolutionResponseSchema, unknownReadoutDismissalRequestSchema,
+  unknownReadoutDismissalResponseSchema, type AdministratorForestWatchResponse,
   type AdministratorStartCorrectionRequest, type CheckinHistoryResponse, type SpeakerBoardResponse, type StartCheckinConflictReviewCandidate,
   type UnknownReadoutResolutionCandidateResponse, type UnknownReadoutResolutionRequest } from "@o-tid/contracts";
 import { canRefreshForest } from "../../lib/forest-auto-refresh";
@@ -339,7 +340,31 @@ export function createDuringRaceActions(ws: Base & RaceDataActions & Pick<RelayA
     } catch { if (current(op)) setUnknownReadoutError(committed ? text.unknownReadoutSavedLoadError : text.unreachable); }
     finally { finish(op); }
   }
-  return { loadCheckinHistory, loadConflictReview, submitConflictReview, prepareStartCorrection, submitStartCorrection,
+  /**
+   * Ägaren 2026-12-09: avfärda okända avläsningar som inte är någon löpare (provstämplingar), en eller alla med samma bricka,
+   * och ångra. Listan läses om efteråt.
+   */
+  async function dismissUnknownReadouts(readoutIds: readonly string[], action: "DISMISS" | "UNDO") {
+    if (writingRef.current || pending.current || !requireSession() || readoutIds.length === 0) return;
+    const op = begin(); let committed = false;
+    try {
+      const body = unknownReadoutDismissalRequestSchema.parse({ formatVersion: 1, requestId: crypto.randomUUID(), action,
+        readoutIds: [...readoutIds] });
+      const response = await request("/unknown-readout-dismissal", op, { method: "POST",
+        headers: { "content-type": "application/json", "x-otid-csrf": csrf() }, body: JSON.stringify(body) });
+      if (response.status === 409) { setUnknownReadoutError(text.unknownReadoutConflict); }
+      else if (!response.ok) throw new Error("Unknown readout dismissal unavailable");
+      else {
+        const receipt = unknownReadoutDismissalResponseSchema.parse(await json(response, op));
+        if (receipt.raceId !== raceId || receipt.requestId !== body.requestId) throw new Error("Dismissal receipt mismatch");
+        committed = true; setUnknownReadoutError("");
+        setMessage(action === "DISMISS" ? text.unknownReadoutDismissed(readoutIds.length) : text.unknownReadoutRestored(readoutIds.length));
+      }
+      await readUnknownReadoutCandidates(op);
+    } catch { if (current(op)) setUnknownReadoutError(committed ? text.unknownReadoutLoadError : text.unreachable); }
+    finally { finish(op); }
+  }
+  return { dismissUnknownReadouts, loadCheckinHistory, loadConflictReview, submitConflictReview, prepareStartCorrection, submitStartCorrection,
     prepareReturn, submitReturn, loadForest, loadRaceDayAttention, loadUnknownReadoutCandidates, inspectUnknownReadoutResolution,
     submitUnknownReadoutResolution };
 }

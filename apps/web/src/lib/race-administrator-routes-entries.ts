@@ -12,7 +12,7 @@ import { entryClassAdminListResponseSchema, entryClassChangeIdempotencyKeySchema
   entryRegistrationCandidatesResponseSchema, addedEntriesResponseSchema, entryPaidOnSiteRequestSchema,
   entryPaidOnSiteResponseSchema, withdrawnBeforeRaceResponseSchema, withdrawnBeforeRaceDecisionRequestSchema,
   withdrawnBeforeRaceDecisionResponseSchema, lateWithdrawalsResponseSchema, cardChangeWishesResponseSchema,
-  cardChangeWishDoneRequestSchema, cardChangeWishDoneResponseSchema } from "@o-tid/contracts";
+  cardChangeWishDoneRequestSchema, cardChangeWishDoneResponseSchema, entryTransferPreviewResponseSchema } from "@o-tid/contracts";
 import {
   adminFailure as failure,
   hasNoRequestBody,
@@ -257,6 +257,17 @@ export async function handleEntryRoute(context: RaceAdministratorRouteContext): 
       response.sourceEntryVersionBefore !== parsed.data.source.entryVersion ||
       response.targetEntryVersionBefore !== parsed.data.expectedTargetEntryVersion) return failure(500, "INTERNAL_ERROR");
     return json(response);
+  }
+  // Ägaren 2026-12-09: klassbytets förhandsvisning (starttid, variant och resultat), utan idempotensnyckel – den ändrar inget.
+  if (action.kind === "transfer-preview") {
+    let body: unknown;
+    try { body = await readJsonBody(request); } catch { return failure(400, "INVALID_REQUEST"); }
+    const parsed = entryTransferRequestSchema.safeParse(body);
+    if (!parsed.success) return failure(400, "INVALID_REQUEST");
+    const result = await dependencies.transferPreview(db, { ...proof, raceId, entryId: action.entryId, request: parsed.data });
+    if (result.status !== "ok") return resultFailure(result.status);
+    const response = entryTransferPreviewResponseSchema.parse(result.response);
+    return response.raceId === raceId && response.entryId === action.entryId ? json(response) : failure(500, "INTERNAL_ERROR");
   }
   if (action.kind === "transfer") {
     const key = entryTransferIdempotencyKeySchema.safeParse(request.headers.get("idempotency-key"));

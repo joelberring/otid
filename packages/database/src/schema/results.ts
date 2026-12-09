@@ -267,3 +267,24 @@ export const readoutRegistrations = pgTable("readout_registration", {
   index("readout_registration_race_idx").on(table.raceId, table.createdAt),
   check("readout_registration_outcome_check", sql`${table.outcome} IN ('CREATED', 'EXISTING', 'LINKED')`)
 ]);
+
+/**
+ * Ägaren efter Stockholm by Night 2026-12-09 (migration 0162): en okänd avläsning som inte är någon löpare (provstämpling,
+ * samma bricka många gånger) avfärdas. Den visas inte bland okända brickor och räknas inte vid fastställandet. Ångra sätter
+ * `undone_at`; en ny avfärdan blir en ny rad, så historiken står kvar. Kontona har ingen främmande nyckel (som
+ * `card_change_wish`). Avläsningen själv ändras aldrig.
+ */
+export const unknownReadoutDismissals = pgTable("unknown_readout_dismissal", {
+  id: uuid("id").primaryKey(),
+  raceId: uuid("race_id").notNull().references(() => races.id),
+  readoutId: uuid("readout_id").notNull().references(() => cardReadouts.id),
+  cardNumber: text("card_number").notNull(),
+  dismissedAt: timestamp("dismissed_at", { withTimezone: true }).notNull(),
+  dismissedByAccountId: uuid("dismissed_by_account_id").notNull(),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
+  undoneByAccountId: uuid("undone_by_account_id")
+}, (table) => [
+  uniqueIndex("unknown_readout_dismissal_active_uidx").on(table.readoutId).where(sql`${table.undoneAt} IS NULL`),
+  index("unknown_readout_dismissal_race_idx").on(table.raceId, table.dismissedAt),
+  check("unknown_readout_dismissal_undone_check", sql`(${table.undoneAt} IS NULL) = (${table.undoneByAccountId} IS NULL)`)
+]);

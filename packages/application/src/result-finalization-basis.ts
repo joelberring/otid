@@ -96,7 +96,12 @@ interface BuiltBasis {
   readonly raceProjection?: FrozenRaceFinalizationProjection;
 }
 
-export async function buildFinalizationBasis(tx: DatabaseTransaction, race: LockedRace): Promise<BuiltBasis> {
+/**
+ * `acceptUnknownReadouts`: ägaren 2026-12-09 – «Resultaten är klara» med «Fastställ ändå». Okända avläsningar som inte är
+ * kopplade hindrar då inte loppet; antalet står kvar i underlaget (och därmed i hashen) och i auditposten.
+ */
+export async function buildFinalizationBasis(tx: DatabaseTransaction, race: LockedRace,
+  options: { acceptUnknownReadouts?: boolean } = {}): Promise<BuiltBasis> {
   const {
     eventName, siblingRaces, classRows, entryRows, unresolvedRows, latestStateByEntry, basisHashes, legCourses, controlsByVersion,
     variantsByVersion, entriesByClass, latestByEntry, cardByEntry, latestClassFinalizationByClass, latestRaceFinalization
@@ -369,7 +374,7 @@ export async function buildFinalizationBasis(tx: DatabaseTransaction, race: Lock
   if (entryRows.length === 0) raceBlockers.add("NO_ENTRIES");
   if (siblingRaces.length !== 1 || siblingRaces[0]?.id !== race.id) raceBlockers.add("MULTI_RACE_EVENT");
   const unresolvedUnknownCardReadoutCount = unresolvedRows[0]?.value ?? 0;
-  if (unresolvedUnknownCardReadoutCount > 0) raceBlockers.add("UNKNOWN_CARD_UNRESOLVED");
+  if (unresolvedUnknownCardReadoutCount > 0 && options.acceptUnknownReadouts !== true) raceBlockers.add("UNKNOWN_CARD_UNRESOLVED");
 
   const selectedClasses: FrozenRaceFinalizationProjection["classes"] = [];
   const raceBasisClasses: unknown[] = [];

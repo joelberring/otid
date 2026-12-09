@@ -10,14 +10,20 @@ import { raceResultFinalizationMetadataSchema, resultFinalizationBlockerCodeSche
 const instant = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 
 export const resultsOfficialRequestSchema = z.object({
-  formatVersion: z.literal(1), requestId: uuid, action: z.enum(["OFFICIAL", "PRELIMINARY"])
+  formatVersion: z.literal(1), requestId: uuid, action: z.enum(["OFFICIAL", "PRELIMINARY"]),
+  /** Ägaren 2026-12-09: «Fastställ ändå» – okända avläsningar som inte är kopplade kommer inte med i resultatet. */
+  acceptUnknownReadouts: z.literal(true).optional()
 }).strict();
 
 const blockers = z.array(resultFinalizationBlockerCodeSchema).max(32);
 export const resultsOfficialOutcomeSchema = z.discriminatedUnion("outcome", [
-  z.object({ outcome: z.literal("OFFICIAL"), finalization: raceResultFinalizationMetadataSchema }).strict(),
+  z.object({ outcome: z.literal("OFFICIAL"), finalization: raceResultFinalizationMetadataSchema,
+    /** Okända avläsningar som godtogs med «Fastställ ändå» och inte kom med i resultatet. */
+    unknownReadoutsAccepted: z.number().int().min(1).max(1_000_000).optional() }).strict(),
   z.object({ outcome: z.literal("PRELIMINARY") }).strict(),
   z.object({ outcome: z.literal("BLOCKED"), raceBlockers: blockers,
+    /** Antalet okända avläsningar som inte är kopplade eller avfärdade (hindret UNKNOWN_CARD_UNRESOLVED). */
+    unknownReadoutCount: z.number().int().min(0).max(1_000_000).optional(),
     classes: z.array(z.object({ classId: uuid, className: z.string().min(1).max(160), blockerCodes: blockers.min(1),
       /** Steg 38: löparna som hindret gäller, så att deltagarkortet kan öppnas direkt. */
       entries: z.array(z.object({ entryId: uuid, displayName: z.string().min(1).max(321), code: resultFinalizationBlockerCodeSchema })

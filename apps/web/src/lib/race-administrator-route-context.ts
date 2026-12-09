@@ -3,7 +3,7 @@ import { loadStartDrawSetupAsAdmin, previewStartDrawAsAdmin, commitStartDrawAsAd
   listResultFinalizationCandidatesAsAdmin, finalizeResultsAsAdmin,
   exportIofResultListAsAdmin, exportFrozenIofResultListAsAdmin, listFrozenRaceFinalizationsAsAdmin,
   requireRaceRole, changeEntryClassAsAdmin, listEntryClassesAsAdmin, logoutUserAccountSession,
-  listEntryTransfersAsAdmin, transferEntryAsAdmin,
+  listEntryTransfersAsAdmin, transferEntryAsAdmin, previewEntryTransferAsAdmin, dismissUnknownReadoutsAsAdmin,
   changeClassCapacityAsAdmin, editClassAsAdmin, previewClassEditAsAdmin,
   createManualCourseClassAsAdmin, createManualClassAsAdmin, listCoursesForEditAsAdmin, previewCourseEditAsAdmin,
   editCourseAsAdmin,
@@ -86,7 +86,7 @@ export const raceAdministratorServices = { conflictCandidate: readStartCheckinCo
   resultExport: exportIofResultListAsAdmin, authenticate: requireRaceRole,
   logout: logoutUserAccountSession, participants: listEntryClassesAsAdmin, changeClass: changeEntryClassAsAdmin,
   transferCandidates: listEntryTransfersAsAdmin,
-  transfer: transferEntryAsAdmin, capacity: changeClassCapacityAsAdmin,
+  transfer: transferEntryAsAdmin, transferPreview: previewEntryTransferAsAdmin, capacity: changeClassCapacityAsAdmin,
   manualCourseClass: createManualCourseClassAsAdmin,
   manualClass: createManualClassAsAdmin,
   courses: listCoursesForEditAsAdmin, courseEditPreview: previewCourseEditAsAdmin,
@@ -110,7 +110,7 @@ export const raceAdministratorServices = { conflictCandidate: readStartCheckinCo
   syncConsequence: syncConsequenceAsAdmin, syncApply: applySyncAsAdmin, syncStatus: getSourceSyncStatusAsAdmin,
   entryStatus: getEntryStatusAsAdmin, setEntryStatus,
   unknownReadoutResolutionCandidates: listUnknownReadoutResolutionCandidatesAsAdmin,
-  unknownReadoutResolution: resolveUnknownReadoutAsAdmin,
+  unknownReadoutResolution: resolveUnknownReadoutAsAdmin, unknownReadoutDismissal: dismissUnknownReadoutsAsAdmin,
   card: changeEntryCardAsAdmin, cardRental: changeEntryCardRentalAsAdmin,
   cardRentalReturn: changeEntryCardRentalReturnAsAdmin,
   cardRentalReuse: reuseReturnedRentalCardAsAdmin,
@@ -212,7 +212,7 @@ export const raceAdministratorServices = { conflictCandidate: readStartCheckinCo
 export type RaceAdministratorAction = { kind: "conflict-candidate"; entryId: string } | { kind: "review-conflicts" } | { kind: "checkin-history"; entryId: string } | { kind: "start-correction" } | { kind: "manual-return-withdrawal" } | { kind: "manual-return" } | { kind: "forest-watch" } | { kind: "publication-preview" } | { kind: "publication" } | { kind: "start-list-export" } | { kind: "draw-preview" } | { kind: "draw" } | { kind: "race-date-move-preview" } |
   { kind: "finalization-candidates" } | { kind: "finalize" } | { kind: "frozen-results" } | { kind: "frozen-result"; finalizationId: string } |
   { kind: "result-export" } | { kind: "session" } | { kind: "navigation" } | { kind: "participants" } | { kind: "transfer-candidates" } |
-  { kind: "class"; entryId: string } | { kind: "transfer"; entryId: string } | { kind: "capacity"; classId: string } |
+  { kind: "class"; entryId: string } | { kind: "transfer"; entryId: string } | { kind: "transfer-preview"; entryId: string } | { kind: "capacity"; classId: string } |
   { kind: "manual-course-class" } | { kind: "manual-class" } |
   { kind: "courses" } | { kind: "course-edit-preview"; courseId: string } | { kind: "course-edit"; courseId: string } |
   { kind: "class-edit-preview"; classId: string } | { kind: "class-edit"; classId: string } |
@@ -227,7 +227,7 @@ export type RaceAdministratorAction = { kind: "conflict-candidate"; entryId: str
   { kind: "eventor" } | { kind: "eventor-test" } | { kind: "eventor-events" } | { kind: "eventor-event" } | { kind: "eventor-sync-preview" } |
   { kind: "course-file-preview" } | { kind: "source-sync-consequence" } | { kind: "source-sync" } |
   { kind: "entry-status"; entryId: string } |
-  { kind: "unknown-readout-resolution" } |
+  { kind: "unknown-readout-resolution" } | { kind: "unknown-readout-dismissal" } |
   { kind: "card"; entryId: string } | { kind: "card-rental"; entryId: string } |
   { kind: "card-rental-return"; entryId: string } | { kind: "card-rental-reuse"; entryId: string } |
   { kind: "start-time"; entryId: string } |

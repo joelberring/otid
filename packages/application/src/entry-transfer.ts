@@ -1,21 +1,23 @@
 import { courseSecrecyState, loadCourseSecrecy } from "./course-secrecy";
-import { and, asc, desc, eq, getTableColumns, sql, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, sql, isNull } from "drizzle-orm";
 import { schema, type Database } from "@o-tid/database";
-import { entryTransferCandidatesSchema, entryTransferIdempotencyKeySchema,
-  entryTransferRequestSchema, entryTransferResponseSchema,
+import { entryTransferCandidatesSchema, entryTransferIdempotencyKeySchema, entryTransferPlanSchema, entryTransferPreviewResponseSchema,
+  entryTransferRequestSchema, entryTransferResponseSchema, type EntryTransferPlan, type EntryTransferRequest,
   speakerBoardEffectiveResultSchema, type SpeakerBoardEffectiveResult } from "@o-tid/contracts";
 import { requireRaceRole, type RaceSessionProof } from "./race-session";
 import { lockRaceForMutation, lockRaceForSnapshot } from "./concurrency";
 import { canAddClassEntry } from "./class-capacity-guard";
 import { loadRelayClassConfigs, loadRelayTeams } from "./relay-model";
-import { loadCourseVersionVariants, variantAfterClassChange } from "./course-variants";
+import { loadCourseVersionVariants } from "./course-variants";
+import { deriveTransfer, proposedSnapshot, transferPlan, type TargetClass } from "./entry-transfer-plan";
+import { assessReadOutEntries, recalculateAssessedEntries } from "./result-reassessment";
 import { resolveStoredResultHeadStates } from "./result-revision-state";
 import { loadDecisionReviews } from "./decision-review";
 import { isEffectiveResultCurrent, loadResultBasisHashes } from "./result-basis";
 import { parseAdministratorStoredResultHead } from "./administrator-effective-result";
 import { loadStartListFacts } from "./start-draw-basis";
 import { applicableResultNotes, loadResultNotes } from "./result-notes";
-import { bumpReadoutPackageVersion } from "./snapshot";
+import { bumpReadoutPackageVersion, loadRaceSnapshot } from "./snapshot";
 import { UUID_PATTERN as uuid } from "./serialization";
 
 type Authentication = RaceSessionProof;
@@ -184,7 +186,7 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
   }, { isolationLevel: "repeatable read" });
 }
 
-function receipt(row: typeof schema.entryTransferRequests.$inferSelect, replayed: boolean) {
+function receipt(row: typeof schema.entryTransferRequests.$inferSelect, replayed: boolean, plan?: EntryTransferPlan) {
   const request = entryTransferRequestSchema.parse(row.request);
   if (row.previousClassId !== request.expectedClassId ||
     row.targetClassId !== request.targetClassId || row.entryVersionBefore !== request.expectedEntryVersion) {
@@ -192,11 +194,57 @@ function receipt(row: typeof schema.entryTransferRequests.$inferSelect, replayed
   }
   return entryTransferResponseSchema.parse({ formatVersion: 1, replayed, requestId: row.requestId,
     raceId: row.raceId, entryId: row.entryId, request, entryVersionAfter: row.entryVersionAfter,
-    snapshotVersionAfter: row.snapshotVersionAfter, changedAt: row.changedAt.toISOString() });
+    snapshotVersionAfter: row.snapshotVersionAfter, changedAt: row.changedAt.toISOString(), ...(plan ? { plan } : {}) });
 }
 
-export async function transferEntryAsAdmin(db: Database,
-  input: Authentication & { entryId: string; idempotencyKey: string | null; request: unknown }, now = new Date()) {
+type TransferInput = Authentication & { entryId: string; idempotencyKey: string | null; request: unknown };
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Deltagaren och målklassen, kontrollerade mot begärans förväntningar (delas av förhandsvisningen och bytet). */
+async function lockedTransferSources(tx: Tx, raceId: string, entryId: string, intent: EntryTransferRequest) {
+  const [entry] = await tx.select({ row: schema.entries,
+    exactTime: sql<boolean>`${schema.entries.fixedStartTime} IS NULL OR date_trunc('milliseconds', ${schema.entries.fixedStartTime}) = ${schema.entries.fixedStartTime}`
+  }).from(schema.entries).where(and(eq(schema.entries.id, entryId), eq(schema.entries.raceId, raceId))).for("update");
+  if (!entry) return "not-found" as const;
+  if (!entry.exactTime || entry.row.version >= maxVersion || entry.row.version !== intent.expectedEntryVersion ||
+    entry.row.classId !== intent.expectedClassId ||
+    (entry.row.fixedStartTime?.toISOString() ?? null) !== intent.expectedFixedStartTime ||
+    entry.row.teamId !== null) return "conflict" as const;
+  const classes = await tx.select({ id: schema.classes.id, name: schema.classes.name, courseVersionId: schema.classes.courseVersionId,
+    startRule: schema.classes.startRule, courseRaceId: schema.courses.raceId })
+    .from(schema.classes).innerJoin(schema.courseVersions, eq(schema.courseVersions.id, schema.classes.courseVersionId))
+    .innerJoin(schema.courses, eq(schema.courses.id, schema.courseVersions.courseId)).where(and(
+      inArray(schema.classes.id, [intent.targetClassId, entry.row.classId]), eq(schema.classes.raceId, raceId)));
+  const target = classes.find(row => row.id === intent.targetClassId && row.courseRaceId === raceId);
+  const current = classes.find(row => row.id === entry.row.classId);
+  if (!target || !current || target.courseVersionId !== intent.expectedTargetCourseVersionId ||
+    target.startRule !== intent.expectedTargetStartRule) return "conflict" as const;
+  return { entry: entry.row, target: target as TargetClass, current };
+}
+
+/**
+ * Förhandsvisningen av ett klassbyte (ägaren 2026-12-09): starttiden enligt nya klassens startsätt, varianten ur
+ * stämplingarna och resultatet före och efter. Ändrar inget.
+ */
+export async function previewEntryTransferAsAdmin(db: Database, input: Omit<TransferInput, "idempotencyKey">, now = new Date()) {
+  const parsed = entryTransferRequestSchema.safeParse(input.request);
+  if (!parsed.success || !uuid.test(input.raceId) || !uuid.test(input.entryId)) return { status: "invalid-request" as const };
+  return db.transaction(async (tx) => {
+    const auth = await requireRaceRole(tx, { ...input, role: "ADMIN", requireCsrf: true }, now, "share");
+    if (auth.status !== "authenticated") return auth;
+    const race = await lockRaceForSnapshot(tx, input.raceId);
+    const sources = await lockedTransferSources(tx, input.raceId, input.entryId, parsed.data);
+    if (typeof sources === "string") return { status: sources };
+    const snapshot = await loadRaceSnapshot(tx, input.raceId);
+    const derived = await deriveTransfer(tx, input.raceId, sources.entry, sources.target, parsed.data.fixedStartTime, snapshot);
+    const plan = await transferPlan(tx, input.raceId, sources.entry, sources.current, derived, snapshot,
+      proposedSnapshot(snapshot, sources.entry.id, sources.target, derived));
+    return { status: "ok" as const, response: entryTransferPreviewResponseSchema.parse({ formatVersion: 1, raceId: input.raceId,
+      entryId: input.entryId, targetClassId: sources.target.id, snapshotVersion: race.snapshotVersion, plan }) };
+  });
+}
+
+export async function transferEntryAsAdmin(db: Database, input: TransferInput, now = new Date()) {
   const key = entryTransferIdempotencyKeySchema.safeParse(input.idempotencyKey);
   const parsed = entryTransferRequestSchema.safeParse(input.request);
   if (!key.success || !parsed.success || !uuid.test(input.raceId) || !uuid.test(input.entryId)) return { status: "invalid-request" as const };
@@ -211,49 +259,52 @@ export async function transferEntryAsAdmin(db: Database,
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${requestId}, 0))`);
     const [existing] = await tx.select().from(schema.entryTransferRequests).where(eq(schema.entryTransferRequests.requestId, requestId));
     if (existing) {
-      const original = receipt(existing, true);
+      const [audit] = await tx.select({ after: schema.auditEvents.after }).from(schema.auditEvents).where(and(
+        eq(schema.auditEvents.raceId, existing.raceId), eq(schema.auditEvents.requestId, requestId),
+        eq(schema.auditEvents.action, "ENTRY_CLASS_AND_START_TRANSFERRED_BY_ADMIN"))).limit(1);
+      const storedPlan = entryTransferPlanSchema.safeParse((audit?.after as { plan?: unknown } | null)?.plan);
+      const original = receipt(existing, true, storedPlan.success ? storedPlan.data : undefined);
       if (existing.raceId !== input.raceId || existing.entryId !== input.entryId ||
         existing.actorAccountId !== auth.principal.accountId ||
         JSON.stringify(original.request) !== JSON.stringify(intent)) return { status: "conflict" as const };
       return { status: "transferred" as const, response: original };
     }
     if (race.snapshotVersion >= maxVersion) return { status: "conflict" as const };
-    const [entry] = await tx.select({ row: schema.entries,
-      exactTime: sql<boolean>`${schema.entries.fixedStartTime} IS NULL OR date_trunc('milliseconds', ${schema.entries.fixedStartTime}) = ${schema.entries.fixedStartTime}`
-    }).from(schema.entries).where(and(eq(schema.entries.id, input.entryId), eq(schema.entries.raceId, input.raceId))).for("update");
-    if (!entry) return { status: "not-found" as const };
-    if (!entry.exactTime || entry.row.version >= maxVersion || entry.row.version !== intent.expectedEntryVersion ||
-      entry.row.classId !== intent.expectedClassId ||
-      (entry.row.fixedStartTime?.toISOString() ?? null) !== intent.expectedFixedStartTime ||
-      entry.row.teamId !== null) return { status: "conflict" as const };
-    const [target] = await tx.select({ courseVersionId: schema.classes.courseVersionId, startRule: schema.classes.startRule })
-      .from(schema.classes).innerJoin(schema.courseVersions, eq(schema.courseVersions.id, schema.classes.courseVersionId))
-      .innerJoin(schema.courses, eq(schema.courses.id, schema.courseVersions.courseId)).where(and(
-        eq(schema.classes.id, intent.targetClassId), eq(schema.classes.raceId, input.raceId), eq(schema.courses.raceId, input.raceId)));
-    if (!target || target.courseVersionId !== intent.expectedTargetCourseVersionId || target.startRule !== intent.expectedTargetStartRule) {
-      return { status: "conflict" as const };
-    }
+    const sources = await lockedTransferSources(tx, input.raceId, input.entryId, intent);
+    if (typeof sources === "string") return { status: sources };
+    const { entry, target, current } = sources;
     if (!await canAddClassEntry(tx, input.raceId, intent.targetClassId)) return { status: "conflict" as const };
-    const entryVersionAfter = entry.row.version + 1, snapshotVersionAfter = race.snapshotVersion + 1;
-    const courseVariantCode = await variantAfterClassChange(tx, input.raceId, input.entryId, intent.targetClassId,
-      entry.row.courseVariantCode);
-    await tx.update(schema.entries).set({ classId: intent.targetClassId, courseVariantCode,
-      fixedStartTime: intent.fixedStartTime === null ? null : new Date(intent.fixedStartTime), version: entryVersionAfter
+    const entryVersionAfter = entry.version + 1, snapshotVersionAfter = race.snapshotVersion + 1;
+    const snapshotBefore = await loadRaceSnapshot(tx, input.raceId);
+    const derived = await deriveTransfer(tx, input.raceId, entry, target, intent.fixedStartTime, snapshotBefore);
+    const plan = await transferPlan(tx, input.raceId, entry, current, derived, snapshotBefore,
+      proposedSnapshot(snapshotBefore, entry.id, target, derived));
+    await tx.update(schema.entries).set({ classId: intent.targetClassId, courseVariantCode: derived.courseVariantCode,
+      fixedStartTime: derived.fixedStartTime, version: entryVersionAfter
     }).where(and(eq(schema.entries.id, input.entryId), eq(schema.entries.raceId, input.raceId)));
     await bumpReadoutPackageVersion(tx, input.raceId);
+    // Ett avläst resultat räknas om direkt på den nya banan och med den nya starttiden (inget extra «Räkna om»).
+    const snapshotAfter = await loadRaceSnapshot(tx, input.raceId);
+    const assessed = await assessReadOutEntries(tx, input.raceId, [{ id: target.id, name: target.name }], snapshotBefore,
+      snapshotAfter, [entry.id]);
+    if (assessed === "too-large") throw new Error("Klassen har för många deltagare för omräkning");
+    const recalculated = await recalculateAssessedEntries(tx, { raceId: input.raceId, assessed, snapshot: snapshotAfter,
+      snapshotVersion: snapshotVersionAfter, courseVersionId: target.courseVersionId, cause: "CLASS_CHANGE_RECALCULATION" });
     const [saved] = await tx.insert(schema.entryTransferRequests).values({ requestId, raceId: input.raceId,
       entryId: input.entryId, actorAccountId: auth.principal.accountId,
       previousClassId: intent.expectedClassId, targetClassId: intent.targetClassId, request: intent,
-      entryVersionBefore: entry.row.version, entryVersionAfter, snapshotVersionBefore: race.snapshotVersion,
+      entryVersionBefore: entry.version, entryVersionAfter, snapshotVersionBefore: race.snapshotVersion,
       snapshotVersionAfter, changedAt: now }).returning();
     if (!saved) throw new Error("Bytesjournalen kunde inte sparas");
     await tx.insert(schema.auditEvents).values({ raceId: input.raceId, entityType: "entry", entityId: input.entryId,
       action: "ENTRY_CLASS_AND_START_TRANSFERRED_BY_ADMIN", actorKind: "USER_ACCOUNT",
       actorId: auth.principal.accountId, requestId,
       before: { classId: intent.expectedClassId, fixedStartTime: intent.expectedFixedStartTime,
-        entryVersion: entry.row.version, snapshotVersion: race.snapshotVersion },
-      after: { classId: intent.targetClassId, fixedStartTime: intent.fixedStartTime, entryVersion: entryVersionAfter, snapshotVersion: snapshotVersionAfter }
+        courseVariantCode: entry.courseVariantCode, entryVersion: entry.version, snapshotVersion: race.snapshotVersion },
+      after: { classId: intent.targetClassId, fixedStartTime: derived.fixedStartTime?.toISOString() ?? null,
+        courseVariantCode: derived.courseVariantCode, entryVersion: entryVersionAfter, snapshotVersion: snapshotVersionAfter,
+        recalculatedRevisions: recalculated.map(item => item.revision), plan }
     });
-    return { status: "transferred" as const, response: receipt(saved, false) };
+    return { status: "transferred" as const, response: receipt(saved, false, plan) };
   });
 }

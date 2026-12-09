@@ -43,10 +43,12 @@ export function createResultsOfficialActions(ws: Base & RaceDataActions) {
     }
     finally { finish(op); }
   }
-  async function markResults(action: ResultsOfficialRequest["action"]) {
+  /** `acceptUnknownReadouts`: «Fastställ ändå» trots okända avläsningar (ägaren 2026-12-09); en ny begäran. */
+  async function markResults(action: ResultsOfficialRequest["action"], acceptUnknownReadouts = false) {
     if (writingRef.current || pending.current || !requireSession()) return;
-    const body: ResultsOfficialRequest = resultsOfficialRequest?.action === action ? resultsOfficialRequest
-      : { formatVersion: 1, requestId: crypto.randomUUID(), action };
+    const accept = action === "OFFICIAL" && acceptUnknownReadouts;
+    const body: ResultsOfficialRequest = resultsOfficialRequest?.action === action && (resultsOfficialRequest.acceptUnknownReadouts === true) === accept
+      ? resultsOfficialRequest : { formatVersion: 1, requestId: crypto.randomUUID(), action, ...(accept ? { acceptUnknownReadouts: true as const } : {}) };
     setResultsOfficialRequest(body); setResultsOfficialMessage(undefined); setResultsOfficialBlocked(undefined);
     const op = begin(true);
     try {

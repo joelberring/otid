@@ -89,11 +89,15 @@ export async function loadFinalizationSources(tx: DatabaseTransaction, race: Loc
     .leftJoin(schema.resultRevisions, eq(schema.cardReadouts.id, schema.resultRevisions.readoutId))
     .leftJoin(schema.unknownReadoutResolutions,
       eq(schema.cardReadouts.id, schema.unknownReadoutResolutions.readoutId))
+    // Ägaren 2026-12-09: en avfärdad avläsning («Inte en löpare», provstämpling) räknas inte.
+    .leftJoin(schema.unknownReadoutDismissals, and(eq(schema.cardReadouts.id, schema.unknownReadoutDismissals.readoutId),
+      isNull(schema.unknownReadoutDismissals.undoneAt)))
     .where(and(
       eq(schema.cardReadouts.raceId, race.id),
       sql`${schema.deviceIngestOutcomes.serverResult}->>'status' = 'UNKNOWN_CARD'`,
       isNull(schema.resultRevisions.id),
-      isNull(schema.unknownReadoutResolutions.requestId)
+      isNull(schema.unknownReadoutResolutions.requestId),
+      isNull(schema.unknownReadoutDismissals.id)
     ));
   // Hoppa över överspelade historiska revisioner i SQL, men behåll completeXml på de aktiva senaste raderna för hashverifiering.
   const finalizationRows = await tx.selectDistinctOn(

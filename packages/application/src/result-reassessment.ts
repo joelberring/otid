@@ -165,7 +165,9 @@ export function summarizeAssessment(assessed: readonly AssessedEntry[]) {
  * (en banversion för alla, eller banversion per klass).
  */
 export async function recalculateAssessedEntries(tx: Transaction, input: { raceId: string; assessed: readonly AssessedEntry[];
-  snapshot: RaceSnapshot; snapshotVersion: number; courseVersionId: string | ReadonlyMap<string, string> }) {
+  snapshot: RaceSnapshot; snapshotVersion: number; courseVersionId: string | ReadonlyMap<string, string>;
+  /** Orsaken i den nya revisionen; klassbytet skriver `CLASS_CHANGE_RECALCULATION` (ägaren 2026-12-09). */
+  cause?: "EXPLICIT_RECALCULATION" | "CLASS_CHANGE_RECALCULATION" }) {
   const recalculated: { entryId: string; resultRevisionId: string; revision: number }[] = [];
   // Steg 47: en stafettsträcka med egen bana bedöms mot den, inte mot klassens.
   const legCourses = new Map(input.snapshot.entries.flatMap(entry => entry.courseVersionId ? [[entry.id, entry.courseVersionId] as const] : []));
@@ -177,7 +179,7 @@ export async function recalculateAssessedEntries(tx: Transaction, input: { raceI
       throw new Error("Omräkningen gav en annan deltagare eller bana än förhandsbeskedet");
     }
     const created = await appendResultRevision(tx, { raceId: input.raceId, entryId: row.entryId, readoutId: row.readout.id,
-      cause: "EXPLICIT_RECALCULATION", outcome: evaluation, engineVersion: RESULT_ENGINE_VERSION,
+      cause: input.cause ?? "EXPLICIT_RECALCULATION", outcome: evaluation, engineVersion: RESULT_ENGINE_VERSION,
       snapshotVersion: input.snapshotVersion, courseVersionId: expectedCourseVersionId });
     recalculated.push({ entryId: row.entryId, resultRevisionId: created.id, revision: created.revision });
     if (row.manualDecision) {

@@ -59,7 +59,8 @@ export { getAdministratorEffectiveResult } from "./administrator-effective-resul
 export { listEntryRegistrationCandidatesAsAdmin } from "./entry-registration-candidates";
 export { listAdministratorEntryChanges } from "./administrator-entry-changes";
 export { listEntryIdentitiesAsAdmin, changeEntryIdentityAsAdmin } from "./entry-identity";
-export { listEntryTransfersAsAdmin, transferEntryAsAdmin } from "./entry-transfer";
+export { dismissUnknownReadoutsAsAdmin, type UnknownReadoutDismissalResult } from "./unknown-readout-dismissal";
+export { listEntryTransfersAsAdmin, previewEntryTransferAsAdmin, transferEntryAsAdmin } from "./entry-transfer";
 export { changeEntryCardRentalAsAdmin } from "./entry-card-rental";
 export { changeEntryCardRentalReturnAsAdmin } from "./entry-card-rental-return";
 export { reuseReturnedRentalCardAsAdmin } from "./entry-card-rental-reuse";

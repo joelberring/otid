@@ -17,7 +17,7 @@ import { resultDuration } from "./types";
 import { entryVariant, fittingVariant, hasResult, linkReview, orderUnknownReadoutEntries, type EntryResult } from "./unknown-readout-choice";
 import type { Workspace } from "./workspace-state";
 import { RelayControl } from "./relay-panels";
-import { Button, Facts, LiveBadge, Notice, NowBadge, Status, type StatusTone } from "../ui";
+import { Button, Disclosure, Facts, LiveBadge, Notice, NowBadge, Status, type StatusTone } from "../ui";
 import { workspaceFacts } from "./shell";
 
 /**
@@ -213,10 +213,13 @@ function UnknownCards({ ws }: { ws: Workspace }) {
         <label>{text.unknownReadoutSelect}<select value={unknownReadoutId} disabled={busy}
           onChange={event => setUnknownReadoutId(event.target.value)}>
           {unknownReadoutCandidate.readouts.map(readout => <option key={readout.id} value={readout.id}>
-            {text.rosterCard} {readout.cardNumber} · {readoutTime(readout.finishPunchedAt)}
+            {/* Ägaren 2026-12-09: avläsningstid och antal stämplingar skiljer provstämplingar från en riktig löpning. */}
+            {text.rosterCard} {readout.cardNumber} · {readoutTime(readout.readAt)}
+            {readout.punchCount !== undefined ? ` · ${text.unknownReadoutPunches(readout.punchCount)}` : ""}
             {readout.alreadyReadOutBy ? ` · ${text.unknownReadoutAlreadyShort(readout.alreadyReadOutBy.name)}` : ""}
           </option>)}
         </select></label>
+        {!functionary && <DismissActions ws={ws} />}
         {(() => {
           // Fel D: klassen och varianten som stämplingarna passar, som i avläsningsvyn.
           const fits = (unknownReadoutCandidate.readouts.find(readout => readout.id === unknownReadoutId)?.fits ?? []).filter(fit => fit.ok);
@@ -292,5 +295,44 @@ function UnknownCards({ ws }: { ws: Workspace }) {
       </div>
     </div>}
     {unknownReadoutError && <Notice tone="error" role="alert">{unknownReadoutError}</Notice>}
+    {!functionary && !unknownReadoutAttempt && <DismissedReadouts ws={ws} />}
   </section>;
+}
+
+/** Ägaren 2026-12-09: «Inte en löpare – avfärda» för den valda avläsningen eller alla med samma bricka. */
+function DismissActions({ ws }: { ws: Workspace }) {
+  const text = useTexts(raceAdministratorSv, raceAdministratorEn);
+  const { busy, dismissUnknownReadouts, unknownReadoutCandidate, unknownReadoutId } = ws;
+  const chosen = unknownReadoutCandidate?.readouts.find(readout => readout.id === unknownReadoutId);
+  if (!unknownReadoutCandidate || !chosen) return null;
+  const sameCard = unknownReadoutCandidate.readouts.filter(readout => readout.cardNumber === chosen.cardNumber).map(readout => readout.id);
+  return <div data-testid="unknown-readout-dismiss">
+    <p className={workspaceStyles.workflowHelp}>{text.unknownReadoutDismissHelp}</p>
+    <div className={workspaceStyles.actions}>
+      <Button variant="secondary" disabled={busy} onClick={() => void dismissUnknownReadouts([chosen.id], "DISMISS")}>
+        {text.unknownReadoutDismiss}</Button>
+      {sameCard.length > 1 && <Button variant="secondary" disabled={busy}
+        onClick={() => void dismissUnknownReadouts(sameCard, "DISMISS")}>{text.unknownReadoutDismissCard(chosen.cardNumber, sameCard.length)}</Button>}
+    </div>
+  </div>;
+}
+
+/** Avfärdade avläsningar, hopfällt, med «Ångra» per avläsning. */
+function DismissedReadouts({ ws }: { ws: Workspace }) {
+  const text = useTexts(raceAdministratorSv, raceAdministratorEn);
+  const { busy, data, dismissUnknownReadouts, unknownReadoutCandidate } = ws;
+  const rows = unknownReadoutCandidate?.dismissed ?? [];
+  if (rows.length === 0) return null;
+  const timeZone = data?.timeZone ?? "UTC";
+  const hhmm = (value: string) => formatClockTime(value, timeZone).slice(0, 5);
+  return <Disclosure summary={text.unknownReadoutDismissedTitle(rows.length)}>
+    <ul className={styles.controlList} data-testid="unknown-readout-dismissed">
+      {rows.map(row => <li key={row.id} className={styles.controlRowAction}>
+        <span><strong>{text.rosterCard} {row.cardNumber}</strong>
+          <span>{[formatClockTime(row.readAt, timeZone), text.unknownReadoutPunches(row.punchCount),
+            text.unknownReadoutDismissedBy(hhmm(row.dismissedAt), row.dismissedByName)].join(" · ")}</span></span>
+        <Button variant="quiet" disabled={busy} onClick={() => void dismissUnknownReadouts([row.id], "UNDO")}>{text.unknownReadoutUndo}</Button>
+      </li>)}
+    </ul>
+  </Disclosure>;
 }

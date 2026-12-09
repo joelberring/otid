@@ -49,7 +49,9 @@ async function state(raceId: string) {
 async function preserved(raceId: string) {
   const raw = (await pool.query("SELECT * FROM raw_device_message WHERE race_id=$1 ORDER BY id", [raceId])).rows;
   const readouts = (await pool.query("SELECT * FROM card_readout WHERE race_id=$1 ORDER BY id", [raceId])).rows;
-  const results = (await pool.query("SELECT * FROM result_revision WHERE race_id=$1 ORDER BY id", [raceId])).rows;
+  // Ägaren 2026-12-09: klassbytet räknar om ett avläst resultat med nya revisioner; de tidigare står kvar oförändrade.
+  const results = (await pool.query("SELECT * FROM result_revision WHERE race_id=$1 AND cause <> 'CLASS_CHANGE_RECALCULATION' ORDER BY id",
+    [raceId])).rows;
   const cards = (await pool.query("SELECT * FROM card_assignment WHERE race_id=$1 ORDER BY id", [raceId])).rows;
   return JSON.stringify({ raw, readouts, results, cards });
 }
@@ -84,6 +86,10 @@ describe("TASK029 atomic class and fixed-start transfer, real PostgreSQL", () =>
       request: { ...f.request, fixedStartTime: "2026-09-12T10:03:04.125Z" } }, now);
     expect(replay).toEqual({ status: "transferred", response: { ...changed.response, replayed: true } });
     expect(await state(f.raceId)).toBe(beforeRetry); expect(await preserved(f.raceId)).toBe(original);
+    expect((await pool.query<{ cause: string; elapsed: number }>(
+      "SELECT cause,(evaluation->>'elapsedMs')::int AS elapsed FROM result_revision WHERE entry_id=$1 ORDER BY revision", [f.entryId])).rows)
+      .toEqual([{ cause: "CARD_READOUT", elapsed: 1_200_000 }, { cause: "CLASS_CHANGE_RECALCULATION", elapsed: 1_015_875 },
+        { cause: "CLASS_CHANGE_RECALCULATION", elapsed: 1_200_000 }]);
     expect((await pool.query<{ actor_kind: string }>("SELECT actor_kind FROM audit_event WHERE race_id=$1 AND action='ENTRY_CLASS_AND_START_TRANSFERRED_BY_ADMIN'", [f.raceId])).rows)
       .toEqual([{ actor_kind: "USER_ACCOUNT" }, { actor_kind: "USER_ACCOUNT" }]);
     await expect(pool.query("UPDATE entry_transfer_request SET changed_at=changed_at WHERE race_id=$1", [f.raceId])).rejects.toThrow();
@@ -116,7 +122,8 @@ describe("TASK029 atomic class and fixed-start transfer, real PostgreSQL", () =>
       expect((await call({ ...f.request, ...patch })).status).toBe("conflict");
     }
     expect((await call({ ...f.request, targetClassId: f.punchId })).status).toBe("invalid-request");
-    expect((await call({ ...f.request, fixedStartTime: null })).status).toBe("invalid-request");
+    // Fri start med en fast tid är fel; vid fast start betyder null att tiden härleds (ägaren 2026-12-09).
+    expect((await call({ ...f.request, expectedTargetStartRule: "PUNCH" })).status).toBe("invalid-request");
     expect((await call(f.request, { csrfHeader: null })).status).toBe("forbidden");
     expect((await call(f.request, limited)).status).toBe("forbidden");
     expect((await call(f.request, { raceId: foreign.raceId })).status).toBe("unauthorized");

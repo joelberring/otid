@@ -29,8 +29,19 @@ export const unknownReadoutResolutionCandidateResponseSchema = z.object({
      * gafflad bana varianten de passar. Kontrollvyn visar varianten och ställer löpare med just den varianten först.
      */
     fits: z.array(z.object({ classId: uuid, variantCode: z.string().min(1).max(32).optional(), ok: z.boolean() }).strict())
-      .max(1_000).optional()
+      .max(1_000).optional(),
+    /** Ägaren 2026-12-09: antalet kontrollstämplingar, så att provstämplingar går att skilja från en riktig löpning. */
+    punchCount: z.number().int().min(0).max(10_000).optional()
   }).strict()).max(10_000),
+  /** Ägaren 2026-12-09: avfärdade okända avläsningar («Inte en löpare»), nyast först. Räknas inte vid fastställandet. */
+  dismissed: z.array(z.object({
+    id: uuid,
+    cardNumber: newEntryCardNumberSchema,
+    readAt: z.iso.datetime({ offset: true }),
+    punchCount: z.number().int().min(0).max(10_000),
+    dismissedAt: z.iso.datetime({ offset: true }),
+    dismissedByName: z.string().trim().min(1).max(200).nullable()
+  }).strict()).max(10_000).optional(),
   classes: z.array(z.object({
     id: uuid,
     name: z.string().trim().min(1).max(160),
@@ -137,3 +148,17 @@ export const unknownReadoutResolutionResponseSchema = z.object({
 export type UnknownReadoutResolutionCandidateResponse = z.infer<typeof unknownReadoutResolutionCandidateResponseSchema>;
 export type UnknownReadoutResolutionRequest = z.infer<typeof unknownReadoutResolutionRequestSchema>;
 export type UnknownReadoutResolutionResponse = z.infer<typeof unknownReadoutResolutionResponseSchema>;
+
+/**
+ * Ägaren efter Stockholm by Night 2026-12-09: avfärda okända avläsningar som inte är någon löpare (provstämplingar), en eller
+ * flera på en gång, och ångra. Bara administratören.
+ */
+export const unknownReadoutDismissalRequestSchema = z.object({
+  formatVersion: z.literal(1), requestId: uuid, action: z.enum(["DISMISS", "UNDO"]),
+  readoutIds: z.array(uuid).min(1).max(500)
+}).strict().refine((value) => new Set(value.readoutIds).size === value.readoutIds.length);
+export const unknownReadoutDismissalResponseSchema = z.object({
+  formatVersion: z.literal(1), replayed: z.boolean(), requestId: uuid, raceId: uuid, action: z.enum(["DISMISS", "UNDO"]),
+  readoutIds: z.array(uuid).min(1).max(500), savedAt: z.iso.datetime({ offset: true })
+}).strict();
+export type UnknownReadoutDismissalResponse = z.infer<typeof unknownReadoutDismissalResponseSchema>;

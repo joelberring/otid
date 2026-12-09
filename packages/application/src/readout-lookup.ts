@@ -9,9 +9,12 @@ export async function latestUnresolvedReadout(tx: DbExecutor, raceId: string, ca
     .innerJoin(schema.deviceIngestOutcomes, eq(schema.deviceIngestOutcomes.rawMessageId, schema.cardReadouts.rawMessageId))
     .leftJoin(schema.resultRevisions, eq(schema.resultRevisions.readoutId, schema.cardReadouts.id))
     .leftJoin(schema.unknownReadoutResolutions, eq(schema.unknownReadoutResolutions.readoutId, schema.cardReadouts.id))
+    // En avfärdad provstämpling kopplas inte till den som senare får brickan (ägaren 2026-12-09).
+    .leftJoin(schema.unknownReadoutDismissals, and(eq(schema.unknownReadoutDismissals.readoutId, schema.cardReadouts.id),
+      isNull(schema.unknownReadoutDismissals.undoneAt)))
     .where(and(eq(schema.cardReadouts.raceId, raceId), eq(schema.cardReadouts.cardNumber, cardNumber),
       sql`${schema.deviceIngestOutcomes.serverResult}->>'status' = 'UNKNOWN_CARD'`, isNull(schema.resultRevisions.id),
-      isNull(schema.unknownReadoutResolutions.requestId)))
+      isNull(schema.unknownReadoutResolutions.requestId), isNull(schema.unknownReadoutDismissals.id)))
     .orderBy(desc(schema.cardReadouts.readAt), desc(schema.cardReadouts.id)).limit(1);
   return row?.readout;
 }

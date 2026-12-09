@@ -6,6 +6,8 @@ import { useTexts } from "../language-provider";
 import type { RunnerSuggestion } from "@o-tid/contracts";
 import styles from "../race-administrator-workspace.module.css";
 import { raceAdministratorSv } from "../../i18n/race-administrator-sv";
+import { publicResultEn, publicResultSv } from "../../i18n/public-en";
+import { resultDuration } from "./types";
 import { paidOnSiteSv } from "../../i18n/paid-on-site-sv";
 import { paidOnSiteEn } from "../../i18n/paid-on-site-en";
 import { formatClockTime, parseRaceClockNear, startReference } from "../../lib/clock-time";
@@ -17,46 +19,16 @@ import { runnerSuggestionLabel, useRunnerSuggestions } from "./runner-suggestion
 /** Deltagaråtgärder: byt klass, bricka och hyrbricka, starttid och identitet. */
 export function EntryActionForms({ ws }: { ws: Workspace }) {
   const text = useTexts(raceAdministratorSv, raceAdministratorEn);
-  const { action, busy, cardAttempt, cardSwap, setCardSwap, prepareCardSwap, classId, data, disabled, familyName, givenName, identityAttempt,
+  const { action, busy, cardAttempt, cardSwap, setCardSwap, prepareCardSwap, data, disabled, familyName, givenName, identityAttempt,
     identityMatches, loadIdentity, newCard, organisationName,
     pending, prepareCard, prepareIdentity, prepareRental,
-    prepareRentalReturn, prepareRentalReuse, prepareTime, prepareTransfer, rentalAttempt, rentalReturnAttempt,
+    prepareRentalReturn, prepareRentalReuse, prepareTime, rentalAttempt, rentalReturnAttempt,
     rentalReuseAttempt, rentalReuseSourceId, returnedRentalSources, selected, selectedClass,
-    sent, setClassId, setFamilyName, setGivenName, setMessage, setNewCard, setOrganisationName, setRentalReuseSourceId,
-    setStartClock, setTimeAttempt, setTransferAttempt, startClock, submitCard, submitIdentity, submitRental, submitRentalReturn,
-    submitRentalReuse, submitTime, submitTransfer, target, targetFull, timeAttempt, transferAttempt, unknown } = ws;
+    sent, setFamilyName, setGivenName, setMessage, setNewCard, setOrganisationName, setRentalReuseSourceId,
+    setStartClock, setTimeAttempt, startClock, submitCard, submitIdentity, submitRental, submitRentalReturn,
+    submitRentalReuse, submitTime, timeAttempt, unknown } = ws;
   return <>
-    {action === "TRANSFER" && <><h2>{text.changeClass}</h2>
-    <p className={styles.warning}>{text.limitation}</p>
-    {transferAttempt ? <div className={styles.review} role="alert"><h2>{text.review}</h2><p>{transferAttempt.displayName}</p>
-      <p>{transferAttempt.previousClassName} → <strong>{transferAttempt.className}</strong></p><p>{text.resultImpact}</p>
-      <p>{text.previousTime}: {transferAttempt.request.expectedFixedStartTime ? formatClockTime(transferAttempt.request.expectedFixedStartTime, data?.timeZone ?? "UTC") : text.noFixedTime}</p>
-      <p>{text.startRule}: {transferAttempt.request.expectedTargetStartRule === "FIXED" ? text.fixed : text.punch}</p>
-      <p>{text.newTime}: <strong>{transferAttempt.request.fixedStartTime ? formatClockTime(transferAttempt.request.fixedStartTime, data?.timeZone ?? "UTC") : text.noFixedTime}</strong></p>
-      {unknown && <p>{text.unreachable}</p>}
-      <button className="primary" disabled={busy} onClick={() => void submitTransfer(transferAttempt)}>{unknown ? text.retry : text.confirm}</button>
-      {!unknown && <button className="secondary" disabled={busy} onClick={() => { pending.current = undefined; sent.current = false; setTransferAttempt(undefined); }}>{text.cancel}</button>}
-    </div> : selected ? <form className={styles.workspace} noValidate onSubmit={prepareTransfer}>
-      <p>{text.previousTime}: {selected.fixedStartTime && data ? formatClockTime(selected.fixedStartTime, data.timeZone) : text.noFixedTime}</p>
-      <label>{text.targetClass}<select value={classId} disabled={disabled} required onChange={(event) => {
-        setClassId(event.target.value); setStartClock(""); setMessage("");
-      }}>
-        <option value="">{text.chooseClass}</option>{data?.classes.filter((row) => row.id !== selected.classId).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-      </select></label>
-      {target && <p>{text.startRule}: <strong>{target.startRule === "FIXED" ? text.fixed : text.punch}</strong></p>}
-      {target && <p>{text.capacityCount}: {target.entryCount} / {target.maxEntries ?? text.unlimited} {targetFull && <strong>— {text.classFull}</strong>}</p>}
-      {target?.startRule === "FIXED" && <>
-        {data && <TargetClassStartTimes key={`${target.id}:${data.snapshotVersion}`} entries={data.entries} classId={target.id}
-          timeZone={data.timeZone} proposedTime={parseRaceClockNear(data.raceDate, startClock, data.timeZone, startReference(data.entries, target.id))} />}
-        <div className={styles.timeFields}>
-          <label>{text.startClock}<input type="text" inputMode="numeric" autoComplete="off" placeholder="18:30" value={startClock} required disabled={disabled}
-            onChange={(event) => setStartClock(event.target.value)} /></label>
-        </div>
-        <p>{text.timeHelp}</p>
-      </>}
-      {target?.startRule === "PUNCH" && <p>{text.punchHelp}</p>}
-      <p>{text.resultImpact}</p><button disabled={disabled || !classId || targetFull}>{text.inspect}</button>
-    </form> : <p>{text.chooseEntry}</p>}</>}
+    {action === "TRANSFER" && <TransferForm ws={ws} />}
     {action === "CARD" && <section className={styles.workspace} aria-label={text.cardTitle}>
       <h2>{text.cardTitle}</h2>
       {cardAttempt && unknown ? <div className={styles.review} role="alert"><h2>{text.cardReview}</h2>
@@ -266,4 +238,69 @@ export function RegistrationForm({ ws }: { ws: Workspace }) {
       {registrationSaved && <Notice tone="ok" role="status">{registrationSaved}</Notice>}
     </form>}
   </section>;
+}
+
+/**
+ * Byt klass i ett steg (ägaren efter Stockholm by Night 2026-12-09: «det var många steg så de som skötte programmet förstod
+ * inte»). Välj klass → servern visar starttiden enligt nya klassens startsätt, varianten ur stämplingarna och resultatet före
+ * och efter → bekräfta. En starttid skrivs bara in när den inte går att härleda (eller för att ändra den).
+ */
+function TransferForm({ ws }: { ws: Workspace }) {
+  const text = useTexts(raceAdministratorSv, raceAdministratorEn);
+  const resultText = useTexts(publicResultSv, publicResultEn);
+  const { busy, classId, confirmTransfer, data, disabled, pending, previewTransfer, selected, sent, setClassId, setMessage,
+    setStartClock, setTransferAttempt, startClock, submitTransfer, target, targetFull, transferAttempt, transferPreview, unknown } = ws;
+  if (transferAttempt && unknown) return <><h2>{text.changeClass}</h2><div className={styles.review} role="alert">
+    <p>{transferAttempt.displayName}: {transferAttempt.previousClassName} → <strong>{transferAttempt.className}</strong></p>
+    <p>{text.unreachable}</p>
+    <button className="primary" disabled={busy} onClick={() => void submitTransfer(transferAttempt)}>{text.retry}</button>
+    <button className="secondary" disabled={busy} onClick={() => { pending.current = undefined; sent.current = false; setTransferAttempt(undefined); }}>
+      {text.cancel}</button>
+  </div></>;
+  if (!selected || !data) return <><h2>{text.changeClass}</h2><p>{text.chooseEntry}</p></>;
+  const preview = transferPreview?.value?.targetClassId === classId ? transferPreview.value : undefined;
+  const plan = preview?.plan;
+  const clock = (value: string | null) => value ? formatClockTime(value, data.timeZone).slice(0, 5) : "";
+  const status = (value: { status: string; elapsedMs?: number | undefined }) => [
+    resultText.statusLabels[value.status as keyof typeof resultText.statusLabels] ?? value.status,
+    value.elapsedMs !== undefined ? resultDuration(value.elapsedMs) : ""].filter(Boolean).join(" ");
+  const needsTime = plan?.result?.after.reason === "MISSING_START" && target?.startRule === "FIXED";
+  return <><h2>{text.changeClass}</h2>
+    <form className={styles.workspace} noValidate onSubmit={event => void confirmTransfer(event)} data-testid="transfer-form">
+      <p className={styles.workflowHelp}>{text.transferHelp}</p>
+      <p>{text.previousTime}: {selected.fixedStartTime ? formatClockTime(selected.fixedStartTime, data.timeZone) : text.noFixedTime}</p>
+      <label>{text.targetClass}<select value={classId} disabled={disabled} required onChange={(event) => {
+        setClassId(event.target.value); setStartClock(""); setMessage("");
+        if (event.target.value) void previewTransfer(event.target.value);
+      }}>
+        <option value="">{text.chooseClass}</option>{data.classes.filter((row) => row.id !== selected.classId && row.relayLegCount === undefined)
+          .map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+      </select></label>
+      {target && <p>{text.startRule}: <strong>{target.startRule === "FIXED" ? text.fixed : text.punch}</strong></p>}
+      {target && <p>{text.capacityCount}: {target.entryCount} / {target.maxEntries ?? text.unlimited} {targetFull && <strong>— {text.classFull}</strong>}</p>}
+      {target && !plan && !transferPreview?.error && <p role="status">{text.transferLoading}</p>}
+      {target && transferPreview?.error && <p role="alert" className={styles.warning}>{text.transferPreviewError}</p>}
+      {plan && <div className={styles.review} data-testid="transfer-preview">
+        <p>{text.newTime}: <strong data-testid="transfer-start">{plan.start.source === "START_PUNCH" ? text.transferStart.START_PUNCH()
+          : text.transferStart[plan.start.source](clock(plan.start.fixedStartTime))}</strong></p>
+        {plan.variant.fit !== "NOT_FORKED" && <p className={plan.variant.fit === "NO_FIT" ? styles.warning : undefined} data-testid="transfer-variant">
+          {text.transferVariantLabel}: <strong>{plan.variant.fit === "FITS" ? text.transferVariant.FITS(plan.variant.code ?? "")
+            : plan.variant.fit === "NO_FIT" ? text.transferVariant.NO_FIT() : text.transferVariant.NO_READOUT(plan.variant.code)}</strong></p>}
+        <p data-testid="transfer-result">{text.transferResultLabel}: {plan.result
+          ? <strong>{text.transferResult(status(plan.result.before), status(plan.result.after))}</strong> : text.transferNoResult}</p>
+        {plan.result?.manualDecision && <p className={styles.muted}>{text.transferManualDecision}</p>}
+        {needsTime && <p className={styles.warning} role="note">{text.transferNeedsTime}</p>}
+      </div>}
+      {target?.startRule === "FIXED" && plan && <div className={styles.timeFields}>
+        <label>{text.transferOtherTime}<input type="text" inputMode="numeric" autoComplete="off" placeholder="18:30" value={startClock}
+          disabled={disabled} onChange={(event) => setStartClock(event.target.value)} /></label>
+        <button type="button" className="secondary" disabled={disabled || !startClock.trim()}
+          onClick={() => void previewTransfer(classId, startClock)}>{text.transferShowTime}</button>
+        <p className={styles.muted}>{text.transferOtherTimeHelp}</p>
+        {startClock.trim() && <TargetClassStartTimes key={`${target.id}:${data.snapshotVersion}`} entries={data.entries} classId={target.id}
+          timeZone={data.timeZone} proposedTime={parseRaceClockNear(data.raceDate, startClock, data.timeZone, startReference(data.entries, target.id))} />}
+      </div>}
+      <button className="primary" disabled={disabled || busy || !classId || targetFull || !plan || needsTime && !startClock.trim()}>
+        {target ? text.transferConfirm(target.name) : text.changeClass}</button>
+    </form></>;
 }

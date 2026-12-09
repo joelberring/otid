@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resultsOfficialEn } from "../../i18n/workspace-tools-en";
 import { useTexts } from "../language-provider";
 import { formatDayMonthTime } from "@o-tid/domain";
@@ -33,6 +33,10 @@ export function ResultsOfficialSection({ ws }: { ws: Workspace }) {
   const official = resultsOfficial?.official;
   const retry = !!resultsOfficialRequest && resultsOfficialMessage?.tone === "error";
   const unconfirmed = data ? mispunchedEntries(data).length : 0;
+  const onlyUnknown = !!resultsOfficialBlocked && resultsOfficialBlocked.classes.length === 0 &&
+    resultsOfficialBlocked.raceBlockers.length === 1 && resultsOfficialBlocked.raceBlockers[0] === "UNKNOWN_CARD_UNRESOLVED";
+  const [acceptUnknown, setAcceptUnknown] = useState(false);
+  useEffect(() => setAcceptUnknown(false), [resultsOfficialBlocked]);
   return <Section id={`results-official-${raceId}`} title={text.title} help={official?.current ? undefined : text.help}>
     <div className={styles.disclosureBody} data-testid="results-official">
       {!resultsOfficial ? <p className={styles.muted} role="status">{text.loading}</p>
@@ -43,8 +47,8 @@ export function ResultsOfficialSection({ ws }: { ws: Workspace }) {
         {text.unconfirmedMispunched(unconfirmed)}</p>}
       {resultsOfficialBlocked && <Notice tone="attention" role="alert"><p><strong>{text.blockedTitle}</strong></p>
         <ul className={styles.changeList}>
-          {resultsOfficialBlocked.raceBlockers.map(code => <li key={code}>{code === "UNKNOWN_CARD_UNRESOLVED" ? text.unknownCards
-            : text.blockers[code]}</li>)}
+          {resultsOfficialBlocked.raceBlockers.map(code => <li key={code}>{code === "UNKNOWN_CARD_UNRESOLVED"
+            ? text.unknownCardsCount(resultsOfficialBlocked.unknownReadoutCount ?? 0) : text.blockers[code]}</li>)}
           {resultsOfficialBlocked.classes.map(row => {
             // Steg 38: hinder som gäller en löpare visas med namn, vad man gör och "Öppna" till deltagarkortet.
             const entries = (row.entries ?? []).filter(issue => text.entryIssues[issue.code]);
@@ -61,6 +65,13 @@ export function ResultsOfficialSection({ ws }: { ws: Workspace }) {
             ];
           })}
         </ul></Notice>}
+      {/* Ägaren 2026-12-09: okända avläsningar hindrar bara tills arrangören uttryckligen fastställer ändå. */}
+      {onlyUnknown && <div data-testid="accept-unknown-readouts">
+        <label><input type="checkbox" checked={acceptUnknown} disabled={disabled}
+          onChange={event => setAcceptUnknown(event.target.checked)} /> {text.acceptUnknown}</label>
+        <div className={styles.actions}><Button variant="primary" disabled={disabled || !acceptUnknown}
+          onClick={() => void markResults("OFFICIAL", true)}>{text.markAnyway}</Button></div>
+      </div>}
       {resultsOfficialMessage && <Notice tone={resultsOfficialMessage.tone} role={resultsOfficialMessage.tone === "ok" ? "status" : "alert"}>
         {resultsOfficialMessage.text}</Notice>}
       <div className={styles.actions}>

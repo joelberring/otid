@@ -62,6 +62,8 @@ export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
   raceTable("start_checkin_conflict_review"),
   raceTable("start_checkin_conflict_review_item"),
   raceTable("unknown_readout_resolution"),
+  // Ägaren 2026-12-09 (migration 0162): avfärdade okända avläsningar följer med; utan dem blir de okända igen.
+  raceTable("unknown_readout_dismissal"),
   raceTable("result_finalization"),
   raceTable("class_result_recalculation"),
   raceTable("class_result_recalculation_item"),

@@ -9,7 +9,9 @@ describe("TASK029 atomiskt klass-/startbyteskontrakt", () => {
   it("binder startregel till explicit tid utan att gissa tidszon eller klassnamn", () => {
     expect(entryTransferRequestSchema.parse(request).fixedStartTime).toBe("2026-09-12T10:30:00.000Z");
     expect(entryTransferRequestSchema.safeParse({ ...request, expectedTargetStartRule: "PUNCH", fixedStartTime: null }).success).toBe(true);
-    for (const change of [{ fixedStartTime: null }, { expectedTargetStartRule: "PUNCH" },
+    // Ägaren 2026-12-09: vid fast start betyder null att servern härleder tiden ur klassens startsätt.
+    expect(entryTransferRequestSchema.safeParse({ ...request, fixedStartTime: null }).success).toBe(true);
+    for (const change of [{ expectedTargetStartRule: "PUNCH" },
       { fixedStartTime: "2026-09-12T12:30:00" }, { targetClassId: id }, { expectedEntryVersion: 2147483648 },
       { resultStatus: "OK" }]) expect(entryTransferRequestSchema.safeParse({ ...request, ...change }).success).toBe(false);
   });

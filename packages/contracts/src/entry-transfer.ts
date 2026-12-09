@@ -41,7 +41,37 @@ export const entryTransferRequestSchema = z.object({
   targetClassId: uuid, expectedTargetCourseVersionId: uuid, expectedTargetStartRule: startRule,
   fixedStartTime: fixedStartTimeSchema.nullable()
 }).strict().refine(value => value.expectedClassId !== value.targetClassId &&
-  (value.expectedTargetStartRule === "FIXED" ? value.fixedStartTime !== null : value.fixedStartTime === null));
+  // Ägaren 2026-12-09: vid fast start betyder null att servern härleder tiden ur nya klassens startsätt (`entry-transfer-plan`).
+  (value.expectedTargetStartRule === "FIXED" || value.fixedStartTime === null));
+
+/** Klassbyte i ett steg (ägaren 2026-12-09): det servern härleder – starttid, variant och resultatet före och efter. */
+const evaluationStatus = z.enum(["OK", "OVERTIME", "MP", "UNKNOWN_CARD"]);
+export const entryTransferPlanSchema = z.object({
+  start: z.object({
+    /** ENTERED = inskriven tid, CLASS_START = klassens gemensamma tid (masstart), KEPT = löparens tilldelade tid behålls,
+     *  START_PUNCH = ingen fast tid, startstämplingen gäller. */
+    source: z.enum(["ENTERED", "CLASS_START", "KEPT", "START_PUNCH"]),
+    fixedStartTime: fixedStartTimeSchema.nullable()
+  }).strict(),
+  variant: z.object({
+    /** NOT_FORKED = ogafflad bana, FITS = varianten som stämplingarna passar, NO_FIT = ingen variant passar (bedöms mot den
+     *  som passar bäst), NO_READOUT = inte avläst ännu (varianten fördelas som vid efteranmälan). */
+    fit: z.enum(["NOT_FORKED", "FITS", "NO_FIT", "NO_READOUT"]),
+    code: courseVariantCodeSchema.nullable()
+  }).strict(),
+  result: z.object({
+    before: z.object({ status: evaluationStatus, elapsedMs: z.number().int().nonnegative().optional() }).strict(),
+    after: z.object({ status: evaluationStatus, reason: z.string().min(1).max(40),
+      elapsedMs: z.number().int().nonnegative().optional() }).strict(),
+    /** Ett manuellt beslut (godkänd, disk, manuell tid …) ligger kvar och följer med till omräkningen. */
+    manualDecision: z.boolean()
+  }).strict().nullable()
+}).strict();
+export type EntryTransferPlan = z.infer<typeof entryTransferPlanSchema>;
+export const entryTransferPreviewResponseSchema = z.object({
+  formatVersion: z.literal(1), raceId: uuid, entryId: uuid, targetClassId: uuid, snapshotVersion: version, plan: entryTransferPlanSchema
+}).strict();
+export type EntryTransferPreviewResponse = z.infer<typeof entryTransferPreviewResponseSchema>;
 
 export const entryTransferCandidatesSchema = z.object({
   formatVersion: z.literal(2), raceId: uuid, eventName: z.string().trim().min(1).max(160),
@@ -131,7 +161,9 @@ export const entryTransferIdempotencyKeySchema = z.string().regex(
 export const entryTransferResponseSchema = z.object({
   formatVersion: z.literal(1), replayed: z.boolean(), requestId: uuid, raceId: uuid, entryId: uuid,
   request: entryTransferRequestSchema, entryVersionAfter: version, snapshotVersionAfter: version,
-  changedAt: z.iso.datetime({ offset: true })
+  changedAt: z.iso.datetime({ offset: true }),
+  /** Ägaren 2026-12-09: det som härleddes och om resultatet räknades om (saknas i kvitton från före ändringen). */
+  plan: entryTransferPlanSchema.optional()
 }).strict().refine(value => value.entryVersionAfter === value.request.expectedEntryVersion + 1);
 export type EntryTransferRequest = z.infer<typeof entryTransferRequestSchema>;
 export type EntryTransferCandidates = z.infer<typeof entryTransferCandidatesSchema>;

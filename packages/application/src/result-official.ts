@@ -104,7 +104,9 @@ export async function setResultsOfficialAsAdmin(db: Database, input: Input, now 
         const [row] = typeof id === "string" ? await tx.select().from(schema.resultFinalizations)
           .where(eq(schema.resultFinalizations.id, id)) : [];
         if (!row) throw new StoredFinalizationConflict("Det sparade fastställandet saknas");
-        return reply(raceId, { outcome: "OFFICIAL", finalization: raceResultFinalizationMetadataSchema.parse(finalizationMetadata(row)) }, true);
+        const accepted = (earlier.after as { unknownReadoutsAccepted?: unknown } | null)?.unknownReadoutsAccepted;
+        return reply(raceId, { outcome: "OFFICIAL", finalization: raceResultFinalizationMetadataSchema.parse(finalizationMetadata(row)),
+          ...(typeof accepted === "number" && accepted > 0 ? { unknownReadoutsAccepted: accepted } : {}) }, true);
       }
       if (request.action === "PRELIMINARY") {
         await tx.update(schema.races).set({ officialResultFinalizationId: null }).where(eq(schema.races.id, raceId));
@@ -118,9 +120,14 @@ export async function setResultsOfficialAsAdmin(db: Database, input: Input, now 
       const blockedClasses = classes.filter((row) => row.blockerCodes.length > 0)
         .map((row) => ({ classId: row.classId, className: row.className, blockerCodes: row.blockerCodes,
           entries: (basis.entryIssuesByClass.get(row.classId) ?? []).slice(0, 1_000) }));
-      const raceBlockers = basis.response.race.blockerCodes.filter((code) => !SOLVED_HERE.has(code));
+      // Ägaren 2026-12-09: okända avläsningar hindrar bara tills arrangören uttryckligen godtar dem («Fastställ ändå»).
+      const accept = request.acceptUnknownReadouts === true;
+      const unknownCount = basis.response.race.unresolvedUnknownCardReadoutCount;
+      const raceBlockers = basis.response.race.blockerCodes.filter((code) => !SOLVED_HERE.has(code) &&
+        !(accept && code === "UNKNOWN_CARD_UNRESOLVED"));
       if (blockedClasses.length > 0 || raceBlockers.length > 0) {
-        return reply(raceId, { outcome: "BLOCKED", raceBlockers, classes: blockedClasses }, false);
+        return reply(raceId, { outcome: "BLOCKED", raceBlockers, classes: blockedClasses,
+          ...(unknownCount > 0 ? { unknownReadoutCount: unknownCount } : {}) }, false);
       }
       // Varje klass vars senaste fastställande inte stämmer med underlaget fastställs först (samma frysta format som förut).
       for (const candidate of classes) {
@@ -131,7 +138,7 @@ export async function setResultsOfficialAsAdmin(db: Database, input: Input, now 
           requestId: randomUUID(), finalizationId: randomUUID(), actorAccountId: accountId, finalizedAt: now });
         if (!saved) throw new StoredFinalizationConflict("Klassens underlag saknas");
       }
-      const raceBasis = await buildFinalizationBasis(tx, race);
+      const raceBasis = await buildFinalizationBasis(tx, race, { acceptUnknownReadouts: accept });
       if (raceBasis.response.race.blockerCodes.length > 0) {
         return reply(raceId, { outcome: "BLOCKED", raceBlockers: raceBasis.response.race.blockerCodes, classes: [] }, false);
       }
@@ -143,8 +150,11 @@ export async function setResultsOfficialAsAdmin(db: Database, input: Input, now 
       if (!metadata) throw new StoredFinalizationConflict("Loppets underlag saknas");
       await tx.update(schema.races).set({ officialResultFinalizationId: finalizationId }).where(eq(schema.races.id, raceId));
       await tx.insert(schema.auditEvents).values({ raceId, entityType: "race_results", entityId: raceId, action: "RESULTS_MARKED_OFFICIAL",
-        actorKind: "USER_ACCOUNT", actorId: accountId, requestId: request.requestId, after: { outcome: "OFFICIAL", finalizationId }, createdAt: now });
-      return reply(raceId, { outcome: "OFFICIAL", finalization: raceResultFinalizationMetadataSchema.parse(metadata) }, false);
+        actorKind: "USER_ACCOUNT", actorId: accountId, requestId: request.requestId,
+        after: { outcome: "OFFICIAL", finalizationId, ...(accept && unknownCount > 0 ? { unknownReadoutsAccepted: unknownCount } : {}) },
+        createdAt: now });
+      return reply(raceId, { outcome: "OFFICIAL", finalization: raceResultFinalizationMetadataSchema.parse(metadata),
+        ...(accept && unknownCount > 0 ? { unknownReadoutsAccepted: unknownCount } : {}) }, false);
     });
   } catch (error) {
     if (error instanceof FinalizationTooLarge) return { status: "too-large" };

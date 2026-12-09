@@ -145,7 +145,9 @@ export const resultFinalizationRaceCandidateSchema = z.object({
   if ((candidate.entryCount === 0) !== codes.has("NO_ENTRIES")) {
     context.addIssue({ code: "custom", path: ["entryCount"], message: "Tomt lopp måste markeras uttryckligt" });
   }
-  if ((candidate.unresolvedUnknownCardReadoutCount > 0) !== codes.has("UNKNOWN_CARD_UNRESOLVED")) {
+  // Ägaren 2026-12-09: okända brickor kan godtas vid «Resultaten är klara» (en varning med bekräftelse); då står antalet kvar
+  // i underlaget utan att vara ett hinder. Ett hinder kräver däremot att det finns olösta.
+  if (codes.has("UNKNOWN_CARD_UNRESOLVED") && candidate.unresolvedUnknownCardReadoutCount === 0) {
     context.addIssue({ code: "custom", path: ["unresolvedUnknownCardReadoutCount"], message: "Olösta okända brickor måste markeras uttryckligt" });
   }
 });

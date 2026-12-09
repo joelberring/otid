@@ -43,3 +43,7 @@ export {
   MAP_ROTATION_MAX_DEGREES, mapRotationKey, northLineTilt, rotateGeoreference, rotateMapObject, rotateParsedMap, rotatePoint,
   unrotatePoint, type MapRotation, type ObjectAngles
 } from "./rotation";
+export {
+  epsgName, WORLD_FILE_MARGIN_MM, WORLD_FILE_MAX_PIXELS, WORLD_FILE_MAX_SIDE, worldFileExtension, worldFileImageSize, worldFileParameters, worldFilePoint,
+  worldFileText, type WorldFileImageSize, type WorldFileParameters
+} from "./world-file";

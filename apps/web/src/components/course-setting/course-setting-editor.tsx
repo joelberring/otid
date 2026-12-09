@@ -775,7 +775,8 @@ export function CourseSettingEditor({ raceId, state, notice, noticeStays, onRelo
     </div>
     {dialog === "file" && <Dialog title={text.file.heading} onClose={() => setDialog(undefined)}>
       <FilePanel raceId={raceId} document={document} original={state.original} busy={busy || access.level !== "EDIT"} onImport={onImport}
-        onRestore={onRestore} mapBounds={mapBounds} georeference={georeference} flush={flush} />
+        onRestore={onRestore} mapBounds={mapBounds} georeference={georeference} flush={flush}
+        mapFile={state.mapFile ? { sha256: state.mapFile.sha256, fileName: state.mapFile.fileName, locked: mapLocked } : undefined} />
     </Dialog>}
     {dialog === "map" && access.admin && <Dialog title={mapReplaceText.heading} onClose={() => setDialog(undefined)}>
       <MapReplacePanel raceId={raceId} mapFile={state.mapFile} document={document} flush={flush} onReplaced={next => { setDialog(undefined); onReload(next); }} onLockChanged={() => { setDialog(undefined); onReload(); }} />

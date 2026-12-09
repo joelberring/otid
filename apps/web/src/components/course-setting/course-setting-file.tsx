@@ -17,6 +17,7 @@ import { courseSettingBase, downloadText, fetchCourseSettingRevisions, labelCour
 import { paperImageBase64 } from "../../lib/course-setting-paper-api";
 import { Button, ConfirmDialog, FileInput, Notice, PromptDialog } from "../ui";
 import styles from "./course-setting.module.css";
+import { WorldFileExport, type WorldFileMap } from "./course-setting-world-file";
 
 export interface ReadFile { readonly document: CourseSettingDocument; readonly warnings: readonly PpenReadWarning[]; readonly fileName: string;
   readonly ppen: string }
@@ -64,13 +65,15 @@ export function PpenImport({ onRead, busy, label: chosenLabel }: { onRead: (file
 }
 
 /** Fil: läs in, ladda ned som .ppen (writePpen), den inlästa filen orörd och tidigare versioner. */
-export function FilePanel({ raceId, document, original, busy, onImport, onRestore, mapBounds, georeference, flush }: {
+export function FilePanel({ raceId, document, original, busy, onImport, onRestore, mapBounds, georeference, mapFile, flush }: {
   raceId: string; document: CourseSettingDocument; original: { fileName: string } | null; busy: boolean;
   /** Skickar det osparade innan den nuvarande versionen sparas med namn. */
   flush?: (() => Promise<boolean>) | undefined;
   onImport: (file: ReadFile) => Promise<void>; onRestore: (version: number) => Promise<boolean>;
   /** ADR-0190: kartfilens yta och georeferens för IOF-exporten. */
   mapBounds?: { minX: number; minY: number; maxX: number; maxY: number } | undefined; georeference?: MapGeoreference | null | undefined;
+  /** Kartfilen för bilden med världsfil (Livelox). */
+  mapFile?: WorldFileMap | undefined;
 }) {
   const locale = useLocale();
   const propsText = useTexts(coursePropertiesSv, coursePropertiesEn);
@@ -152,6 +155,7 @@ export function FilePanel({ raceId, document, original, busy, onImport, onRestor
     </div>
     <p className={styles.muted}>{propsText.iof.help}</p>
     <p className={styles.muted}>{propsText.iof.ocad}</p>
+    <WorldFileExport raceId={raceId} document={document} georeference={georeference} mapBounds={mapBounds} mapFile={mapFile} />
     <div className={styles.row}>
       <Button variant="secondary" disabled={busy} onClick={() => openName()} data-testid="course-setting-save-named">{text.revisions.saveNamed}</Button>
       {!revisions && <Button variant="quiet" onClick={() => void showRevisions()}>{text.revisions.show}</Button>}

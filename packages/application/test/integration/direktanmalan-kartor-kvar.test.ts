@@ -50,6 +50,10 @@ async function race(): Promise<Proof> {
   if (created.status !== "created") throw new Error("Tävlingen kunde inte skapas");
   const entered = await accountOnRace(db, { ...accountProof, raceId: created.response.raceId });
   if (entered.status !== "authenticated") throw new Error("Kom inte in i tävlingen");
+  // Testerna kör med fast klocka på tävlingsdagen 2026-12-09; sessionerna utfärdas med verklig tid och backdateras så att de gäller då.
+  await pool.query(`begin; alter table user_account_session disable trigger user_account_session_immutable;
+    update user_account_session set issued_at = '2026-11-20T00:00:00Z', expires_at = '2026-12-20T00:00:00Z';
+    alter table user_account_session enable trigger user_account_session_immutable; commit;`);
   return { raceId: created.response.raceId, sessionToken: entered.sessionToken, csrfCookie: entered.csrfToken, csrfHeader: entered.csrfToken };
 }
 

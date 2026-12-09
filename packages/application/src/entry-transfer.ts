@@ -67,7 +67,8 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
     if (rows.length > 10_000) throw new Error("För många deltagare");
     const assignments = await tx.select({ id: schema.cardAssignments.id, entryId: schema.cardAssignments.entryId,
       cardNumber: schema.cardAssignments.cardNumber, isRental: schema.cardAssignments.isRental,
-      rentalReturned: schema.cardAssignments.rentalReturned }).from(schema.cardAssignments)
+      rentalReturned: schema.cardAssignments.rentalReturned, entryStruck: sql<boolean>`${schema.entries.struckAt} is not null` })
+      .from(schema.cardAssignments).innerJoin(schema.entries, eq(schema.entries.id, schema.cardAssignments.entryId))
       .where(and(eq(schema.cardAssignments.raceId, input.raceId), eq(schema.cardAssignments.active, true))).limit(20_001);
     if (assignments.length > 20_000) throw new Error("För många aktiva brickkopplingar");
     const entryIds = new Set(rows.map(row => row.id));
@@ -128,6 +129,8 @@ export async function listEntryTransfersAsAdmin(db: Database, input: Authenticat
     }
     const activeByEntry = new Map<string, typeof assignments>();
     for (const assignment of assignments) {
+      // En struken deltagares bricka är släppt; skulle en gammal koppling ändå vara aktiv hoppas den över (fel under SBN 2026-12-09).
+      if (assignment.entryStruck) continue;
       if (!entryIds.has(assignment.entryId)) throw new Error("Brickkopplingens deltagare saknas i loppet");
       const active = activeByEntry.get(assignment.entryId) ?? [];
       active.push(assignment); activeByEntry.set(assignment.entryId, active);

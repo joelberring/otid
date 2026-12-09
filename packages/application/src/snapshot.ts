@@ -197,7 +197,8 @@ export async function loadRaceSnapshot(db: DbExecutor, raceId: string, scope?: R
     .innerJoin(schema.controls, eq(schema.courseVariantControls.controlId, schema.controls.id))
     .where(inUuids(schema.courseVariantControls.courseVariantId, variantRows.map((row) => row.id)))
     .orderBy(asc(schema.courseVariantControls.courseVariantId), asc(schema.courseVariantControls.sequence));
-  // Strukna deltagare (PLAN.md steg 27) finns inte i paketet; deras bricka är släppt.
+  // Strukna deltagare (PLAN.md steg 27) finns inte i paketet; strykningen släpper brickan (`strikeEntryRow`) och deras
+  // kopplingar filtreras bort nedan.
   const entryRows = scopedEntries ?? await db.select(snapshotEntryColumns).from(schema.entries)
     .where(and(eq(schema.entries.raceId, raceId), isNull(schema.entries.struckAt)))
     .orderBy(asc(schema.entries.id));
@@ -218,6 +219,7 @@ export async function loadRaceSnapshot(db: DbExecutor, raceId: string, scope?: R
           : inUuids(schema.cardAssignments.entryId, scoped)
     ] : [])))
     .orderBy(asc(schema.cardAssignments.id));
+  const loadedEntryIds = new Set(entryRows.map((row) => row.id));
   const correctionRows = await db.select().from(schema.raceStationCorrections)
     .where(and(eq(schema.raceStationCorrections.raceId, raceId), isNull(schema.raceStationCorrections.removedAt)))
     .orderBy(asc(schema.raceStationCorrections.id));
@@ -313,7 +315,10 @@ export async function loadRaceSnapshot(db: DbExecutor, raceId: string, scope?: R
       ...(teamSprint.has(row.id) ? { teamSprint: teamSprint.get(row.id)! } : {}),
       ...(row.externalId ? { externalIdentity: { source: "iof" as const, externalId: row.externalId } } : {})
     })),
-    cardAssignments: assignmentRows.map((row) => ({
+    // Bara kopplingar till deltagare som finns i paketet (fel under SBN 2026-12-09): en struken deltagares släppta
+    // koppling står kvar i databasen (raderna tas aldrig bort) men pekar på någon som inte finns här, och paketets schema
+    // fäller då hela paketet. Brickan blir en okänd bricka för avläsningen, som för vilken ny bricka som helst.
+    cardAssignments: assignmentRows.filter((row) => loadedEntryIds.has(row.entryId)).map((row) => ({
       id: row.id,
       raceId: row.raceId,
       entryId: row.entryId,

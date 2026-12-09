@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { schema, type Database } from "@o-tid/database";
 import { StartCheckinOperationSchema, StartCheckinRosterResponseSchema, administratorForestWatchResponseSchema } from "@o-tid/contracts";
 import { buildForestWatchList, reportedStartAt, type AppliedStartObservation } from "@o-tid/domain";
@@ -141,6 +141,10 @@ export async function readAuthorizedStartCheckinRoster(tx: Tx, raceId: string, n
     if (!event) throw new Error("Loppets tävling saknas");
     const entries = await tx.select().from(schema.entries)
       .where(and(eq(schema.entries.raceId, race.id), isNull(schema.entries.struckAt))).limit(10_001);
+    // Strukna deltagare finns inte i rostern men deras avprickningar, resultat, avläsningar och (släppta) brickkopplingar står
+    // kvar. De hoppas över; bara en källa som inte hör till någon deltagare i loppet är korrupt data (fel under SBN 2026-12-09).
+    const struck = new Set((await tx.select({ id: schema.entries.id }).from(schema.entries)
+      .where(and(eq(schema.entries.raceId, race.id), isNotNull(schema.entries.struckAt))).limit(10_001)).map(row => row.id));
     const classes = await tx.select().from(schema.classes)
       .where(eq(schema.classes.raceId, race.id)).limit(1_001);
     const assignments = await tx.select().from(schema.cardAssignments)
@@ -173,9 +177,15 @@ export async function readAuthorizedStartCheckinRoster(tx: Tx, raceId: string, n
     }).from(schema.resultRevisions)
       .where(eq(schema.resultRevisions.raceId, race.id))
       .orderBy(asc(schema.resultRevisions.entryId), desc(schema.resultRevisions.revision)).limit(10_001);
-    if (entries.length > 10_000 || classes.length > 1_000 || assignments.length > 20_000 || operations.length > 100_000 ||
+    if (entries.length > 10_000 || struck.size > 10_000 || classes.length > 1_000 || assignments.length > 20_000 || operations.length > 100_000 ||
         devices.length > 1_000 || revisions.length > 10_000 || heads.length > 10_000) return { status: "too-large" as const };
     const entryIds = new Set(entries.map(e => e.id)), classById = new Map(classes.map(c => [c.id, c]));
+    /** I rostern: sant; struken: falskt (hoppas över); annars kastas `message` (källan hör inte till loppets deltagare). */
+    const inRoster = (entryId: string, message: string) => {
+      if (entryIds.has(entryId)) return true;
+      if (struck.has(entryId)) return false;
+      throw new Error(message);
+    };
     const deviceById = new Map(devices.map(d => [d.id, d]));
     const operationById = new Map(operations.map(o => [o.requestId, o]));
     const reviewed = await reviewedCheckinRequests(tx, race.id, operationById);
@@ -184,8 +194,9 @@ export async function readAuthorizedStartCheckinRoster(tx: Tx, raceId: string, n
     const reviewedByEntry = new Map<string, string[]>();
     const startObservations = new Map<string, AppliedStartObservation[]>();
     for (const operation of operations) {
+      if (!inRoster(operation.entryId, "Operativ källa utanför roster eller enhet")) continue;
       const receipt = validateStoredStartCheckinReceipt(operation), device = deviceById.get(operation.deviceId);
-      if (!entryIds.has(operation.entryId) || !device || device.actorAccountId !== operation.actorAccountId) throw new Error("Operativ källa utanför roster eller enhet");
+      if (!device || device.actorAccountId !== operation.actorAccountId) throw new Error("Operativ källa utanför roster eller enhet");
       const intent = StartCheckinOperationSchema.parse(operation.intent);
       if (!allowsStartCheckinSourceAction(device.role, intent.action)) throw new Error("Operationens funktion motsäger enheten");
       if (includeReportedStarts && receipt.effect.kind === "APPLIED") {
@@ -200,8 +211,9 @@ export async function readAuthorizedStartCheckinRoster(tx: Tx, raceId: string, n
       }
     }
     for (const revision of revisions) {
+      if (!inRoster(revision.entryId, "Avprickningsrevisionens källa saknas")) continue;
       const operation = operationById.get(revision.requestId);
-      if (!operation || !entryIds.has(revision.entryId)) throw new Error("Avprickningsrevisionens källa saknas");
+      if (!operation) throw new Error("Avprickningsrevisionens källa saknas");
       const receipt = validateStoredStartCheckinReceipt(operation), intent = StartCheckinOperationSchema.parse(operation.intent);
       if (receipt.effect.kind !== "APPLIED" || receipt.effect.revisionId !== revision.id || receipt.effect.revision !== revision.revision ||
           operation.entryId !== revision.entryId || intent.action.state !== revision.startState ||
@@ -214,11 +226,11 @@ export async function readAuthorizedStartCheckinRoster(tx: Tx, raceId: string, n
       .where(and(eq(schema.resultRevisions.raceId, race.id), inArray(schema.resultRevisions.cause,
         ["CARD_READOUT", "CLASS_CHANGE_RECALCULATION", "EXPLICIT_RECALCULATION", "UNKNOWN_READOUT_RESOLUTION",
           "SHORTENED_COURSE_CLASS_TRANSFER", "READOUT_REREAD"]))).limit(10_001);
-    const returned = new Set([...linkedReturns, ...technicalReturns].map(r => r.entryId));
-    if ([...returned].some(id => !entryIds.has(id))) throw new Error("Återkomstkälla utanför rostern");
+    const returned = new Set([...linkedReturns, ...technicalReturns].map(r => r.entryId)
+      .filter(id => inRoster(id, "Återkomstkälla utanför rostern")));
     const activeDns = new Set<string>(), decided = new Set<string>();
     for (const state of await resolveStoredResultHeadStates(tx, race.id, heads)) {
-      if (!entryIds.has(state.head.entryId)) throw new Error("Resultatkälla utanför rostern");
+      if (!inRoster(state.head.entryId, "Resultatkälla utanför rostern")) continue;
       if (state.state !== "ACTIVE_RESULT") continue;
       // Steg 35: ett gällande beslut utan avläsning (deltog utan tid, utom tävlan, brutit, disk, manuell tid) betyder att
       // arrangören vet var löparen är: löparen räknas som i mål, inte kvar i skogen.
@@ -227,7 +239,7 @@ export async function readAuthorizedStartCheckinRoster(tx: Tx, raceId: string, n
     }
     const cards = new Map<string, string[]>();
     for (const assignment of assignments) {
-      if (!entryIds.has(assignment.entryId)) throw new Error("Brickkoppling utanför rostern");
+      if (!inRoster(assignment.entryId, "Brickkoppling utanför rostern")) continue;
       cards.set(assignment.entryId, [...(cards.get(assignment.entryId) ?? []), assignment.cardNumber]);
     }
     const watch = new Map(buildForestWatchList(race.id, entries.map(entry => ({ raceId: race.id, entryId: entry.id,

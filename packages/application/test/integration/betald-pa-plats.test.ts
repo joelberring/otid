@@ -1,3 +1,4 @@
+import { RELATIVE_RACE_DATE as DAY, utcOn } from "./relative-race-day";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate } from "@o-tid/database";
@@ -42,10 +43,6 @@ type Proof = AccountProof & { raceId: string };
 async function enter(account: AccountProof, raceId: string): Promise<Proof> {
   const entered = await accountOnRace(db, { ...account, raceId });
   if (entered.status !== "authenticated") throw new Error(`Kom inte in i tävlingen: ${entered.status}`);
-  // Testerna kör med fast klocka på tävlingsdagen 2026-12-09; sessionerna utfärdas med verklig tid och backdateras så att de gäller då.
-  await pool.query(`begin; alter table user_account_session disable trigger user_account_session_immutable;
-    update user_account_session set issued_at = '2026-11-20T00:00:00Z', expires_at = '2026-12-20T00:00:00Z';
-    alter table user_account_session enable trigger user_account_session_immutable; commit;`);
   return { raceId, sessionToken: entered.sessionToken, csrfCookie: entered.csrfToken, csrfHeader: entered.csrfToken };
 }
 
@@ -54,7 +51,7 @@ async function setup() {
   const owner = await registerTestAccount(db, `agare.${suffix}`);
   const staff = await registerTestAccount(db, `funk.${suffix}`);
   const created = await createOrganizerEvent(db, { ...owner.proof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
-    readBody: async () => ({ formatVersion: 1, eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: "2026-12-09",
+    readBody: async () => ({ formatVersion: 1, eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: DAY,
       timeZone: "Europe/Stockholm", raceType: "STANDARD" }) });
   if (created.status !== "created") throw new Error("Tävlingen kunde inte skapas");
   const raceId = created.response.raceId;
@@ -75,7 +72,7 @@ async function setup() {
   const settings = (paidOnSite: boolean) => {
     const id = randomUUID();
     return saveRaceSettingsAsAdmin(db, { ...ownerRace, idempotencyKey: `race-settings:${id}`, request: { formatVersion: 1, requestId: id,
-      eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: "2026-12-09", raceType: "STANDARD", paidOnSite } });
+      eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: DAY, raceType: "STANDARD", paidOnSite } });
   };
   return { owner, staff, raceId, classId, ownerRace, staffRace, register, settings };
 }
@@ -94,7 +91,7 @@ describe("ADR-0170 tillägg 2026-12-01: betald på plats och tillagda i O-Tid", 
 
     // En deltagare från Eventor (som synkningen skriver den) och tävlingens Eventor-koppling.
     await pool.query(`insert into race_eventor_link (race_id, event_id, event_name, event_date, event_form, updated_at)
-      values ($1, '9001', 'Nattcup', '2026-12-09', 'INDIVIDUAL', now())`, [f.raceId]);
+      values ($1, '9001', 'Nattcup', $2, 'INDIVIDUAL', now())`, [f.raceId, DAY]);
     await pool.query(`insert into entry (race_id, class_id, given_name, family_name, organisation_name, external_source, external_id)
       values ($1, $2, 'Eva', 'Eventor', 'OK Test', 'eventor', '555')`, [f.raceId, f.classId]);
 
@@ -122,13 +119,13 @@ describe("ADR-0170 tillägg 2026-12-01: betald på plats och tillagda i O-Tid", 
 
     // Valet på: kryssa i ger tid och konto; samma kryss igen behåller första tiden; kryssa ur tömmer.
     expect((await f.settings(true)).status).toBe("saved");
-    const at = new Date("2026-12-09T17:10:00.000Z");
+    const at = utcOn(DAY, "17:10:00");
     const ticked = await setEntryPaidOnSiteAsAdmin(db, { ...f.ownerRace, entryId: late.response.entryId,
       request: { formatVersion: 1, paid: true } }, at);
     expect(ticked).toMatchObject({ status: "ok", response: { enabled: true,
       paidOnSite: { at: at.toISOString(), byName: `Arrangör ${f.owner.email.split("@")[0]}` } } });
     const again = await setEntryPaidOnSiteAsAdmin(db, { ...f.ownerRace, entryId: late.response.entryId,
-      request: { formatVersion: 1, paid: true } }, new Date("2026-12-09T18:00:00.000Z"));
+      request: { formatVersion: 1, paid: true } }, utcOn(DAY, "18:00:00"));
     expect(again.status === "ok" && again.response.paidOnSite?.at).toBe(at.toISOString());
     const read = await readEntryPaidOnSiteAsAdmin(db, { ...f.ownerRace, entryId: late.response.entryId });
     expect(read.status === "ok" && read.response.paidOnSite?.at).toBe(at.toISOString());

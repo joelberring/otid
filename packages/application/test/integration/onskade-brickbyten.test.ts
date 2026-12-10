@@ -1,3 +1,4 @@
+import { RELATIVE_RACE_DATE as DAY, addDays, utcOn } from "./relative-race-day";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, migrate } from "@o-tid/database";
@@ -37,10 +38,10 @@ afterAll(async () => {
   await admin.pool.end();
 });
 
-/** Tävlingsdagen 2026-12-09 kl 18 i Stockholm, dagen före och dagen efter. */
-const RACE_DAY = new Date("2026-12-09T17:00:00Z");
-const DAY_BEFORE = new Date("2026-12-08T10:00:00Z");
-const DAY_AFTER = new Date("2026-12-10T10:00:00Z");
+/** Tävlingsdagen (en vecka fram, `relative-race-day.ts`) kl 18 i Stockholm, dagen före och dagen efter. */
+const RACE_DAY = utcOn(DAY, "17:00:00");
+const DAY_BEFORE = utcOn(addDays(DAY, -1), "10:00:00");
+const DAY_AFTER = utcOn(addDays(DAY, 1), "10:00:00");
 
 type AccountProof = { sessionToken: string; csrfCookie: string; csrfHeader: string };
 type Proof = AccountProof & { raceId: string };
@@ -48,10 +49,6 @@ type Proof = AccountProof & { raceId: string };
 async function enter(account: AccountProof, raceId: string): Promise<Proof> {
   const entered = await accountOnRace(db, { ...account, raceId });
   if (entered.status !== "authenticated") throw new Error(`Kom inte in i tävlingen: ${entered.status}`);
-  // Testerna kör med fast klocka på tävlingsdagen 2026-12-09; sessionerna utfärdas med verklig tid och backdateras så att de gäller då.
-  await pool.query(`begin; alter table user_account_session disable trigger user_account_session_immutable;
-    update user_account_session set issued_at = '2026-11-20T00:00:00Z', expires_at = '2026-12-20T00:00:00Z';
-    alter table user_account_session enable trigger user_account_session_immutable; commit;`);
   return { raceId, sessionToken: entered.sessionToken, csrfCookie: entered.csrfToken, csrfHeader: entered.csrfToken };
 }
 
@@ -60,7 +57,7 @@ async function setup() {
   const owner = await registerTestAccount(db, `agare.${suffix}`);
   const staff = await registerTestAccount(db, `funk.${suffix}`);
   const created = await createOrganizerEvent(db, { ...owner.proof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
-    readBody: async () => ({ formatVersion: 1, eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: "2026-12-09",
+    readBody: async () => ({ formatVersion: 1, eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: DAY,
       timeZone: "Europe/Stockholm", raceType: "STANDARD" }) });
   if (created.status !== "created") throw new Error("Tävlingen kunde inte skapas");
   const raceId = created.response.raceId;
@@ -84,7 +81,7 @@ async function setup() {
   const settings = async (cardChangeWishes: boolean) => {
     const id = randomUUID();
     const saved = await saveRaceSettingsAsAdmin(db, { ...ownerRace, idempotencyKey: `race-settings:${id}`, request: { formatVersion: 1,
-      requestId: id, eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: "2026-12-09", raceType: "STANDARD", cardChangeWishes } });
+      requestId: id, eventName: `Nattcup ${suffix}`, raceName: "Etapp 1", raceDate: DAY, raceType: "STANDARD", cardChangeWishes } });
     expect(saved.status).toBe("saved");
   };
   const eventId = (await pool.query<{ event_id: string }>("select event_id from race where id = $1", [raceId])).rows[0]!.event_id;

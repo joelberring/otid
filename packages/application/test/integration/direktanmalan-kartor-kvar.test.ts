@@ -1,3 +1,4 @@
+import { RELATIVE_RACE_DATE as DAY, utcOn } from "./relative-race-day";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -25,7 +26,7 @@ const url = new URL(base);
 url.pathname = `/${databaseName}`;
 const { db, pool } = createDatabase(url.href);
 const fixture = (name: string) => readFileSync(new URL(`../../../../fixtures/iof/${name}`, import.meta.url));
-const NOW = new Date("2026-12-09T18:00:00.000Z");
+const NOW = utcOn(DAY, "18:00:00");
 
 beforeAll(async () => {
   await admin.pool.query(`CREATE DATABASE "${databaseName}"`);
@@ -46,14 +47,10 @@ async function race(): Promise<Proof> {
   if (account.status !== "authenticated") throw new Error("Kontot kunde inte skapas");
   const accountProof = { sessionToken: account.sessionToken, csrfCookie: account.csrfToken, csrfHeader: account.csrfToken };
   const created = await createOrganizerEvent(db, { ...accountProof, idempotencyKey: `organizer-event-create:${randomUUID()}`,
-    readBody: async () => ({ formatVersion: 1, eventName: "Nattcupen", raceName: "Natt", raceDate: "2026-12-09", timeZone: "Europe/Stockholm" }) });
+    readBody: async () => ({ formatVersion: 1, eventName: "Nattcupen", raceName: "Natt", raceDate: DAY, timeZone: "Europe/Stockholm" }) });
   if (created.status !== "created") throw new Error("Tävlingen kunde inte skapas");
   const entered = await accountOnRace(db, { ...accountProof, raceId: created.response.raceId });
   if (entered.status !== "authenticated") throw new Error("Kom inte in i tävlingen");
-  // Testerna kör med fast klocka på tävlingsdagen 2026-12-09; sessionerna utfärdas med verklig tid och backdateras så att de gäller då.
-  await pool.query(`begin; alter table user_account_session disable trigger user_account_session_immutable;
-    update user_account_session set issued_at = '2026-11-20T00:00:00Z', expires_at = '2026-12-20T00:00:00Z';
-    alter table user_account_session enable trigger user_account_session_immutable; commit;`);
   return { raceId: created.response.raceId, sessionToken: entered.sessionToken, csrfCookie: entered.csrfToken, csrfHeader: entered.csrfToken };
 }
 
@@ -78,7 +75,7 @@ function register(raceId: string, classId: string, givenName: string) {
 async function saveSettings(proof: Proof, patch: Record<string, unknown>) {
   const requestId = randomUUID();
   const saved = await saveRaceSettingsAsAdmin(db, { ...proof, idempotencyKey: `race-settings:${requestId}`, request: { formatVersion: 1, requestId,
-    eventName: "Nattcupen", raceName: "Natt", raceDate: "2026-12-09", raceType: "STANDARD", ...patch } }, NOW);
+    eventName: "Nattcupen", raceName: "Natt", raceDate: DAY, raceType: "STANDARD", ...patch } }, NOW);
   expect(saved.status).toBe("saved");
 }
 
@@ -93,7 +90,7 @@ async function forkedRace() {
   const h21 = await classId("H21");
   const requestId = randomUUID();
   const drawn = await commitStartDrawAsAdmin(db, { ...proof, idempotencyKey: `start-draw:${requestId}`, request: {
-    formatVersion: 1, requestId, seed: 61, firstStartTime: "2026-12-09T17:00:00.000Z", clubSeparation: false, confirmChanges: false,
+    formatVersion: 1, requestId, seed: 61, firstStartTime: utcOn(DAY, "17:00:00").toISOString(), clubSeparation: false, confirmChanges: false,
     classes: [{ classId: h21, method: "MINUTE", intervalMinutes: 1, vacancies: { kind: "COUNT", value: 2 } }] } });
   if (drawn.status !== "drawn") throw new Error(`Lottningen sparades inte: ${drawn.status}`);
   // En klass till på samma bana (delar banans kartor), utan löpare och utan lottning.

@@ -11,6 +11,8 @@ Playwright (`tests/e2e/fake-eventor.ts`).
 - `classes.xml` – `GET /api/eventclasses?eventId=47110`
 - `entries-1.xml` – `GET /api/entries?eventIds=47110&…` vid första importen
 - `entries-2.xml` – samma anrop senare: nytt bricknummer, klassbyte, struken och ny löpare
+- `entryfees.xml` – `GET /api/entryfees/events/47110` (avgifterna som anmälningarnas `EntryEntryFee` pekar på; strukturen är inte
+  provad mot riktiga Eventor)
 - `relay-*.xml` – stafett (`RelaySingleDay`) med lag och sträcklöpare
 - `competitors.xml` – `GET /api/export/cachedcompetitors?organisationIds=…&includePreselectedClasses=false` (löpardatabasen; sedan
   2026-12-01 med `&zip=true&version=3.0`, och testerna zippar då filen själva,

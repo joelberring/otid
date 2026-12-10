@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { EventorAdapterError } from "./errors";
 import {
-  parseEventorClasses, parseEventorEntries, parseEventorEvent, parseEventorEventList, parseEventorOrganisation,
-  type EventorClass, type EventorEntryList, type EventorEvent, type EventorOrganisation
+  parseEventorClasses, parseEventorEntries, parseEventorEntryFees, parseEventorEvent, parseEventorEventList, parseEventorOrganisation,
+  type EventorClass, type EventorEntryFee, type EventorEntryList, type EventorEvent, type EventorOrganisation
 } from "./parse";
 import { fail, MAX_XML_BYTES } from "./xml";
 import {
@@ -245,10 +245,14 @@ export function eventorClient(options: EventorClientOptions) {
       if (event.id !== eventId) fail("INVALID_XML");
       return event;
     },
+    /** Tävlingens avgifter (`/api/entryfees/events/{id}`); anmälningarna pekar på dem med `feeIds`. */
+    async entryFees(eventId: string): Promise<readonly EventorEntryFee[]> {
+      return parseEventorEntryFees((await get(`/api/entryfees/events/${id(eventId)}`)).xml);
+    },
     /** Klasser och anmälningar (med person, klubb och bricka) för en tävling. */
     async classesAndEntries(eventId: string): Promise<EventorClassesAndEntries> {
       const classes = await get(`/api/eventclasses?eventId=${id(eventId)}`);
-      const entries = await get(`/api/entries?eventIds=${id(eventId)}&includePersonElement=true&includeOrganisationElement=true`);
+      const entries = await get(`/api/entries?eventIds=${id(eventId)}&includePersonElement=true&includeOrganisationElement=true&includeEntryFees=true`);
       const parsedClasses = parseEventorClasses(classes.xml);
       const parsedEntries = parseEventorEntries(entries.xml);
       const classIds = new Set(parsedClasses.map((value) => value.id));

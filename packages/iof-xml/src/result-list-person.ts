@@ -6,6 +6,7 @@ import {
   canonicalUuidPattern, escapeXml, iofStatus, key, line, millisecondsToSeconds, normalizedUtcInstant, serializeCourse, validateCourse,
   validateMilliseconds, validateText
 } from "./result-list-xml";
+import { serializeFees, validateFees } from "./fees";
 
 const MAX_EXPECTED_CONTROLS = 256;
 
@@ -60,6 +61,7 @@ export function validateResult(
     issues.push(`${path}.cardNumber måste vara ett bricknummer`);
   }
   if (result.course !== undefined) validateCourse(result.course, `${path}.course`, issues);
+  validateFees(result.assignedFees, result.serviceRequests, path, issues);
   if (result.status !== "OK" && result.status !== "OVERTIME" && result.status !== "MP" &&
       result.status !== "DSQ" && result.status !== "DNF" &&
       result.status !== "OOC" && result.status !== "DNS") {
@@ -324,6 +326,8 @@ export function serializeResult(
   if (result.cardNumber !== undefined) {
     line(lines, base + 2, `<ControlCard punchingSystem="SI">${escapeXml(result.cardNumber)}</ControlCard>`);
   }
+  // IOF 3.0: AssignedFee och ServiceRequest sist i Result (PersonRaceResult/TeamMemberRaceResult).
+  serializeFees(lines, base + 2, result.assignedFees, result.serviceRequests);
   line(lines, base + 1, "</Result>");
   line(lines, base, team ? "</TeamMemberResult>" : "</PersonResult>");
 }

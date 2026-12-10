@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Påhittad anmälningslista med avgifter som i Eventors IOF XML 3.0-export: ordinarie, efteranmälan, hyrbricka och klassavgift. -->
+<EntryList xmlns="http://www.orienteering.org/datastandard/3.0" iofVersion="3.0" createTime="2026-08-30T08:00:00Z" creator="O-Tid fixture">
+  <Event><Name>O-Tid demotävling</Name></Event>
+  <PersonEntry>
+    <Id>fee-ada</Id>
+    <Person><Id>fee-person-ada</Id><Name><Family>Avgiftsson</Family><Given>Ada</Given></Name></Person>
+    <Organisation><Id>9101</Id><Name>OK Påhittet</Name></Organisation>
+    <ControlCard punchingSystem="SI">812001</ControlCard>
+    <Class><Id>class-h21</Id><Name>H21</Name><Fee><Id>9001</Id><Name>Ordinarie</Name><Amount currency="SEK">120</Amount></Fee></Class>
+    <AssignedFee>
+      <Fee><Id>9001</Id><Name>Ordinarie</Name><Amount currency="SEK">120</Amount><TaxableAmount currency="SEK">0</TaxableAmount></Fee>
+      <PaidAmount currency="SEK">0</PaidAmount>
+    </AssignedFee>
+  </PersonEntry>
+  <PersonEntry>
+    <Id>fee-bo</Id>
+    <Person><Id>fee-person-bo</Id><Name><Family>Kassör</Family><Given>Bo</Given></Name></Person>
+    <Organisation><Id>9101</Id><Name>OK Påhittet</Name></Organisation>
+    <Class><Id>class-h21</Id><Name>H21</Name></Class>
+    <AssignedFee>
+      <Fee><Id>9001</Id><Name>Ordinarie</Name><Amount currency="SEK">120</Amount></Fee>
+    </AssignedFee>
+    <AssignedFee>
+      <Fee type="Late"><Id>9002</Id><Name>Efteranmälan</Name><Amount currency="SEK">60</Amount></Fee>
+    </AssignedFee>
+    <ServiceRequest>
+      <Service><Id>9003</Id><Name>Hyrbricka</Name></Service>
+      <RequestedQuantity>1</RequestedQuantity>
+      <AssignedFee><Fee><Id>9004</Id><Name>Hyrbricka</Name><Amount currency="SEK">30</Amount></Fee></AssignedFee>
+    </ServiceRequest>
+  </PersonEntry>
+  <PersonEntry>
+    <Id>fee-cea</Id>
+    <Person><Id>fee-person-cea</Id><Name><Family>Faktura</Family><Given>Cea</Given></Name></Person>
+    <Organisation><Id>9102</Id><Name>IK Exempel</Name></Organisation>
+    <ControlCard punchingSystem="SI">812003</ControlCard>
+    <Class><Id>class-d21</Id><Name>D21</Name></Class>
+    <AssignedFee>
+      <Fee><Id>9005</Id><Name>Ordinarie ungdom</Name><Amount currency="SEK">70.50</Amount></Fee>
+      <PaidAmount currency="SEK">70.50</PaidAmount>
+    </AssignedFee>
+  </PersonEntry>
+</EntryList>

@@ -20,6 +20,7 @@ import { loadCourseVersionVariants } from "./course-variants";
 import { relayTeamResultsForExport } from "./relay-export";
 import { UUID_PATTERN, compareText, sha256Hex } from "./serialization";
 import { loadControlCodesOutOfOrder } from "./snapshot";
+import { iofFees, loadRaceFees } from "./race-fees";
 
 const MAX_CLASSES = 1_000;
 const MAX_RESULTS = 10_000;
@@ -309,6 +310,8 @@ async function projectIofResultList(tx: Transaction, raceId: string, options: { 
   const cardRows = !options.externalIds ? [] : await tx.select({ entryId: schema.cardAssignments.entryId, cardNumber: schema.cardAssignments.cardNumber })
     .from(schema.cardAssignments).where(and(eq(schema.cardAssignments.raceId, race.id), eq(schema.cardAssignments.active, true)));
   const cardByEntry = new Map(cardRows.map((row) => [row.entryId, row.cardNumber]));
+  // Fel efter SBN 2026-12-09: avgifterna (AssignedFee) som Eventor fakturerar efter; bara i arbetsytans export.
+  const fees = options.externalIds ? await loadRaceFees(tx, race.id) : undefined;
   const outOfOrder = await loadControlCodesOutOfOrder(tx, race.id);
   const resultsByClass = new Map<string, Array<IofResultListPersonResult & {
     internalEntryId: string;
@@ -375,7 +378,8 @@ async function projectIofResultList(tx: Transaction, raceId: string, options: { 
       ...(row.organisationName === null ? {} : { organisationName: row.organisationName }),
       ...(card && /^[1-9][0-9]{0,31}$/.test(card) ? { cardNumber: card } : {}),
       // Gafflad klass: löparens variant som egen bana ("Lång-AC") med banans längd och stigning.
-      ...(course ? { course } : {})
+      ...(course ? { course } : {}),
+      ...(fees ? iofFees(fees.entries.get(row.entryId), fees.settings.currency) : {})
     };
     // Steg 35: "Deltog utan tid" (NT) har ingen egen IOF 3.0-status. Den exporteras som NotCompeting utan tid och
     // sträcktider: löparen deltog men placeras inte. (Finished betyder "inte kontrollerad ännu" och passar inte i en
@@ -433,7 +437,8 @@ async function projectIofResultList(tx: Transaction, raceId: string, options: { 
     void internalCourseVersionId; void internalSortStatus;
     return [internalEntryId, result as IofResultListPersonResult] as const;
   }));
-  const teamResultsByClass = await relayTeamResultsForExport(tx, race.id, personByEntry);
+  const teamResultsByClass = await relayTeamResultsForExport(tx, race.id, personByEntry,
+    fees ? (teamId) => iofFees(fees.teams.get(teamId), fees.settings.currency) : undefined);
   const classesWithInternalIds = classIds.map((classId) => {
     const raceClass = classById.get(classId);
     if (!raceClass) throw new StoredResultListConflict("Historisk resultatklass saknas");

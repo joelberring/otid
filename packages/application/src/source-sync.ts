@@ -15,6 +15,7 @@ import { applyCourseFile, applyEventor, assessCourseFile, assessEventor, SourceS
 import type { CourseFileAction, CourseFileProjection, CurrentState, EventorAction, EventorProjection, PlannedRow, SourceDiff, SourceProjection } from "./source-sync-model";
 import { loadCurrentState, readOutByClass } from "./source-sync-state";
 import { sha256Hex } from "./serialization";
+import { applyEventorFees } from "./race-fees-import";
 
 /**
  * Läsa in igen med skillnader (ADR-0170 beslut 4, PLAN.md steg 14): "Uppdatera från Eventor"
@@ -118,15 +119,19 @@ export async function previewEventorSyncAsAdmin(db: Database, input: Authenticat
   let event;
   try { event = await client.client.event(link.eventId); }
   catch (error) { return { status: "eventor", outcome: upstreamOutcome(error) }; }
+  // Migration 0163: tävlingens avgiftslista. Svarar Eventor inte på den hämtas anmälningarna ändå; projektionen säger då att
+  // avgifterna saknas (`entryFeesUnavailable`) och uppdateringen ändrar inga avgifter. Avgiftsöversikten visar det.
+  const fees = await client.client.entryFees(link.eventId).then(list => ({ list }), (error: unknown) => ({ error: upstreamOutcome(error) }));
   const projection: EventorProjection = { kind: "EVENTOR",
     event: { id: event.id, name: event.name, date: event.date, clock: event.clock ?? null, form: event.form },
     classes: fetched.classes.map(row => ({ id: row.id, name: row.name, cancelled: row.cancelled })),
     entries: fetched.entries.entries.map(entry => ({ id: entry.id, classId: entry.classId, givenName: entry.givenName,
       familyName: entry.familyName, club: entry.club?.name ?? null, cardNumber: entry.cardNumber ?? null,
-      personId: entry.personId ?? null, clubId: entry.club?.id ?? null })),
+      personId: entry.personId ?? null, clubId: entry.club?.id ?? null, ...(entry.feeIds ? { feeIds: entry.feeIds } : {}) })),
     teams: fetched.entries.teams.map(team => ({ id: team.id, classId: team.classId, name: team.name, club: team.club?.name ?? null,
       runners: team.runners.map(runner => ({ leg: runner.leg, givenName: runner.givenName ?? null, familyName: runner.familyName ?? null,
-        club: runner.club?.name ?? null, cardNumber: runner.cardNumber ?? null })) })) };
+        club: runner.club?.name ?? null, cardNumber: runner.cardNumber ?? null })), ...(team.feeIds ? { feeIds: team.feeIds } : {}) })),
+    ...("list" in fees ? { entryFees: fees.list } : { entryFeesUnavailable: true as const }) };
   return preview(db, input, "EVENTOR", projection, { originalXml: null, fileName: null, sourceName: event.name }, now);
 }
 
@@ -236,6 +241,8 @@ export async function applySyncAsAdmin(db: Database, input: Authentication & { i
       const recalculatedCount = projection.kind === "EVENTOR"
         ? await applyEventor(tx, applyInput, projection, rows, diff.links, assessment)
         : await applyCourseFile(tx, applyInput, projection, rows as unknown as PlannedRow<CourseFileAction>[], diff.links, assessment);
+      // Migration 0163: Eventors avgifter för anmälningarna som finns i tävlingen efter uppdateringen.
+      if (projection.kind === "EVENTOR") await applyEventorFees(tx, input.raceId, projection, now);
       const response = syncApplyResponseSchema.parse({ formatVersion: 1, replayed: false, requestId: intent.requestId, raceId: input.raceId,
         source: snapshot.source, snapshotId: snapshot.id, request: intent, appliedRows: rows.length, recalculatedCount,
         snapshotVersionAfter: applyInput.snapshotVersionAfter, appliedAt: now.toISOString() });

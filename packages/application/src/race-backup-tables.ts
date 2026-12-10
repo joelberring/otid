@@ -41,6 +41,10 @@ export const RACE_BACKUP_TABLES: readonly BackupTable[] = [
   raceTable("team"),
   raceTable("entry"),
   raceTable("card_assignment"),
+  // Migration 0163: avgifterna till resultatfilen (Eventor fakturerar efter dem) och inställningarna för avgifter i O-Tid.
+  raceTable("entry_fee"),
+  raceTable("class_fee"),
+  raceTable("race_fee_setting"),
   raceTable("start_draw_request"),
   raceTable("start_draw_class"),
   { name: "start_draw_slot", scope: raceId => sql`(t.draw_id, t.class_id) in (select draw_id, class_id from start_draw_class

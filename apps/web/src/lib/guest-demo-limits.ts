@@ -18,7 +18,9 @@ const BLOCKED: Readonly<Partial<Record<RaceAdministratorAction["kind"], readonly
   "race-map": ["PUT", "DELETE"], "race-map-source": ["POST", "PATCH", "DELETE"], "race-map-georeference": "ALL",
   "party-logo": "ALL",
   eventor: "ALL", "eventor-events": "ALL", "eventor-event": "ALL", "eventor-test": "ALL", "eventor-sync-preview": "ALL",
-  "runner-database": "ALL", "runner-search": "ALL", radio: ["PUT"], "radio-fetch": "ALL"
+  "runner-database": "ALL", "runner-search": "ALL", radio: ["PUT"], "radio-fetch": "ALL",
+  // Avgifterna: en fil från en okänd besökare och Eventor (migration 0163).
+  "fees-file": "ALL", fees: ["POST"]
 };
 
 /** Får ett gästkonto göra åtgärden med metoden? */

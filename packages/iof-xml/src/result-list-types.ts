@@ -1,4 +1,6 @@
 /** IOF XML 3.0 ResultList: projektionen som `serializeIofResultList` skriver, och felet när den är ogiltig. */
+import type { IofAssignedFee, IofServiceRequest } from "./fees";
+
 export type IofResultListStatus = "OK" | "OVERTIME" | "MP" | "DSQ" | "DNF" | "OOC" | "DNS";
 
 export interface IofResultListExpectedControl {
@@ -44,6 +46,9 @@ interface IofResultListPersonResultBase {
   readonly cardNumber?: string;
   /** Löparens bana: varianten i en gafflad klass med banans längd och stigning. */
   readonly course?: IofResultListCourse;
+  /** Avgifterna som Eventor fakturerar efter (AssignedFee och ServiceRequest i Result, efter ControlCard). */
+  readonly assignedFees?: readonly IofAssignedFee[];
+  readonly serviceRequests?: readonly IofServiceRequest[];
 }
 
 export interface IofResultListEvaluatedPersonResult extends IofResultListPersonResultBase {
@@ -126,6 +131,9 @@ export interface IofResultListTeamResult {
   readonly position?: number;
   readonly timeBehindMs?: number;
   readonly members: readonly IofResultListTeamMemberResult[];
+  /** Lagets egna avgifter (efter TeamMemberResult). */
+  readonly assignedFees?: readonly IofAssignedFee[];
+  readonly serviceRequests?: readonly IofServiceRequest[];
 }
 
 export interface IofResultListClass {

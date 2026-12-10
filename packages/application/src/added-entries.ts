@@ -10,8 +10,8 @@ import { UUID_PATTERN as uuid } from "./serialization";
 
 /**
  * ADR-0170 tillägg 2026-12-01 (ägaren: «kunna kryssa i betalt på plats och kunna få en lista vilka som lagts in manuellt och
- * när (och av vem)»). Avgifterna faktureras i Eventor och O-Tid sparar inga avgifter. Den som lagts till i O-Tid finns inte i
- * Eventor och faktureras efteråt; listan "Tillagda i O-Tid" är underlaget.
+ * när (och av vem)»). Avgifterna faktureras i Eventor efter resultatfilen (migration 0163, `race-fees.ts`: den som lagts till i O-Tid
+ * får klassens avgift där). Den som lagts till i O-Tid finns inte i Eventor; listan "Tillagda i O-Tid" visar vilka.
  *
  * Tillagd i O-Tid = deltagaren saknar externt id (Eventor eller en inläst IOF-fil) och hör inte till ett inläst lag. En deltagare
  * från Eventor som ändrats för hand står alltså inte här. Hur och av vem läses ur journalerna som redan skrivs när deltagaren

@@ -2,13 +2,13 @@ import { plural } from "./plural";
 
 /**
  * ADR-0170 tillägg 2026-12-01: "Betald på plats" i deltagarkortet och efteranmälan, tävlingens val "Betalning på plats" och
- * listan "Tillagda i O-Tid" (underlag för fakturering). Avgifterna faktureras i Eventor; O-Tid sparar inga belopp.
+ * listan "Tillagda i O-Tid" (för fakturering). Avgifterna faktureras i Eventor efter resultatfilen (`race-fees-sv.ts`).
  */
 export const paidOnSiteSv = {
   settingTitle: "Betalning på plats",
   settingLabel: "Betalning på plats",
-  settingHelp: "Visar rutan «Betald på plats» i deltagarkortet och vid efteranmälan. O-Tid sparar inga avgifter: de faktureras i Eventor, " +
-    "och listan «Tillagda i O-Tid» under Resultat är grunden för att fakturera dem som lagts till här.",
+  settingHelp: "Visar rutan «Betald på plats» i deltagarkortet och vid efteranmälan. En ikryssad deltagares avgifter skrivs som betalda " +
+    "i resultatfilen, som Eventor fakturerar efter (Resultat → Avgifter till Eventor).",
   settingOn: "Betalning på plats är på.",
   settingOff: "Betalning på plats är av.",
   settingFailed: "Valet kunde inte sparas. Försök igen.",

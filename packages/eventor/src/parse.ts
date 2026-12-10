@@ -6,7 +6,8 @@ import {
 /**
  * Eventors API-format → O-Tids projektion vid adaptergränsen (AGENTS.md: externa format
  * mappas här). Bara fälten som tävlingen behöver läses: namn, klubb, klass, bricka och
- * Eventors id:n som extern identitet. Födelsedatum, adresser och avgifter lämnas.
+ * Eventors id:n som extern identitet. Födelsedatum och adresser lämnas. Avgifterna (anmälans `EntryEntryFee` och
+ * tävlingens `EntryFeeList`) läses sedan felet efter Stockholm by Night 2026-12-09: Eventor fakturerar efter resultatfilen.
  */
 
 export interface EventorOrganisation {
@@ -48,6 +49,22 @@ export interface EventorEntry {
   readonly club?: EventorClub;
   /** SPORTident-brickans nummer; saknas om löparen inte angett bricka. */
   readonly cardNumber?: string;
+  /** Anmälans avgifter (`EntryEntryFee/EntryFeeId`), i Eventors ordning. Beloppen står i `EntryFeeList`. */
+  readonly feeIds?: readonly string[];
+}
+
+/**
+ * En avgift i tävlingens `EntryFeeList` (`GET /api/entryfees/events/{id}`). Strukturen är tolkad ur Eventors äldre format
+ * (som `EntryEntryFee`) och inte provad mot riktiga Eventor: `EntryFeeId`, `Name`, `Amount` (med `currency`) och
+ * `valueOperator="percent"` för en procentavgift. Efteranmälan känns igen på `type`/namnet.
+ */
+export interface EventorEntryFee {
+  readonly id: string;
+  readonly name: string;
+  readonly amountMinor?: number;
+  readonly percentage?: number;
+  readonly currency?: string;
+  readonly late: boolean;
 }
 
 export interface EventorTeamRunner {
@@ -66,6 +83,7 @@ export interface EventorTeamEntry {
   readonly name: string;
   readonly club?: EventorClub;
   readonly runners: readonly EventorTeamRunner[];
+  readonly feeIds?: readonly string[];
 }
 
 export interface EventorEntryList {
@@ -185,6 +203,15 @@ function entryClassId(entry: XmlRecord): string {
   return externalId(first?.EventClassId);
 }
 
+/** `EntryEntryFee` (eller `EntryFee`) med `EntryFeeId`, i `sequence`-ordning. */
+function feeIds(entry: XmlRecord): string[] {
+  const rows = [...many(entry.EntryEntryFee), ...many(entry.EntryFee)].map((raw, index) => {
+    const row = record(raw);
+    return { id: optionalExternalId(row?.EntryFeeId), order: Number(attribute(row, "sequence") ?? index + 1) };
+  }).filter((row): row is { id: string; order: number } => !!row.id).sort((left, right) => left.order - right.order);
+  return [...new Set(rows.map(row => row.id))];
+}
+
 function individual(entry: XmlRecord, id: string): EventorEntry {
   const competitor = record(many(entry.Competitor)[0]);
   if (!competitor) fail("INVALID_XML");
@@ -194,8 +221,9 @@ function individual(entry: XmlRecord, id: string): EventorEntry {
   const personId = optionalExternalId(person?.PersonId) ?? optionalExternalId(competitor.PersonId);
   const organisation = club(competitor);
   const cardNumber = siCard(competitor);
+  const fees = feeIds(entry);
   return { id, classId: entryClassId(entry), ...(personId ? { personId } : {}), ...name,
-    ...(organisation ? { club: organisation } : {}), ...(cardNumber ? { cardNumber } : {}) };
+    ...(organisation ? { club: organisation } : {}), ...(cardNumber ? { cardNumber } : {}), ...(fees.length > 0 ? { feeIds: fees } : {}) };
 }
 
 function team(entry: XmlRecord, id: string): EventorTeamEntry {
@@ -214,7 +242,9 @@ function team(entry: XmlRecord, id: string): EventorTeamEntry {
       ...(cardNumber ? { cardNumber } : {}) };
   }).sort((left, right) => left.leg - right.leg);
   if (new Set(runners.map((runner) => runner.leg)).size !== runners.length) fail("INVALID_XML");
-  return { id, classId: entryClassId(entry), name: displayText(entry.TeamName), ...(organisation ? { club: organisation } : {}), runners };
+  const fees = feeIds(entry);
+  return { id, classId: entryClassId(entry), name: displayText(entry.TeamName), ...(organisation ? { club: organisation } : {}), runners,
+    ...(fees.length > 0 ? { feeIds: fees } : {}) };
 }
 
 /** Anmälningarna: individuella (`Competitor`) och lag (`TeamName` + `TeamCompetitor`). */
@@ -235,4 +265,25 @@ export function parseEventorEntries(xml: string): EventorEntryList {
     else entries.push(individual(entry, id));
   }
   return { entries, teams };
+}
+
+/** Tävlingens avgifter. En avgift utan id eller namn, eller med ett belopp som inte är ett tal, hoppas över. */
+export function parseEventorEntryFees(xml: string): readonly EventorEntryFee[] {
+  const root = parseDocument(xml, "EntryFeeList");
+  const fees: EventorEntryFee[] = [];
+  for (const raw of many(root.EntryFee)) {
+    const fee = record(raw);
+    const id = optionalExternalId(fee?.EntryFeeId);
+    const name = optionalDisplayText(fee?.Name);
+    if (!fee || !id || !name) continue;
+    const amountText = textOf(fee.Amount)?.trim().replace(",", ".");
+    if (!amountText || !/^-?\d{1,9}(?:\.\d{1,6})?$/.test(amountText)) continue;
+    const percent = (attribute(fee, "valueOperator") ?? "").toLowerCase() === "percent";
+    const currency = attribute(fee.Amount, "currency");
+    const late = /late/i.test(attribute(fee, "type") ?? "") || /efteranm|late/i.test(name);
+    fees.push({ id, name: name.slice(0, 120), ...(percent ? { percentage: Number(amountText) } : { amountMinor: Math.round(Number(amountText) * 100) }),
+      ...(currency && /^[A-Z]{3}$/.test(currency) ? { currency } : {}), late });
+    if (fees.length > MAX_CLASSES) fail("RESPONSE_TOO_LARGE");
+  }
+  return fees;
 }

@@ -119,6 +119,25 @@ Avgifterna faktureras i Eventor och O-Tid sparar fortfarande inga avgifter eller
   utan konto. Struken och Ej start visas; CSV med `toCsv`. Efteranmälan i Sekretariatet och «Ny deltagare» under Deltagare går
   genom samma tjänst och skiljs inte åt. («Underlag» är förbjudet ord i arbetsytans texter, därav «för fakturering».)
 
+Tillägg 2026-12-10 (avgifter till Eventor; fel efter Stockholm by Night 2026-12-09: alla klubbar fick 0 kr eftersom Eventor
+fakturerar efter resultatfilens `AssignedFee` och O-Tid inte skrev några). Ersätter «O-Tid sparar inga avgifter» i tillägget
+2026-12-01.
+- Lagring (migration 0163, bara tillägg): `entry_fee` (källans avgifter per anmälan eller lag i källans ordning, belopp i ören,
+  Eventors avgifts-id, tjänster som hyrbricka), `class_fee` (klassens belopp för anmälningar i O-Tid och klassens `Fee` ur en
+  fil), `race_fee_setting` (påslag och avgift per hyrbricka). Alla följer med i säkerhetskopian.
+- Källor: IOF EntryList (`AssignedFee`, `ServiceRequest`, `Class/Fee`; en lista utan avgifter ändrar inga avgifter) och Eventors
+  API (`includeEntryFees=true` och `/api/entryfees/events/{id}`; formatet är en tolkning, inte provat mot riktiga Eventor; svarar
+  Eventor inte på avgiftslistan hämtas anmälningarna ändå och projektionen säger `entryFeesUnavailable`).
+- Anmälan i O-Tid: klassens belopp, annars förvalet (vanligaste ordinarie avgiften i klassen, klassens Fee, vanligaste i
+  tävlingen) plus påslaget som egen efteranmälningsavgift. Källanmälan utan avgifter får förvalet utan påslag och markeras.
+  Hyrbricka (`is_rental`) läggs till om källan inte redan har en. «Betald på plats» = PaidAmount lika med beloppet.
+- Resultatfilen (bara arbetsytans, aldrig den publika): `AssignedFee`/`ServiceRequest` sist i `Result` och efter lagets
+  `TeamMemberResult`, validerad mot IOF.xsd med xmllint. Strukna finns inte i filen och faktureras inte; Ej start finns och
+  faktureras. Återbud (struken efter stoppet) finns inte i filen – öppen fråga till ägaren.
+- Resultat → Efterarbete → «Avgifter till Eventor»: summor per klubb och totalt för dem i filen, per deltagare, och att hämta
+  avgifterna i efterhand (sparade anmälningslistor och senaste Eventor-uppdateringen, direkt från Eventor, eller en ny fil där
+  bara avgifterna läses). Inställningar → Anmälningsstopp och betalning → «Avgifter för anmälningar i O-Tid».
+
 Tillägg 2026-12-05 (avanmälda före tävlingen; ägaren 2026-11-30: «den som avanmäler sig före ordinarie anmälningsstopp ska
 strykas helt, inte visas som ej start; avgörs av när O-Tid ser avanmälan», 2026-12-05: «vill inte att de ska synas i
 resultatlistor innan tävlingen är genomförd och inte sen heller», «stryka löpare per löpare som är avanmälda innan tävlingsdag»,

@@ -38,6 +38,7 @@ import { loadRelayClassConfigs } from "./relay-model";
 import { recomputeRelayStarts } from "./relay-sync";
 import { planNewRelayTeamVariants } from "./relay-variants";
 import { assignCard, CardInUseError, linkUnresolvedReadouts } from "./card-assignment";
+import { applyEntryListFees } from "./race-fees-import";
 import { applyCourseDataAfterReadout, assertEntryListChanges, CourseFileSyncRequiredError, entryListChanges, EntryListChangesError,
   raceHasRun } from "./import-iof-guard";
 
@@ -395,10 +396,13 @@ async function applyParsedImport(tx: DbExecutor, raceId: string, parsed: IofImpo
     const linked = await importEntries(tx, raceId, parsed, context.actorAccountId);
     const teams = await importRelayTeams(tx, raceId, parsed);
     await assertRaceClassCapacities(tx, raceId);
+    // Fel efter SBN 2026-12-09: anmälningarnas avgifter (AssignedFee) till resultatfilen som Eventor fakturerar efter.
+    const fees = await applyEntryListFees(tx, raceId, parsed, context.now);
     const cards = changes.filter(change => change.field === "CARD").length;
     return { snapshotChanged: true, report: {
       kind: parsed.kind,
       warnings: [...parsed.warnings, ...teams.warnings, ...(cards > 0 ? [`${cards} brickbyten sparades`] : []),
+        ...(fees.fees > 0 ? [`${fees.fees} avgifter sparades för ${fees.matched} anmälningar`] : []),
         ...(linked > 0 ? [`${linked} avläsningar som redan fanns kopplades och räknades`] : [])],
       imported: { entries: parsed.entries.length, ...(parsed.teams.length > 0 ? { teams: teams.imported } : {}) }
     } };

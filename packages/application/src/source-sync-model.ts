@@ -1,5 +1,6 @@
 import type { SyncRow } from "@o-tid/contracts";
 import type { CourseDataImport } from "@o-tid/iof-xml";
+import type { EventorEntryFee } from "@o-tid/eventor";
 import { sha256Hex } from "./serialization";
 
 /**
@@ -17,10 +18,18 @@ export interface EventorProjection {
   readonly entries: readonly { readonly id: string; readonly classId: string; readonly givenName: string; readonly familyName: string;
     readonly club: string | null; readonly cardNumber: string | null;
     /** Eventors person- och klubb-id (PLAN.md steg 25); saknas i förhandsvisningar sparade före steg 25. */
-    readonly personId?: string | null; readonly clubId?: string | null }[];
+    readonly personId?: string | null; readonly clubId?: string | null;
+    /** Anmälans avgifter (Eventors avgifts-id, migration 0163); saknas i projektioner från före avgifterna. */
+    readonly feeIds?: readonly string[] }[];
   readonly teams: readonly { readonly id: string; readonly classId: string; readonly name: string; readonly club: string | null;
     readonly runners: readonly { readonly leg: number; readonly givenName: string | null; readonly familyName: string | null;
-      readonly club: string | null; readonly cardNumber: string | null }[] }[];
+      readonly club: string | null; readonly cardNumber: string | null }[]; readonly feeIds?: readonly string[] }[];
+  /**
+   * Tävlingens avgifter (`/api/entryfees/events/{id}`). Saknas = inte hämtade (projektion från före avgifterna, eller Eventor
+   * svarade inte på avgiftslistan, se `entryFeesUnavailable`); då ändrar uppdateringen inga avgifter.
+   */
+  readonly entryFees?: readonly EventorEntryFee[];
+  readonly entryFeesUnavailable?: true;
 }
 
 export interface CourseFileProjection {

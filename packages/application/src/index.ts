@@ -189,6 +189,7 @@ export { listCardChangeWishesAsAdmin, readCardChangeWishInfo, setCardChangeWishD
 export { savePublicParticipantRoute, type PublicRouteUploadResult } from "./public-route-upload";
 export { previewSelfRegistrationCleanupAsAdmin, strikeSelfRegisteredAsAdmin } from "./self-registration-cleanup";
 export { listAddedEntriesAsAdmin, readEntryPaidOnSiteAsAdmin, setEntryPaidOnSiteAsAdmin } from "./added-entries";
+export { fetchRaceFeesAsAdmin, getRaceFeesAsAdmin, importRaceFeesFromEntryListAsAdmin, saveRaceFeeSettingsAsAdmin } from "./race-fees-admin";
 export { decideWithdrawnBeforeRaceAsAdmin, listLateWithdrawalsAsAdmin, listWithdrawnBeforeRaceAsAdmin } from "./withdrawn-entries";
 export * from "./readout-placement";
 export * from "./training-group-access";

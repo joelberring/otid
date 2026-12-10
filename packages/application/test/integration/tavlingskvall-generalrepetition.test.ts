@@ -111,7 +111,10 @@ async function race(accountProof: Awaited<ReturnType<typeof account>>, name: str
   if (entered.status !== "authenticated") throw new Error("Kom inte in i tävlingen");
   const proof = { raceId, sessionToken: entered.sessionToken, csrfCookie: entered.csrfToken, csrfHeader: entered.csrfToken };
   for (const file of ["course-data-forked.xml", "entry-list-forked.xml", "course-assignment-forked.xml"]) {
-    const result = await importIofXmlAsAdmin(db, { ...proof, idempotencyKey: `iof-import:${randomUUID()}`, xmlBytes: fixture(file) });
+    // Fel efter SBN 2026-12-09: anmälningslistan har avgifter som i Eventors export (påhittat avgifts-id).
+    const xmlBytes = file !== "entry-list-forked.xml" ? fixture(file) : Buffer.from(fixture(file).toString("utf8").replaceAll("</PersonEntry>",
+      '<AssignedFee><Fee><Id>7001</Id><Name>Ordinarie</Name><Amount currency="SEK">110</Amount></Fee></AssignedFee></PersonEntry>'));
+    const result = await importIofXmlAsAdmin(db, { ...proof, idempotencyKey: `iof-import:${randomUUID()}`, xmlBytes });
     if (result.status !== "stored") throw new Error(`Importen misslyckades: ${result.status}`);
   }
   return proof;
@@ -259,9 +262,21 @@ async function everyReadPath(proof: Proof, functionary: Proof, hidden: readonly 
   if (meos.status === "exported") absent("MeOS-filen", meos.xml);
   const iof = await exportIofResultListAsAdmin(db, { raceId: proof.raceId, sessionToken: proof.sessionToken });
   expect(iof.status, "resultatexporten").toBe("ok");
-  if (iof.status === "ok") absent("resultatexporten", new TextDecoder().decode(iof.bytes));
+  if (iof.status === "ok") {
+    const xml = new TextDecoder().decode(iof.bytes);
+    absent("resultatexporten", xml);
+    // Fel efter SBN 2026-12-09: Eventor fakturerar efter resultatfilen, så varje deltagare i filen (inga strukna) har en avgift,
+    // också efteranmälda, direktanmälda och nya ur okända brickor (klassens avgift).
+    const people = xml.split("<PersonResult>").slice(1);
+    expect(people.length, "deltagare i resultatfilen").toBeGreaterThan(0);
+    expect(people.filter(person => !/<AssignedFee>[\s\S]*<Amount currency="SEK">[1-9]/.test(person))
+      .map(person => /<Given>([^<]*)<\/Given>/.exec(person)?.[1]), "deltagare utan avgift i resultatfilen").toEqual([]);
+  }
   const publicIof = await exportPublicIofResultList(db, proof.raceId);
-  if (publicIof.status === "ok") absent("den publika resultatfilen", new TextDecoder().decode(publicIof.bytes));
+  if (publicIof.status === "ok") {
+    absent("den publika resultatfilen", new TextDecoder().decode(publicIof.bytes));
+    expect(new TextDecoder().decode(publicIof.bytes), "den publika resultatfilen har inga avgifter").not.toContain("AssignedFee");
+  }
 
   // Fastställandet.
   const finalization = ok("fastställandeunderlaget", await listResultFinalizationCandidatesAsAdmin(db, proof));

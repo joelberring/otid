@@ -34,6 +34,7 @@ import { logServerError } from "./server-error-log";
 import { handlePartyRoute } from "./race-administrator-routes-party";
 import { handleBingoRoute } from "./race-administrator-routes-bingo";
 import { handleMastermindRoute } from "./race-administrator-routes-mastermind";
+import { handleFeesRoute } from "./race-administrator-routes-fees";
 import { courseSettingRequirementFor, principalAllows, raceRoleFor } from "./race-roles";
 import { courseSettingAllows } from "@o-tid/application";
 import { UUID_PATTERN as uuid } from "@o-tid/contracts";
@@ -153,7 +154,7 @@ async function dispatchRaceAdministratorRoute(context: RaceAdministratorRouteCon
     await handleEntryRoute(context) ?? await handleVariantRoute(context) ?? await handleRelayRoute(context) ?? await handleSourceRoute(context) ??
     await handleMapRoute(context) ?? await handleRouteChoiceRoute(context) ?? await handleCourseSettingRoute(context) ?? await handlePeopleRoute(context) ?? await handlePublicationRoute(context) ?? await handleRadioRoute(context) ??
     await handleCompetitionRoute(context) ?? await handleRemovalRoute(context) ?? await handleCorrectionRoute(context) ??
-    await handlePartyRoute(context) ?? await handleBingoRoute(context) ?? await handleMastermindRoute(context) ??
+    await handlePartyRoute(context) ?? await handleBingoRoute(context) ?? await handleMastermindRoute(context) ?? await handleFeesRoute(context) ??
     (action.kind === "race-settings"
       ? await idempotentWrite(context, "race-settings", raceSettingsRequestSchema, raceSettingsResponseSchema, dependencies.raceSettings) : undefined) ??
     failure(500, "INTERNAL_ERROR");
@@ -203,7 +204,7 @@ const ROUTE_METHODS: Readonly<Partial<Record<Action["kind"], readonly string[]>>
   "entry-removal": ["POST"], "class-removal": ["POST"], "course-removal": ["POST"], "race-corrections-preview": ["POST"],
   "readout-reread": ["POST"], "readout-reread-preview": ["POST"], bingo: ["GET", "PUT"], mastermind: ["GET", "POST", "PUT"],
   "added-entries": ["GET"], "entry-paid-on-site": ["GET", "PUT"], "withdrawn-before-race": ["GET", "POST"], "late-withdrawals": ["GET"],
-  "card-change-wishes": ["GET", "PUT"]
+  "card-change-wishes": ["GET", "PUT"], fees: ["GET", "PUT", "POST"], "fees-file": ["POST"]
 };
 
 function allowedMethods(action: Action): string[] {

@@ -40,6 +40,9 @@ import {
 import { readCourseData, type CourseDataImport } from "./course-data";
 import { isCourseDataV2, readCourseDataV2 } from "./course-data-v2";
 import { readCourseLayoutXml, type CourseLayoutImport } from "./course-layout";
+import { readAssignedFees, readClassFees, readServiceRequests, type IofAssignedFee, type IofFee, type IofServiceRequest } from "./fees";
+
+export { formatAmount, type IofAssignedFee, type IofFee, type IofFeeType, type IofServiceRequest } from "./fees";
 
 export { IofValidationError, decodeIofXml } from "./xml";
 export type {
@@ -63,6 +66,9 @@ export interface EntryImport {
   readonly className: string;
   readonly cardNumber?: string;
   readonly fixedStartTime?: string;
+  /** Avgifterna (`AssignedFee`) och tjänsterna (`ServiceRequest`, t.ex. hyrbricka) som Eventor satt på anmälan. */
+  readonly fees?: readonly IofAssignedFee[];
+  readonly services?: readonly IofServiceRequest[];
 }
 
 /** Steg 48: en lagmedlem i IOF `TeamEntry` (`TeamEntryPerson` med `Leg` och `LegOrder`). */
@@ -73,6 +79,7 @@ export interface TeamMemberEntryImport {
   readonly familyName: string;
   readonly organisationName?: string;
   readonly cardNumber?: string;
+  readonly fees?: readonly IofAssignedFee[];
 }
 
 /** Steg 48: ett stafettlag i IOF EntryList. */
@@ -84,12 +91,24 @@ export interface TeamEntryImport {
   readonly className: string;
   readonly bibNumber?: number;
   readonly members: readonly TeamMemberEntryImport[];
+  /** Lagets egna avgifter och tjänster (lagmedlemmarnas står på medlemmen). */
+  readonly fees?: readonly IofAssignedFee[];
+  readonly services?: readonly IofServiceRequest[];
+}
+
+/** Klassens `Fee` när filen har dem (i `Class` på anmälan). */
+export interface ClassFeeImport {
+  readonly classExternalId: string;
+  readonly className: string;
+  readonly fees: readonly IofFee[];
 }
 
 export interface EntryListImport {
   readonly kind: "EntryList";
   readonly entries: readonly EntryImport[];
   readonly teams: readonly TeamEntryImport[];
+  /** Saknas i projektioner och tester från före avgifterna (2026-12-10). */
+  readonly classFees?: readonly ClassFeeImport[];
   readonly warnings: readonly string[];
 }
 
@@ -132,6 +151,12 @@ const FORBIDDEN_DECLARATION_PATTERN = /<!\s*(?:DTD|DOCTYPE|ENTITY)\b/i;
 function readEntryList(root: XmlRecord): EntryListImport {
   const issues: string[] = [];
   const warnings: string[] = [];
+  const classFees = new Map<string, ClassFeeImport>();
+  const noteClassFees = (classValue: XmlRecord, classExternalId: string, className: string, path: string) => {
+    if (classValue.Fee === undefined || !classExternalId || classFees.has(classExternalId)) return;
+    const fees = readClassFees(classValue.Fee, path, issues);
+    if (fees.length > 0) classFees.set(classExternalId, { classExternalId, className, fees });
+  };
   const entries: EntryImport[] = array(root.PersonEntry).map((rawEntry, index) => {
     const entry = record(rawEntry);
     rejectUnexpectedKeys(
@@ -162,8 +187,13 @@ function readEntryList(root: XmlRecord): EntryListImport {
     if (cardNumber && !CONTROL_CARD_PATTERN.test(cardNumber)) {
       issues.push(`PersonEntry[${index}] ${givenName} ${familyName}: ControlCard "${cardNumber}" är inte ett giltigt bricknummer`);
     }
+    const fees = readAssignedFees(entry.AssignedFee, `PersonEntry[${index}].AssignedFee`, issues);
+    const services = readServiceRequests(entry.ServiceRequest, `PersonEntry[${index}].ServiceRequest`, issues);
+    noteClassFees(classValue, classExternalId, className, `PersonEntry[${index}].Class.Fee`);
     return {
       externalId,
+      ...(fees.length > 0 ? { fees } : {}),
+      ...(services.length > 0 ? { services } : {}),
       ...(personExternalId ? { personExternalId } : {}),
       givenName,
       familyName,
@@ -202,15 +232,20 @@ function readEntryList(root: XmlRecord): EntryListImport {
       const cardNumber = text(array(member.ControlCard)[0]);
       if (cardNumber && !CONTROL_CARD_PATTERN.test(cardNumber)) issues.push(`${memberPath}: ControlCard "${cardNumber}" är inte ett giltigt bricknummer`);
       const club = text(record(member.Organisation).Name);
+      const memberFees = readAssignedFees(member.AssignedFee, `${memberPath}.AssignedFee`, issues);
       return [{ leg: Number(legText), legOrder: Number(orderText), givenName, familyName, ...(club ? { organisationName: club } : {}),
-        ...(cardNumber ? { cardNumber } : {}) }];
+        ...(cardNumber ? { cardNumber } : {}), ...(memberFees.length > 0 ? { fees: memberFees } : {}) }];
     });
+    const fees = readAssignedFees(team.AssignedFee, `${path}.AssignedFee`, issues);
+    const services = readServiceRequests(team.ServiceRequest, `${path}.ServiceRequest`, issues);
+    noteClassFees(classValue, classExternalId, className, `${path}.Class.Fee`);
     return { externalId, name, classExternalId, className, ...(organisationName ? { organisationName } : {}),
-      ...(/^[1-9][0-9]{0,4}$/.test(bib) ? { bibNumber: Number(bib) } : {}), members };
+      ...(/^[1-9][0-9]{0,4}$/.test(bib) ? { bibNumber: Number(bib) } : {}), members,
+      ...(fees.length > 0 ? { fees } : {}), ...(services.length > 0 ? { services } : {}) };
   });
   if (entries.length === 0 && teams.length === 0) issues.push("EntryList.PersonEntry saknas");
   if (issues.length > 0) throw new IofValidationError(issues);
-  return { kind: "EntryList", entries, teams, warnings };
+  return { kind: "EntryList", entries, teams, ...(classFees.size > 0 ? { classFees: [...classFees.values()] } : {}), warnings };
 }
 
 function readStartTime(value: unknown, path: string, issues: string[]): string {

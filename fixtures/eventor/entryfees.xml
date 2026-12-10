@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Konstruerat (inte inspelat från Eventor): GET /api/entryfees/events/47110. Strukturen är en tolkning av Eventors äldre format. -->
+<EntryFeeList>
+  <EntryFee valueOperator="fixed">
+    <EntryFeeId>12001</EntryFeeId>
+    <Name>Ordinarie avgift</Name>
+    <Amount currency="SEK">130</Amount>
+  </EntryFee>
+  <EntryFee valueOperator="percent" type="lateEntry">
+    <EntryFeeId>12002</EntryFeeId>
+    <Name>Efteranmälningsavgift</Name>
+    <Amount>50</Amount>
+  </EntryFee>
+  <EntryFee valueOperator="fixed">
+    <EntryFeeId>12003</EntryFeeId>
+    <Name>Hyrbricka</Name>
+    <Amount currency="SEK">40</Amount>
+  </EntryFee>
+</EntryFeeList>

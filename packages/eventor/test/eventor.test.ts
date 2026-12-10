@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
-  EventorAdapterError, eventorClient, normalizeEventorBaseUrl, parseEventorClasses, parseEventorEntries, parseEventorEvent,
+  EventorAdapterError, eventorClient, normalizeEventorBaseUrl, parseEventorClasses, parseEventorEntries, parseEventorEntryFees, parseEventorEvent,
   parseEventorEventList, parseEventorOrganisation
 } from "../src/index";
 
@@ -19,6 +19,16 @@ async function asyncCode(action: () => Promise<unknown>): Promise<string | undef
 }
 
 describe("Eventors svar → projektion", () => {
+  it("läser anmälans avgifter och tävlingens avgiftslista (fel efter SBN 2026-12-09)", () => {
+    expect(parseEventorEntries(fixture("entries-1.xml")).entries[0]!.feeIds).toEqual(["12001"]);
+    expect(parseEventorEntryFees(fixture("entryfees.xml"))).toEqual([
+      { id: "12001", name: "Ordinarie avgift", amountMinor: 13_000, currency: "SEK", late: false },
+      { id: "12002", name: "Efteranmälningsavgift", percentage: 50, late: true },
+      { id: "12003", name: "Hyrbricka", amountMinor: 4_000, currency: "SEK", late: false }
+    ]);
+    expect(code(() => parseEventorEntryFees("<EntryList/>"))).toBe("INVALID_XML");
+  });
+
   it("läser klubben som nyckeln tillhör", () => {
     expect(parseEventorOrganisation(fixture("organisation.xml"))).toEqual({ id: "9321", name: "OK Skogsfalken" });
   });
@@ -54,7 +64,7 @@ describe("Eventors svar → projektion", () => {
     expect(teams).toEqual([]);
     expect(entries).toHaveLength(6);
     expect(entries[0]).toEqual({ id: "800001", classId: "90002", personId: "610001", givenName: "Anna", familyName: "Åkesson",
-      club: { id: "9321", name: "OK Skogsfalken" }, cardNumber: "2101001" });
+      club: { id: "9321", name: "OK Skogsfalken" }, cardNumber: "2101001", feeIds: ["12001"] });
     expect(entries.find(entry => entry.id === "800004")).not.toHaveProperty("cardNumber");
     expect(entries.find(entry => entry.id === "800006")).toMatchObject({ givenName: "Fredrik Johan", familyName: "Nyström" });
     expect(entries.find(entry => entry.id === "800002")).toMatchObject({ familyName: "Öberg", club: { name: "Järfälla OK" } });
@@ -115,7 +125,7 @@ describe("eventorClient", () => {
       "https://eventor.orientering.se/api/organisation/apiKey",
       "https://eventor.orientering.se/api/events?organisationIds=9321&fromDate=2026-10-01&toDate=2027-10-01",
       "https://eventor.orientering.se/api/eventclasses?eventId=47110",
-      "https://eventor.orientering.se/api/entries?eventIds=47110&includePersonElement=true&includeOrganisationElement=true"]);
+      "https://eventor.orientering.se/api/entries?eventIds=47110&includePersonElement=true&includeOrganisationElement=true&includeEntryFees=true"]);
     for (const call of calls) {
       expect(call.url).not.toContain(KEY);
       expect(call.init.headers).toMatchObject({ ApiKey: KEY });

@@ -1,5 +1,6 @@
 "use client";
 
+import { RaceFeesSection } from "./race-fees";
 import { useHumanDate } from "../use-human-date";
 import styles from "../race-administrator-workspace.module.css";
 import { decisionReviewEn } from "../../i18n/workspace-small-en";
@@ -158,6 +159,8 @@ export function AfterRacePanel({ ws }: { ws: Workspace }) {
     </Disclosure>
     {/* ADR-0170 tillägg 2026-12-01: de som lagts till i O-Tid, underlag för fakturering (avgifterna faktureras i Eventor). */}
     <AddedEntriesSection ws={ws} />
+    {/* Fel efter SBN 2026-12-09: Eventor fakturerar efter resultatfilens avgifter; summor per klubb och avgifterna i efterhand. */}
+    <RaceFeesSection ws={ws} />
     {/* ADR-0170 tillägg 2026-12-05: återbud (avanmälda efter anmälningsstoppet) ska betala; dolda i alla listor. */}
     <LateWithdrawalsSection ws={ws} />
     {/* PLAN.md steg 31: alla med avläsning på en gång, med förhandsvisning av statusbyten. */}

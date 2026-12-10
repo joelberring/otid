@@ -2,6 +2,7 @@
 import type { IofResultListPersonResult, IofResultListTeamResult } from "./result-list-types";
 import { escapeXml, line, validateMilliseconds, validateText } from "./result-list-xml";
 import { serializeResult, type ValidatedResult } from "./result-list-person";
+import { serializeFees, validateFees } from "./fees";
 
 export function validateTeamResult(team: IofResultListTeamResult, path: string, issues: string[]): void {
   validateText(team.name, `${path}.name`, issues);
@@ -16,6 +17,7 @@ export function validateTeamResult(team: IofResultListTeamResult, path: string, 
     issues.push(`${path} får bara ha tid och placering när laget är godkänt`);
   }
   if (team.elapsedMs !== undefined) validateMilliseconds(team.elapsedMs, `${path}.elapsedMs`, issues);
+  validateFees(team.assignedFees, team.serviceRequests, path, issues);
   // Steg 48: flera löpare på samma sträcka har var sin ordning (LegOrder).
   const legs = team.members.map((member) => member.leg * 10 + (member.legOrder ?? 1));
   if (new Set(legs).size !== legs.length || team.members.some((member, index) => !Number.isSafeInteger(member.leg) || member.leg < 1 ||
@@ -39,5 +41,7 @@ export function serializeTeam(lines: string[], team: IofResultListTeamResult, va
       ...(member.legOrder !== undefined ? { legOrder: member.legOrder } : {}),
       ...(index === team.members.length - 1 ? { overall: team } : {}) });
   }
+  // IOF 3.0 TeamResult: lagets AssignedFee och ServiceRequest efter TeamMemberResult.
+  serializeFees(lines, 3, team.assignedFees, team.serviceRequests);
   line(lines, 2, "</TeamResult>");
 }

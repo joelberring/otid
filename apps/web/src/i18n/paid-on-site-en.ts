@@ -5,8 +5,8 @@ import type { paidOnSiteSv } from "./paid-on-site-sv";
 export const paidOnSiteEn: Texts<typeof paidOnSiteSv> = {
   settingTitle: "Payment on site",
   settingLabel: "Payment on site",
-  settingHelp: "Shows the box «Paid on site» in the participant card and at late entry. O-Tid stores no fees: they are invoiced in Eventor, " +
-    "and the list «Added in O-Tid» under Results is the basis for those added here.",
+  settingHelp: "Shows the box «Paid on site» in the participant card and at late entry. A ticked participant's fees are written as paid " +
+    "in the result file, which Eventor invoices from (Results → Fees for Eventor).",
   settingOn: "Payment on site is on.",
   settingOff: "Payment on site is off.",
   settingFailed: "The choice could not be saved. Try again.",

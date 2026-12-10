@@ -1,3 +1,4 @@
+import { fetchRaceFeesAsAdmin, getRaceFeesAsAdmin, importRaceFeesFromEntryListAsAdmin, saveRaceFeeSettingsAsAdmin } from "@o-tid/application";
 import { loadRaceNavigationFacts, readBingoAsAdmin, readMastermindAsStaff, setBingoAsAdmin, setMastermindStationsAsAdmin, syncMastermindAsStaff } from "@o-tid/application";
 import { loadStartDrawSetupAsAdmin, previewStartDrawAsAdmin, commitStartDrawAsAdmin, previewRaceDateMoveAsAdmin,
   listResultFinalizationCandidatesAsAdmin, finalizeResultsAsAdmin,
@@ -201,6 +202,9 @@ export const raceAdministratorServices = { conflictCandidate: readStartCheckinCo
   // ADR-0170 tillägg 2026-12-05: "Avanmälda före tävlingen" och "Återbud (ska betala)".
   withdrawnBeforeRace: listWithdrawnBeforeRaceAsAdmin, decideWithdrawnBeforeRace: decideWithdrawnBeforeRaceAsAdmin,
   lateWithdrawals: listLateWithdrawalsAsAdmin,
+  // Fel efter SBN 2026-12-09 (migration 0163): avgifterna till resultatfilen som Eventor fakturerar efter.
+  raceFees: getRaceFeesAsAdmin, raceFeeSettings: saveRaceFeeSettingsAsAdmin, raceFeesFetch: fetchRaceFeesAsAdmin,
+  raceFeesFile: importRaceFeesFromEntryListAsAdmin,
   // Ägaren 2026-12-06: "Önskade brickbyten" från tävlingssidan.
   cardChangeWishes: listCardChangeWishesAsAdmin, setCardChangeWishDone: setCardChangeWishDoneAsAdmin,
   // ADR-0225: bingoorientering med telefonen.
@@ -235,7 +239,7 @@ export type RaceAdministratorAction = { kind: "conflict-candidate"; entryId: str
   { kind: "class-result-recalculation"; classId: string } | { kind: "effective-result"; entryId: string } | { kind: "speaker-board" } |
   { kind: "identity-candidates" } | { kind: "identity"; entryId: string } | { kind: "registration" } | { kind: "registration-candidates" } |
   { kind: "changes"; entryId: string } | { kind: "added-entries" } | { kind: "entry-paid-on-site"; entryId: string } |
-  { kind: "withdrawn-before-race" } | { kind: "late-withdrawals" } | { kind: "card-change-wishes" } |
+  { kind: "withdrawn-before-race" } | { kind: "late-withdrawals" } | { kind: "card-change-wishes" } | { kind: "fees" } | { kind: "fees-file" } |
   { kind: "race-map" } | { kind: "race-map-image" } | { kind: "race-map-georeference" } | { kind: "race-map-source"; sha256?: string } | { kind: "race-map-project" } | { kind: "participant-route" } |
   { kind: "route-choice" } | { kind: "route-choice-settings" } | { kind: "route-choice-published" } | { kind: "route-choice-calibration"; courseId: string } |
   { kind: "course-setting" } | { kind: "course-setting-import" } | { kind: "course-setting-revisions" } |

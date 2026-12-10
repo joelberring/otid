@@ -1,7 +1,7 @@
 export { EventorAdapterError, type EventorAdapterErrorCode } from "./errors";
 export {
-  parseEventorClasses, parseEventorEntries, parseEventorEvent, parseEventorEventList, parseEventorOrganisation,
-  type EventorClass, type EventorClub, type EventorEntry, type EventorEntryList, type EventorEvent, type EventorEventForm,
+  parseEventorClasses, parseEventorEntries, parseEventorEntryFees, parseEventorEvent, parseEventorEventList, parseEventorOrganisation,
+  type EventorClass, type EventorClub, type EventorEntryFee, type EventorEntry, type EventorEntryList, type EventorEvent, type EventorEventForm,
   type EventorOrganisation, type EventorTeamEntry, type EventorTeamRunner
 } from "./parse";
 export {

@@ -30,7 +30,9 @@ export const resultFinalizationBlockerCodeSchema = z.enum([
   "UNKNOWN_CARD_UNRESOLVED",
   "MISSING_CLASS_FINALIZATION",
   "CLASS_FINALIZATION_OUTDATED",
-  "MULTI_RACE_EVENT"
+  "MULTI_RACE_EVENT",
+  /** Ägaren 2026-12-10: gafflad löpare utan variant (stämplingarna passar ingen eller flera varianter). */
+  "MISSING_COURSE_VARIANT"
 ]);
 
 const classBlockerCodes = new Set<z.infer<typeof resultFinalizationBlockerCodeSchema>>([
@@ -43,7 +45,8 @@ const classBlockerCodes = new Set<z.infer<typeof resultFinalizationBlockerCodeSc
   "RESULT_COURSE_MISMATCH",
   "STALE_RESULT_SNAPSHOT",
   "MIXED_COURSE_VERSIONS",
-  "TOO_MANY_RESULTS"
+  "TOO_MANY_RESULTS",
+  "MISSING_COURSE_VARIANT"
 ]);
 const raceBlockerCodes = new Set<z.infer<typeof resultFinalizationBlockerCodeSchema>>([
   "NO_ENTRIES",

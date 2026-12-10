@@ -36,6 +36,7 @@ const BLOCKER_ORDER: readonly ResultFinalizationBlockerCode[] = [
   "NO_ENTRIES",
   "MISSING_RESULT_REVISION",
   "WITHDRAWN_DID_NOT_START",
+  "MISSING_COURSE_VARIANT",
   "LATEST_RESULT_UNPUBLISHED",
   "INVALID_RESULT_REVISION",
   "RESULT_CLASS_MISMATCH",
@@ -149,7 +150,9 @@ export async function buildFinalizationBasis(tx: DatabaseTransaction, race: Lock
       const entryVariants = legCourse ? variantsByVersion.get(entry.legCourseVersionId!) ?? [] : classVariants;
       // En saknad revision är MISSING_RESULT_REVISION nedan, inte ett ogiltigt resultat (PLAN.md steg 27).
       const variant = entryVariants.length === 0 ? undefined : entryVariants.find(row => row.code === entry.courseVariantCode);
-      if (entryVariants.length > 0 && !variant) flag(entry, "INVALID_RESULT_REVISION");
+      // Ägaren 2026-12-10: en gafflad löpare utan variant är ett eget hinder («saknar variant – välj variant»), inte ett
+      // ogiltigt resultat. Avläsningen och omräkningen sätter varianten när stämplingarna passar exakt en.
+      const missingVariant = entryVariants.length > 0 && !variant;
       let entryControls = controls;
       try {
         entryControls = variant ? expectedControls(variant.controlCodes.map((controlCode, index) => ({ sequence: index + 1, controlCode })))
@@ -194,6 +197,10 @@ export async function buildFinalizationBasis(tx: DatabaseTransaction, race: Lock
       if (!revisionState) throw new StoredFinalizationConflict("Resultathuvudets livscykel saknas");
       if (revisionState.state === "NO_ACTIVE_RESULT") {
         flag(entry, "WITHDRAWN_DID_NOT_START");
+        continue;
+      }
+      if (missingVariant) {
+        flag(entry, "MISSING_COURSE_VARIANT");
         continue;
       }
       const revision = revisionState.head;

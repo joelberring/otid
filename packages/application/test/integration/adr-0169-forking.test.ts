@@ -165,17 +165,19 @@ describe("ADR-0169 gafflingar", () => {
     expect(await effective(proof, ids.Eva!)).toEqual({ status: "OK", current: true });
     expect((await revisions(ids.Eva!)).map(row => row.status)).toEqual(["MP", "OK"]);
 
-    // Bo har läst ut utan variant: bedöms mot varianten som stämplingarna passar (BC).
+    // Bo har läst ut utan variant: bedöms mot varianten som stämplingarna passar (BC), och den sparas på honom (ägaren
+    // 2026-12-10), så att «Resultaten är klara» inte stoppar.
     await readout(proof, "8101002", variantCodes("BC"));
     expect(await effective(proof, ids.Bo!)).toEqual({ status: "OK", current: true });
+    expect((await variants(proof.raceId)).Bo).toBe("BC");
 
-    // "Fördela gafflingar": Bo får sin stämplade variant, Ada den minst använda; resultatet ändras inte.
+    // "Fördela gafflingar": Ada (utan variant och avläsning) får den minst använda; Bos resultat ändras inte.
     const requestId = randomUUID();
     const distributed = await distributeClassVariantsAsAdmin(db, { ...proof, idempotencyKey: `variant-distribution:${requestId}`,
       request: { formatVersion: 1, requestId, classId: (await pool.query<{ id: string }>(
         "select id from class where race_id = $1 and name = 'H21'", [proof.raceId])).rows[0]!.id } });
     if (distributed.status !== "distributed") throw new Error(`Fördelningen sparades inte: ${distributed.status}`);
-    expect(distributed.response).toMatchObject({ assignedCount: 2, recalculatedCount: 1 });
+    expect(distributed.response).toMatchObject({ assignedCount: 1, recalculatedCount: 0 });
     const after = await variants(proof.raceId);
     expect(after).toMatchObject({ Bo: "BC", Ada: "AC", Gun: null });
     const counts = ["AC", "AD", "BC", "BD"].map(code => Object.entries(after).filter(([name, value]) => name !== "Gun" && value === code).length);

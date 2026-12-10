@@ -13,6 +13,7 @@ import { chooseEventorEventAsAdmin, saveEventorKeyAsAdmin, type EventorRuntime }
 import { applySyncAsAdmin, previewEventorSyncAsAdmin } from "../../src/source-sync";
 import { applyEntryDecision, setEntryStatus } from "../../src/entry-status";
 import { removeEntryAsAdmin } from "../../src/race-removal";
+import { registerEntryAsAdmin } from "../../src/entry-registration";
 import { publicResults } from "../../src/results";
 import { loadRaceSnapshot } from "../../src/snapshot";
 import { listEntryTransfersAsAdmin } from "../../src/entry-transfer";
@@ -318,6 +319,46 @@ describe("avanmälda i Eventor före tävlingen (ADR-0170 tillägg 2026-12-05)",
     expect(again.rows.map(row => [row.kind, row.label, row.note])).toContainEqual(["WITHDRAWN", "Fredrik Johan Nyström", null]);
     expect((await apply(proof, again)).result).toMatchObject({ status: "saved" });
     expect((await revisions(fredrik.id)).at(-1)).toEqual({ status: "DNS", cause: "MANUAL_DID_NOT_START" });
+  });
+});
+
+describe("strukna och klassens Max antal (ägaren 2026-12-10)", () => {
+  it("en struken räknas inte och ger plats; anmäld igen i en full klass blir besked tills det finns plats", async () => {
+    const { proof, state, runtime } = await setup();
+    const raceId = proof.raceId;
+    state.entries = without(ENTRIES, "800002");
+    expect((await apply(proof, await preview(proof, runtime))).result).toMatchObject({ status: "saved" });
+    const bjorn = await one(raceId, "800002");
+    expect(bjorn.struck_at).not.toBeNull();
+    const raceClass = (await pool.query<{ id: string; course_version_id: string; start_rule: "FIXED" | "PUNCH" }>(
+      "select c.id, c.course_version_id, c.start_rule from class c join entry e on e.class_id = c.id where e.id = $1", [bjorn.id])).rows[0]!;
+    const active = async () => Number((await pool.query<{ count: string }>(
+      "select count(*) from entry where class_id = $1 and struck_at is null", [raceClass.id])).rows[0]!.count);
+    // Gränsen ger en plats till utöver de icke strukna: den strukna tar den inte, så en efteranmäld får den.
+    await pool.query("update class set max_entries = $2 where id = $1", [raceClass.id, await active() + 1]);
+    const register = (givenName: string) => registerEntryAsAdmin(db, { ...proof, idempotencyKey: `entry-registration:${randomUUID()}`,
+      request: { formatVersion: 1, classId: raceClass.id, expectedCourseVersionId: raceClass.course_version_id,
+        expectedStartRule: raceClass.start_rule, givenName, familyName: "Platsdotter", organisationName: null, cardNumber: null,
+        fixedStartTime: null } });
+    expect((await register("Lisa")).status).toBe("registered");
+    expect((await register("Mia")).status).toBe("conflict");
+
+    // Björn anmäler sig igen i Eventor men klassen är full: besked, strykningen ligger kvar.
+    state.entries = ENTRIES;
+    const full = await preview(proof, runtime);
+    expect(full.rows.filter(row => row.label === "Björn Öberg").map(row => [row.kind, row.note]))
+      .toEqual([["CONFLICT", "REENTERED_CLASS_FULL"]]);
+    expect((await apply(proof, full)).result).toMatchObject({ status: "saved" });
+    expect((await one(raceId, "800002")).struck_at).not.toBeNull();
+    // Med en plats till återställs han.
+    await pool.query("update class set max_entries = max_entries + 1 where id = $1", [raceClass.id]);
+    const room = await preview(proof, runtime);
+    expect(room.rows.filter(row => row.label === "Björn Öberg").map(row => [row.kind, row.note]))
+      .toEqual([["CHANGED", "REENTERED_STRUCK"]]);
+    expect((await apply(proof, room)).result).toMatchObject({ status: "saved" });
+    expect((await one(raceId, "800002")).struck_at).toBeNull();
+    expect(await active()).toBe((await pool.query<{ max_entries: number }>("select max_entries from class where id = $1", [raceClass.id]))
+      .rows[0]!.max_entries);
   });
 });
 

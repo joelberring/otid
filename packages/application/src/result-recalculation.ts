@@ -20,6 +20,7 @@ import { lockRaceForSnapshot } from "./concurrency";
 import { requireRaceRole, type RaceSessionProof } from "./race-session";
 import { isResultCurrent, loadResultBasisHashes } from "./result-basis";
 import { UUID_PATTERN } from "./serialization";
+import { assignVariantFromPunches } from "./readout-link-variant";
 
 
 /** Uttrycklig omräkning av en löpares resultat (delad från results.ts). */
@@ -275,7 +276,10 @@ export async function recalculateEntryAsAdmin(
         latestResult.revision === request.data.expectedLatestResultRevision.revision;
     if (!latestMatches) return { status: "conflict" };
 
-    const snapshot = await loadRaceSnapshot(tx, authorization.principal.raceId);
+    // Ägaren 2026-12-10: «Räkna om» rättar en gafflad löpare utan variant när stämplingarna passar exakt en variant.
+    const snapshot = await assignVariantFromPunches(tx, await loadRaceSnapshot(tx, authorization.principal.raceId),
+      normalizedReadout(readout), entry.id, { raceId: authorization.principal.raceId, cause: "EXPLICIT_RECALCULATION",
+        actorAccountId: authorization.principal.accountId, requestId, now: recalculatedAt });
     const evaluation = evaluateReadoutForEntry(normalizedReadout(readout), snapshot, entry.id);
     if (evaluation.entryId !== entry.id || !evaluation.courseVersionId) return { status: "conflict" };
     const createdResult = await appendResultRevision(tx, { raceId: authorization.principal.raceId, entryId: entry.id,

@@ -189,7 +189,31 @@ export function diffEventor(projection: EventorProjection, state: CurrentState, 
     rows.push(withdrawal(`team-withdrawn:${team.id}`, "TEAM", team.name,
       [team.organisationName, classById.get(team.classId)?.name].filter(Boolean).join(" · "), legs.filter(entry => !entry.didNotStart)));
   }
-  return { rows, links, unchanged };
+  return { rows: withFullClasses(rows, state), links, unchanged };
+}
+
+/**
+ * Ägaren 2026-12-10: strukna räknas inte mot klassens Max antal, så en struken som anmäls igen i Eventor tar en plats. Är
+ * klassen full (icke strukna, nya från Eventor i samma uppdatering och tidigare återställda räknas) blir raden ett besked
+ * och strykningen ligger kvar. Uppdateringen kontrollerar platsen igen när den sparas (`source-sync-apply.ts`).
+ */
+function withFullClasses(rows: readonly PlannedRow<EventorAction>[], state: CurrentState): PlannedRow<EventorAction>[] {
+  const taken = new Map<string, number>();
+  const add = (classId: string) => taken.set(classId, (taken.get(classId) ?? 0) + 1);
+  for (const entry of state.entries) if (!entry.struck) add(entry.classId);
+  for (const { action } of rows) if (action.type === "CREATE_ENTRY" && "existing" in action.classRef) add(action.classRef.existing);
+  const struck = new Map(state.entries.filter(entry => entry.struck).map(entry => [entry.id, entry]));
+  return rows.map(planned => {
+    const entry = planned.action.type === "RESTORE_ENTRY" ? struck.get(planned.action.entryId) : undefined;
+    if (!entry) return planned;
+    const max = state.classes.find(raceClass => raceClass.id === entry.classId)?.maxEntries;
+    if (max === null || max === undefined || (taken.get(entry.classId) ?? 0) < max) {
+      add(entry.classId);
+      return planned;
+    }
+    return { row: row({ key: `entry-reentered:${entry.id}`, kind: "CONFLICT", subject: "ENTRY", label: planned.row.label,
+      context: planned.row.context, optional: false, note: "REENTERED_CLASS_FULL" }), action: { type: "NONE" } };
+  });
 }
 
 /** Lag (stafett) blir alltid ej start: en sträcklöpare kan inte strykas (`removeEntryAsAdmin` RELAY_RUNNER). */

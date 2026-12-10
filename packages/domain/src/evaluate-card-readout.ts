@@ -263,6 +263,31 @@ export function courseVariantForReadout(readout: EvaluationReadout, snapshot: Ra
 }
 
 /**
+ * Ägaren 2026-12-10: löparen i en gafflad klass saknar variant (eller har en som banan inte har) och stämplingarna passar
+ * utan fel (ingen saknad kontroll, rätt ordning) exakt en av banans varianter – då är det löparens variant. Samma
+ * stämplingar och matchning som `chooseVariant`, så bedömningen blir densamma med och utan varianten sparad (enheten som
+ * bedömer lokalt utan variant får samma utfall som servern). Undefined när banan inte är gafflad, löparen redan har en
+ * giltig variant, eller ingen eller flera varianter passar.
+ */
+export function variantFromPunches(readout: EvaluationReadout, snapshot: RaceSnapshot, entryId: string): string | undefined {
+  const entry = snapshot.entries.find((candidate) => candidate.id === entryId);
+  const raceClass = entry && snapshot.classes.find((candidate) => candidate.id === entry.classId);
+  const courseVersion = entry && raceClass && activeVersion(snapshot, entryCourseVersionId(entry, raceClass));
+  if (!entry || !raceClass || !courseVersion || raceClass.rogaining) return undefined;
+  const variants = courseVariantsOf(courseVersion);
+  if (variants.length === 0 || assignedCourseVariant(courseVersion, entry.courseVariantCode)) return undefined;
+  const punches = ownReadout(prepareReadoutForEvaluation(readout, snapshot).readout, entry, snapshot).punches;
+  const outOfOrder = controlCodesOutOfOrder(snapshot);
+  const fitting = variants.filter((variant) => {
+    if (variant.controls.length === 0) return false;
+    const codes = [...variant.controls].sort((left, right) => left.sequence - right.sequence).map((control) => control.controlCode);
+    const match = matchControls(expectedOf(codes, outOfOrder), punches, ANY_TIME);
+    return !match.wrongOrder && match.missingControls.length === 0;
+  });
+  return fitting.length === 1 ? fitting[0]!.code : undefined;
+}
+
+/**
  * Brickans stämplingar mot en deltagares bana, utan hänsyn till tider (deltagarkortets stämplingslista): vilka
  * stämplingar som hör till banan (index i `punches`) och vilka obligatoriska kontroller som saknas. Samma matchning
  * som bedömningen (gaffling, neutralisering, rogainingens kontrollmängd), men deltagaren anges med id i stället för

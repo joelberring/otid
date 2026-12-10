@@ -336,7 +336,8 @@ export const sourcesEn: Texts<typeof sourcesSv> = {
       REENTERED_STRUCK: "Entered again in Eventor – removed in O-Tid. Restored if the row is selected.",
       REENTERED_LATE: "Entered again in Eventor – late withdrawal in O-Tid. Restored if the row is selected.",
       REENTERED_DID_NOT_START: "Entered again in Eventor – stands as did not start. Did not start is removed if the row is selected.",
-      STRUCK_IN_OTID: "Entered in Eventor but removed by hand in O-Tid. Nothing is done: remove the entry in Eventor, or add the runner again as a late entry."
+      STRUCK_IN_OTID: "Entered in Eventor but removed by hand in O-Tid. Nothing is done: remove the entry in Eventor, or add the runner again as a late entry.",
+      REENTERED_CLASS_FULL: "Entered again in Eventor – but the class is full in O-Tid. The runner stays removed: raise the class's Max entries and update again."
     },
     consequenceTitle: "How the results are affected",
     noResults: "None of the changes affect results.",
@@ -424,6 +425,7 @@ export const resultsOfficialEn: Texts<typeof resultsOfficialSv> = {
     MISSING_RESULT_REVISION: "has no result and may still be out. Read out the card, or set Did not start or Did not finish in the participant card.",
     WITHDRAWN_DID_NOT_START: "has no result since the decision was removed. Read out the card or make a new decision in the participant card.",
     LATEST_RESULT_UNPUBLISHED: "has a result that is not published. Recalculate from the readout in the participant card.",
+    MISSING_COURSE_VARIANT: "has no variant – choose the variant in the participant card. The punches fit none or several of the course's variants.",
     INVALID_RESULT_REVISION: "has a result that cannot be checked against the course. Choose variant or recalculate from the readout in the participant card.",
     RESULT_CLASS_MISMATCH: "has a result based on another class. Recalculate from the readout in the participant card.",
     RESULT_COURSE_MISMATCH: "has a result based on an older course. Recalculate from the readout in the participant card.",
@@ -450,6 +452,7 @@ export const resultsOfficialEn: Texts<typeof resultsOfficialSv> = {
     MISSING_RESULT_REVISION: "At least one participant has no result.",
     LATEST_RESULT_UNPUBLISHED: "At least one participant's latest result is not published.",
     INVALID_RESULT_REVISION: "At least one result or course cannot be checked.",
+    MISSING_COURSE_VARIANT: "At least one runner in the forked class has no variant.",
     RESULT_CLASS_MISMATCH: "A result belongs to a class other than the participant's current one.",
     RESULT_COURSE_MISMATCH: "A result does not use the class's current course.",
     STALE_RESULT_SNAPSHOT: "At least one result is based on older data and needs to be recalculated.",

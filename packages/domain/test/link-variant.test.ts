@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fittingVariantForEntry, linkVariantChange, variantMatch, variantMatchRank, type EvaluationReadout, type RaceSnapshot } from "../src";
+import { fittingVariantForEntry, linkVariantChange, variantFromPunches, variantMatch, variantMatchRank, type EvaluationReadout, type RaceSnapshot } from "../src";
 
 const ids = { race: "r", class: "c", course: "k", version: "v", hugo: "hugo", ida: "ida" };
 // Två fjärilar: centrum 50 med slingorna A (41 42) och B (43 44), centrum 60 med C (61 62) och D (63 64).
@@ -55,5 +55,20 @@ describe("okänd bricka och gafflad bana (användartestet 2026-11-12)", () => {
     const rows = [{ name: "AD", code: "AD" }, { name: "BE", code: "BE" }, { name: "utan", code: null }, { name: "BE2", code: "BE" }];
     expect([...rows].sort((left, right) => variantMatchRank(variantMatch(left.code, "BE")) - variantMatchRank(variantMatch(right.code, "BE")))
       .map((row) => row.name)).toEqual(["BE", "BE2", "utan", "AD"]);
+  });
+});
+
+describe("variant ur stämplingarna för en löpare utan variant (ägaren 2026-12-10)", () => {
+  const withPunches = (codes: readonly number[]): EvaluationReadout => ({ ...unknownCard("AC"),
+    punches: codes.map((control, index) => ({ code: control, punchedAt: new Date(Date.parse("2026-12-09T16:01:00.000Z") + index * 60_000).toISOString() })) });
+  it("exakt en variant passar utan fel: den", () => {
+    expect(variantFromPunches(unknownCard("BC"), snapshot(), ids.ida)).toBe("BC");
+  });
+  it("löparen har redan en variant, eller ingen eller flera varianter passar: ingen", () => {
+    expect(variantFromPunches(unknownCard("BD"), snapshot(), ids.hugo)).toBeUndefined();
+    expect(variantFromPunches(withPunches(variantCodes("AC").filter(code => code !== 62)), snapshot(), ids.ida)).toBeUndefined();
+    // Slinga C både före och efter D: både AC och AD passar.
+    expect(variantFromPunches(withPunches([31, ...loops.A, ...loops.B, 50, 32, ...loops.C, ...loops.D, ...loops.C, 60, 33]), snapshot(), ids.ida))
+      .toBeUndefined();
   });
 });

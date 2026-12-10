@@ -154,7 +154,8 @@ export const sourcesSv = {
       REENTERED_STRUCK: "Anmäld igen i Eventor – struken i O-Tid. Återställs om raden är vald.",
       REENTERED_LATE: "Anmäld igen i Eventor – återbud i O-Tid. Återställs om raden är vald.",
       REENTERED_DID_NOT_START: "Anmäld igen i Eventor – står som ej start. Ej start tas bort om raden är vald.",
-      STRUCK_IN_OTID: "Anmäld i Eventor men struken för hand i O-Tid. Inget görs: ta bort anmälan i Eventor, eller lägg till löparen igen som efteranmäld."
+      STRUCK_IN_OTID: "Anmäld i Eventor men struken för hand i O-Tid. Inget görs: ta bort anmälan i Eventor, eller lägg till löparen igen som efteranmäld.",
+      REENTERED_CLASS_FULL: "Anmäld igen i Eventor – men klassen är full i O-Tid. Strykningen ligger kvar: höj klassens Max antal och uppdatera igen."
     } satisfies Record<SyncNote, string>,
     consequenceTitle: "Så påverkas resultaten",
     noResults: "Ingen av ändringarna påverkar resultat.",

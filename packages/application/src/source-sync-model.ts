@@ -55,6 +55,8 @@ export interface CurrentClass {
   readonly sourceName?: string | null | undefined;
   /** Antal sträckor; 0 för en individuell klass. */
   readonly legCount: number;
+  /** Klassens deltagargräns (icke strukna); null eller saknas = ingen gräns. */
+  readonly maxEntries?: number | null | undefined;
 }
 export interface CurrentEntry {
   readonly id: string; readonly classId: string; readonly givenName: string; readonly familyName: string;

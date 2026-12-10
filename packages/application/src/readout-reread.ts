@@ -19,6 +19,7 @@ import { resolveStoredResultHeadStates } from "./result-revision-state";
 import { appendResultRevision, normalizedReadout } from "./result-revisions";
 import { canonicalHash, contentHash, evaluationHash } from "./serialization";
 import { loadRaceSnapshot } from "./snapshot";
+import { assignVariantFromPunches } from "./readout-link-variant";
 
 /**
  * Läs om avläsningar från rådata (PLAN.md steg 36). Varje deltagares avläsning (den som resultatet bygger på) avkodas på
@@ -240,7 +241,10 @@ async function storeReread(tx: Transaction, raceId: string, snapshot: RaceSnapsh
     punches: [...normalized.punches], readAt: new Date(normalized.readAt),
     clockSource: payload.clockSource ?? null, clockOffsetMs: payload.clockOffsetMs ?? null }).returning();
   if (!created) throw new Error("Omläsningens avläsning kunde inte sparas");
-  const evaluation = evaluateReadoutForEntry(normalizedReadout(created), snapshot, item.entryId);
+  // Ägaren 2026-12-10: gafflad löpare utan variant får varianten som stämplingarna passar exakt (bedömningen är densamma).
+  const fitted = await assignVariantFromPunches(tx, snapshot, normalizedReadout(created), item.entryId,
+    { raceId, cause: "READOUT_REREAD", actorAccountId: accountId, requestId, now });
+  const evaluation = evaluateReadoutForEntry(normalizedReadout(created), fitted, item.entryId);
   if (evaluationHash(evaluation) !== evaluationHash(candidate.after) || !evaluation.courseVersionId) {
     throw new Error("Omläsningen gav en annan bedömning än förhandsbeskedet");
   }

@@ -20,7 +20,7 @@ import { appendResultRevision, evaluateAndStore, normalizedReadout } from "./res
 import { relayTeamOfEntry } from "./relay-model";
 import { lockRelayClassOfEntry, synchronizeRelayTeams } from "./relay-sync";
 import { loadTeamSprintRunners, storeTeamSprintReadoutAndRecalculate } from "./team-sprint-readout";
-import { previousCardOf, registeredAtReadout, useFittingVariant } from "./readout-link-variant";
+import { assignVariantFromPunches, previousCardOf, registeredAtReadout, useFittingVariant } from "./readout-link-variant";
 import { recordLinkDetails } from "./unknown-readout-link";
 import { autoArchiveAfterResult } from "./race-club-archive-auto";
 
@@ -136,7 +136,12 @@ export async function storeIngestedReadout(tx: IngestTransaction, raceId: string
   const registered = owner && !sprint && !alreadyReadOutBy ? await registeredAtReadout(tx, raceId, owner.entryId, normalized.cardNumber)
     : undefined;
   const fittedVariant = owner && registered ? await useFittingVariant(tx, snapshot, normalized, owner.entryId) : undefined;
-  const fitted = fittedVariant?.snapshot ?? snapshot;
+  // Ägaren 2026-12-10: gafflad löpare utan variant får varianten som stämplingarna passar exakt (annars stoppar den
+  // «Resultaten är klara»).
+  const fitted = fittedVariant?.snapshot ?? (owner && !sprint && !alreadyReadOutBy
+    ? await assignVariantFromPunches(tx, snapshot, normalized, owner.entryId, { raceId, cause: "CARD_READOUT", actorAccountId: null,
+      requestId: null })
+    : snapshot);
   if (owner && registered === "LINKED") {
     const cardBefore = await previousCardOf(tx, raceId, owner.entryId, normalized.cardNumber);
     if (cardBefore !== null || fittedVariant?.change) await recordLinkDetails(tx, { raceId, readoutId: readoutRow.id, entryId: owner.entryId,

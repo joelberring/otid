@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { schema } from "@o-tid/database";
 import {
-  courseVariantForReadout, linkVariantChange, withProposedEntryVariants, type LinkVariantChange, type NormalizedCardReadout, type RaceSnapshot
+  courseVariantForReadout, linkVariantChange, variantFromPunches, withProposedEntryVariants, type LinkVariantChange, type NormalizedCardReadout, type RaceSnapshot
 } from "@o-tid/domain";
 import { latestResultReadAt } from "./readout-lookup";
 import type { DbExecutor } from "./snapshot";
@@ -20,6 +20,32 @@ export async function useFittingVariant(tx: DbExecutor, snapshot: RaceSnapshot, 
   const change = linkVariantChange(readout, snapshot, entryId);
   await tx.update(schema.entries).set({ courseVariantCode: detected.code }).where(eq(schema.entries.id, entryId));
   return { snapshot: withProposedEntryVariants(snapshot, new Map([[entryId, detected.code]])), ...(change ? { change } : {}) };
+}
+
+/** Orsaken i historiken när servern sätter varianten ur stämplingarna (ägaren 2026-12-10). */
+export const VARIANT_FROM_PUNCHES_REASON = "Variant vald ur stämplingarna";
+
+/**
+ * Gafflad löpare utan variant (ägaren 2026-12-10, efter Stockholm by Night): passar stämplingarna exakt en variant utan fel
+ * sparas den på löparen innan resultatet sparas, så att resultatrevisionen bygger på varianten och «Resultaten är klara»
+ * går igenom. Bedömningen ändras inte (samma variant väljs med och utan den sparad, `variantFromPunches`), så en enhet som
+ * bedömt lokalt utan variant får samma utfall som servern. Ingen ny paketversion här: avläsningen håller ett delat lås på
+ * tävlingen, och enheterna får varianten med nästa paket. Passar ingen eller flera varianter ändras inget (fastställandet
+ * visar då «saknar variant»). Ger ögonblicksbilden med varianten.
+ */
+export async function assignVariantFromPunches(tx: DbExecutor, snapshot: RaceSnapshot, readout: NormalizedCardReadout,
+  entryId: string, source: { raceId: string; cause: string; actorAccountId: string | null; requestId: string | null;
+    now?: Date }): Promise<RaceSnapshot> {
+  const code = variantFromPunches(readout, snapshot, entryId);
+  if (!code) return snapshot;
+  const before = snapshot.entries.find((entry) => entry.id === entryId)?.courseVariantCode ?? null;
+  await tx.update(schema.entries).set({ courseVariantCode: code }).where(eq(schema.entries.id, entryId));
+  await tx.insert(schema.auditEvents).values({ raceId: source.raceId, entityType: "entry", entityId: entryId,
+    action: "ENTRY_COURSE_VARIANT_FROM_PUNCHES", actorKind: source.actorAccountId ? "USER_ACCOUNT" : null,
+    actorId: source.actorAccountId, requestId: source.requestId, before: { courseVariantCode: before },
+    after: { courseVariantCode: code, reason: VARIANT_FROM_PUNCHES_REASON, readoutId: readout.id, cause: source.cause },
+    ...(source.now ? { createdAt: source.now } : {}) });
+  return withProposedEntryVariants(snapshot, new Map([[entryId, code]]));
 }
 
 /**

@@ -63,7 +63,9 @@ export const syncNoteSchema = z.enum([
    * (REENTERED_LATE) eller ej start efter en avanmälan (REENTERED_DID_NOT_START) i O-Tid. STRUCK_IN_OTID: struken för hand i
    * O-Tid men anmäld i Eventor (bara besked; ta bort anmälan i Eventor eller lägg till löparen igen).
    */
-  "REENTERED_STRUCK", "REENTERED_LATE", "REENTERED_DID_NOT_START", "STRUCK_IN_OTID"
+  "REENTERED_STRUCK", "REENTERED_LATE", "REENTERED_DID_NOT_START", "STRUCK_IN_OTID",
+  /** Ägaren 2026-12-10: anmäld igen i Eventor men klassen är full (strukna räknas inte); strykningen ligger kvar. */
+  "REENTERED_CLASS_FULL"
 ]);
 
 /** ADR-0170 tillägg 2026-12-05: vad en avanmälan blir före tävlingsdagen. STRIKE = stryks, LATE = återbud (ska betala). */

@@ -17,7 +17,8 @@ import {
   publicRaceSummary, publicRelayResults, publicResultDetail, publicResults, readPublicRaceHub, readPublicRadio, readPublicRouteIndex,
   readResultsOfficialAsAdmin, resolveUnknownReadoutAsAdmin, reuseReturnedRentalCardAsAdmin, savePublicParticipantRoute,
   setEntryStatus, setResultsOfficialAsAdmin, transferEntryAsAdmin, readLatestPublicFrozenRaceFinalization, readPublicFrozenRaceResults,
-  exportFrozenIofResultListAsAdmin, changeEntryVariantAsAdmin
+  exportFrozenIofResultListAsAdmin, changeEntryVariantAsAdmin, listClassResultRecalculationCandidatesAsAdmin,
+  recalculateClassResultsAsAdmin
 } from "../../src";
 import { RESULT_ENGINE_VERSION } from "@o-tid/domain";
 import { contentHash } from "../../src/serialization";
@@ -166,8 +167,9 @@ async function register(proof: Proof, className: string, givenName: string, fami
     formatVersion: 1, classId: target.id, expectedCourseVersionId: target.course_version_id, expectedStartRule: target.start_rule,
     givenName, familyName, organisationName, cardNumber, fixedStartTime: null } });
   if (result.status !== "registered") throw new Error(`Efteranmälan misslyckades: ${JSON.stringify(result)}`);
-  return (await pool.query<{ id: string }>("select id from entry where race_id = $1 and given_name = $2 and struck_at is null",
-    [proof.raceId, givenName])).rows[0]!.id;
+  return (await pool.query<{ id: string }>(
+    "select id from entry where race_id = $1 and given_name = $2 and family_name = $3 and struck_at is null",
+    [proof.raceId, givenName, familyName])).rows[0]!.id;
 }
 
 async function transferRoster(proof: Proof) {
@@ -393,8 +395,27 @@ describe("generalrepetition inför tävlingskvällen", () => {
       expectedEntryVersion: danRow.version, expectedClassId: danRow.class_id, expectedAssignment: null,
       expectedLatestResultRevision: null, expectedEngineVersion: RESULT_ENGINE_VERSION } })).status).not.toBe("resolved");
 
-    // «Resultaten är klara» (okända kvar: fastställ ändå). Gafflade löpare utan variant (Ada och Bo saknar den i
-    // anmälningslistan, Gun bytte klass utan passande variant) och en anmäld utan resultat stoppar med besked per löpare.
+    // Gafflade löpare utan variant (Ada och Bo saknar den i anmälningslistan, Utan Variant nollades): avläsningen gav dem
+    // varianten som stämplingarna passar exakt, med orsaken i historiken (ägaren 2026-12-10).
+    const variantOf = async (entryId: string) =>
+      (await pool.query<{ course_variant_code: string | null }>("select course_variant_code from entry where id = $1", [entryId])).rows[0]!.course_variant_code;
+    expect([await variantOf(ada!), await variantOf(bo!), await variantOf(noVariant)]).toEqual(["AC", "AD", "BC"]);
+    const fromPunches = (await pool.query<{ entity_id: string; after: { courseVariantCode: string; reason: string; cause: string } }>(
+      "select entity_id, after from audit_event where race_id = $1 and action = 'ENTRY_COURSE_VARIANT_FROM_PUNCHES'", [proof.raceId])).rows;
+    expect(fromPunches.find(row => row.entity_id === noVariant)?.after).toMatchObject({ courseVariantCode: "BC",
+      reason: "Variant vald ur stämplingarna", cause: "CARD_READOUT" });
+    // Gun bytte klass utan passande variant och står kvar utan.
+    expect(await variantOf(gun!)).toBeNull();
+
+    // Löpare från tävlingen 2026-12-09 (före rättelsen) står utan variant med ett aktuellt resultat. Det efterliknas för Bo:
+    // varianten nollas och resultatets underlag sätts som om det räknats utan variant (bara i testdatabasen).
+    await pool.query("alter table result_revision disable trigger result_revision_immutable");
+    await pool.query("update entry set course_variant_code = null where id = $1", [bo]);
+    await pool.query("update result_revision set basis_hash = otid_result_basis_hash(entry_id) where entry_id = $1", [bo]);
+    await pool.query("alter table result_revision enable trigger result_revision_immutable");
+
+    // «Resultaten är klara» (okända kvar: fastställ ändå). Gafflade löpare utan variant får ett eget besked per löpare
+    // («saknar variant»), och en anmäld utan resultat stoppar också.
     const official = async () => {
       const requestId = randomUUID();
       const saved = await setResultsOfficialAsAdmin(db, { ...proof, idempotencyKey: `results-official:${requestId}`,
@@ -406,15 +427,34 @@ describe("generalrepetition inför tävlingskvällen", () => {
     expect(blocked.outcome).toBe("BLOCKED");
     if (blocked.outcome === "BLOCKED") {
       expect(blocked.classes.flatMap(row => (row.entries ?? []).map(entry => `${entry.displayName}:${entry.code}`)).sort()).toEqual([
-        "Ada Ek:INVALID_RESULT_REVISION", "Bo Lind:INVALID_RESULT_REVISION", "Gun Ås:INVALID_RESULT_REVISION",
-        "Ny Ägare:MISSING_RESULT_REVISION"]);
+        "Bo Lind:MISSING_COURSE_VARIANT", "Gun Ås:MISSING_COURSE_VARIANT", "Ny Ägare:MISSING_RESULT_REVISION"]);
     }
     await everyReadPath(proof, functionary, hidden, ["Berg"]);
-    for (const [entryId, variantCode] of [[ada!, "AC"], [bo!, "AD"], [gun!, "BC"]] as const) {
-      const [row] = (await pool.query<{ version: number }>("select version from entry where id = $1", [entryId])).rows;
+
+    // Rättningen av de gamla: «Räkna om» klassen erbjuder Bo (stämplingarna passar exakt en variant) och sätter varianten.
+    const h21Id = (await classRow(proof.raceId, "H21")).id;
+    const candidates = await listClassResultRecalculationCandidatesAsAdmin(db, { ...proof, classId: h21Id });
+    if (candidates.status !== "ok") throw new Error(candidates.status);
+    const ready = candidates.response.entries.filter(row => row.readiness === "READY").map(row => row.id);
+    expect(ready).toContain(bo);
+    expect(ready).not.toContain(gun);
+    const recalcId = randomUUID();
+    const recalculated = await recalculateClassResultsAsAdmin(db, { ...proof, idempotencyKey: `class-result-recalculation:${recalcId}`,
+      request: { formatVersion: 1, classId: h21Id, engineVersion: candidates.response.engineVersion,
+        manifestHash: candidates.response.manifestHash, entryIds: [...ready].sort() } });
+    expect(recalculated.status).toBe("recalculated");
+    expect(await variantOf(bo!)).toBe("AD");
+    const boAudit = (await pool.query<{ after: { cause: string; reason: string }; actor_id: string | null }>(
+      "select after, actor_id from audit_event where entity_id = $1 and action = 'ENTRY_COURSE_VARIANT_FROM_PUNCHES' order by created_at desc limit 1",
+      [bo])).rows[0];
+    expect(boAudit?.after).toMatchObject({ cause: "EXPLICIT_RECALCULATION", reason: "Variant vald ur stämplingarna" });
+    expect(boAudit?.actor_id).not.toBeNull();
+    // Gun: stämplingarna passar ingen variant – varianten väljs för hand.
+    {
+      const [row] = (await pool.query<{ version: number }>("select version from entry where id = $1", [gun])).rows;
       const requestId = randomUUID();
       expect((await changeEntryVariantAsAdmin(db, { ...proof, idempotencyKey: `entry-variant:${requestId}`, request: { formatVersion: 1,
-        requestId, expectedEntryVersion: row!.version, entryId, variantCode, confirmResultChanges: true } })).status).toBe("changed");
+        requestId, expectedEntryVersion: row!.version, entryId: gun!, variantCode: "BC", confirmResultChanges: true } })).status).toBe("changed");
     }
     const dnsLate = randomUUID();
     expect((await setEntryStatus(db, { ...proof, entryId: evasOld, idempotencyKey: `entry-status:${dnsLate}`,

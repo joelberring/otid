@@ -36,6 +36,14 @@ Saknar en löpare i en gafflad klass giltig variant bedöms avläsningen mot den
 variant som stämplingarna passar bäst (godkänd först, därefter färst saknade
 kontroller), så att en glömd tilldelning inte ger felstämpling.
 
+Tillägg 2026-12-10 (ägaren, efter Stockholm by Night): passar stämplingarna
+utan fel exakt en variant sparas den på löparen när servern bedömer
+avläsningen (avläsning, omläsning, «Räkna om» för löparen eller klassen), med
+orsaken «Variant vald ur stämplingarna» i historiken. Bedömningen är densamma
+med och utan sparad variant, så enheter som bedömt lokalt får samma utfall.
+Passar ingen eller flera varianter står löparen kvar utan, och «Resultaten är
+klara» stoppar med hindret «saknar variant» (`MISSING_COURSE_VARIANT`) per löpare.
+
 ### 3. Stafett: lag med sträckor
 Stafettklass har antal sträckor och startsätt per sträcka (masstart,
 växling, omstart). Lag har namn, klubb och nummer; varje sträcka har löpare,

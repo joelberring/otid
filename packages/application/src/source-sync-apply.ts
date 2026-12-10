@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { canAddClassEntry } from "./class-capacity-guard";
 import { raceDefaultStartRule } from "./race-start-rule";
 import { and, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { syncConsequenceSchema, type SyncConsequence } from "@o-tid/contracts";
@@ -188,6 +189,8 @@ async function restore(tx: Transaction, input: ApplyInput, action: Extract<Event
   if (!entry) throw new SourceSyncConflictError("restore");
   let card: string | null = null;
   if (entry.struckAt !== null) {
+    // Ägaren 2026-12-10: återställd tar en plats i klassen (strukna räknas inte); beskedet visade redan om klassen var full.
+    if (!await canAddClassEntry(tx, raceId, entry.classId)) throw new SourceSyncConflictError("class-full");
     const courseVariantCode = await variantAfterClassChange(tx, raceId, entry.id, entry.classId, entry.code);
     const start = await assignLateStartTime(tx, raceId, entry.classId, now);
     await tx.update(schema.entries).set({ struckAt: null, withdrawalKind: null, withdrawalSeenAt: null, withdrawalSource: null,

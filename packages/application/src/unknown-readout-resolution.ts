@@ -79,7 +79,8 @@ export async function listUnknownReadoutResolutionCandidatesAsAdmin(
       familyName: schema.entries.familyName, organisationName: schema.entries.organisationName,
       classId: schema.entries.classId, entryVersion: schema.entries.version, courseVariantCode: schema.entries.courseVariantCode })
       .from(schema.entries)
-      .where(eq(schema.entries.raceId, input.raceId))
+      // Strukna erbjuds inte att kopplas till (deras resultat syns ingenstans); granskningen inför tävlingskvällar 2026-12-10.
+      .where(and(eq(schema.entries.raceId, input.raceId), isNull(schema.entries.struckAt)))
       .orderBy(asc(schema.entries.familyName), asc(schema.entries.givenName), asc(schema.entries.id)).limit(10_001);
     if (entries.length > 10_000) throw new Error("För många deltagare");
     const revisions = entries.length === 0 ? [] : await tx.selectDistinctOn([schema.resultRevisions.entryId], {
@@ -91,7 +92,10 @@ export async function listUnknownReadoutResolutionCandidatesAsAdmin(
     const classes = await tx.select({ id: schema.classes.id, name: schema.classes.name,
       courseVersionId: schema.classes.courseVersionId, maxEntries: schema.classes.maxEntries,
       entryCount: count(schema.entries.id) }).from(schema.classes)
-      .leftJoin(schema.entries, and(eq(schema.entries.classId, schema.classes.id), eq(schema.entries.raceId, input.raceId)))
+      // Strukna räknas inte: gränsen sätts mot icke strukna (`class-capacity.ts`), och kontraktet fäller hela listan om
+      // antalet överstiger gränsen (en struken i en klass vars gräns sänkts gav annars fel på «Okända brickor»).
+      .leftJoin(schema.entries, and(eq(schema.entries.classId, schema.classes.id), eq(schema.entries.raceId, input.raceId),
+        isNull(schema.entries.struckAt)))
       .where(eq(schema.classes.raceId, input.raceId)).groupBy(schema.classes.id)
       .orderBy(asc(schema.classes.name), asc(schema.classes.id)).limit(1_001);
     if (classes.length > 1_000) throw new Error("För många klasser");
@@ -197,6 +201,8 @@ export async function resolveUnknownReadoutAsAdmin(
       [lockedEntry] = await tx.select().from(schema.entries).where(and(eq(schema.entries.id, targetEntryId),
         eq(schema.entries.raceId, input.raceId))).for("update");
       if (!lockedEntry) return { status: "not-found" };
+      // En struken deltagare får ingen avläsning kopplad (resultatet skulle inte synas någonstans); anmäl på nytt i stället.
+      if (intent.target === "EXISTING_ENTRY" && !journalBeforeRequestLock && lockedEntry.struckAt !== null) return { status: "conflict" };
     }
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${requestId}, 0))`);
     const [existing] = await tx.select().from(schema.unknownReadoutResolutions)

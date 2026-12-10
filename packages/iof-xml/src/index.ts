@@ -152,6 +152,12 @@ function readEntryList(root: XmlRecord): EntryListImport {
     const organisationName = text(organisation.Name);
     const personExternalId = text(person.Id);
     const cardNumber = text(array(entry.ControlCard)[0]);
+    // Avläsningspaketets gränser (`raceSnapshotSchema`): ett för långt namn fäller hela paketet för alla avläsningsenheter,
+    // så det stoppas här med ett besked (granskningen inför tävlingskvällar 2026-12-10).
+    for (const [value, max, label] of [[givenName, 160, "Given"], [familyName, 160, "Family"], [organisationName, 200, "Organisation.Name"],
+      [className, 160, "Class.Name"]] as const) {
+      if (value.length > max) issues.push(`PersonEntry[${index}] ${label} är längre än ${max} tecken`);
+    }
     // Samma regel som Eventor och avläsningens kontrakt: 1–9 siffror utan inledande nolla (PLAN.md steg 22).
     if (cardNumber && !CONTROL_CARD_PATTERN.test(cardNumber)) {
       issues.push(`PersonEntry[${index}] ${givenName} ${familyName}: ControlCard "${cardNumber}" är inte ett giltigt bricknummer`);

@@ -9,8 +9,8 @@ export const raceFeesEn: Texts<typeof raceFeesSv> = {
   money,
   settingsTitle: "Fees for entries made in O-Tid",
   settingsHelp: "Entries from Eventor have Eventor's fees. Anyone entered in O-Tid (late entry, entry at readout, self-registration, " +
-    "new from an unknown card) gets the class fee here. Leave the amount empty for the default: the most common normal fee in the " +
-    "class plus the surcharge.",
+    "new from an unknown card) gets the class fee here. Leave the amount empty for the default: the class's raised fee for late " +
+    "entries in Eventor, otherwise the most common normal fee in the class plus the surcharge.",
   surcharge: "Late entry surcharge (whole race)",
   surchargeHelp: "Added to the default as a separate late entry fee. 0 = no surcharge.",
   rental: "Fee per rental card",

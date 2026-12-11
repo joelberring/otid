@@ -11,8 +11,8 @@ export const raceFeesSv = {
   money: kr,
   settingsTitle: "Avgifter för anmälningar i O-Tid",
   settingsHelp: "Anmälningar från Eventor har Eventors avgifter. Den som anmäls i O-Tid (efteranmälan, direktanmälan, självregistrering, " +
-    "ny ur okänd bricka) får klassens avgift här. Lämna beloppet tomt för förvalet: den vanligaste ordinarie avgiften i klassen " +
-    "plus påslaget.",
+    "ny ur okänd bricka) får klassens avgift här. Lämna beloppet tomt för förvalet: klassens förhöjda avgift för efteranmälda " +
+    "i Eventor, annars den vanligaste ordinarie avgiften i klassen plus påslaget.",
   surcharge: "Påslag för efteranmälan (hela tävlingen)",
   surchargeHelp: "Läggs på förvalet som en egen efteranmälningsavgift. 0 = inget påslag.",
   rental: "Avgift per hyrbricka",

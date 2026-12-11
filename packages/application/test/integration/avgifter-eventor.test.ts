@@ -133,7 +133,7 @@ describe("avgifter till Eventor (fel efter SBN 2026-12-09)", () => {
     expect(byName.get("Bo Kassör")).toMatchObject({ origin: "SOURCE", totalMinor: 21_000 });
     expect(byName.get("Cea Faktura")).toMatchObject({ totalMinor: 7_050, paidMinor: 7_050 });
     expect(before.classes.find(row => row.className === "H21")).toMatchObject({ base: { feeId: "9001", amountMinor: 12_000, from: "ENTRIES" },
-      amountMinor: null, effectiveMinor: 12_000 });
+      amountMinor: null, effectiveMinor: 18_000 });
     // Utan resultat kommer ingen med i resultatfilen, så inget faktureras ännu.
     expect(before.totals).toEqual({ count: 0, totalMinor: 0, paidMinor: 0 });
 
@@ -164,17 +164,22 @@ describe("avgifter till Eventor (fel efter SBN 2026-12-09)", () => {
     const late = await lateEntry(proof, "H21", "Olle", "Efter", "IK Exempel", "812010");
     const h21 = (await fees(proof)).classes.find(row => row.className === "H21")!;
     const olle = async () => (await fees(proof)).entries.find(row => row.id === late)!;
-    // Förvalet: den vanligaste ordinarie avgiften i klassen, med Eventors id.
-    expect(await olle()).toMatchObject({ origin: "O_TID", totalMinor: 12_000, lines: [{ feeId: "9001", amountMinor: 12_000, late: false }] });
+    // Förvalet (ägaren 2026-12-11): klassens förhöjda avgift för efteranmälda i Eventor (Bo: ordinarie + efteranmälan), med
+    // Eventors id:n.
+    expect(await olle()).toMatchObject({ origin: "O_TID", totalMinor: 18_000, lines: [{ feeId: "9001", amountMinor: 12_000, late: false },
+      { feeId: "9002", amountMinor: 6_000, late: true }] });
 
     expect(await settings(proof, { lateSurchargeMinor: 5_000, rentalCardFeeMinor: 4_000, classes: [] })).toMatchObject({ status: "ok" });
-    expect(await olle()).toMatchObject({ totalMinor: 17_000, lines: [{ amountMinor: 12_000 }, { name: "Efteranmälningsavgift", amountMinor: 5_000, late: true }] });
+    // Påslaget gäller bara klasser utan efteranmälda i Eventor; här är den förhöjda avgiften redan känd.
+    expect(await olle()).toMatchObject({ totalMinor: 18_000 });
+    const d21 = (await fees(proof)).classes.find(row => row.className !== "H21" && row.base?.from !== "ENTRIES");
+    if (d21) expect(d21.effectiveMinor).toBe((d21.base?.amountMinor ?? 0) + 5_000);
 
     // Hyrbricka som O-Tid vet om läggs till; Bo har redan hyrbricka från Eventor och får ingen till.
     await pool.query("update card_assignment set is_rental = true where entry_id = $1", [late]);
     await pool.query("insert into card_assignment (race_id, entry_id, card_number, is_rental) values ($1, $2, '812099', true)",
       [proof.raceId, await entryId(proof.raceId, "Kassör")]);
-    expect(await olle()).toMatchObject({ totalMinor: 21_000, rentalAdded: true });
+    expect(await olle()).toMatchObject({ totalMinor: 22_000, rentalAdded: true });
     expect((await fees(proof)).entries.find(row => row.name === "Bo Kassör")).toMatchObject({ totalMinor: 21_000, rentalAdded: false });
 
     // Eget belopp för klassen ersätter förvalet och påslaget.

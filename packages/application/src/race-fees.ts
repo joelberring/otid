@@ -151,6 +151,26 @@ function sourceFees(rows: readonly FeeRow[]): { fees: EffectiveFee[]; services: 
   return { fees, services: [...services.values()] };
 }
 
+/**
+ * Den högsta avgiften en anmälan i klassen har från källan (summan av fasta avgifter utom hyrbricka): efteranmälningsavgiften när
+ * någon efteranmält sig i Eventor (en förhöjd avgift, eller ordinarie + efteranmälningsavgift). Lika summa → den vanligaste.
+ */
+function raisedFee(owners: readonly (readonly FeeRow[])[]): { totalMinor: number; fees: EffectiveFee[] } | undefined {
+  const counts = new Map<string, { totalMinor: number; fees: EffectiveFee[]; count: number }>();
+  for (const rows of owners) {
+    const fixed = rows.filter(row => row.kind === "FEE" && row.amountMinor !== null && !RENTAL_NAME.test(row.name ?? ""));
+    if (fixed.length === 0) continue;
+    const fees: EffectiveFee[] = fixed.map(row => ({ ...(row.feeExternalId ? { feeId: row.feeExternalId } : {}), name: row.name!,
+      amountMinor: row.amountMinor!, late: row.late }));
+    const key = fees.map(fee => `${fee.feeId ?? ""}|${fee.name}|${fee.amountMinor}|${fee.late}`).join(";");
+    const current = counts.get(key) ?? { totalMinor: fees.reduce((sum, fee) => sum + fee.amountMinor, 0), fees, count: 0 };
+    current.count += 1;
+    counts.set(key, current);
+  }
+  const best = [...counts.values()].sort((left, right) => right.totalMinor - left.totalMinor || right.count - left.count)[0];
+  return best ? { totalMinor: best.totalMinor, fees: best.fees } : undefined;
+}
+
 /** Den vanligaste ordinarie avgiften (fast belopp, inte efteranmälan); lika många → lägst belopp. */
 function mostCommonFee(owners: readonly (readonly FeeRow[])[]) {
   const counts = new Map<string, { feeId?: string; name: string; amountMinor: number; count: number }>();
@@ -212,6 +232,8 @@ export async function loadRaceFees(tx: DbExecutor, raceId: string): Promise<Race
 
   const raceCommon = mostCommonFee([...entryRows.filter(entry => !entry.teamId).map(entry => rowsByEntry.get(entry.id) ?? []),
     ...teamRows.map(team => rowsByTeam.get(team.id) ?? [])]);
+  /** Klassens förhöjda avgift ur Eventor (efteranmälda där), som anmälningar i O-Tid får (ägaren 2026-12-11). */
+  const lateByClass = new Map<string, EffectiveFee[]>();
   const classes: ClassFeeDefault[] = classRows.map(raceClass => {
     const owners = [...entryRows.filter(entry => entry.classId === raceClass.id && !entry.teamId).map(entry => rowsByEntry.get(entry.id) ?? []),
       ...teamRows.filter(team => team.classId === raceClass.id).map(team => rowsByTeam.get(team.id) ?? [])];
@@ -222,8 +244,12 @@ export async function loadRaceFees(tx: DbExecutor, raceId: string): Promise<Race
         name: imported.importedName ?? "Anmälningsavgift", amountMinor: imported.importedAmountMinor, from: "CLASS_FILE" as const }
       : raceCommon ? { ...raceCommon, from: "RACE" as const } : null;
     const amountMinor = imported?.amountMinor ?? null;
+    const raised = raisedFee(owners);
+    const lateFrom = raised && raised.totalMinor > (base?.amountMinor ?? 0) ? raised : null;
+    if (lateFrom) lateByClass.set(raceClass.id, lateFrom.fees);
     return { classId: raceClass.id, className: raceClass.name, base, amountMinor,
-      effectiveMinor: amountMinor ?? (base ? base.amountMinor + settings.lateSurchargeMinor : settings.lateSurchargeMinor) };
+      effectiveMinor: amountMinor ?? (lateFrom ? lateFrom.totalMinor
+        : base ? base.amountMinor + settings.lateSurchargeMinor : settings.lateSurchargeMinor) };
   });
   const classById = new Map(classes.map(row => [row.classId, row]));
 
@@ -234,6 +260,10 @@ export async function loadRaceFees(tx: DbExecutor, raceId: string): Promise<Race
     if (late && raceClass.amountMinor !== null) {
       return raceClass.amountMinor > 0 ? [{ name: "Efteranmälan i O-Tid", amountMinor: raceClass.amountMinor, late: true }] : [];
     }
+    // Ägaren 2026-12-11: «alla som anmälde sig på plats eller genom O-Tids egen anmälan ska få förhöjd avgift» – samma avgift
+    // som klassens efteranmälda i Eventor (t.ex. 180 kr i stället för 120 kr), med Eventors avgifts-id.
+    const raisedFees = late ? lateByClass.get(classId) : undefined;
+    if (raisedFees) return raisedFees;
     const base = raceClass.base ? [{ ...(raceClass.base.feeId ? { feeId: raceClass.base.feeId } : {}), name: raceClass.base.name,
       amountMinor: raceClass.base.amountMinor, late: false }] : [];
     return late && settings.lateSurchargeMinor > 0
